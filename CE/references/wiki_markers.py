@@ -44,6 +44,7 @@ def _resolve_val(path):
     return str(cur)
 
 TERM_RE = re.compile(r"\{\{TERM:([^}]+)\}\}")
+DEF_RE = re.compile(r"\{\{DEF:([^}]+)\}\}")
 IDX_RE = re.compile(r"\{\{IDX:([^}]+)\}\}")
 
 def _term(t):
@@ -51,12 +52,21 @@ def _term(t):
     key, d = _dt.lookup(t)
     return f"**{t}** — {d}" if key else t
 
+def _def(t):
+    """{{DEF:x}}: GLOSSARY is the source of truth for a term's wording; the rules print it in place."""
+    import docx_tables as _dt
+    key, d = _dt.lookup(t)
+    if not key:
+        raise KeyError(f"DEF '{t}' is not in GLOSSARY")
+    return d
+
 def preprocess_inline(md):
     import rule_numbers as _rn
     md = _rn.resolve_plain(md)                                      # strip {{RULE:id}}, {{SEE:id}} -> "3.6 (Council Phase)"
     md = VERSION_RE.sub(VERSION, md)
     md = VAL_RE.sub(lambda m: _resolve_val(m.group(1)), md)
     md = TERM_RE.sub(lambda m: _term(m.group(1).strip()), md)      # {{TERM:x}} -> "**x** — definition"
+    md = DEF_RE.sub(lambda m: _def(m.group(1).strip()), md)        # {{DEF:x}}  -> the GLOSSARY definition alone
     md = IDX_RE.sub("", md)                                         # {{IDX:x}}: print-index entry only
     # display layer (NAME_DISPLAY): rename prose, leaving {{TABLE:}} / {{DEF:}} markers intact
     return getattr(rd, "display_md", lambda x: x)(md)
@@ -296,7 +306,7 @@ if __name__ == "__main__":
     src = sys.argv[1] if len(sys.argv) > 1 else "RULES_reorganized_5.md"
     import rule_numbers as _rn; text = _rn.conditionals(open(src, encoding="utf-8").read())
     text = preprocess_inline(text)
-    leftover_val = VAL_RE.findall(text) + VERSION_RE.findall(text)
+    leftover_val = VAL_RE.findall(text) + VERSION_RE.findall(text) + DEF_RE.findall(text) + TERM_RE.findall(text)
     print("unresolved inline markers:", leftover_val or "none")
     blocks = re.findall(r"^\s*\{\{(?:TABLE|ACTIONS|LIST|COLS|GLOSSARY|TOC|INDEX)(?::[^}]+)?\}\}\s*$", text, re.M)
     ok = 0

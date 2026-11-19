@@ -79,6 +79,7 @@ DRILLED         = "Drilled"
 DESTROY_SHIELD  = "Destroy Shield"
 BLUNDER         = "Blunder"
 ONE_SHOT        = "One-Shot"
+SECOND_VOLLEY   = "Second Volley"   # Ballistarium (Nov 18 2026, was Immune One-Shot): One-Shot weapons may also be Equipped in Skirmish 2
 DEFLECT         = "Deflect"
 IMMUNE_PANIC    = "Immune Panic"
 UNBREAKABLE     = "Unbreakable"
@@ -169,6 +170,7 @@ GLOSSARY = {
     DESTROY_SHIELD: f"On a {PIVOTAL} Strike (Deadly +1 widens it, as it does {DEADLY}): the target loses its Shield attributes for the rest of the Battle.",
     BLUNDER:        f"At Initiative {INITIATIVE_MIN} or lower, your to-Strike is set to {BLUNDER_THR}+ (penalties can't make it worse).",
     ONE_SHOT:       "May only be Equipped in the first Skirmish of a Battle; if it isn't Equipped then, it can't be used that Battle. Requires Training Grounds.",
+    SECOND_VOLLEY:  f"{ONE_SHOT} weapons may also be Equipped in the second Skirmish of a Battle, if they were Equipped in the first.",
     #DEFLECT:        "-1 to Parry and Negate Riposte against this weapon's Strikes. (All Ranged weapons have Deflect.)",
     #IMMUNE_PANIC:   "Automatically passes Panic checks.",
     #UNBREAKABLE:    "Immune Break: does not take Break checks while Fatigued.",
@@ -187,18 +189,18 @@ GLOSSARY = {
     WEDGE:          f"In the first Skirmish of a Battle, -1 to the defender's Parry roll against Strikes from the weapon that gained it.",
     "First Charge X": "In the first Skirmish of a Battle, Cavalry Spears and Lances gain -X AP. First Charge with no number is First Charge 1; each source adds up.",
     "Hook X":       f"Your Strikes ignore up to X modifiers of the defender's {MINUS_1_TBH}.",
-    "Phalanx X":    f"Hook X of Strikes against your Army is reduced by X (to a minimum of 0). {PHALANX} with no number is {PHALANX} 1.",
+    "Phalanx X":    f"Strikes against your Army have their Hook reduced by X (to a minimum of 0). {PHALANX} with no number is {PHALANX} 1.",
     RECOVER:        f"If your Army has gained {RECOVER} and a to-Save roll fails, roll a D{FACES} & compare it to your Recover value: a result greater than or equal to your Recover value recovers the Retinue. Recovered Strikes still count toward the Panic check threshold.",
     ENDURING:       "Successfully Recovered Strikes don't count toward the Panic check threshold.",
     SERRATED:       f"A cumulative -{SERRATED_MOD} penalty to the defender's Recover roll.",
     PLANISHING:     f"A {PIVOTAL} Save succeeds, regardless of AP.",
     FLUTED:         f"Strikes against this Army have their AP reduced by 1. The Army is also {IMMUNE_STRAIN}.",
-    FATIGUE_TOKEN:  f"Each token reduces Morale -{FATIGUE_MORALE} by. If your modified Morale is ever {ROUT_THR}+, your Army Routs. These effects are cumulative.",
+    FATIGUE_TOKEN:  f"Each token worsens your Army's Morale by {FATIGUE_MORALE} (a 5+ becomes a {5 + FATIGUE_MORALE}+). If your modified Morale is ever {ROUT_THR}+, your Army Routs. Tokens stack.",
     MINUS_1_TBH:    f"A cumulative -1 penalty to the Strike roll (to a maximum of {CAP_THR}+). Sources: a shield's -1 to Strike. {MINUS_1_TBH} 2 (Heater Shield) is -2; {MINUS_1_TBH} 3 (Tower Shield) is -3. Hook X ignores up to X of it.",
     #PONDEROUS:      f"A cumulative -1 penalty to your own Strike roll while this Shield is Equipped (to a maximum of {CAP_THR}+).",
 	#NEGATE_UNSTOPPABLE: "Cancels the attacker's Parry from Unstoppable: this shield's -1 to Strike still applies, and the attacker's -1 to Parry does not.",
     #MINUS_1_PARRY: "A stacking -1 penalty to the defender's Parry roll (to a maximum of 6+). Sources: Unstoppable, Deflect, and each Fatigue token.",
-    FLORENTINE: "Your Armies may equip two of the same 1H Melee Weapon. If they do, a failed Parry is rerolled once, but rerolled parries cannot Riposte. Gain Two-Handed.",
+    FLORENTINE: "Your Armies may equip two of the same 1H Melee Weapon. If they do, a failed Parry is rerolled once, but rerolled parries cannot Riposte. The pair counts as a 2H Weapon.",
     "Immune [keyword]": "Can't gain that keyword's effect as it applies to your Army (e.g. Immune Strained, Destroy Shield, Steady, etc.).",
     "Negate [keyword]": "Your opponent can't gain that keyword's effect as it applies to their Army (e.g. Negate Shielded).",
 
@@ -212,19 +214,19 @@ GLOSSARY = {
 
     # ── Battle-structure terms (doc glossary, wording updated to current rules) ──
     "Attacker / Defender": "The Attacker performed the Move action that caused the Battle or Lay Siege; the other side is the Defender.",
-    "Battle":        "A collection of Skirmishes between two players, continuing until a side's Retinue count is reduced to 0, Routs, or successfully Falls Back, ending the Battle.",
+    "Battle":        "A collection of Skirmishes between two players, continuing until a side's Retinue count is reduced to 0, Routs, or successfully Falls Back, ending the Battle. The other side wins the Battle, unless the same happens to it.",
     "Skirmish":      "One round of a Battle, run through the numbered Battle steps; a Battle repeats Skirmishes until it ends.",
     "Casualty":      "A Retinue removed from the Field — from an unsaved Strike or a failed Panic or Break check.",
     "Field":         "Your Retinues in play — front line (up to 10) plus reserve (up to 5). Casualties leave the field at once, lowering its count.",
     "Endurance":     "A side's stamina. Each side that fights loses 1 per Skirmish; at 0 it becomes Fatigued.",
     "Fatigued":      f"A side at 0 Endurance. Each Skirmish its Field takes a Break check, then it gains a Fatigue Token.",
-    "Break check":   "Taken by each Fatigued side's Field every Skirmish, just before it gains its Fatigue Token. Roll Morale (5 dice, modified by Fatigue Tokens); failures are Casualties, but a Break check never triggers a Panic check. Unbreakable auto-passes.",
-    "Panic check":   f"Taken at most once per Skirmish by a side that suffered {PANIC_CASUALTY_THRESHOLD} or more Casualties in that Skirmish (Recovered Strikes count, unless Enduring): the side Struck first takes it at once, before it Strikes back (a Rout means it doesn't Strike back); otherwise after both sides have Struck. Roll Morale (5 dice); Immune Panic auto-passes.",
+    "Break check":   "The Morale check each Fatigued side's Field takes every Skirmish, just before it gains its Fatigue Token. It never triggers a Panic check.",
+    "Panic check":   f"The Morale check a side takes, at most once per Skirmish, once it has suffered {PANIC_CASUALTY_THRESHOLD} or more Casualties in that Skirmish. Immune Panic auto-passes.",
     "Morale":        f"How steady a Retinue is when tested (lower is steadier; see the Retinue table). Break and Panic checks roll it: a D{FACES} per Retinue in the Field, up to 5 dice, each must meet its modified value; failures are Casualties. If the modified value is ever {ROUT_THR}+, the Army Routs.",
     "Rout":          f"The Army breaks and leaves the Battle. Apply Casualties equal to the remaining Retinues. Whenever an Army's modified Morale value reaches {ROUT_THR}+, it Routs automatically.",
-    "Fall Back":     "A controlled retreat that ends the Battle with at least one Retinue left — a partial success.",
+    "Fall Back":     "A controlled retreat that ends the Battle with at least one Retinue left. The side that Falls Back loses the Battle but keeps its remaining Retinues.",
     "Strike":        f"A landed hit. Roll a D{FACES}, apply modifiers to the roll, and Strike on a Modified roll >= the to-Strike number. The target may then Parry, Save, and Recover.",
-    "to-Strike number": f"The D{FACES} result a Retinue needs to Strike (see the Retinue table; lower is better). Bonuses add to the roll; penalties and Fatigue Tokens subtract. It is never worse than {CAP_THR}+.",
+    "to-Strike number": f"The D{FACES} result a Retinue needs to Strike (see the Retinue table; lower is better). Bonuses add to the roll; penalties subtract (Fatigue Tokens don't: they only worsen Morale). It is never worse than {CAP_THR}+.",
     "Save":          f"The defender's roll to avoid a Casualty: roll a D{FACES}, add the weapon's AP (a negative) and the shield's Save bonus (a positive); the hit is saved on a Modified roll >= the armor value.",
     "Unmodified roll": "The number on the die before any modifiers. Modifiers never change what counts as Unmodified.",
     "Modified roll": "The number on the die after every modifier is applied.",
@@ -240,7 +242,7 @@ GLOSSARY = {
     "Recoup X":      "Undo up to X of the cost you paid (refund gold, or remove Doubt gained).",
 
     # ── Council, Influence & Envoys (from Rules; the political loop) ──
-    "Influence":     "The political currency: spend it to Support or Oppose Envoys. You gain it each Empire Phase from your Era, Trade Partners, Alliances, war, Holdings and Infrastructure. Influence +X gives X tokens in the Empire Phase unless it names another time.",
+    "Influence":     "The political currency: spend it to Support or Oppose Envoys. You gain it each Empire Phase from your Era, Trade Partners, Alliances, war, Holdings and Infrastructure.",
     "Authority X":   "An automatic change to an Envoy's Authority from a Holding, Infrastructure or Faction, applied while it's sent and resolved (once the action and target are chosen, if it depends on them).",
     "Envoy":         "The currency of actions: send an Envoy to Perform an action during the Envoy Phase. Council Envoys act on the voted Domain; Personal Envoys are sent by Era progression.",
     "Vote":          "On each Envoy, every player except the sender, in clockwise order from the starting player, must Support, Oppose, or Abstain. No talking during a vote.",
@@ -249,8 +251,8 @@ GLOSSARY = {
     "Abstain":       "Decline to spend Influence on a Vote.",
     "Council Phase": "Before Personal Envoys, a brief Forum, then all players vote on a Domain with no talking (clockwise; Host breaks ties). Each then sends a free Council Envoy of that Domain. Council Envoys auto-Abstain and their net Influence cannot drop below 1.",
     "Council Envoy": "A free Envoy resolved in the Council Phase on the voted Domain; auto-Abstained, Net Influence floored at 1.",
-    "Intrigue Phase": "The Envoy Phase step after the Forum, before the first Vote. No talking: the starting player uses all of their Intrigue Phase effects, then each player clockwise, ending with the Host. Each choice takes effect at once.",
-    "Tally Phase": "The Envoy Phase step after every Envoy has been voted on: Supports, then the Votes of players who vote in the Tally Phase, then Endorsements, then effects that send another Envoy (voted at once). Resolve begins when it ends.",
+    "Intrigue Phase": "The no-talking Envoy Phase step after the Forum and before the first Vote, when players use their Intrigue Phase effects.",
+    "Tally Phase": "The Envoy Phase step after every Envoy has been voted on and before any of them resolves, when Tally Phase effects happen.",
     "Personal Envoy": "An Envoy you send in the Envoy Phase. How many you get, and how many actions each Performs, rise with the Era.",
 
     # ── Empire actions ──
@@ -278,7 +280,7 @@ GLOSSARY = {
 
     # ── World ──
     "Bandit":        "Neutral hostile force; Bandit Camps spawn in Outlaw Country and on low Public Order.",
-    "Outlaw Country": "Uncontrollable Territory zones where Bandit Camps spawn ({OUTLAW_COUNTRY_START} Territories each at Setup). A zone is your Outlaw Country while any of its Territories is within your Province. Foster Rebellion expands it when there is no room; otherwise, when there is no room, its Bandit Camps grow instead.",
+    "Outlaw Country": "Uncontrollable Territory zones where Bandit Camps spawn ({OUTLAW_COUNTRY_START} Territories each at Setup). A zone is your Outlaw Country while any of its Territories is within your Province.",
     "Wild Outlaw Country": "Outlaw Country the Host places outside every Province at Setup. After Setup it works like any other Outlaw Country zone.",
     "Siege":         "An Army holding Adjacent to an at-war Settlement while a Siege Timer counts down to Capture or Sack it.",
 }
@@ -351,10 +353,10 @@ WEAPONS = {
     "Pitchfork":      {"ap":  0, "init":  1, "tier": "Crude",   "tags": [TWO_H, UNWIELDY, CRUDE]},
     "Bill Hook":      {"ap": -1, "init":  0, "tier": "Cast",   "tags":  [TWO_H, HOOK_1]},
     "Daggers":        {"ap": -1, "init": -1, "tier": "Cast",    "tags": [TWO_H, DEADLY, NO_PARRY]},
-    "Short Sword":    {"ap":  0, "init":  0, "tier": "Cast",    "tags": [STEADY]},
+    "Short Sword":    {"ap": -1, "init":  0, "tier": "Cast",    "tags": [STEADY]},
     "Spears":         {"ap":  0, "init":  1, "tier": "Cast",    "tags": [UNWIELDY, DEADLY, NO_PARRY], 'note': 'At the beginning of each equipment step, you may choose the 1H or 2H profile. Cannot Florentine.'},
     "2HSpears":       {"ap":  0, "init":  1, "tier": "Cast",    "tags": [TWO_H, STEADY, DEADLY, NO_PARRY]},
-    "Arming Sword":   {"ap": -1, "init":  0, "tier": "Wrought", "tags": [STEADY, "Parry +1"]},
+    "Arming Sword":   {"ap": -2, "init":  0, "tier": "Wrought", "tags": [STEADY, "Parry +1"]},
     "Flail":          {"ap": -2, "init": -1, "tier": "Wrought", "tags": [UNSTOPPABLE, CLEAVE, NO_PARRY]},
     "Halberd":        {"ap": -2, "init":  1, "tier": "Wrought", "tags": [TWO_H, HOOK_1]},
     "Battle Axe":     {"ap": -4, "init": -1, "tier": "Wrought", "tags": [TWO_H, UNSTOPPABLE, CLEAVE, HOOK_1]},
@@ -367,6 +369,7 @@ WEAPONS = {
     "Lance":          {"ap": -5, "init":  1, "tier": "Crafted", "tags": [STEADY, UNWIELDY, UNSTOPPABLE, NO_PARRY, DEADLY], 'note': "Needs Saddlery; no Tower Shield, Florentine, Ranged weapon; can't use the Defensive Formation Tactic.", 'tactics_banned': ["Defensive Formation"]},
     "Estoc":          {"ap": -3, "init":  0, "tier": "Crafted", "tags": [STEADY, CLEAVE, UNSTOPPABLE, "Parry +1"]}, #Falchion
     "Poleaxe":        {"ap": -4, "init":  1, "tier": "Crafted", "tags": [TWO_H, STEADY, DEADLY, UNSTOPPABLE, HOOK_1]},   # Nov 8 2026: Destroy Shield is thrown weapons only
+    "Claymore":       {"ap": -3, "init":  1, "tier": "Crafted", "tags": [TWO_H, CLEAVE, UNSTOPPABLE, "Parry +1"]},   # Nov 8 2026: Destroy Shield is thrown weapons only
 }
 # 1H / 2H profiles: an entry named "2H<Name>" is the 2H profile of the weapon named <Name> (or the one weapon
 # whose name starts with it: "2HBastard" → "Bastard Sword"). That weapon gets "profile_2h"; it is one item that
@@ -384,7 +387,7 @@ RANGED = {
     "Hunting Bow": {"ap": -1, "init":  2, "tier": "Crude",   "tags": [TWO_H, UNSTOPPABLE, DEADLY, NO_PARRY]},
     "Longbow":     {"ap": -2, "init":  2, "tier": "Cast",    "tags": [TWO_H, UNSTOPPABLE, DEADLY, NO_PARRY]},
     "Javelin":     {"ap": -3, "init":  2, "tier": "Wrought", "tags": [DEADLY, UNSTOPPABLE, HOOK_1, DESTROY_SHIELD, ONE_SHOT, NO_PARRY], 'note': 'Cannot Florentine'},
-    "Crossbow":    {"ap": -4, "init":  2, "tier": "Forged",  "tags": [TWO_H, UNWIELDY, DEADLY, UNSTOPPABLE, HOOK_2, ONE_SHOT, NO_PARRY]},#'note': "Tower Shield only (no other shield), cannot Dual Wield"
+    "Crossbow":    {"ap": -5, "init":  2, "tier": "Forged",  "tags": [TWO_H, UNWIELDY, DEADLY, UNSTOPPABLE, HOOK_2, ONE_SHOT, NO_PARRY]},#'note': "Tower Shield only (no other shield), cannot Dual Wield"
     "Pilum":       {"ap": -4, "init":  2, "tier": "Crafted", "tags": [DEADLY, UNSTOPPABLE, HOOK_2, DESTROY_SHIELD, ONE_SHOT, NO_PARRY], 'note': 'Cannot Florentine'},
     "Arquebus":    {"ap": -8, "init":  2, "tier": "Crude",   "tags": [TWO_H, STEADY, DEADLY, UNSTOPPABLE, HOOK_2, NO_PARRY], 'note': "May only use the Fighting Formation or Fall Back Tactics.", 'requires': ["Artillery Park"], 'tactics_allowed': ["Fighting Formation", "Fall Back"]},
    
@@ -971,7 +974,7 @@ NODES = {
     "Buckler School": {
         "group": "g_arms",
         "unlock": "Established Industry",
-        "innate": "Unlocks Kite Shield; Guige Strap: Armies may choose to be equipped with a Shield or 2H Weapon each Skirmish (they may not carry a Ranged Weapon).",
+        "innate": "Unlocks Kite Shield; Gain Guige Strap",
         "efficient": ["Shieldwright"],
         "monument": False},
     "Pavisiers' Yard": {
@@ -1027,7 +1030,7 @@ NODES = {
     "Gilded Foundry": {
         "group": "g_arms",
         "unlock": "Established Industry",
-        "innate": f"Supply -1000; {PLANISHING}: Your to-Save can't be reduced beyond {CAP_THR}+; Unlocks Full Plate",
+        "innate": f"Supply -1000; Gain {PLANISHING}; Unlocks Full Plate",
         "efficient": "Armory",
         "monument": False},
     "Smokehouse": {
@@ -1244,7 +1247,7 @@ NODES = {
         "group": "g_devotion",
         "unlock": "Established Piety",
         #"infrastructure_req": "Chapel",
-        "innate": "Recover improved by +1; Enduring: Successful Recovered rolls do not count towards the panic check threshold",#
+        "innate": "Recover improved by +1; Gain Enduring",#
         "efficient": "Infirmary",
         "monument": False},
     "Jester's Court": {
@@ -1601,7 +1604,7 @@ NODES = {
     "Training Grounds": {         # Nov 8 2026: the old Skirmish Field (dual-equip) under a new name. Nov 12: grants Ranger
         "group": "g_arms",
         "unlock": "Rising Prowess",
-        "innate": "Ranger: Armies may use a Ranged Weapon as their secondary weapon; Unlocks Javelin",
+        "innate": "Gain Ranger; Unlocks Javelin",
         "efficient": "Fletchery",
         "monument": False},
     "Skirmish Field": {           # Nov 8 2026: takes the old Fighting School slot
@@ -1661,7 +1664,7 @@ NODES = {
     "Ballistarium": {
         "group": "g_arms",
         "unlock": "Sovereign Prowess",
-        "innate": " Gain Immune One-Shot; Unlocks Pilum",#Deadly +2 (Ranged Weapons);
+        "innate": "Gain Second Volley; Unlocks Pilum",   # Nov 18 2026: Second Volley replaces Immune One-Shot. #Deadly +2 (Ranged Weapons);
         "efficient": "Archery Butts",
         "monument": True},
     "College of Arms": {
@@ -2185,7 +2188,7 @@ FACTIONS = {
         'strength': 'Low',
         'mechanic_name': 'Martyrdom',
         'summary': 'Faith from wars and heavy losses; Immune War Weariness',
-        'mechanic': f"Your Armies' Morale can't be modified beyond {CAP_THR}+, but still suffer −{FATIGUE_MORALE} per Fatigue Token. Gain Faith +1 for every player you're At War with each Empire Phase, and Faith +1 in every Battle where you lose 20 or more Retinues (win or lose). You gain Immune War Weariness.",
+        'mechanic': f"Your Armies' Morale can't be modified beyond {CAP_THR}+, but each Fatigue Token still worsens it by {FATIGUE_MORALE}. Gain Faith +1 for every player you're At War with each Empire Phase, and Faith +1 in every Battle where you lose 20 or more Retinues (win or lose). You gain Immune War Weariness.",
         'pair': "Preceptory of the Knight's Templar, Exalted Basilica",
         'complement': 'Royal Pavilion',
     },
@@ -2945,8 +2948,8 @@ PO_MODIFIERS = {
     },
     "doubt": {
         "Local Unrest":    "Per active Bandit Camp in your Controlled Territory",
-        "Deficit":         "Per consecutive Upkeep Phase with negative Income",
-        "Bankruptcy":      "Per consecutive Upkeep Phase with negative Treasury",
+        "Deficit":         "Per consecutive Upkeep step with negative Income",
+        "Bankruptcy":      "Per consecutive Upkeep step with negative Treasury",
         "Border Tension":  "Per other player Army in your Uncontested Territory (not Alliance or NAP)",
         "Invasion":        "Additional per other player Army in your Uncontested Territory at War",
         "State of Alarm":  "If at War",
@@ -3244,15 +3247,13 @@ GLOSSARY.update({
     "Within": "Range 0.",
     "Range X": "The amount of Territories you must move in order to get from your current position to the specific Territory.",
     "Reach X": "How far a Settlement controls, set by its tier: every Territory within Range X of it is in your Province.",
-	"Host": "Holds the Host Card; the starting player is the player directly clockwise from the Host, including in Spring. The role passes clockwise each Rest Phase (there is no Host in Spring). The Host collects and distributes Trade Income, resolves Bandit Mechanics, and breaks ties (Council vote, Bandit targeting, and any tie not otherwise resolved).",
+	"Host": "The player holding the Host Card (there is no Host in Spring): runs the Empire Phase administration and breaks ties. The starting player is the player directly clockwise from the Host.",
     "Targeting you": "An effect or action targeting you also targets what you own: your Settlements, Armies and Holdings.",
     "Perform": "When you Perform an action, immediately do the description of the action. Pay the action's normal Cost.",
     "Resolve": "Read an Envoy's Net Influence on the Envoy Resolution table and carry out the result.",
     "Cost / Pay": "Cost to Perform an action, usually in Gold or Doubt.",
     "Presence": (f"Territory within Range {PRESENCE_RANGE} of a non-allied Army (Bandit Armies included, Bandit Camps not), "
-                 f"or of a Settlement while its owner has a Garrison. Presence +N raises the Range of its owner's Settlement Presence by N. "
-                 f"An Army can't move within a non-allied Presence unless that Move Performs a Battle against it; a Battle or "
-                 f"Lay Siege may pass through the Presence of its target only, and can't end within any other non-allied Presence."),
+                 f"or of a Settlement while its owner has a Garrison. Presence +N raises the Range of its owner's Settlement Presence by N."),
     f"{EXPOSED} X": (f"In the Envoy Phase, a player may target you with a {EXPOSED_DOMAIN} Envoy. If they do, that Envoy gains "
                      f"Authority +X. If it Passes or is Endorsed, its action must target you. Stacks: add together every {EXPOSED} X you have."),
     "Can Trade": "You may take part in trade (you still need a signed Trade Agreement). Required by both players of a Trade Agreement; Dirt Roads give it.",
@@ -3291,16 +3292,18 @@ GLOSSARY.update({
 # Per-domain effect at each outcome band. Prowess Condemn is a combat penalty
 # (Strained; an Army already Strained gains Blocked) rather than Doubt+Cost,
 # since Prowess actions carry no gold/doubt cost.
-# Cunning actions Extort from their target: CUNNING_EXTORT when Passed, CUNNING_EXTORT_ENDORSED (in place of it) when Endorsed.
-CUNNING_EXTORT          = 2000
-CUNNING_EXTORT_ENDORSED = 2000
+# Cunning actions Extort from their target once, after the action (and its target) is chosen: CUNNING_EXTORT when
+# Passed, CUNNING_EXTORT_ENDORSED in place of it when Endorsed. The Extort lives only in ENVOY_OUTCOMES; the actions
+# themselves don't repeat it (Nov 18 2026: 4000 / 6000, was 2000 / 2000 and printed twice).
+CUNNING_EXTORT          = 4000
+CUNNING_EXTORT_ENDORSED = 6000
 CUNNING_DOUBT           = 1      # Passed or Endorsed, a Cunning action's target also gains this Doubt
 ENVOY_OUTCOMES = { #Note, the condemned.split("+")[-1] is the "cost" for cunning piety and industry
     "Prowess":   {"condemned": "Doubt 1 + each of your Armies gains Strained; an Army that already has Strained gains Blocked.",
                   "failed": "Doubt 1", "passed": "Perform the action", "endorsed": "Perform a Prowess action"},
     "Cunning":   {"condemned": "Doubt 1 + pay 2000, & you cannot Recoup",
-                  "failed": "Doubt 1", "passed": f"Perform the action; its target gains Doubt +{CUNNING_DOUBT}; Extort {CUNNING_EXTORT} from its target",
-                  "endorsed": f"Extort {CUNNING_EXTORT_ENDORSED} from its target instead"},
+                  "failed": "Doubt 1", "passed": f"Perform the action; then its target gains Doubt +{CUNNING_DOUBT} and you Extort {CUNNING_EXTORT} from it",
+                  "endorsed": f"Extort {CUNNING_EXTORT_ENDORSED} from its target instead of {CUNNING_EXTORT}"},
     "Piety":     {"condemned": "Doubt 1 + pay Doubt 1, & you cannot Recoup",
                   "failed": "Doubt 1", "passed": "Perform the action", "endorsed": "Recoup Doubt"},
     "Industry":  {"condemned": "Doubt 1 + pay 2000, & you cannot Recoup",
@@ -3333,7 +3336,7 @@ ACTIONS = {
         'requires': 'Rising Prowess',
         'effect': 'Choose a non-allied player you have no NAP or active truce with. You and that player are now At War, and any Trade Agreements between you end. If the target is in a Defensive Alliance, every member is now At War with you.',
         'endorsed': 'Perform a Prowess action.',
-        'notes': ['If you are in a Military Alliance, then at the start of your next turn every member Declares War on the target and sends 1 fewer Envoy that turn.'],
+        'notes': ['If you are in a Military Alliance, then at the start of next turn every member Declares War on the target and sends 1 fewer Envoy that turn.'],
     },
     'Pillage': {
         'domain': 'Prowess',
@@ -3372,40 +3375,40 @@ ACTIONS = {
         'domain': 'Cunning',
         'cost': '2000 gold',
         'requires': '',
-        'effect': f'Extort {CUNNING_EXTORT} from its target. Then, choose a player. The next turn that player is Host, Extort their Trade Income. If they have no Trade Income that turn, instead Extort {INTERCEPT_EXTORT_PER_CRAFT} per their Craft.',
-        'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED}.',
+        'effect': f'Choose a player. The next turn that player is Host, Extort their Trade Income. If they have no Trade Income that turn, instead Extort {INTERCEPT_EXTORT_PER_CRAFT} per their Craft.',
+        'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
         'notes': ["This affects only a single turn's trade income; normal income resumes afterward."],
     },
     'Foster Rebellion': {
         'domain': 'Cunning',
         'cost': '2000 gold',
         'requires': '',
-        'effect': f'Extort {CUNNING_EXTORT} from its target. Then, choose a player. At the next Bandit Mechanics step, place a Bandit Camp of 10 Retinues in their Outlaw Country.',
-        'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED}.',
+        'effect': f'Choose a player. At the next Bandit Mechanics step, place a Bandit Camp of 10 Retinues in their Outlaw Country.',
+        'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
         'notes': ["If that player's Outlaw Country has no room, expand it by one Territory and spawn there instead."],
     },
     'Raze': {
         'domain': 'Cunning',
         'cost': '2000 gold',
         'requires': '',
-        'effect': f"Extort {CUNNING_EXTORT} from its target. Then, choose another player's Settlement, then choose active Infrastructure in it, or the top-most Holding of one of its Wards that isn't Damaged or under a Build Timer: it becomes Damaged, and its effects are inactive until Repaired. If the top-most Holding of a Ward is under a Build Timer, you may choose it instead and increase that Build Timer by 2.",
-        'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED}.',
+        'effect': f"Choose another player's Settlement, then choose active Infrastructure in it, or the top-most Holding of one of its Wards that isn't Damaged or under a Build Timer: it becomes Damaged, and its effects are inactive until Repaired. If the top-most Holding of a Ward is under a Build Timer, you may choose it instead and increase that Build Timer by 2.",
+        'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
         'notes': ["A Wonder has Immune Razed and can't be targeted."],
     },
     'Destabilize': {
         'domain': 'Cunning',
         'cost': '2000 gold',
         'requires': '',
-        'effect': f"Extort {CUNNING_EXTORT} from its target. Then, choose a player. In the next Winter phase, during the Extort step, Extort one settlement's tax income. Each settlement can only be Destabilized once per Winter.",
-        'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED}.',
+        'effect': f"Choose a player. Next Winter, in the Extort step, Extort one settlement's tax income. Each settlement can only be Destabilized once per Winter.",
+        'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
         'notes': ["If multiple players extort the same player, the player with the highest Cunning value chooses which settlement(s) are extorted first. In the event of a tie, or if there are not enough settlements, the Extort value is divided equally."],
     },
     'Sabotage': {
         'domain': 'Cunning',
         'cost': '2000 gold',
         'requires': '',
-        'effect': f'Extort {CUNNING_EXTORT} from its target. Then, choose an army, that army gains Blocked.',
-        'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED}.',
+        'effect': f'Choose an Army; that Army gains Blocked.',
+        'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
         'notes': [],
     },
     
@@ -3498,7 +3501,8 @@ ACTIONS = {
         'requires': 'Rising Industry',
         'effect': "Increase a Settlement by one tier (Village to Town, Town to City, City to Metropolis), raising its Wards, Tax income, Muster Limit and Reach.",
         'endorsed': 'Recoup 2000.',
-        'notes': ["To upgrade to City or Metropolis you must meet that era requirement; otherwise set Build Timer 1."],
+        'notes': ["Set a Build Timer equal to the new tier's build time (" + ", ".join(f"{t} {SETTLEMENTS[t]['build_time']}" for t in ("Town", "City", "Metropolis"))
+                  + "). If it would resolve while the Era's City limit (or, for a Metropolis, Titan of Industry) doesn't allow the new tier, it stays at 1 until it does."],
     },
     'Sign Treaty': {
         'domain': 'Diplomacy',
@@ -3730,7 +3734,7 @@ SIEGE_SOURCE_VALUES = {
 # ── Missing glossary definitions (CE) ────────────────────────────────────────
 GLOSSARY.update({
     PIVOTAL:        f"An Unmodified {FOCUSED_THR}." if FOCUSED_THR == FACES else f"An Unmodified {FOCUSED_THR} or higher.",
-    FATIGUE_TOKEN:  f"Each token reduces Morale by {FATIGUE_MORALE}; if your modified Morale is ever {ROUT_THR}+, your Army Routs. Tokens stack.",
+    FATIGUE_TOKEN:  f"Each token worsens your Army's Morale by {FATIGUE_MORALE} (a 5+ becomes a {5 + FATIGUE_MORALE}+). If your modified Morale is ever {ROUT_THR}+, your Army Routs. Tokens stack.",
     "Sally Forth":  "While a Settlement you control is besieged and you have an Army or Garrison inside it, you may Sally Forth: Battle in the Battle Phase without performing an action.",
     "Garrison":     ("An Army that exists within each of your Settlements while you have the Garrison Infrastructure, sized by that Settlement's Garrison value ("
                      + ", ".join(f"{t} {v['garrison']}" for t, v in SETTLEMENTS.items() if v.get("garrison")) + " Retinues). "
@@ -3772,7 +3776,7 @@ NAME_DISPLAY = {
     "Pilum": "Throwing Spear",
     "Farm Tools": "Farm Tool",
     "Artillery Park": "Ordnance Yard",
-    "Coliseum": "Drill Yard",
+    #"Coliseum": "Drill Yard",
     "Forestry": "Carpentry",       # Nov 8 2026: Forestry took Carpentry's place
     "Javelin": "Throwing Axe",
     "Crafted" : "Tempered",
@@ -3780,9 +3784,11 @@ NAME_DISPLAY = {
     #"to-hit", "to-Strike",
     #"Recover", "Heal",
     "Preceptory of the Knight's Templar": "Sacred Preceptory",
-    "Knight's Templar": "Oathsworn Knight",
-    "Knight Templar": "Oathsworn Knight",
+    "Knight's Templar": "Oathsworn Knights",
+    "Knight Templar": "Oathsworn Knights",
+    "Levy":"Levies",
     "Man-at-Arms":"Warriors",
+    "Sergeant":"Men-at-Arms",
     "Recover": "Heal",
     "RECOVER": "HEAL",
     "Recovered" : "Healed",
@@ -4149,16 +4155,10 @@ GLOSSARY.update({
     "Natural": f"A Holding property: it pays no {UPKEEP_TERM} and may be built in a Hamlet.",
     SUPPLY_TERM: ((f"Gold you pay each Empire Phase for your Armies: each Army's cost by Retinue type, minus every "
                    f"{SUPPLY_TERM} -X (never below 0). Holdings and Infrastructure pay {UPKEEP_TERM} instead.")),
-    UPKEEP_TERM: ((f"Gold you pay each Empire Phase for your Holdings and Infrastructure. Holding {UPKEEP_TERM} {_HOLDING_COST_TEXT}; "
-                   f"each Infrastructure lists its own. Nothing is paid while a piece is inactive (being built, Damaged, under Repair "
-                   f"or {SHUTTER_TERM}). {UPKEEP_TERM} -X lowers the total, never below 0.")),
-    "Craft":   ((f"Your trade value, from every effect that gives Craft +X. For each active Trade Agreement, both players gain "
-                f"{TRADE_RULES['income_per_craft']} × the Host's Craft.")),
+    UPKEEP_TERM: ((f"Gold you pay each Empire Phase for your active Holdings and Infrastructure. {UPKEEP_TERM} -X lowers the total, never below 0.")),
+    "Craft":   "Your trade value: the total of every effect that gives Craft +X. The Host's Craft sets the Trade Income of each of their Trade Agreements.",
     CHAIN_TERM: ("A Holding's " + CHAIN_TERM + " is the line of Holdings it builds from, usually running from a Raw Material "
-                 "up to a Monument. You may start building a Holding only while you control one complete line of its "
-                 + CHAIN_TERM + ", anywhere in your empire; this is checked only when you start it. A Holding placed in the "
-                 "same Settlement Ward as its immediate parent shares that Ward, and the chain can continue upward the same way. "
-                 "Each Holding carries at most one descendant in its Ward. (Core Principle 13.)"),
+                 "up to a Monument."),
     SHUTTER_TERM: (f"A Holding or Infrastructure set inactive while you're Insolvent because its {UPKEEP_TERM} went unpaid. "
                    f"It gives no effect and pays no {UPKEEP_TERM}, but its {UPKEEP_TERM} still counts toward what you owe. It's restored at "
                    f"any Yields & Expenditures step where you can pay its {UPKEEP_TERM}. If it becomes Damaged, it's no longer {SHUTTER_TERM}."),
@@ -4422,7 +4422,7 @@ GLOSSARY_CATEGORIES = [
     ('Battle Structure', ['Battle', 'Skirmish', 'Attacker / Defender', 'Seize the Initiative', 'Tactic', 'Field', 'Casualty', 'Initiative', BLUNDER, 'Strike', 'to-Strike number', 'AP', 'Save', 'Endurance', 'Fatigued', FATIGUE_TOKEN, 'Morale', 'Break check', 'Panic check', 'Rout', 'Fall Back']),
     ('Combat Keywords — Defense', [PARRY, 'Parry +1', RIPOSTE, 'Riposte +1', RECOVER, ENDURING, MINUS_1_TBH, 'Phalanx X', PLANISHING, FLUTED, SHIELD_WALL]),
     ('Combat Keywords — Offense', [RANGED_KW, DEADLY, 'Deadly +1', CLEAVE, 'Cleave +1', POISON, DESTROY_SHIELD, UNSTOPPABLE, SERRATED, 'Hook X', WEDGE, 'First Charge X']),
-    ('Combat Keywords — Handling', ['Equipped', STEADY, UNWIELDY, BRACED, NIMBLE, DRILLED, TWO_H, RANGER, FLORENTINE, NO_PARRY, CRUDE, ONE_SHOT, PONDEROUS, 'Shield Initiative', 'Buckler with 2H', GUIGE_STRAP]),
+    ('Combat Keywords — Handling', ['Equipped', STEADY, UNWIELDY, BRACED, NIMBLE, DRILLED, TWO_H, RANGER, FLORENTINE, NO_PARRY, CRUDE, ONE_SHOT, SECOND_VOLLEY, PONDEROUS, 'Shield Initiative', 'Buckler with 2H', GUIGE_STRAP]),
     ('Combat Keywords — Immune / Negate', ['Immune [keyword]', 'Negate [keyword]']),
     ('Equipment Tiers', [k for k in map(str, GLOSSARY) if k.split()[0] in {display_tier(x) for x in TIERS} | set(globals().get("ITEM_TIER_DISPLAY", {}).values()) or k == "Ranged Weapons"]),
 ]
@@ -4455,7 +4455,7 @@ GLOSSARY_SEE = {
     SUPPLY_TERM: 'treasury-upkeep', UPKEEP_TERM: 'treasury-upkeep', SHUTTER_TERM: 'insolvency-bankruptcy', 'Craft': 'who-can-trade', 'Can Trade': 'who-can-trade',
     'War Weariness': 'innate-public-order-modifiers',
     'Settlement Ward': 'settlement-wards', CHAIN_TERM: 'mastery-chain', CHAIN_TERM + " X": 'mastery-chain',
-    'Root': 'root',
+    'Root': 'root', 'Garrison': 'garrisons', 'Standing Rank': 'standing-rank', 'Max Influence': 'standing-rank',
     **{t: 'timers' for t in TIMERS},
     **{t: 'territory-terrain' for t in ('Territory', 'Province', 'Border', 'Controlled', 'Contested', 'Uncontested',
                                          'Uncontrolled', 'Range X', 'Within', 'Adjacent', 'Next to')},
@@ -4606,7 +4606,7 @@ def holding_combat_tags(text, sim=False):
     _c0 = max(_crit) if _crit else 0
     if _c0: out.append(f"Crit +{_c0}")
     if _mcrit and max(_mcrit) > _c0: out.append(f"Melee Crit +{max(_mcrit) - _c0}")
-    if _re_disp.search(r"\bImmune One-Shot\b", t, _I): out.append("Immune One-Shot")
+    if _re_disp.search(r"\b" + SECOND_VOLLEY + r"\b", t, _I): out.append(SECOND_VOLLEY)   # Ballistarium (was Immune One-Shot)
     # Shield line (Nov 8 2026)
     if _re_disp.search(r"Shield Initiative penalty reduced by 1", t, _I): out.append("Shield Init +1")
     if _re_disp.search(r"Equipped with a 2H Weapon may Equip a Buckler", t, _I): out.append("Buckler 2H")

@@ -35,7 +35,7 @@ from renown_data_d10 import (
 from renown_data_d10 import (
     DEADLY, CLEAVE, DEFLECT, DESTROY_SHIELD, DRILLED, DUAL_WIELD, HALFSWORD,
     MINUS_1_TBH, PONDEROUS, MINUS_1_PARRY, NEGATE_RIPOSTE, NEGATE_SHIELDED, NEGATE_TEMPERED, NEGATE_UNSTOPPABLE,
-    NIMBLE, NO_PARRY, CRUDE, ONE_SHOT, PARRY, FLORENTINE, PLANISHING, FLUTED, POISON, RECOVER, RIPOSTE, SERRATED,
+    NIMBLE, NO_PARRY, CRUDE, ONE_SHOT, SECOND_VOLLEY, PARRY, FLORENTINE, PLANISHING, FLUTED, POISON, RECOVER, RIPOSTE, SERRATED,
     STEADY, STRAIN, TWO_H, UNBREAKABLE, UNSTOPPABLE, UNWIELDY, ENDURING,
     IMMUNE_DESTROY_SHIELD, IMMUNE_STRAIN, IMMUNE_UNWIELDY,
 )
@@ -215,7 +215,9 @@ class StaticArmy:
 
         if ld.ranged:
             ranged_profile = RANGED[ld.ranged]
-            ranged_is_one_shot = ONE_SHOT in ranged_profile["tags"] and "Immune One-Shot" not in ld.extra_tags
+            # EQUIP_VOLLEY2: the Skirmish-2 variant of a Second Volley army (second_volley_variant), whose "normal"
+            # phase is read for Skirmish 2 only, so its One-Shot weapon may still be Equipped there
+            ranged_is_one_shot = ONE_SHOT in ranged_profile["tags"] and EQUIP_VOLLEY2 not in ld.extra_tags
         else:
             ranged_profile = None
             ranged_is_one_shot = False
@@ -612,6 +614,22 @@ EQUIP_FIRST_MELEE = "Equip:first=melee"
 EQUIP_NORMAL_RANGED = "Equip:normal=ranged"
 EQUIP_FIRST_2H = "Equip:first=2h"        # the 2H set (Guige Strap's weapon_2h, or a 1H/2H weapon's 2H profile)
 EQUIP_NORMAL_2H = "Equip:normal=2h"
+EQUIP_VOLLEY2 = "Equip:volley2"         # internal: the Skirmish-2 variant of a Second Volley army (never resolved)
+
+
+def second_volley_variant(ld):
+    """Second Volley (Ballistarium): "One-Shot weapons may also be Equipped in the second Skirmish of a Battle, if they
+    were Equipped in the first." Returns the army as it fights Skirmish 2 (its "normal" phase is the One-Shot weapon,
+    still Equipped), or None when Skirmish 2 is like any later Skirmish: no Second Volley, no One-Shot weapon, or
+    the weapon wasn't Equipped in Skirmish 1. Sim simplification: an army that fires in Skirmish 1 fires again in
+    Skirmish 2 (the equipment resolver chooses Skirmish 1 and Skirmish 3+ only)."""
+    if not (ld.ranged and SECOND_VOLLEY in ld.extra_tags and ONE_SHOT in RANGED[ld.ranged]["tags"]):
+        return None
+    if EQUIP_FIRST_MELEE in ld.extra_tags:          # melee (or the 2H set) in Skirmish 1: the volley is lost
+        return None
+    t = set(ld.extra_tags) - {EQUIP_NORMAL_2H}
+    t |= {EQUIP_VOLLEY2, EQUIP_NORMAL_RANGED}
+    return ld._replace(extra_tags=frozenset(t))
 
 
 def _equip_strip(ld):
@@ -629,7 +647,7 @@ def _equip_opts(ld):
     first, later = [], []
     if ld.ranged:
         first.append("ranged")
-        if not (ONE_SHOT in RANGED[ld.ranged]["tags"] and "Immune One-Shot" not in ld.extra_tags):
+        if ONE_SHOT not in RANGED[ld.ranged]["tags"]:
             later.append("ranged")
     first.append("melee"); later.append("melee")
     if getattr(ld, "weapon_2h", None) or (WEAPONS[ld.weapon].get("profile_2h") and ld.shield):
@@ -1416,6 +1434,16 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
     # Canonical static refs (Seize only affects first-skirmish init, not anything else)
     a_static = a_no_seize
     b_static = b_no_seize
+    # Second Volley: Skirmish 2 (index 1) reads a variant army whose One-Shot weapon is still Equipped
+    _a_sv = second_volley_variant(ld_a); _b_sv = second_volley_variant(ld_b)
+    _sv_any = _a_sv is not None or _b_sv is not None
+    if _sv_any:
+        a_static_base, b_static_base = a_static, b_static
+        a_static_sv = StaticArmy(_a_sv, is_attacker=False) if _a_sv is not None else a_static
+        b_static_sv = StaticArmy(_b_sv, is_attacker=False) if _b_sv is not None else b_static
+        a_base_init_sv = np.full(n_runs, a_static_sv.base_init(False) + (1 if a_seize_persistent else 0), dtype=np.int8)
+        b_base_init_sv = np.full(n_runs, b_static_sv.base_init(False) + (1 if b_seize_persistent else 0), dtype=np.int8)
+        a_base_init_norm_base, b_base_init_norm_base = a_base_init_norm, b_base_init_norm
 
     # Weapon-aware Outrider counter tables (computed once per matchup). When a side has the
     # Outrider Intercept Post, it sees the opponent's tactic and plays the BEST RESPONSE for
@@ -1542,6 +1570,11 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
         if not active.any():
             break
         first = (sk == 0)
+        if _sv_any:                                   # Skirmish 2: the Second Volley variant; otherwise the base army
+            a_static = a_static_sv if sk == 1 else a_static_base
+            b_static = b_static_sv if sk == 1 else b_static_base
+            a_base_init_norm = a_base_init_sv if sk == 1 else a_base_init_norm_base
+            b_base_init_norm = b_base_init_sv if sk == 1 else b_base_init_norm_base
         _a_shoff = a_static.shield_off_first if first else a_static.shield_off_normal
         _b_shoff = b_static.shield_off_first if first else b_static.shield_off_normal
         # Riposte counter-damage this skirmish (reset each iteration; set in the save blocks below).
@@ -2415,7 +2448,7 @@ def run_matchup_tiltyard_adaptive(ld_a, ld_b, n_runs=100, **kwargs):
         # Drop the real melee → unit falls back to Farm Tools + multi-shot bow.
         # For one-shot ranged, ranged-only variant doesn't make sense.
         from renown_combat import RANGED
-        if ONE_SHOT in RANGED[ld.ranged]["tags"] and "Immune One-Shot" not in ld.extra_tags:
+        if ONE_SHOT in RANGED[ld.ranged]["tags"]:
             return None
         return ld._replace(weapon="Farm Tools")
 

@@ -116,7 +116,7 @@ var SIM = (function () {
     const B = battle(); B.id = "sim" + REC.battles.length; B.sk = 1; B.round = 0; B.rev = null; B.rolls = {}; B.strk = {}; B.par = {}; B.shDest = {}; B.clv = {}; B.log = []; B.dice = true; B.aiPk = {};
     Object.keys(LOCAL_PICKS).forEach(k => delete LOCAL_PICKS[k]);
     const start = { A: (sideArmy(B.A).a || {}).count || 0, B: (sideArmy(B.B).a || {}).count || 0 }, cas = { A: 0, B: 0 }, tac = [], first = [];
-    let end = null;
+    let end = null, fbWin = null;
     for (let sk = 0; sk < 15 && !end; sk++) {
       for (const X of ["A", "B"]) {
         const sd = B[X];
@@ -145,13 +145,13 @@ var SIM = (function () {
         for (const X of ["A", "B"]) { const sd = B[X], c = sideCalc(X); if (!c || c.immunePanic) continue; const pn = (sd.cas || 0) + (c.enduring ? 0 : (sd.rcv || 0));
           if (pn >= pt && sideAlive(X)) { roll(X, "Morale"); const n = pendCas(X); if (n) { applyCas(X, n); cas[X] += n; } } }
       } else first.push(null);
-      const fb = cell[0].end || cell[1].end;
+      const fb = cell[0].end || cell[1].end, fbA = B.rev.A === "Fall Back", fbB = B.rev.B === "Fall Back";
       endSkirmish();
       const aA = sideAlive("A"), aB = sideAlive("B");
       if (!aA || !aB) end = !aA && !aB ? "mutual" : aA ? "A" : "B";
-      else if (fb) end = "fall back";
+      else if (fb) { end = "fall back"; fbWin = fbA === fbB ? null : fbA ? "B" : "A"; }   // RULES › Ending a Battle: the side that Falls Back loses
     }
-    const win = end === "A" || end === "B" ? end : null;
+    const win = end === "A" || end === "B" ? end : end === "fall back" ? fbWin : null;
     // casualties from the head counts (the board applies Strike casualties itself, not through applyCas)
     for (const X of ["A", "B"]) { const a = sideArmy(B[X]).a; cas[X] = Math.max(cas[X], start[X] - (a ? +a.count || 0 : 0)); }
     const side = X => { const sd = B[X]; return sd.kind === "bandit" ? { bandit: sd.camp } : { pid: sd.pid, aid: sd.aid }; };

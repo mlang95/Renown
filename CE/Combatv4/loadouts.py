@@ -1398,7 +1398,7 @@ def _token_used(tok, ld, need, gear):
         return ld.ranged is not None
     if tok.startswith("Melee "):
         return ld.weapon not in (None, "Farm Tools")
-    if tok == "Immune One-Shot":
+    if tok == "Second Volley":                     # Ballistarium: matters only with a One-Shot ranged weapon
         return ld.ranged is not None and ONE_SHOT in RANGED[ld.ranged].get("tags", [])
     if tok == "Shield Init +1":
         return sh is not None and SHIELDS[sh]["init"] < 0

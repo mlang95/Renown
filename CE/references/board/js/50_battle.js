@@ -84,10 +84,11 @@ function g2hPair(a){const n=g2h(a);return !!n&&!((EQ.weapons[n].tags||[]).includ
 function eqWName(a,e){return e.mode==="ranged"?a.ranged:e.mode==="2h"&&g2h(a)?a.weapon2h:(a.weapon||"");}
 function eqOptions(X){const B=battle(),{p,a}=sideArmy(B[X]);if(!a)return {opts:["melee"],bastard:false};fixBastard(a);
   const r=(a.ranged&&a.ranged!=="None")?EQ.ranged[a.ranged]:null,real=!!a.weapon&&a.weapon!=="Farm Tools",
-        one=!!r&&(r.tags||[]).includes("One-Shot")&&!hasArmyTok(p,"Immune One-Shot"),sk1=(B.sk||1)===1,bastard=!!prof2h(a.weapon);
+        one=!!r&&(r.tags||[]).includes("One-Shot"),sk1=(B.sk||1)===1,
+        volley2=one&&(B.sk||1)===2&&hasArmyTok(p,"Second Volley")&&String((B.eq1||{})[X]||"").split(":")[0]==="ranged",bastard=!!prof2h(a.weapon);
   let opts;
   if(!r)opts=["melee"];
-  else if(one)opts=sk1?["ranged","melee"]:["melee"];    // One-Shot: may be Equipped in the first Skirmish only, never after
+  else if(one)opts=sk1||volley2?["ranged","melee"]:["melee"];    // One-Shot: the first Skirmish only (Second Volley: also the second, if Equipped in the first)
   else if(!real)opts=["ranged"];                         // ranged-only (Farm Tools sidearm) keeps firing
   else opts=["ranged","melee"];                          // carries both (dual-equip)
   const flor=hasArmyTok(p,"Florentine");
@@ -324,6 +325,7 @@ async function loadPicks(){
   ["A","B"].forEach(s=>{const v=PICKS[s]&&PICKS[s].tactic;if(v&&v.includes("|")){const [t,e,w]=v.split("|");PICKS[s].tactic=t;PICKS[s].eq=e;PICKS[s].swap=w==="S";}});
   if(PICKS.revealed&&PICKS.A.tactic&&PICKS.B.tactic&&!(B.rev&&B.rev.sk===B.sk)){
     B.rev={sk:B.sk,A:PICKS.A.tactic,B:PICKS.B.tactic,eqA:PICKS.A.eq||eqCode("A"),eqB:PICKS.B.eq||eqCode("B")};
+    if(B.sk===1)B.eq1={A:B.rev.eqA,B:B.rev.eqB};   // Second Volley reads what each side Equipped in Skirmish 1
     // Heritage "before Tactics are revealed, you may swap your Tactic with your opponent's" (chosen blind with the pick)
     {const sw=["A","B"].filter(X=>PICKS[X].swap&&sideSwaps(X));if(sw.length===1){const t=B.rev.A;B.rev.A=B.rev.B;B.rev.B=t;blog(sideNm(sw[0])+" swaps Tactics ("+sideSwaps(sw[0])+")");}}
     blog("Tactics revealed — A: "+B.rev.A+" ("+B.rev.eqA+"), B: "+B.rev.B+" ("+B.rev.eqB+")");
@@ -688,8 +690,8 @@ function actionsHTML(X){
       (rolled?'Break check: '+bd.lost+' casualties ('+bd.n+'d10 vs '+bd.target+'+)':'Break check: '+(BT.moraleDiceMax||5)+'d10 vs '+c.morale+'+, failures are casualties ('+(B.dice?'roll it after the Panic checks':'roll it after end Skirmish')+')')+'. Then +1 Fatigue token.</div>';}
   return h+'</div>';
 }
-// the Battle's result once a Skirmish has ended it (rules: End the Skirmish): wiped out or Routed loses; both = no winner;
-// a Fall Back ends it without naming a winner. Waits for any Break check still to roll.
+// the Battle's result once a Skirmish has ended it (rules: Ending a Battle): a side wiped out, Routed or Falling Back
+// loses; both = no winner. Waits for any Break check still to roll.
 // what both sides still owe before a Battle can end and name a winner: casualties to apply, Panic checks, Break checks
 function battleOwed(){const B=battle();if(!B.id)return "";const L=[];
   ["A","B"].forEach(X=>{if(pendCas(X)>0)L.push(sideNm(X)+": apply casualties");});
@@ -700,24 +702,20 @@ function battleOwed(){const B=battle();if(!B.id)return "";const L=[];
 function battleOutcome(){const B=battle(),R=B.endRep&&B.endRep.sk===B.sk?B.endRep:null;if(!B.id||!R||R.rows.some(brkPending))return null;
   const lost={},why={};
   ["A","B"].forEach(X=>{const r=R.rows.find(x=>x.X===X),c=sideCalc(X),n=c?(c.a.count||0):0;
-    if(n<=0||(r&&r.wiped)){lost[X]=1;why[X]="is wiped out";}else if(r&&r.rout){lost[X]=1;why[X]="Routs";}});
+    if(n<=0||(r&&r.wiped)){lost[X]=1;why[X]="is wiped out";}else if(r&&r.rout){lost[X]=1;why[X]="Routs";}
+    else if(r&&r.fb&&r.tac==="Fall Back"){lost[X]=1;why[X]="Falls Back";}});
   if(lost.A&&lost.B)return {win:"",why};if(lost.A)return {win:"B",why};if(lost.B)return {win:"A",why};
-  const fb=R.rows.filter(r=>r.fb&&r.tac==="Fall Back").map(r=>r.X);
-  return fb.length?{win:null,fb,why}:null;}
+  return null;}
 function resultHTML(oc){const B=battle(),nm=X=>esc(sideNm(X));let h='<div class="bcmd bresult">';
   const pl=X=>B[X].kind==="bandit",reasons=["A","B"].filter(X=>oc.why[X]).map(X=>nm(X)+' '+(pl(X)?{"Routs":"Rout","is wiped out":"are wiped out"}[oc.why[X]]:oc.why[X]));
-  if(oc.win===null){
-    h+='<div class="bcmd-t">'+oc.fb.map(nm).join(" and ")+' Fall'+(oc.fb.length>1?'':'s')+' Back: the Battle ends</div>'+
-      '<div class="note">The rules don\'t name a winner for a Fall Back.</div><div class="bcmd-row">'+
-      '<button class="bFinish" data-w="A">'+nm("A")+' won</button><button class="bFinish" data-w="B">'+nm("B")+' won</button><button class="bFinish" data-w="">No winner</button></div>';}
-  else{
+  {
     h+='<div class="bcmd-t">'+(oc.win?nm(oc.win)+' wins the Battle':'No winner')+'</div><div>'+reasons.join(' · ')+'</div>';
     if(oc.win){const L=oc.win==="A"?"B":"A",lc=sideCalc(L),cost=+((lc&&lc.rt&&lc.rt.cost)||0);
       if(B[L].kind!=="bandit")h+='<div>Spoils of War: '+nm(oc.win)+' Extorts up to '+cost.toLocaleString()+' ('+esc((lc&&lc.a.retinue)||"")+' cost)</div>';
       else{const M=mapState(),cp=M.camps[B[L].camp]||{},home=cp.home&&M.camps[cp.home]&&M.camps[cp.home].out===cp.uid?M.camps[cp.home]:null,
           gold=(+cp.gold||0)+(home?(+home.gold||0):0);
         h+='<div>The Bandits are destroyed: '+nm(oc.win)+' Extorts their whole Treasury ('+gold.toLocaleString()+', Spoils of War included)'+(home?', and their camp @ '+esc(cp.home)+' goes with them':'')+'</div>';}}
-    ["A","B"].forEach(X=>{if(oc.why[X]&&B[X].kind!=="bandit"&&!String(B[X].aid||"").startsWith("g:"))h+='<div>'+nm(X)+(oc.why[X]==="Routs"?' is destroyed and':'')+' leaves the map</div>';});
+    ["A","B"].forEach(X=>{if(oc.why[X]&&oc.why[X]!=="Falls Back"&&B[X].kind!=="bandit"&&!String(B[X].aid||"").startsWith("g:"))h+='<div>'+nm(X)+(oc.why[X]==="Routs"?' is destroyed and':'')+' leaves the map</div>';});
     h+='<div class="note">Fatigue tokens are removed.</div><button class="bFinish go" data-w="'+(oc.win||"")+'">Finish battle</button>';}
   return h+'</div>';}
 // before the Battle: who Seizes the Initiative; Start lights up once that is set
@@ -1067,7 +1065,7 @@ function wireBattle(host){
       B.seizeSet=false;PEEK=false;TAC_SEL={};blog("Battle restarted");save();render();return;}
     ["A","B"].forEach(X=>{if(B[X].kind==="bandit"){const cp=mapState().camps[B[X].camp];if(cp)armBandits(cp);}});
     ["A","B"].forEach(X=>{const sa=sideArmy(B[X]);if(sa&&sa.a&&!sa.bandit)delete sa.a.pillage;});
-    B.id=Date.now().toString(36);B.sk=1;B.round=0;B.rev=null;B.rolls={};B.strk={};B.par={};B.sv={};B.rip={};B.pendCas={};B.svd={};B.pnk={};B.ripCas={};B.brk={};B.shDest={};B.clv={};B.log=[];B.endRep=null;PEEK=false;
+    B.id=Date.now().toString(36);B.sk=1;B.round=0;B.rev=null;B.rolls={};B.strk={};B.par={};B.sv={};B.rip={};B.pendCas={};B.svd={};B.pnk={};B.ripCas={};B.brk={};B.shDest={};B.clv={};B.eq1={};B.log=[];B.endRep=null;PEEK=false;
     B.start={A:sideCalc("A").a.count||0,B:sideCalc("B").a.count||0};B.A.cas=0;B.B.cas=0;B.A.rcv=0;B.B.rcv=0;blog("Battle begins");save();loadPicks().then(render);};
   host.querySelectorAll("#bStart,#bStartGo").forEach(b=>b.onclick=startFn);
   host.querySelectorAll(".bseize").forEach(b=>b.onclick=()=>{B.seize=b.dataset.v;B.seizeSet=true;save();render();});

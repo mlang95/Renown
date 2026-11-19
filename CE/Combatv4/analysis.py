@@ -26,7 +26,7 @@ from renown_combat import RETINUES
 #   first Skirmish: Equip:first=melee / Equip:first=2h -> melee; otherwise the ranged weapon if carried
 #   later Skirmishes: Equip:normal=ranged -> ranged; Equip:normal=2h -> melee (2H set); otherwise melee
 # A build with no Equip:* tags at all uses the engine default: ranged wherever it may (a One-Shot ranged
-# weapon only in the first Skirmish, unless the build has Immune One-Shot).
+# weapon only in the first Skirmish, the first two with Second Volley; melee after).
 def _tagset(tags):
     if tags is None or (isinstance(tags, float) and np.isnan(tags)):
         return set()
@@ -47,7 +47,7 @@ def melee_equipped(weapon, ranged, tags):
     if any(x.startswith("Equip:") for x in t):          # declared: later phases are melee unless normal=ranged
         return "Equip:normal=ranged" not in t
     from renown_data import RANGED, ONE_SHOT          # undeclared: engine default
-    one_shot = ONE_SHOT in RANGED.get(ranged, {}).get("tags", []) and "Immune One-Shot" not in t
+    one_shot = ONE_SHOT in RANGED.get(ranged, {}).get("tags", [])
     return one_shot
 
 

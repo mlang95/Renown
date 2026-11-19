@@ -524,6 +524,15 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
     Pa = pack_side(a_loadouts, is_attacker=True)
     Pb = pack_side(b_loadouts, is_attacker=False)
     RP = _precompute_regen_parry(Pa, Pb)
+    # Second Volley (Ballistarium): Skirmish 2 (index 1) reads a second pack in which each such army's One-Shot
+    # weapon is still Equipped (vc.second_volley_variant); every other army is packed unchanged.
+    _sva = [vc.second_volley_variant(ld) for ld in a_loadouts]
+    _svb = [vc.second_volley_variant(ld) for ld in b_loadouts]
+    _sv_any = any(v is not None for v in _sva) or any(v is not None for v in _svb)
+    if _sv_any:
+        Pa_sv = pack_side([v if v is not None else ld for v, ld in zip(_sva, a_loadouts)], is_attacker=True)
+        Pb_sv = pack_side([v if v is not None else ld for v, ld in zip(_svb, b_loadouts)], is_attacker=False)
+        RP_sv = _precompute_regen_parry(Pa_sv, Pb_sv)
     # Outrider counter-pick precompute (per-pair best-response tables + modes). Inert pairs
     # have mode=None and are skipped. Counter index tables are (npairs, 7) per side.
     a_omode, b_omode, a_ct, b_ct = _precompute_outrider_tables(list(zip(a_loadouts, b_loadouts)), Pa, Pb)
@@ -607,6 +616,12 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
     # "every" seize adds +1 to the normal base_init too (persistent).
     a_bi_n = a_bi_n + a_seize_persist.astype(np.int64)
     b_bi_n = b_bi_n + b_seize_persist.astype(np.int64)
+    if _sv_any:
+        a_ap_sv = tile(Pa_sv["ap_normal"]); b_ap_sv = tile(Pb_sv["ap_normal"])
+        a_bi_sv = tile(Pa_sv["binit_normal"]) + a_seize_persist.astype(np.int64)
+        b_bi_sv = tile(Pb_sv["binit_normal"]) + b_seize_persist.astype(np.int64)
+        Pa_base, Pb_base, RP_base = Pa, Pb, RP
+        a_ap_nb, b_ap_nb, a_bi_nb, b_bi_nb = a_ap_n, b_ap_n, a_bi_n, b_bi_n
 
     def tflag(P, skl, tag):
         key = tag.replace(" ", "_").replace("+", "p")
@@ -620,6 +635,11 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
                               Pb["binit_first_seize"], Pb["binit_first_noseize"],
                               Pa["binit_normal"] + _ev(Pa), Pb["binit_normal"] + _ev(Pb),
                               tab, vc.FRONT_CAP, vc.RESERVE_CAP)
+        if _sv_any:
+            _opt_sv = _OP.precompute(Pa_sv, Pb_sv, RP_sv, None, None, None, None,
+                                     Pa_sv["binit_normal"] + _ev(Pa_sv), Pb_sv["binit_normal"] + _ev(Pb_sv),
+                                     tab, vc.FRONT_CAP, vc.RESERVE_CAP, states=("normal",))
+            _opt_base = _opt
 
     # state
     a_size = a_size0.copy(); b_size = b_size0.copy()
@@ -653,6 +673,13 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
             break
         first = (sk == 0)
         skl = "first" if first else "normal"
+        if _sv_any:                           # Skirmish 2: Second Volley packs; otherwise the base packs
+            _s2 = sk == 1
+            Pa, Pb, RP = (Pa_sv, Pb_sv, RP_sv) if _s2 else (Pa_base, Pb_base, RP_base)
+            a_ap_n, b_ap_n = (a_ap_sv, b_ap_sv) if _s2 else (a_ap_nb, b_ap_nb)
+            a_bi_n, b_bi_n = (a_bi_sv, b_bi_sv) if _s2 else (a_bi_nb, b_bi_nb)
+            if mode == "optimal":
+                _opt = _opt_sv if _s2 else _opt_base
         _a_shoff = tile(Pa[f"shield_off_{skl}"]); _b_shoff = tile(Pb[f"shield_off_{skl}"])
 
         # Apothecary mastery: heal at start of skirmish (after first), 1 per 4 prev-skirmish COMBAT

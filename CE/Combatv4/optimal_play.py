@@ -262,15 +262,17 @@ def maximin(M, mask, rows=True):
 
 
 def precompute(Pa, Pb, RP, a_bi_first_seize, a_bi_first_noseize, b_bi_first_seize, b_bi_first_noseize,
-               a_bi_normal, b_bi_normal, tab, front_cap, reserve_cap):
+               a_bi_normal, b_bi_normal, tab, front_cap, reserve_cap, states=None):
     """Per-pair optimal mixes and Outrider answers for the three Skirmish states:
     'first_a' (A holds Seize), 'first_b' (B holds Seize), 'normal'.
-    Returns {state: dict(x, y, M, a_maximin, b_maximin)}."""
+    Returns {state: dict(x, y, M, a_maximin, b_maximin)}. `states` limits which are solved (default: all three)."""
     out = {}
     tm_a = np.asarray(Pa["tac_mask"])[:, :N_TAC]; tm_b = np.asarray(Pb["tac_mask"])[:, :N_TAC]
     for state, skl, abi, bbi in (("first_a", "first", a_bi_first_seize, b_bi_first_noseize),
                                  ("first_b", "first", a_bi_first_noseize, b_bi_first_seize),
                                  ("normal", "normal", a_bi_normal, b_bi_normal)):
+        if states is not None and state not in states:
+            continue
         am = np.where(np.asarray(Pa[f"{skl}_tac_restricted"])[:, None], tm_a, True)
         bm = np.where(np.asarray(Pb[f"{skl}_tac_restricted"])[:, None], tm_b, True)
         M, _ = payoff(Pa, Pb, RP, skl, abi, bbi, tab, front_cap, reserve_cap)

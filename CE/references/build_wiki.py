@@ -388,8 +388,8 @@ WIKI_ORDER = [
         "Renown", "Introduction", "Reading These Rules", "Core Principles",
         ("Table Setup", "Setup"), ("Setup Order", "Setup"), ("Player Setup", "Setup")]),
     ("rules-empire", "Rules \u00b7 Your Empire", [
-        "Resources", "Domains & Standings", "Settlements", "Holdings", "Infrastructure",
-        "Territory & Terrain", "Armies"]),
+        "Resources", "Domains & Standings", "Settlements", "Holdings & Mastery Chains", "Holdings", "Infrastructure",
+        "Territory & Terrain", "Movement", "Armies"]),
     ("rules-turn", "Rules \u00b7 Playing a Turn", [
         "turn-sequence.html", "The Turn", "Seasons",
         ("Bandits", "Empire Phase \u00b7 step 4"), ("Treasury & Upkeep", "Empire Phase \u00b7 step 6"),

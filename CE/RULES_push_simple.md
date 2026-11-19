@@ -96,23 +96,12 @@ A few conventions make every rule in this book read the same way:
 
 12. **Equal values.** If one value equals a second, and the second equals a third, then the first and third are equal.
 
-13. **{{VAL:CHAIN_TERM}}.** A Holding's {{VAL:CHAIN_TERM}} is the line of Holdings it builds from, usually running from a Raw Material up to a Monument. {{RULE:mastery-chain}}
-    13.1 You may start building a Holding only while you control one complete line of its {{VAL:CHAIN_TERM}}, anywhere in your empire; this is checked only when you start it.
-    13.2 A Root Holding has no {{VAL:CHAIN_TERM}} requirement. {{RULE:root}}
-    13.3 A Holding placed in the same Settlement Ward as its immediate parent shares that Ward, and the chain can continue upward the same way. Each Holding carries at most one descendant in its Ward.
-    13.4 You can't build a Holding onto one whose Build Timer is still active. A Damaged Holding under a Repair Timer can still be built onto.
-
-14. **Scope.** Each Holding and Infrastructure has a Scope that limits how many of it can exist.
-    14.1 *Settlement* — one per Settlement (Raw Materials).
-    14.2 *Empire* — one per player (every other Holding and Infrastructure).
-    14.3 *Realm* — one per game (Monuments and Wonders). A Monument is taken once any player has placed it, including while it's under construction. A Wonder is taken only once it's built: any number of players may build the same Wonder at once, and the first whose Build Timer resolves takes it; every other build of it is lost. If several resolve in the same Empire Phase, the one whose build began on the earliest turn takes it; if the earliest began on the same turn, each of those Build Timers stays at 1.
-
-15. **Nothing below zero.** An effect that reduces an amount — income, cost, Influence, Speed, Retinues — stops at 0. *Example: Recession can't make a Settlement's tax income negative.* Only your Treasury (see Insolvency & Bankruptcy) and Public Order (down to {{VAL:PO_MIN}}) go below 0.
+13. **Nothing below zero.** An effect that reduces an amount — income, cost, Influence, Speed, Retinues — stops at 0. *Example: Recession can't make a Settlement's tax income negative.* Only your Treasury (see Insolvency & Bankruptcy) and Public Order (down to {{VAL:PO_MIN}}) go below 0.
 
 ## Resources
 
 - **Gold / Treasury** — your spendable wealth. Pays for Actions, {{VAL:SUPPLY_TERM}}, {{VAL:UPKEEP_TERM}}, and Muster recruitment. Running out triggers Insolvency (see Treasury & Upkeep).
-- **Domain Points** — gain {{VAL:DOMAIN_POINTS_PER_TURN}} each Rest Phase and spend it to raise a Domain value by 1 (see Domains & Standings). You gain no more once you have gained {{VAL:DOMAIN_MAX}}, once Renown is at its maximum ({{VAL:RENOWN_MAX}}), or while every Domain is at its maximum.
+- {{TERM:Domain Point}}
 - **Influence** — the weight you bring to Envoy votes: spend it to Support or Oppose other players' Envoys (see Actions & Voting).
 - **Renown** — the score of the table. Gained each Rest Phase and by completing Edicts; it sets the Era. {{RULE:renown-track}}
 - **Public Order** — the stability of your realm, raised by Faith and lowered by Doubt. Its band sets ongoing effects (see Public Order).
@@ -147,7 +136,12 @@ Many actions set a Timer to a number of turns. Each Empire Phase, every active T
 3. **Timers** — count down every active Timer by 1 (Build, Repair, Truce, Siege, Muster, Sack, Capture, in that order), then resolve each Timer that reached 0.
 4. **Bandit Mechanics** (the Host resolves) — grow Bandit Camps by the Era; any camp at {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues sends out a Bandit Army; Bandit Camps perform Cunning actions; Bandit Armies perform Move actions; spawn new Bandit Camps (in Spring, from Foster Rebellion, or from an Uprising).
 5. **Influence & Envoys** — gain Influence (not in Spring) from the Era, innate modifiers (Trade Partners, Alliances, At War, etc.), Holdings, and Infrastructure; then gain the Era's Envoys{{IF:PHASE_REFORM}} (not in Spring){{ENDIF}}.
-6. **Yields & Expenditures** — in this order: in Winter only, gain tax income from each of your Settlements by tier (see Settlements); gain Holding income; if there is a Host, the Host collects trade income and distributes it among their Trade Partners; pay Army {{VAL:SUPPLY_TERM}}, Holding and Infrastructure {{VAL:UPKEEP_TERM}}, and any other costs; resolve Extort effects; check your Treasury for the Wealth Edict condition and your Uncontested Territories for the Imperium Edict condition.
+6. **Yields & Expenditures** — in this order:
+    6.1 **Income** — in Winter only, gain tax income from each of your Settlements by tier (see Settlements); then gain Holding income.
+    6.2 **Trade** — if there is a Host, the Host collects trade income and distributes it among their Trade Partners.
+    6.3 **Upkeep** — pay Army {{VAL:SUPPLY_TERM}}, Holding and Infrastructure {{VAL:UPKEEP_TERM}}, and any other costs.
+    6.4 **Extort** — resolve every Extort effect that happens in the Extort step.
+    6.5 **Edict check** — check your Treasury for the Wealth Edict condition and your Uncontested Territories for the Imperium Edict condition.
 7. **Public Order** — total every innate Faith / Doubt source in the Public Order tables and adjust your Public Order by the net change. *(Faith and Doubt from actions are applied the moment they're generated; see Public Order.)*
 8. **Endurance** — every Army without **Strained** gains +{{VAL:ENDURANCE_REGAIN}} Endurance; then remove Strained from all Armies. *(An Army can immediately regain these effects after losing them, if applicable.)*
 9. **Remaining effects** — resolve any remaining Each Empire Phase effects.
@@ -177,7 +171,7 @@ Clockwise from the starting player, each player performs {{VAL:COUNCIL_DOMAIN}} 
 {{IF:PHASE_REFORM}}
 ### Diplomacy Phase
 
-In Spring, the Diplomacy Phase replaces the Envoy Phase: no Envoys are sent (Spring's Empire Phase grants none), and this is the only time players take Diplomacy actions. Players make Diplomacy offers to one another, in any order: each offer is a Sign Treaty (name the Treaty) or a Negotiate (state the terms). An accepted offer is a Passed Diplomacy action for both players, and the Treaty is signed at once. Each player completes up to {{VAL:ERAS.Founding.diplomacy_agreements}} agreement in Founding and Ascension and up to {{VAL:ERAS.Eminence.diplomacy_agreements}} from Eminence, each with a different player; once you have, your other offers are withdrawn and you can't accept another. End Treaty needs no answer and also uses one. You may pass instead. The Diplomacy Phase ends once every player has completed their agreements or passed. Vassals take no part. {{RULE:diplomacy-step}}
+In Spring, the Diplomacy Phase replaces the Envoy Phase: no Envoys are sent (Spring's Empire Phase grants none), and this is the only time players take Diplomacy actions. Players make Diplomacy offers to one another, in any order: each offer is a Sign Treaty (name the Treaty) or a Negotiate (state the terms). An accepted offer is a Passed Diplomacy action for both players, and the Treaty is signed at once. Each player completes up to {{VAL:ERAS.Founding.diplomacy_agreements}} agreement in Founding and Ascension and up to {{VAL:ERAS.Eminence.diplomacy_agreements}} from Eminence, each with a different player; once you have, your other offers are withdrawn and you can't accept another. End Treaty needs no answer and also uses one. You may pass instead. The Diplomacy Phase ends once every player has completed their agreements or passed. Vassals take no part. Demand Tribute and a Siege's negotiation are forced Negotiates: they happen when those actions call for them, outside the Diplomacy Phase. {{RULE:diplomacy-step}}
 {{ENDIF}}
 
 ### Battle Phase
@@ -228,6 +222,24 @@ An Age{{IDX:Age}} sets the starting Year and which Domain every player starts Ri
 - You don't begin the game with any Armies.
 - **Starting Holdings** — Select {{VAL:SETUP_CAPITAL_PICKS}} eligible Raw Material Holdings for your capital. Starting Holdings are free and begin the game built.
 - **Start of Turn 1 check-in** — before the first turn, each player resolves their Start of the Empire Phase effects, including Domain Standing effects (such as a *Perform …* Standing action, or Faith from an *Each Empire Phase* Standing effect). Then the first turn begins at the {{VAL:STARTING_TURN_PHASE_OPENER}} Phase instead of the Empire Phase.
+
+# Domains & Standings
+
+### Domain Standings
+
+Domains are the identity of your character in Renown. As you gain Renown each turn, you gain a Domain Point, which you may spend in any of the four Domains. Each Domain Point raises your Domain value by 1 in that Domain. When your Domain value reaches *{{VAL:STANDING_THRESHOLDS.Rising}}* you become Rising in that Domain, at *{{VAL:STANDING_THRESHOLDS.Established}}* Established, and at *{{VAL:STANDING_THRESHOLDS.Sovereign}}* Sovereign; each Standing raises your Standing Rank there by 1 (see Standing Rank).
+
+Each Standing you gain in a Domain makes you harder to oppose there and lets you oppose others more easily with your Influence. You also gain a unique effect at each Standing that makes it easier to achieve that Domain's objectives. A Standing effect that lets you perform an action (*Perform …*) is one-time: you use it at the Start of the next Empire Phase after you reach that Standing (a Standing you start the game with: the Start of Turn 1 check-in). Every other Standing effect applies for as long as you hold that Standing; its *Each Empire Phase* effects resolve at the Start of the Empire Phase.
+
+### Standing Rank
+
+{{TERM:Standing Rank}}{{IDX:Standing Rank}}{{IDX:Max Influence}}{{IF:!PHASE_REFORM}} Diplomacy has no Standing and uses the Era's rank instead: Founding {{VAL:ERAS.Founding.rank}}, Ascension {{VAL:ERAS.Ascension.rank}}, Eminence {{VAL:ERAS.Eminence.rank}}, Zenith {{VAL:ERAS.Zenith.rank}}.{{ENDIF}}
+
+### Domain Identities & Traits
+
+{{TABLE:domain_board}}
+
+{{GLOSSARY:Domains & Scoring}}
 
 # Actions & Voting
 
@@ -290,10 +302,6 @@ If your Diplomacy Envoy passes or is endorsed but its action fails, you may send
 
 {{ACTIONS:Prowess}}
 
-### Rule: Commanding Presence
-
-An Army can't move within Range {{VAL:PRESENCE_RANGE}} of a non-allied Army — its **Presence** — unless that Move performs a Battle against it. Settlements have Presence while their owner has a Garrison; **Presence +N** raises the Range of its owner's Settlement Presence by N. A Move that performs a Battle or Lay Siege may pass through the Presence of its target only, and can't end within any other non-allied Presence — an Army within the Presence of two non-allied pieces can attack neither. Bandit Armies have Presence; Bandit Camps don't. An Army that begins a Move within a non-allied Presence may only move to end outside every Presence (or, if at War, to Battle or Lay Siege); if it can't, it can't move.
-
 ## Cunning Actions
 
 {{ACTIONS:Cunning}}
@@ -304,7 +312,7 @@ An Army can't move within Range {{VAL:PRESENCE_RANGE}} of a non-allied Army — 
 
 ### Rule: Wavering Devotion
 
-While your Public Order is below {{VAL:FAITH_FICKLE_PO}}, you can't send Piety Envoys.
+{{DEF:Wavering Devotion}}
 
 ## Industry Actions
 
@@ -317,24 +325,6 @@ Unless you are At War with the player sending it, you can't Oppose an Industry E
 {{COLS:2}}
 
 {{GLOSSARY:Actions}}
-
-# Domains & Standings
-
-### Domain Standings
-
-Domains are the identity of your character in Renown. As you gain Renown each turn, you gain a Domain Point, which you may spend in any of the four Domains. Each Domain Point raises your Domain value by 1 in that Domain. When your Domain value reaches *{{VAL:STANDING_THRESHOLDS.Rising}}*, you become Rising in that Domain — you may spend one extra Influence on another player's Envoy of that Domain, and your Envoys gain Authority +1. This continues at a Domain value of *{{VAL:STANDING_THRESHOLDS.Established}}* (Established) and again at *{{VAL:STANDING_THRESHOLDS.Sovereign}}* (Sovereign).
-
-Each Standing you gain in a Domain makes you harder to oppose there and lets you oppose others more easily with your Influence. You also gain a unique effect at each Standing that makes it easier to achieve that Domain's objectives. A Standing effect that lets you perform an action (*Perform …*) is one-time: you use it at the Start of the next Empire Phase after you reach that Standing (a Standing you start the game with: the Start of Turn 1 check-in). Every other Standing effect applies for as long as you hold that Standing; its *Each Empire Phase* effects resolve at the Start of the Empire Phase.
-
-### Standing Rank
-
-Each Standing has a Standing Rank{{IDX:Standing Rank}}: Untested {{VAL:STANDING_RANK.Untested}}, Rising {{VAL:STANDING_RANK.Rising}}, Established {{VAL:STANDING_RANK.Established}}, Sovereign {{VAL:STANDING_RANK.Sovereign}}. Your Envoys in a Domain begin at Authority equal to your Standing Rank there, and on each vote in that Domain you may Support or Oppose up to your Standing Rank — your **Max Influence**{{IDX:Max Influence}} there.{{IF:!PHASE_REFORM}} Diplomacy has no Standing and uses the Era's rank instead: Founding {{VAL:ERAS.Founding.rank}}, Ascension {{VAL:ERAS.Ascension.rank}}, Eminence {{VAL:ERAS.Eminence.rank}}, Zenith {{VAL:ERAS.Zenith.rank}}.{{ENDIF}}
-
-### Domain Identities & Traits
-
-{{TABLE:domain_board}}
-
-{{GLOSSARY:Domains & Scoring}}
 
 # Diplomacy & Treaties
 
@@ -392,6 +382,25 @@ Settlements have a Reach value set by their tier, from {{VAL:SETTLEMENTS.Village
 
 Hamlets are unique Settlements, placed *exactly* Range {{VAL:HAMLET_RANGE}} from your capital at the start of the game. These small farmland communities produce no tax income or Muster limit, but have {{VAL:SETTLEMENTS.Hamlet.wards}} Settlement Wards. You may only build **Natural** Holdings in a Hamlet, and a Holding in a Hamlet can only share a Ward with its parent if it is itself Natural. You may also build Arable Land in a Hamlet even if that Raw Material isn't in the Hamlet's region.{{IDX:Hamlet}}
 
+## Holdings & Mastery Chains
+
+{{TERM:Pursuit}} The full list is in the Holdings chapter.
+
+{{TERM:Mastery Chain}} {{RULE:mastery-chain}}
+
+1. You may start building a Holding only while you control one complete line of its {{VAL:CHAIN_TERM}}, anywhere in your empire; this is checked only when you start it.
+2. A Root Holding has no {{VAL:CHAIN_TERM}} requirement. {{RULE:root}}
+3. A Holding placed in the same Settlement Ward as its immediate parent shares that Ward, and the chain can continue upward the same way. Each Holding carries at most one descendant in its Ward.
+4. You can't build a Holding onto one whose Build Timer is still active. A Damaged Holding under a Repair Timer can still be built onto.
+
+### Scope
+
+Each Holding and Infrastructure has a Scope that limits how many of it can exist.
+
+- *Settlement* — one per Settlement (Raw Materials).
+- *Empire* — one per player (every other Holding and Infrastructure).
+- *Realm* — one per game (Monuments and Wonders). A Monument is taken once any player has placed it, including while it's under construction. A Wonder is taken only once it's built (see Infrastructure).
+
 {{GLOSSARY:Settlements & Holdings}}
 
 ## Infrastructure
@@ -404,7 +413,7 @@ Infrastructure comes in 5 ascending tiers.{{IDX:Primitive}}{{IDX:Developed}}{{ID
 
 To build any Infrastructure, you need at least one active Infrastructure of the tier below it — so Developed needs one Primitive, Sophisticated needs one Developed (and therefore one Primitive), and so on up to Wondrous. *One Tier Primitive* means any one Primitive Infrastructure. Some Infrastructure also names its own requirement on top of this: a Library needs a {{VAL:INFRASTRUCTURE.Library.requirement}}, and a Magistrate's Hall needs a {{VAL:INFRASTRUCTURE.Magistrate's Hall.requirement}}.
 
-Wonders{{IDX:Wonder}} are the Wondrous tier, with Realm Scope: each is built once per game and needs the Infrastructure named in its requirement. They're Edict-satisfying buildings with very powerful effects. A Wonder exists inside your capital and can't be Razed or Damaged. Your capital can hold every Wonder, but you build one Wonder at a time: you can't start a Wonder while another of yours is under its Build Timer.
+Wonders{{IDX:Wonder}} are the Wondrous tier, with Realm Scope: each is built once per game and needs the Infrastructure named in its requirement. They're Edict-satisfying buildings with very powerful effects. A Wonder exists inside your capital and can't be Razed or Damaged. Your capital can hold every Wonder, but you build one Wonder at a time: you can't start a Wonder while another of yours is under its Build Timer. A Wonder is taken only once it's built: any number of players may build the same Wonder at once, and the first whose Build Timer resolves takes it; every other build of it is lost. If several resolve in the same Empire Phase, the one whose build began on the earliest turn takes it; if the earliest began on the same turn, each of those Build Timers stays at 1.
 
 The full list of Infrastructure — tiers, build times, {{VAL:UPKEEP_TERM}}, requirements, and effects:
 
@@ -413,20 +422,6 @@ The full list of Infrastructure — tiers, build times, {{VAL:UPKEEP_TERM}}, req
 Build times, in turns, by what you're building:
 
 {{TABLE:build_timers}}
-
-## Territory & Terrain
-
-Territory is the smallest unit of land. To move from one Territory to another, you move Range 1. To be within a Territory is Range 0; adjacent is Range 1; next to is Range 2.
-
-{{TERM:Speed X}} {{RULE:speed}}
-
-Territories carry modifiers by hex type (grassland, forest, barrens, wetlands, water, mountain), and are Uncontrolled, Contested, or Controlled. Territory begins Uncontrolled. By chartering Settlements you Control Territories: each Settlement's Reach X adds every Territory within that Range to your Province. If another player's Settlement Reach reaches any Territory you Control, that Territory is Contested.
-
-To border another player, your Reach must be within or adjacent to their Territory.
-
-{{TABLE:terrain}}
-
-{{GLOSSARY:Map & Range}}
 
 # Economy
 
@@ -452,7 +447,7 @@ Your Treasury is the gold you Control.{{IDX:Treasury}}{{IDX:Revenue}} Each Empir
 
 **Holding {{VAL:UPKEEP_TERM}}** and Build Timer follow the Holding's Standing requirement — {{VAL:HOLDING_COST_TEXT}}. Holdings and Infrastructure only pay {{VAL:UPKEEP_TERM}} while active: none while being built, Damaged, under repair, or {{VAL:SHUTTER_TERM}}.
 
-**{{VAL:SUPPLY_TERM}}** is what your Armies cost: the sum of each Army's cost (by Retinue type), minus every {{VAL:SUPPLY_TERM}} −X (never below 0). {{VAL:UPKEEP_TERM}} −X lowers Holding and Infrastructure {{VAL:UPKEEP_TERM}} the same way. Army costs by Retinue type: Levy {{VAL:RETINUES.Levy.cost}}, Man-at-Arms {{VAL:RETINUES.Man-at-Arms.cost}}, Sergeant {{VAL:RETINUES.Sergeant.cost}}, Knight Templar {{VAL:RETINUES.Knight Templar.cost}}.
+{{TERM:Supply}} {{VAL:UPKEEP_TERM}} −X lowers Holding and Infrastructure {{VAL:UPKEEP_TERM}} the same way. Army costs by Retinue type: Levy {{VAL:RETINUES.Levy.cost}}, Man-at-Arms {{VAL:RETINUES.Man-at-Arms.cost}}, Sergeant {{VAL:RETINUES.Sergeant.cost}}, Knight Templar {{VAL:RETINUES.Knight Templar.cost}}.
 
 *Tracking tip: keep three small piles — Treasury, Revenue, and costs ({{VAL:SUPPLY_TERM}} and {{VAL:UPKEEP_TERM}}). When you build or muster something with income or a cost, add it to the matching pile; when it's Damaged or an Army is disbanded, subtract it. Each turn it's just Treasury + Revenue − costs, with no recounting.*
 
@@ -475,7 +470,7 @@ If you've cut everything and a debt still remains, you're Bankrupt: your Treasur
 
 **Who can trade:** a player needs a signed Trade Agreement{{IDX:Trade Agreement}} and a **Can Trade** effect (e.g. Dirt Roads, Harbor). Players don't need to border to sign or keep one.
 
-**Craft X:** Craft Holdings count toward how much income your Trade Agreements generate — any effect that grants Craft +X.
+{{TERM:Craft}}
 
 **Trade income:** for each active Trade Agreement, both players gain gold equal to {{VAL:TRADE_RULES.income_per_craft}} × the Host's Craft X.
 
@@ -494,6 +489,32 @@ If you've cut everything and a debt still remains, you're Bankrupt: your Treasur
 
 {{GLOSSARY:Economy & Public Order}}
 
+# Map & Movement
+
+## Territory & Terrain
+
+Territory is the smallest unit of land. To move from one Territory to another, you move Range 1. To be within a Territory is Range 0; adjacent is Range 1; next to is Range 2.
+
+Territories carry modifiers by hex type (grassland, forest, barrens, wetlands, water, mountain), and are Uncontrolled, Contested, or Controlled. Territory begins Uncontrolled. By chartering Settlements you Control Territories: each Settlement's Reach X adds every Territory within that Range to your Province. If another player's Settlement Reach reaches any Territory you Control, that Territory is Contested.
+
+To border another player, your Reach must be within or adjacent to their Territory.
+
+{{TABLE:terrain}}
+
+## Movement
+
+{{TERM:Speed X}} {{RULE:speed}}
+
+Armies move with the Move action (see Prowess Actions).
+
+### Rule: Commanding Presence
+
+{{TERM:Presence}}
+
+An Army can't move within a non-allied Presence unless that Move performs a Battle against it. A Move that performs a Battle or Lay Siege may pass through the Presence of its target only, and can't end within any other non-allied Presence — an Army within the Presence of two non-allied pieces can attack neither. An Army that begins a Move within a non-allied Presence may only move to end outside every Presence (or, if at War, to Battle or Lay Siege); if it can't, it can't move.
+
+{{GLOSSARY:Map & Range}}
+
 # Armies
 
 ### Armies Overview
@@ -504,7 +525,7 @@ While an Army is engaged in a Battle or Lay Siege action started by another play
 
 ### Garrisons
 
-A Garrison{{IDX:Garrison}} is an Army that exists within each of your Settlements while you have the Garrison Infrastructure, sized by that Settlement's Garrison value (Village {{VAL:SETTLEMENTS.Village.garrison}}, Town {{VAL:SETTLEMENTS.Town.garrison}}, City {{VAL:SETTLEMENTS.City.garrison}}, Metropolis {{VAL:SETTLEMENTS.Metropolis.garrison}} Retinues). Garrisons can't perform actions or be targeted by actions, and may **Sally Forth** while their Settlement is under Siege. Garrisons have cost and {{VAL:SUPPLY_TERM}} 0 and don't count toward your Army limit. All Garrisons within an Empire share the same Retinue type and equipment, and gain the benefits of all unlocked keywords that apply to your Armies.
+{{TERM:Garrison}}{{IDX:Garrison}}
 
 ### Mustering
 
@@ -518,7 +539,7 @@ Retinue types — cost, to-Strike, and base profile:
 
 ### Blocked Armies
 
-A Blocked Army's next Move action fails, and then it loses Blocked. An Army gains **Blocked** when a condemned Prowess Envoy gives your Armies Strained and it already has Strained, or from an effect that says so. *(Besieged and Sacking Armies can't Move for as long as that lasts; see Siege Warfare. That isn't Blocked.)*
+{{TERM:Blocked}} An Army gains **Blocked** when a condemned Prowess Envoy gives your Armies Strained and it already has Strained, or from an effect that says so. *(Besieged and Sacking Armies can't Move for as long as that lasts; see Siege Warfare. That isn't Blocked.)*
 
 {{GLOSSARY:Army States}}
 
@@ -532,27 +553,29 @@ A Battle is fought as a series of Skirmishes, run through the steps below until 
 
 1. **Declare Army** — declare which Army will Skirmish (if more than one is adjacent to either Army in the Battle).
 
-2. **Seize the Initiative** — the player who performed the Battle action usually gains Seize the Initiative, but Terrain and the Ministry of Military Strategy can change that. That player gains Initiative +1 in the first Skirmish. {{RULE:seize}}
+2. {{TERM:Seize the Initiative}} {{RULE:seize}}
 
 ### The Skirmish Steps
 
 1. **Form the line.** Each side places up to {{VAL:FRONT_LINE_MAX}} Retinues in its front line — one Strike die each — and may keep up to {{VAL:RESERVE_MAX}} in reserve to replace losses as they fall. An Army of {{VAL:ARMY_MAX_RETINUES}} keeps the remainder in camp; between Skirmishes, camp and reserves refill the front line and reserve to their maximums. {{RULE:form-line}}
 
-2. **Choose Tactics and equipment.** Both players secretly pick one Tactic and, if they have a choice, the equipment they'll use this Skirmish (an Army carrying both a Ranged and a Melee weapon picks one; a Bastard Sword picks its 1H or 2H profile; an Army with Guige Strap picks its 1H Weapon and Shield or its 2H Weapon (with Florentine, that 2H Weapon may be a Dual Wielded pair of another 1H Weapon); an Army with Florentine may Dual Wield its 1H Melee Weapon instead of using its Shield), then reveal together. No one may Fall Back in the first Skirmish. A One-Shot weapon may only be Equipped in the first Skirmish; if it isn't, it can't be used that Battle. Only Equipped gear counts: while a 2H weapon is Equipped your Shield gives nothing that Skirmish.
+2. **Choose Tactics and equipment.** Both players secretly pick one Tactic and, if they have a choice, the equipment they'll use this Skirmish (an Army carrying both a Ranged and a Melee weapon picks one; a Bastard Sword picks its 1H or 2H profile; an Army with Guige Strap picks its 1H Weapon and Shield or its 2H Weapon (with Florentine, that 2H Weapon may be a Dual Wielded pair of another 1H Weapon); an Army with Florentine may Dual Wield its 1H Melee Weapon instead of using its Shield), then reveal together. No one may Fall Back in the first Skirmish. Only Equipped gear counts; One-Shot and 2H limit what you can Equip.
 
 3. **Initiative.** Add your Initiative bonuses from Tactics, weapon profiles and any other source, to a maximum of +{{VAL:INITIATIVE_MAX}} (only the Ministry of Military Strategy raises it), then subtract your penalties. Initiative has no minimum. The higher Initiative Strikes first this Skirmish. If tied, both armies strike simultaneously. Resolve this taking turns rolling strikes and saves, but do not apply casualties until both sides have fought. At {{VAL:INITIATIVE_MIN}} or lower you Blunder — your to-Strike is set to {{VAL:BLUNDER_THR}}+. {{RULE:initiative}}
 
 4. **Strike.** The side with the higher Initiative rolls a D{{VAL:FACES}} for each front-line Retinue, applying its modifiers. It Strikes on a Modified roll ≥ its to-Strike number, which is never worse than {{VAL:CAP_THR}}+ (Levy {{VAL:RETINUES.Levy.to_hit}}+, Man-at-Arms {{VAL:RETINUES.Man-at-Arms.to_hit}}+, Sergeant {{VAL:RETINUES.Sergeant.to_hit}}+, Knight Templar {{VAL:RETINUES.Knight Templar.to_hit}}+). An Unmodified {{VAL:FOCUSED_THR}} may trigger Cleave, Deadly, or Destroy Shield. {{RULE:strike}}
 
-5. **Defend.** For each Strike, a defender with Parry may Parry (D{{VAL:FACES}}, {{VAL:PARRY_BASE}}+ cancels; an Unmodified {{VAL:FOCUSED_THR}} Ripostes if the defender has Riposte), then Saves (a Modified roll: D{{VAL:FACES}} + the weapon's AP + the shield's bonus ≥ the armor value), then a defender with Recover may Recover (after a failed Save, a final D{{VAL:FACES}} ≥ the Recover value). Unsaved, unrecovered Strikes are casualties, and leave the field at once. Then the other side takes its Panic check if it owes one ({{SEE:panic}}), and Strikes, and is defended against, the same way, if able. {{RULE:defend}}
+5. **Defend.** For each Strike, a defender with Parry may Parry (D{{VAL:FACES}}, {{VAL:PARRY_BASE}}+ cancels; an Unmodified {{VAL:FOCUSED_THR}} Ripostes if the defender has Riposte), then Saves (a Modified roll: D{{VAL:FACES}} + the weapon's AP + the shield's bonus ≥ the armor value), then a defender with Recover may Recover (after a failed Save, a final D{{VAL:FACES}} ≥ the Recover value). Strikes that aren't Parried, Saved or Recovered are casualties, and leave the field at once. Then the other side takes its Panic check if it owes one ({{SEE:panic}}), and Strikes, and is defended against, the same way, if able. {{RULE:defend}}
 
 6. **Panic check.** A side that has taken {{VAL:PANIC_CASUALTY_THRESHOLD}} or more casualties this Skirmish (Strikes it Recovered still count, unless it has Enduring) takes a Panic check: roll its Morale, {{VAL:MORALE_DICE_MAX}} dice; failures are casualties. The side Struck first takes it at once — when its casualties have left the field, before it Strikes back — and if it Routs, it doesn't Strike back. Otherwise (the side that Struck first, or both sides when they Strike simultaneously) it is taken after both sides have Struck. A side takes at most one Panic check each Skirmish. A check ever modified to {{VAL:ROUT_THR}} or more Routs the whole Army. {{RULE:panic}}
 
-7. **Fatigue.** Each side that fought loses 1 Endurance; a side at 0 Endurance is Fatigued. Each Fatigued side's field then takes a Break check — roll {{VAL:MORALE_DICE_MAX}} D{{VAL:FACES}}, each ≥ its modified Morale value; failures are casualties, and a Break check never triggers a Panic check — and then gains a Fatigue token: each token is −{{VAL:FATIGUE_MORALE}} to that Army's Morale rolls; tokens stack and last until the Battle ends. A check ever modified to {{VAL:ROUT_THR}} or more Routs the whole Army. {{RULE:fatigue}}
+7. **Fatigue.** Each side that fought loses 1 Endurance; a side at 0 Endurance is Fatigued. Each Fatigued side's field then takes a Break check — roll {{VAL:MORALE_DICE_MAX}} D{{VAL:FACES}}, each ≥ its modified Morale value; failures are casualties, and a Break check never triggers a Panic check — and then gains a Fatigue token: each token worsens that Army's Morale by {{VAL:FATIGUE_MORALE}}; tokens stack and last until the Battle ends. A check ever modified to {{VAL:ROUT_THR}} or more Routs the whole Army. {{RULE:fatigue}}
 
 8. **End the Skirmish.** Both sides first finish applying casualties, their Panic checks and their Break checks; only then is the winner decided. The Battle ends if a side is wiped out, Routs (modified Morale {{VAL:ROUT_THR}}+), or successfully Falls Back. Otherwise refill the lines and begin the next Skirmish. {{RULE:end-skirmish}}
 
 ### Ending a Battle
+
+You win a Battle when your opponent is reduced to 0 Retinues, Routs, or successfully Falls Back. This does not apply if your Army is reduced to 0 Retinues, Routs, or successfully Falls Back.
 
 1. **Clean up** — remove all Fatigue tokens.
 2. **Spoils of War** — the player who won Extorts the unmodified cost of the opposing Army, by its Retinue type.
@@ -610,12 +633,14 @@ When a Siege Timer reaches 0:
 
 ### Outlaw Country
 
-Outlaw Country is zones of Territory no player can Control, where Bandit Camps spawn. Setup places zones in two ways; after Setup, every zone works the same.
+{{TERM:Outlaw Country}}
+
+Setup places zones in two ways; after Setup, every zone works the same.
 
 - **Your zone (Deploy):** demarcate {{VAL:OUTLAW_COUNTRY_START}} Territories in your starting region, each within Range 1 of at least one other Outlaw Country Territory and at least Range {{VAL:OUTLAW_BUFFER_RANGE}} from any Settlement — the first exactly Range {{VAL:OUTLAW_BUFFER_RANGE}} from your Town, and none within Range {{VAL:OUTLAW_BUFFER_RANGE}} of your Hamlet. If that's not possible, place them Range 2 from your capital Settlement.
 - **Wild zones (last Setup step):** the Host scatters more zones over the unclaimed board — the number of players ÷ {{VAL:WILD_OUTLAW.per_players}}, rounded down, + {{VAL:WILD_OUTLAW.plus}}. Each is {{VAL:OUTLAW_COUNTRY_START}} connected Territories, none on mountain or water Territory, at least Range {{VAL:WILD_OUTLAW.border_range}} from every player's Province and at least Range {{VAL:WILD_OUTLAW.spacing}} from every other Outlaw Country zone. Each Province starts the game with exactly one Outlaw Country zone.
 
-A zone is your Outlaw Country while any of its Territories is within your Province. A zone in no player's Province belongs to no one: its camps spawn and grow, but take no action until they're within a player's Province; a camp that grows into a Bandit Army Marches like any other.
+A zone in no player's Province belongs to no one: its camps spawn and grow, but take no action until they're within a player's Province; a camp that grows into a Bandit Army Marches like any other.
 
 ### Spawning Bandit Camps
 
