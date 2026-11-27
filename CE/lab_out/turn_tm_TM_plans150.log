@@ -1,0 +1,37 @@
+=== turn-matched tournament — TM_plans150 ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src last_run d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst @ 2026-11-22T01:06:28+00:00
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\turn_tm\TM_plans150
+  turn  3:   10 builds from   88 Armies ·       90 pairings · ran · 3s
+  turn  4:   15 builds from   90 Armies ·      210 pairings · ran · 5s
+  turn  5:   60 builds from   85 Armies ·    3,540 pairings · ran · 11s
+  turn  6:  115 builds from  299 Armies ·   13,110 pairings · ran · 25s
+  turn  7:  169 builds from  415 Armies ·   28,392 pairings · ran · 41s
+  turn  8:  213 builds from  475 Armies ·   45,156 pairings · ran · 60s
+  turn  9:  273 builds from  416 Armies ·   74,256 pairings · ran · 86s
+  turn 10:  383 builds from  599 Armies ·  146,306 pairings · ran · 145s
+  turn 11:  395 builds from  621 Armies ·  155,630 pairings · ran · 206s
+  turn 12:  386 builds from  661 Armies ·  148,610 pairings · ran · 268s
+  turn 13:  351 builds from  528 Armies ·  122,850 pairings · ran · 313s
+  turn 14:  403 builds from  531 Armies ·  162,006 pairings · ran · 376s
+  turn 15:  413 builds from  582 Armies ·  170,156 pairings · ran · 443s
+  turn 16:  411 builds from  654 Armies ·  168,510 pairings · ran · 511s
+  turn 17:  323 builds from  514 Armies ·  104,006 pairings · ran · 551s
+  turn 18:  342 builds from  567 Armies ·  116,622 pairings · ran · 598s
+  turn 19:  397 builds from  632 Armies ·  157,212 pairings · ran · 672s
+  turn 20:  431 builds from  672 Armies ·  185,330 pairings · ran · 750s
+  turn 21:  351 builds from  545 Armies ·  122,850 pairings · ran · 803s
+  turn 22:  378 builds from  551 Armies ·  142,506 pairings · ran · 863s
+  turn 23:  453 builds from  630 Armies ·  204,756 pairings · ran · 950s
+  turn 24:  501 builds from  690 Armies ·  250,500 pairings · ran · 1,053s
+  turn 25:  412 builds from  558 Armies ·  169,332 pairings · ran · 1,133s
+  turn 26:  456 builds from  591 Armies ·  207,480 pairings · ran · 1,221s
+  turn 27:  503 builds from  657 Armies ·  252,506 pairings · ran · 1,326s
+  turn 28:  512 builds from  682 Armies ·  261,632 pairings · ran · 1,434s
+  turn 29:  448 builds from  570 Armies ·  200,256 pairings · ran · 1,522s
+  turn 30:  472 builds from  575 Armies ·  222,312 pairings · ran · 1,616s
+  (no matplotlib in this Python: charts skipped — rerun with --report-only from a Python that has it)
+done -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\turn_tm\TM_plans150\report.md
+=== turn-matched tournament — TM_plans150 ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src last_run d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst @ 2026-11-22T01:06:28+00:00
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\turn_tm\TM_plans150
+done -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\turn_tm\TM_plans150\report.md

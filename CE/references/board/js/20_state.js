@@ -186,7 +186,10 @@ function empEconomy(b){const sn=seasonNet(b),net=Math.round(sn.net||0),g0=b.trea
   if(b.autoNet){const sea=curSeason(),part=[["Yields & expenditures",Math.round(sn.base||0)],[sea+" (Season)",Math.round(sn.seasonal||0)],["Winter tax",Math.round(sn.tax||0)],["Trade",Math.round(sn.trade||0)]];
     part[0][1]+=net-part.reduce((t,x)=>t+x[1],0);part.forEach(([k,v])=>tGold(b,v,k));}   // Winter tax, income, trade, upkeep (if auto-apply is on)
   b.insolv=(b.treasury||0)<0?(+b.insolv||0)+1:0;                              // "Bankruptcy" Doubt: consecutive Upkeep with negative Treasury
-  b.deficit=net<0?(+b.deficit||0)+1:0;                                          // "Deficit" Doubt: consecutive Upkeep with negative Income
+  {const E=seasonEcon();                                                        // "Deficit" Doubt: consecutive Upkeep with negative Income
+   if(!E)b.deficit=net<0?(+b.deficit||0)+1:0;
+   else{b.yearNet=(+b.yearNet||0)+net;                                          // seasonal: checked each Winter on the year's net (every Season since the
+     if(curSeason()===E.bill_season){b.deficit=b.yearNet<0?(+b.deficit||0)+1:0;b.yearNet=0;}}}   // last Winter, this one included); lasts until a Winter without one
   insolvent(b);
   edictTick(b,"Wealth");                                                        // check the Treasury for the Wealth Edict
   edictTick(b,"Imperium");                                                      // check Uncontested Territories for the Imperium Edict
@@ -198,6 +201,8 @@ function empPO(b,done){const m=boardMetrics(b),p0=b.po||0,fd=m.po||0,pm=poModTot
   let cut=0;inst.forEach(n=>{if(sl.length)cut+=Math.min(n,sl.shift());});
   if(cut>0){dpo+=cut;done.push("first Doubt −"+cut+" ("+fr.src.join(", ")+")");}
   b.po=applyPOFloor(b,Math.max(PO_MIN,Math.min(PO_MAX,p0+dpo)));edictTick(b,"Living Saints");
+  duressMark(b,poModRows(b).filter(r=>r.side==="doubt"&&r.n>0&&r.by).flatMap(r=>r.by));   // Duress: who gave Doubt this step
+  if(p0>PO_MIN&&(b.po||0)<=PO_MIN)duressStart(b);duressTick(b);
   // "Gain +N per Faith|Doubt|Influence": this step's Faith and Doubt (after first-Doubt cuts), and the turn's Influence
   const fg=(m.faith||0)+poModRows(b).filter(r=>r.side==="faith"&&r.n>0).reduce((a,r)=>a+r.n,0),dg=inst.reduce((a,n)=>a+n,0)-cut;
   [["faith",fg],["doubt",dg],["influence",influenceTotal(b)]].forEach(([k,n])=>{const g=fdGold(b,k,n);if(g)done.push(k[0].toUpperCase()+k.slice(1)+" +"+n+": +"+g.toLocaleString()+" gold");});
@@ -258,7 +263,7 @@ function empirePhase(){const P=D.players,done={},log=[];P.forEach(p=>done[p.id]=
   const ec={};P.forEach(p=>ec[p.id]=empEconomy(p.board));
   // "Whenever a player who isn't your Trade Partner receives Trade Income, they gain Doubt +N" (Corsair Haven)
   P.forEach(h=>srcMatch(h.board,"trade_doubt").forEach(x=>P.forEach(q=>{if(sameP(q,h)||effPair(h.id,q.id).trade||!(Math.round(ec[q.id].sn.trade||0)>0))return;
-    const g=gainDoubt(q.board,+x.m[1]);log.push(q.name+": Doubt +"+x.m[1]+" ("+x.n+" · "+h.name+")"+(g<+x.m[1]?" — "+(+x.m[1]-g)+" reduced (first Doubt)":""));})));
+    const g=gainDoubt(q.board,+x.m[1],undefined,[{pid:String(h.id),kind:srcKind(x.n)}]);log.push(q.name+": Doubt +"+x.m[1]+" ("+x.n+" · "+h.name+")"+(g<+x.m[1]?" — "+(+x.m[1]-g)+" reduced (first Doubt)":""));})));
   // 9. Extort (one effect resolving = one Extort: Black Market / Extort bonuses fire once per effect, when the step closes)
   extortGroup(()=>{runAutoExtort().forEach(x=>log.push(x));runLoans().forEach(x=>log.push(x));runPillage().forEach(x=>log.push(x));if(skims.length)creditSkims(skims).forEach(x=>log.push(x));provinceCampExtort().forEach(x=>log.push(x));});delete BST()._t;
   // 10. innate Public Order modifiers (first Doubt reductions)
@@ -436,7 +441,9 @@ function hamletOK(name){return NATURAL.has(name);}   // Hamlets take Natural Pur
 // SIMPLE: a Hamlet is started only by a Pursuit whose efficient list names "Hamlet"; anything else in a
 // Hamlet must have one of its efficient parents there. Faction pursuits count as Natural.
 function hamletRoot(name){return effLabel(name).some(e=>/^hamlet$/i.test(String(e)));}
-function hamletFits(name,present){return hamletRoot(name)||effList(name).some(h=>present.has(h));}
+// …and each Hamlet may hold RC.HAMLET_NATURAL_ROOTS other Natural Root (e.g. a Raw Material in its region; Nov 26 2026)
+const hamNatRoot=n=>{const r=R[n]||{};return !!r.root&&NATURAL.has(n)&&!hamletRoot(n);};
+function hamletFits(name,present){return hamletRoot(name)||effList(name).some(h=>present.has(h))||(hamNatRoot(name)&&[...present].filter(hamNatRoot).length<(+RC.HAMLET_NATURAL_ROOTS||0));}
 // efficient forms CHAINS not branches: each pursuit hosts at most ONE efficient rider.
 // exemptionsOf(occ): set of occupant ids that ride free (one rider per source), for an explicit occupant list.
 // "efficient" may list several sources (efficient with ANY one of them). Each source hosts at most one rider;
@@ -485,7 +492,7 @@ function canPlace(name, sid){
   const sim=occupants(sid).concat([{id:1e9,name}]);   // hypothetical (high id → existing riders keep their slot)
   const exempt=exemptionsOf(sim);
   if(tier==="Hamlet"){
-    if(SIMPLE){if(!hamletFits(name,new Set(occupants(sid).map(o=>o.name))))return {ok:false,why:"Hamlets start with "+(NAMES.filter(hamletRoot).join(" / ")||"efficient-Hamlet Pursuits")+"; others need an efficient parent there"};}
+    if(SIMPLE){if(!hamletFits(name,new Set(occupants(sid).map(o=>o.name))))return {ok:false,why:"Hamlets start with "+(NAMES.filter(hamletRoot).join(" / ")||"efficient-Hamlet Pursuits")+(+RC.HAMLET_NATURAL_ROOTS?" or "+RC.HAMLET_NATURAL_ROOTS+" other Natural Root":"")+"; others need an efficient parent there"};}
     else if(!hamletOK(name))return {ok:false,why:"Hamlets hold Natural Pursuits only"};}
   // only a Root takes an empty Ward: any other Holding must ride a free Mastery Chain parent in this Settlement
   if(needsChain(name)&&!exempt.has(1e9))return {ok:false,why:"no free "+(DATA.chainTerm||"Mastery Chain")+" parent here ("+effLabel(name).join(" / ")+") — only Roots take an empty Ward"};
@@ -497,18 +504,22 @@ function canPlace(name, sid){
 // Hamlets › special rule: a Hamlet may hold more than one of RC.HAMLET_REPEATABLE (exception to Settlement Scope)
 function hamletRepeat(n,sid){return sid!=null&&settTier(sid)==="Hamlet"&&(RC.HAMLET_REPEATABLE||[]).includes(n);}
 // Setup › Starting Holdings (pieces placed before Turn 1 carry .setup): RC.SETUP_CAPITAL_PICKS eligible Raw Material
-// Holdings in the capital, RC.SETUP_HAMLET_PICKS of RC.SETUP_HAMLET_HOLDINGS in the Hamlet
+// Holdings in the capital, RC.SETUP_HAMLET_PICKS in the Hamlet: a Holding efficient into a Hamlet while RC.SETUP_HAMLET_STARTER, else RC.SETUP_HAMLET_HOLDINGS
+function setupHamletOK(n,sid){const r=R[n]||{};return !r.deprecated&&hamletRoot(n)&&canPlace(n,sid).ok&&pLegal(n,sid,legalCtx());}
+function setupHamletOpts(ham){return !ham?[]:RC.SETUP_HAMLET_STARTER?NAMES.filter(n=>setupHamletOK(n,ham.id)):(RC.SETUP_HAMLET_HOLDINGS||[]).slice();}
+const setupHamletLbl=()=>RC.SETUP_HAMLET_STARTER?"Hamlet Holding":(RC.SETUP_HAMLET_HOLDINGS||[]).join(" / ");
 function setupRawOK(n,sid){const r=R[n]||{};return !r.deprecated&&r.type==="Raw Materials"&&!!r.root&&pLegal(n,sid,legalCtx());}
 function setupHoldFlags(){const f=[],HL=RC.SETUP_HAMLET_HOLDINGS||[],cap=capitalSett(),ham=S.settlements.find(s=>s.tier==="Hamlet");
   const nCap=+RC.SETUP_CAPITAL_PICKS||0,nHam=+RC.SETUP_HAMLET_PICKS||0,sp=S.placed.filter(q=>q.setup&&!q.fac&&q.sid!=null);
   const eligible=(q,sid)=>{const i=S.placed.indexOf(q);S.placed.splice(i,1);try{return setupRawOK(q.name,sid);}finally{S.placed.splice(i,0,q);}};   // as if it weren't there yet
+  const eligibleH=(q,sid)=>{const i=S.placed.indexOf(q);S.placed.splice(i,1);try{return setupHamletOK(q.name,sid);}finally{S.placed.splice(i,0,q);}};
   sp.forEach(q=>{const s=S.settlements.find(x=>x.id===q.sid);if(!s)return;
-    if(s.tier==="Hamlet"){if(!HL.includes(q.name))f.push("Setup: "+q.name+" in the Hamlet (starting Hamlet Holdings: "+HL.join(" / ")+")");}
+    if(s.tier==="Hamlet"){if(RC.SETUP_HAMLET_STARTER?!eligibleH(q,s.id):!HL.includes(q.name))f.push("Setup: "+q.name+" in the Hamlet (starting Hamlet Holdings: "+setupHamletLbl()+")");}
     else if(s.capital){if(!eligible(q,s.id))f.push("Setup: "+q.name+" in "+(s.name||s.tier)+" isn't an eligible Raw Material Holding");}
     else f.push("Setup: "+q.name+" outside the capital and Hamlet");});
   const nc=cap?sp.filter(q=>q.sid===cap.id).length:0,nh=ham?sp.filter(q=>q.sid===ham.id).length:0;
   if(cap&&nc!==nCap)f.push("Setup: "+nc+"/"+nCap+" starting Raw Material Holding"+(nCap===1?"":"s")+" in "+(cap.name||cap.tier));
-  if(ham&&nh!==nHam)f.push("Setup: "+nh+"/"+nHam+" starting "+HL.join(" / ")+" in the Hamlet");
+  if(ham&&nh!==nHam)f.push("Setup: "+nh+"/"+nHam+" starting "+setupHamletLbl()+" in the Hamlet");
   return f;}
 // ---- uniqueness + tier progression ----
 const TIER_CHAIN=["Village","Town","City","Metropolis"];
@@ -553,7 +564,7 @@ function boardFlags(){
   if(!capitalSett())f.push("No capital set");
   if((S.treasury||0)<0)f.push("Treasury negative — Insolvency");else if(S.insolvent)f.push("Insolvent — Build Timers halted");
   {const me=playerOfBoard(S);if(me){charterFlags(me).forEach(x=>f.push(x));
-    if((S.armies||[]).some(a=>a.muster&&a.muster.n>0)&&!hasMusterField(S))f.push("Mustering without an active Muster Field");
+    if((S.armies||[]).some(a=>a.muster&&a.muster.n>0)&&!canMuster(S))f.push("Mustering without an active Muster Field");
     srcMatch(S,"no_alliance").forEach(x=>{if(D.players.some(q=>sameAlliance(String(q.id),String(me.id))))f.push(x.n+": can't be in an Alliance");});}}
   if(S.settlements.filter(s=>s.tier==="Metropolis").length>1)f.push("More than one Metropolis");
   {const nm=[...new Set(S.placed.filter(q=>scopeOf(q.name)==="Realm").map(q=>q.name).concat(Object.keys(S.wonders||{})))];
@@ -565,7 +576,7 @@ function boardFlags(){
   factionFlags().forEach(x=>f.push(x));
   if(setupOn())setupHoldFlags().forEach(x=>f.push(x));
   {const T=exTargets(S),n=extortSlots(S).filter(x=>!T[x.key]).length;if(n)f.push("Extort: "+n+" target"+(n>1?"s":"")+" not chosen (Empire Phase ▸ Extort)");}
-  (S.loanDefaults||[]).forEach(x=>{const t=loanTerms(S);f.push("Loan default (turn "+x.turn+"): "+pname(x.pid)+" — Perform "+(t?t.def:"Demand Tribute"));});
+  (S.loanDefaults||[]).forEach(x=>{const t=loanTerms(S);f.push("Loan default (turn "+x.turn+"): "+pname(x.pid)+" — "+(t?t.def:"Declare War on them"));});
   {const me=playerOfBoard(S),pend=me?(PT(me).standingPending||{}):{};   // one-shot Standing actions: flagged only until performed or expired
     dbActive(S).forEach(x=>{const m=/(?:^|[.:]\s*)(Perform [^.]+)\./.exec(x.text),k=pend[standingKey(x)];if(m&&k&&k.due>=tTurn())f.push(x.name+" ("+x.tier+" "+x.dom+"): "+m[1]+(k.due>tTurn()?" (next Empire Phase)":""));});}
   {const pf=poFloor(S);if(pf&&(S.po||0)<pf.below)f.push("Public Order "+(S.po||0)+" below "+pf.src+" floor "+pf.to);}

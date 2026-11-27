@@ -222,6 +222,7 @@ def tactic_grid(c, x, y, w, rowh=26, cell_fs=7, label_fs=7, hdr_fs=6.8, title_fs
         if m.get("I"): parts.append(f"I{m['I']:+d}")
         if m.get("TH"): parts.append(f"Str{m['TH']:+d}")
         if m.get("TS"): parts.append(f"Sv{m['TS']:+d}")
+        if m.get("blunder"): parts.append("Blndr")
         return " ".join(parts) if parts else "\u2014"
     _set(c, INK); c.setFont(SERIF_B, hdr_fs); cx = x+label_w; hdr_h = line_h*2 + 2
     for t in T:

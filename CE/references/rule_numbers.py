@@ -12,7 +12,8 @@ derived from structure every build, so inserting a rule renumbers everything aft
   italic-only line               -> unnumbered (reminder / example / note)
   tables, {{BLOCK}} markers      -> unnumbered
 
-Build flags: {{IF:NAME}}…{{ELSE}}…{{ENDIF}} (or {{IF:!NAME}}) keeps the branch the data flag NAME picks
+Build flags: {{IF:NAME}}…{{ELSE}}…{{ENDIF}} (or {{IF:!NAME}}; NAME may be a dotted path such as BANDIT_OPTIONS.spring_spawn;
+blocks nest) keeps the branch the data flag NAME picks
 (renown_data.NAME, e.g. PHASE_REFORM); resolved before numbering, so every reader sees one rulebook. No nesting.
 
 Anchors and cross-references (both markers are removed from the output):
@@ -45,7 +46,10 @@ SEE_RE   = re.compile(r"\{\{SEE:([a-z0-9\-]+)\}\}")
 ITALIC_RE = re.compile(r"^\*(?!\*)[^*].*(?<!\*)\*\.?$")   # *whole line italic* (not **bold**)
 TAIL_MK  = re.compile(r"(\{\{(?:IDX|RULE):[^}]*\}\}|\s)+$")
 
-IF_RE    = re.compile(r"\{\{IF:(!?)(\w+)\}\}(.*?)(?:\{\{ELSE\}\}(.*?))?\{\{ENDIF\}\}", re.S)
+# NAME or a dotted path (BANDIT_OPTIONS.spring_spawn); a branch holds no {{IF: of its own, so the innermost block resolves first
+# and conditionals() repeats until none is left (blocks nest)
+_NOIF    = r"((?:(?!\{\{IF:).)*?)"
+IF_RE    = re.compile(r"\{\{IF:(!?)([\w.]+)\}\}" + _NOIF + r"(?:\{\{ELSE\}\}" + _NOIF + r")?\{\{ENDIF\}\}", re.S)
 
 ANCHORS = {}          # id -> (number, section title)
 DUPLICATES = []       # {{RULE:id}} used more than once
@@ -70,10 +74,23 @@ def conditionals(text):
     rd = sys.modules.get("renown_data")
     if rd is None:
         import renown_data as rd
+    def val(path):
+        seg = path.split(".")
+        if not hasattr(rd, seg[0]): raise KeyError(f"{{{{IF:{path}}}}}: {seg[0]} is not in the data")
+        cur = getattr(rd, seg[0])
+        for k in seg[1:]:
+            if not (hasattr(cur, "get") and k in cur): raise KeyError(f"{{{{IF:{path}}}}}: no '{k}' in {seg[0]}")
+            cur = cur[k]
+        return cur
     def pick(m):
-        on = bool(getattr(rd, m.group(2))) != bool(m.group(1))
+        on = bool(val(m.group(2))) != bool(m.group(1))
         return m.group(3) if on else (m.group(4) or "")
-    return IF_RE.sub(pick, text)
+    while True:
+        new = IF_RE.sub(pick, text)
+        if new == text: break
+        text = new
+    if "{{IF:" in text: raise ValueError("unmatched {{IF:…}} (no {{ENDIF}})")
+    return text
 
 
 def _indent(ws):

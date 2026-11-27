@@ -158,10 +158,13 @@ PRESETS = {
         name="Bleak Highlands",
         climate="wastes",
         substrate="plains",
-        palette={"plains", "mountain", "tundra", "water"},
-        shares={"mountain": 0.30, "tundra": 0.10},
-        morphology={"mountain": "scatter", "tundra": "blob"},
+        palette={"plains", "mountain", "tundra", "water", "wetland"},
+        shares={"mountain": 0.30, "tundra": 0.10, "wetland": 0.05},
+        morphology={"mountain": "scatter", "tundra": "blob", "wetland": "perimeter"},
         scatter={"mountain": (110, 1, 3, 3, 0.7, 5, 0.3)},
+        # Nov 27 2026 (Matt): ~5% Wetlands in short strips near the edges (Peat Bog, Men-at-Arms / Marines chains had no
+        # Wetlands here); count, length, width, depth-from-edge band
+        perimeter={"wetland": (16, (10, 18), (1, 2), (1, 3))},
         # n, size_lo, size_hi, min_sep, chain, chain_range, widen
         buffers=[],
         border={"n": 0, "s": 0, "e": {"width": (0, 1), "span": (.2, .5)}, "w": 0},

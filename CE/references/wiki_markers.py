@@ -205,7 +205,7 @@ TABLE_RENDER = {
     "bandit_armaments": _t_bandit_armaments,
     "bandit_armaments_hardcore": _t_bandit_armaments_hardcore,
 }
-for _k in ("eras", "terrain"):        # shapes changed in docx_tables (Compendium columns folded in): read them from there
+for _k in ("eras", "terrain", "settlements", "infrastructure"):        # shapes changed in docx_tables (Compendium columns folded in): read them from there
     TABLE_RENDER.pop(_k, None)
 
 def _render_actions(domain):

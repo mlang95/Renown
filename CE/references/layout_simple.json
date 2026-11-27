@@ -458,7 +458,7 @@
   ]
  },
  {
-  "title": "Fleet Anchorage",
+  "title": "Merchant Armoury",
   "anchor": "Fleet Anchorage",
   "mode": "chain",
   "nodes": {
@@ -1172,7 +1172,7 @@
   ]
  },
  {
-  "title": "Shock Arsenal",
+  "title": "Ballistarium",
   "anchor": "Ballistarium",
   "mode": "chain",
   "nodes": {

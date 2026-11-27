@@ -55,6 +55,9 @@ function empireHoldingHTML(p,ci){if(!p||!empWin())return "";const pt=PT(p),used=
   const moves=srcMatch(p.board,"start_empire_move").map(x=>({src:x.n,key:"move:"+x.n,province:false})).concat(srcMatch(p.board,"beacon_start_move").map(x=>({src:x.n,key:"beacon:"+x.n,province:true})));
   moves.forEach(m=>{if(+used[m.key]===tTurn())return;const avail=ownArmies.filter(x=>!armyHeld(x.p,x.a)&&(!m.province||(territory[x.k]&&territory[x.k].has(String(p.id)))));
     out.push('<div class="tb-row"><span style="flex:1">'+esc(m.src)+(m.province?' · Army in your Province':' · Move action')+'</span>'+ (avail.length?avail.map(x=>'<button data-do="holdMove" data-who="'+p.id+'" data-key="'+esc(m.key)+'" data-pid="'+x.p.id+'" data-aid="'+esc(x.a.id)+'">'+esc(x.p.name)+' · '+esc(armyName(x.a))+' ▸</button>').join(""):'<span class="note">No eligible unblocked Army on the map.</span>')+'</div>');});
+  anyMatch(p.board,"start_reinforce").forEach(m=>{const key="reinf:"+m.n,N=+m.m[1]||0;if(+used[key]===tTurn())return;
+    const av=(p.board.armies||[]).filter(a=>(+a.count||0)<armyCapOf(a));
+    out.push('<div class="tb-row"><span style="flex:1">'+esc(m.n)+' · an Army Reinforces '+N+' Retinues</span>'+(av.length?av.map(a=>'<button data-do="startReinforce" data-who="'+p.id+'" data-key="'+esc(key)+'" data-n="'+N+'" data-aid="'+esc(a.id)+'">'+esc(armyName(a))+' ▸</button>').join(""):'<span class="note">No Army below its cap.</span>')+'</div>');});
   const cb=srcMatch(p.board,"cipher_block_army"),ct=srcMatch(p.board,"cipher_timer_plus"),c1=srcMatch(p.board,"cipher_choose_one").length>0,
     cUsed=c1&&(+used.cipherArmy===tTurn()||+used.cipherTimer===tTurn());   // "choose one": either row, not both
   if(cb.length&&+used.cipherArmy!==tTurn()&&!cUsed){
@@ -97,6 +100,7 @@ DO.holdMove=el=>{const p=pOf(el),q=pById(el.dataset.pid),a=q&&(q.board.armies||[
   if(!p||!q||!a||!canAct(p)||!empWin())return;const pt=PT(p),used=pt.holdingActs||{};if(+used[key]===tTurn())return;
   if(key.startsWith("beacon:")&&!(terrOwners()[armyHex(q,a)]||new Set()).has(String(p.id))){flash("Beacon Towers can only move an Army in your Province");return;}
   if(armyHeld(q,a)){flash("That Army can't Move ("+(a.sackT?"Sacking":"besieged")+")");return;}pt.holdMove={turn:tTurn(),key,aid:String(a.id),armyPid:String(q.id),holderPid:String(p.id)};SEL={pid:String(q.id),aid:String(a.id)};INSP=armyHex(q,a);save();render();flash(p.name+": select a lit hex to perform the Move");};
+DO.startReinforce=el=>{const p=pOf(el);if(!p||!canAct(p)||!empWin())return;if(startReinforce(p,el.dataset.key,el.dataset.aid,+el.dataset.n||0)){save();render();}};
 DO.cipherArmy=el=>{const p=pOf(el),v=(document.getElementById("cipherArmyPick")||{}).value||"",[pid,aid]=v.split(":"),q=pById(pid),a=q&&(q.board.armies||[]).find(x=>String(x.id)===aid);if(!p||!a||!canAct(p)||!empWin())return;
   const pt=PT(p),last=pt.cipherArmy||{};if(last.turn===tTurn()-1&&last.id===v){flash("Choose a different Army than last turn");return;}a.blocked=true;a.blockedT=tTurn();pt.cipherArmy={turn:tTurn(),id:v};pt.holdingActs=pt.holdingActs||{};pt.holdingActs.cipherArmy=tTurn();noteAdd(p,"Cipher Chamber: "+armyName(a)+" gains Blocked");save();render();};
 DO.cipherTimer=el=>{const p=pOf(el),raw=(document.getElementById("cipherTimerPick")||{}).value;if(!p||!canAct(p)||!empWin())return;let ref;try{ref=JSON.parse(raw);}catch(e){return;}const t=cipherTimerResolve(ref);if(!t||!(t.n>0))return;
@@ -240,7 +244,7 @@ function realmTableHTML(R){const sm=seatMap(),n=tSeats(),me=meP(),hp=hostP(),sp=
         (sameP(p,hp)?' <span class="tb-b h" title="'+(isSpring()?'Host token — no Host in Spring':'Host')+'">'+(isSpring()?'Host token':'♔ Host')+'</span>':'')+
         (sameP(p,sp)?' <span class="tb-b s" title="Starting player">1st</span>':'')+(sameP(p,me)?' <span class="tb-b">you</span>':'')+
         ((!sl&&sameP(p,me))||ADMIN?' <button data-do="stand" data-who="'+p.id+'" class="tb-mini">stand</button>':'')+
-        (aiOn(p)||!lockOn()||ADMIN?' <label class="tb-b" title="AI plays this seat ('+esc(p.board.culture||"no culture")+')"><input type="checkbox" data-do="aiseat" data-who="'+p.id+'"'+(aiOn(p)?' checked':'')+((!lockOn()||ADMIN)?'':' disabled')+'> AI</label>':'')+'</td>'+
+        (aiOn(p)||!lockOn()||ADMIN?' <select class="tb-b" title="who plays this seat ('+esc(p.board.culture||"no culture")+')" data-do="ailevel" data-who="'+p.id+'"'+((!lockOn()||ADMIN)?'':' disabled')+'>'+[["","Player"],["ai","AI"],["hard","Hard AI"]].map(([v,l])=>'<option value="'+v+'"'+((aiOn(p)?(PT(p).aiLevel==="hard"?"hard":"ai"):"")===v?' selected':'')+'>'+l+'</option>').join("")+'</select>':'')+'</td>'+
       '<td class="num"'+tl("gold")+'>'+fmtG(h.gold)+' <span class="'+(h.net<0?"neg":"pos")+'">'+sg(h.net)+'</span></td>'+
       '<td class="num"'+tl("infl")+'>'+left+'<span class="note">/'+pool+'</span></td>'+
       '<td class="num"'+tl("env")+'>'+personalEnvoys(p)+'</td>'+
@@ -297,7 +301,7 @@ function phaseCardHTML(R){
       (envBadges(E)?'<div>'+envBadges(E)+'</div>':'')+
       '<div>net <b>'+net+'</b> → <b class="'+tOutCls(o)+'">'+o+'</b> <span class="note">(so far)</span></div>'+
       (cw?'<div class="note">'+tName(cw)+' to act</div><div class="tbcd tb-timer"></div>':'')+'</div>';}
-  else if(R.done&&(ph==="council"||ph==="envoy")&&t.phaseTs)h+='<div class="pos">'+(ph==="council"&&RFM?'Works actions ready.':R.spring&&ph==="envoy"?'Diplomacy done.':'All Envoys resolved.')+'</div>';
+  else if(R.done&&(ph==="council"||ph==="envoy")&&t.phaseTs)h+='<div class="pos">'+(R.spring?'Diplomacy done.':ph==="council"&&RFM?'Works actions ready.':'All Envoys resolved.')+'</div>';
   if(R.councilDom&&!RFM)h+='<div class="note">Council Domain: <b>'+R.councilDom+'</b>'+(R.tieBy?' — tie ('+R.tieBy.cands.join(" / ")+') broken by the Host’s vote ('+esc(R.tieBy.who.name)+')':'')+'</div>';
   if(ph==="council"&&councilOff())h+='<div>Spring — no Council Phase.</div>';
   if(ph==="rest")h+='<div class="note">Unused Envoys & Influence are discarded · Season +1 · gain Renown · spend a Domain Point · Host passes clockwise (not in Spring).</div>'+
@@ -317,7 +321,7 @@ function phaseCardHTML(R){
       '<div class="tb-row"><label><input type="checkbox" data-do="boardend"'+(boardEndOn()?" checked":"")+'> End turn also runs every board\'s end turn (timers, net gold if auto-apply is on, Public Order, Endurance)</label></div>'+
       '<div class="tb-row"><label><input type="checkbox" data-do="autores"'+(autoRes()?" checked":"")+'> Auto-resolve actions (costs, Faith / Doubt, effects)</label></div>'+
       '<div class="tb-row"><button data-do="autoseat"'+(seatsLocked()?' disabled':'')+'>Auto-seat unseated players</button></div></details>';}
-  {const pr=(DATA.phaseRules||{})[ph==="envoy"&&springDiplo()?"diplomacy":ph];if(pr)h+='<details class="tb-rules"><summary class="note">Rules — '+esc(T_PHL[ph])+'</summary><div class="note" style="text-align:left;margin-top:4px">'+mdLite(pr)+'</div></details>';}
+  {const pr=(DATA.phaseRules||{})[(ph==="envoy"&&springDiplo())||(ph==="council"&&springWorksDiplo())?"diplomacy":ph];if(pr)h+='<details class="tb-rules"><summary class="note">Rules — '+esc(T_PHL[ph])+'</summary><div class="note" style="text-align:left;margin-top:4px">'+mdLite(pr)+'</div></details>';}
   h+='<div class="rl-you note">You: '+(me?tName(me):'—')+(lockOn()?'':' · <label><input type="checkbox" data-do="hotseat"'+(HOTSEAT?" checked":"")+'> hot-seat (act for anyone)</label>')+'</div>';
   return h+'</div>';}
 DO.begin=()=>{if(TB().phaseTs)tRestartPhase();else tSetPhase(tPhase());};

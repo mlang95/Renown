@@ -1,0 +1,130 @@
+bucket,build,short,weight,retinue,size_,army_upkeep,holdings,combat_holdings,pairs,field_score,demolition,own_losses,opponents,vs_top
+3,Levy/Cudgel/Leather/-/n10/[],Levy/Cudgel/Leather/- ×10,1,Levy,10,0,7,2,1,0.4,0.7000000119209289,0.9049999982118606,1.0,0.4
+3,Levy/Cudgel/Leather/-/n10/[Recover 8],Levy/Cudgel/Leather/- ×10,1,Levy,10,0,7,3,1,0.6000000000000001,0.9049999982118606,0.7000000119209289,1.0,
+4,Levy/Cudgel/Leather/-/n20/[],Levy/Cudgel/Leather/- ×20,1,Levy,20,0,8,2,1,0.4,0.85,0.9275000005960465,1.0,0.4
+4,Levy/Cudgel/Leather/-/n20/[Recover 8],Levy/Cudgel/Leather/- ×20,1,Levy,20,0,8,3,1,0.6000000000000001,0.9275000005960465,0.85,1.0,
+5,Levy/Cudgel/Leather/-/n23/[],Levy/Cudgel/Leather/- ×23,1,Levy,23,0,8,2,1,0.725,0.9666666655490795,0.6217391179955524,1.0,
+5,Levy/Cudgel/Leather/-/n12/[Recover 8],Levy/Cudgel/Leather/- ×12,1,Levy,12,0,9,3,1,0.275,0.6217391179955524,0.9666666655490795,1.0,0.275
+6,Levy/Farm Tools/Leather/-/n10/[],Levy/Farm Tools/Leather/- ×10,1,Levy,10,0,11,2,3,0.19166666666666665,0.5489855074940097,0.9116666674613952,3.0,0.0
+6,Levy/Cudgel/Leather/-/n23/[],Levy/Cudgel/Leather/- ×23,1,Levy,23,0,9,2,3,0.8833333333333333,0.9625000003311369,0.5637681173241657,3.0,
+6,Levy/Cudgel/Leather/-/n12/[Recover 8],Levy/Cudgel/Leather/- ×12,1,Levy,12,0,9,3,3,0.375,0.7128985480553861,0.8236111104488373,3.0,0.175
+6,Levy/Battle Axe/Leather/-/n10/[],Levy/Battle Axe/Leather/- ×10,1,Levy,10,0,10,4,3,0.55,0.7529951695082845,0.6783333301544189,3.0,0.175
+7,Levy/Farm Tools/Leather/-/n20/[],Levy/Farm Tools/Leather/- ×20,1,Levy,20,0,10,2,4,0.51875,0.8107789823002574,0.8081249990966171,4.0,0.225
+7,"Levy/Farm Tools/Leather/-/n10/[Poison,confers:Strained]",Levy/Farm Tools/Leather/- ×10,1,Levy,10,0,11,3,4,0.19999999999999998,0.6438586961639964,0.9512500008568168,4.0,0.0875
+7,Levy/Cudgel/Leather/-/n23/[],Levy/Cudgel/Leather/- ×23,1,Levy,23,0,11,2,4,0.59375,0.8733333319425582,0.7668478288080381,4.0,0.175
+7,Levy/Cudgel/Leather/-/n12/[Recover 7],Levy/Cudgel/Leather/- ×12,1,Levy,12,0,10,4,4,0.29375,0.6602445648416229,0.9031250001862645,4.0,0.21249999999999997
+7,Levy/Battle Axe/Leather/-/n20/[],Levy/Battle Axe/Leather/- ×20,1,Levy,20,0,12,4,4,0.89375,0.9736322465467443,0.5324999928474426,4.0,0.825
+8,Levy/Farm Tools/Leather/-/n25/[Recover 8],Levy/Farm Tools/Leather/- ×25,1,Levy,25,0,13,3,4,0.6125,0.8846485523184411,0.7934999996423722,4.0,0.325
+8,"Levy/Farm Tools/Leather/-/n20/[Poison,confers:Strained]",Levy/Farm Tools/Leather/- ×20,1,Levy,20,0,11,3,4,0.6687500000000001,0.9265217379707358,0.7843749985098838,4.0,0.4
+8,Levy/Cudgel/Leather/-/n23/[],Levy/Cudgel/Leather/- ×23,1,Levy,23,0,11,2,4,0.2375,0.6750833310373128,0.9326086946479653,4.0,0.07500000000000001
+8,"Levy/Cudgel/Leather/-/n12/[Enduring,Recover 6]",Levy/Cudgel/Leather/- ×12,1,Levy,12,0,13,5,4,0.1125,0.6418967377362044,0.9760416666201006,4.0,0.025
+8,Levy/Battle Axe/Leather/-/n25/[],Levy/Battle Axe/Leather/- ×25,1,Levy,25,0,14,4,4,0.86875,0.9688749998807907,0.6104999995231628,4.0,0.6000000000000001
+9,"Levy/Farm Tools/Leather/-/n17/[Immune Unwieldy,Nimble,Recover 8]",Levy/Farm Tools/Leather/- ×17,1,Levy,17,0,14,5,4,0.4375,0.8064301341426626,0.8404411765582422,4.0,0.2375
+9,"Levy/Farm Tools/Leather/-/n21/[Poison,confers:Strained]",Levy/Farm Tools/Leather/- ×21,1,Levy,21,0,11,3,4,0.8625,0.9834535782990274,0.592857145127796,4.0,0.75
+9,Levy/Cudgel/Leather/-/n19/[],Levy/Cudgel/Leather/- ×19,1,Levy,19,0,12,2,4,0.40625,0.7630864901348156,0.8888157876698595,4.0,0.2375
+9,Levy/Cudgel/Leather/-/n12/[Recover 7],Levy/Cudgel/Leather/- ×12,1,Levy,12,0,14,4,4,0.21875,0.6292090542668283,0.9177083338145167,4.0,0.15
+9,Levy/Battle Axe/Leather/-/n14/[],Levy/Battle Axe/Leather/- ×14,1,Levy,14,0,14,4,4,0.575,0.820143189839497,0.7625000035124165,4.0,0.25
+10,Levy/Flail/Leather/-/n10/[Parry],Levy/Flail/Leather/- ×10,1,Levy,10,0,15,4,6,0.29583333333333334,0.5868156509242062,0.8750000022351742,6.0,0.11249999999999999
+10,"Levy/Cudgel/Leather/-/n10/[Enduring,Parry,Recover 6]",Levy/Cudgel/Leather/- ×10,1,Levy,10,0,14,5,6,0.425,0.8043925774213943,0.822500002073745,6.0,0.2375
+10,"Levy/Farm Tools/Leather/-/n18/[Poison,confers:Strained]",Levy/Farm Tools/Leather/- ×18,1,Levy,18,0,11,3,6,0.8250000000000001,0.9740350875401296,0.5546296283050819,6.0,0.6
+10,Levy/Cudgel/Leather/-/n10/[],Levy/Cudgel/Leather/- ×10,1,Levy,10,0,14,2,6,0.1625,0.451576164051936,0.9508333324144284,6.0,0.0
+10,"Levy/Cudgel/Leather/-/n19/[Immune Unwieldy,Nimble]",Levy/Cudgel/Leather/- ×19,1,Levy,19,0,14,3,6,0.6541666666666667,0.8685714308625806,0.7184210534681353,6.0,0.3375
+10,Levy/Cudgel/Leather/-/n12/[Recover 8],Levy/Cudgel/Leather/- ×12,1,Levy,12,0,15,3,6,0.3958333333333333,0.7404184060129232,0.8361111128081878,6.0,0.1125
+10,Levy/Battle Axe/Leather/-/n14/[],Levy/Battle Axe/Leather/- ×14,1,Levy,14,0,14,4,6,0.7416666666666667,0.913233430275138,0.5815476157835552,6.0,0.4
+11,"Levy/Flail/Leather/-/n20/[Immune Unwieldy,Nimble,Parry]",Levy/Flail/Leather/- ×20,1,Levy,20,0,16,5,4,0.71875,0.9218655998715874,0.6362500071525574,4.0,0.625
+11,"Levy/Cudgel/Leather/-/n15/[Enduring,Parry,Recover 6]",Levy/Cudgel/Leather/- ×15,1,Levy,15,0,14,5,4,0.575,0.8645520050246689,0.8224999994039536,4.0,0.525
+11,"Levy/Cudgel/Leather/-/n19/[Immune Unwieldy,Nimble]",Levy/Cudgel/Leather/- ×19,1,Levy,19,0,16,4,4,0.4,0.7591369107055168,0.869736842075853,4.0,0.2
+11,Levy/Cudgel/Leather/-/n12/[Recover 8],Levy/Cudgel/Leather/- ×12,1,Levy,12,0,15,3,4,0.20625,0.568720239057278,0.9541666670702398,4.0,0.1375
+11,Levy/Battle Axe/Leather/-/n14/[],Levy/Battle Axe/Leather/- ×14,1,Levy,14,0,13,3,4,0.6000000000000001,0.8576644757550145,0.6892857147114617,4.0,0.375
+12,"Levy/Flail/Leather/-/n25/[Immune Unwieldy,Nimble,Parry]",Levy/Flail/Leather/- ×25,1,Levy,25,0,17,6,5,0.735,0.9053000007222096,0.5731999998092652,5.0,0.4
+12,"Man-at-Arms/Farm Tools/Leather/-/n10/[Immune Unwieldy,Nimble]",Man-at-Arms/Farm Tools/Leather/- ×10,1,Man-at-Arms,10,1000,13,4,5,0.16499999999999998,0.4472508729257082,0.9249999994039536,5.0,0.0
+12,"Levy/Cudgel/Leather/-/n25/[Enduring,Parry,Recover 6]",Levy/Cudgel/Leather/- ×25,1,Levy,25,0,15,5,5,0.825,0.9613166676362355,0.5960000038146973,5.0,0.55
+12,"Levy/Cudgel/Leather/-/n19/[Immune Unwieldy,Nimble]",Levy/Cudgel/Leather/- ×19,1,Levy,19,0,17,4,5,0.34,0.6884499986966451,0.8399999964786204,5.0,0.037500000000000006
+12,Levy/Cudgel/Leather/-/n12/[Recover 8],Levy/Cudgel/Leather/- ×12,1,Levy,12,0,15,3,5,0.135,0.46367544095558033,0.9408333335071802,5.0,0.0
+12,Levy/Battle Axe/Leather/-/n24/[],Levy/Battle Axe/Leather/- ×24,1,Levy,24,0,15,4,5,0.8,0.939873683821214,0.5308333317438761,5.0,0.45
+13,"Levy/Flail/Leather/-/n25/[Immune Unwieldy,Nimble,Parry]",Levy/Flail/Leather/- ×25,1,Levy,25,0,16,5,5,0.75,0.9292832157613237,0.6216000041961669,5.0,0.42500000000000004
+13,"Man-at-Arms/Farm Tools/Leather/-/n20/[Immune Unwieldy,Nimble]",Man-at-Arms/Farm Tools/Leather/- ×20,1,Man-at-Arms,20,500,13,4,5,0.675,0.8923000011213802,0.6855000007152557,5.0,0.45
+13,"Levy/Cudgel/Leather/-/n22/[Enduring,Parry,Recover 6]",Levy/Cudgel/Leather/- ×22,1,Levy,22,0,14,5,5,0.76,0.9621666658719381,0.6668181842023676,5.0,0.575
+13,"Levy/Bill Hook/Leather/-/n13/[Immune Unwieldy,Nimble]",Levy/Bill Hook/Leather/- ×13,1,Levy,13,0,18,5,5,0.20500000000000002,0.5421000065101367,0.9315384603463686,5.0,0.05
+13,Levy/Cudgel/Leather/-/n12/[Recover 8],Levy/Cudgel/Leather/- ×12,1,Levy,12,0,17,3,5,0.10500000000000001,0.5053265754226205,0.9666666672254604,5.0,0.025
+13,Levy/Battle Axe/Leather/-/n15/[],Levy/Battle Axe/Leather/- ×15,1,Levy,15,0,14,3,5,0.505,0.8009468512034916,0.7599999992052714,5.0,0.2
+14,"Levy/Flail/Leather/-/n25/[Immune Unwieldy,Nimble,Parry,Riposte]",Levy/Flail/Leather/- ×25,1,Levy,25,0,21,7,7,0.7607142857142858,0.9259415580596758,0.6174285696234022,7.0,0.375
+14,"Man-at-Arms/Farm Tools/Leather/-/n10/[Immune Unwieldy,Nimble,Recover 8]",Man-at-Arms/Farm Tools/Leather/- ×10,1,Man-at-Arms,10,500,15,5,7,0.26785714285714285,0.5960129850674848,0.8700000011495181,7.0,0.0125
+14,"Levy/Cudgel/Leather/-/n22/[Enduring,Parry,Recover 6]",Levy/Cudgel/Leather/- ×22,1,Levy,22,0,17,6,7,0.7857142857142857,0.9595800871198827,0.6996753242882815,7.0,0.35
+14,"Levy/Farm Tools/Leather/-/n10/[Poison,confers:Strained]",Levy/Farm Tools/Leather/- ×10,1,Levy,10,0,14,3,7,0.18214285714285713,0.5888025294743972,0.9550000005534718,7.0,0.025
+14,Levy/Battle Axe/Leather/-/n22/[Parry],Levy/Battle Axe/Leather/- ×22,1,Levy,22,0,18,4,7,0.8678571428571429,0.9665584416406883,0.47500000061926906,7.0,0.6499999999999999
+14,"Levy/Bill Hook/Leather/-/n13/[Immune Unwieldy,Nimble,Parry]",Levy/Bill Hook/Leather/- ×13,1,Levy,13,0,21,5,7,0.3678571428571429,0.6711861451310448,0.8434065953715818,7.0,0.025
+14,"Levy/Cudgel/Leather/-/n12/[Parry,Recover 8]",Levy/Cudgel/Leather/- ×12,1,Levy,12,0,16,3,7,0.16071428571428573,0.49875524879534006,0.9476190474593923,7.0,0.037500000000000006
+14,Levy/Battle Axe/Leather/-/n15/[Parry],Levy/Battle Axe/Leather/- ×15,1,Levy,15,0,15,5,7,0.6071428571428571,0.8493877814175103,0.6480952376411074,7.0,0.23750000000000002
+15,"Levy/Flail/Leather/-/n25/[Immune Unwieldy,Nimble,Parry,Riposte]",Levy/Flail/Leather/- ×25,1,Levy,25,0,22,7,6,0.5291666666666667,0.8352882660824658,0.7866666678587596,6.0,0.175
+15,"Man-at-Arms/Flail/Leather/-/n25/[Immune Unwieldy,Nimble,Recover 8]",Man-at-Arms/Flail/Leather/- ×25,1,Man-at-Arms,25,0,17,7,6,0.9333333333333332,0.9853214843391145,0.4743333435058594,6.0,0.925
+15,"Levy/Cudgel/Leather/-/n22/[Enduring,Parry,Recover 6]",Levy/Cudgel/Leather/- ×22,1,Levy,22,0,18,7,6,0.5916666666666667,0.8704807691581739,0.8106060612269422,6.0,0.07500000000000001
+15,"Levy/Farm Tools/Leather/-/n20/[Poison,confers:Strained]",Levy/Farm Tools/Leather/- ×20,1,Levy,20,0,15,3,6,0.44583333333333336,0.8457742823573536,0.8804166665611168,6.0,0.15
+15,"Levy/Battle Axe/Leather/-/n13/[Immune Unwieldy,Nimble,Parry]",Levy/Battle Axe/Leather/- ×13,1,Levy,13,0,22,6,6,0.4583333333333333,0.7984772722784318,0.8192307688295841,6.0,0.225
+15,"Levy/Cudgel/Leather/-/n12/[Parry,Recover 7]",Levy/Cudgel/Leather/- ×12,1,Levy,12,0,17,4,6,0.04583333333333334,0.4259920480451384,0.995833333167765,6.0,0.0375
+15,Levy/Battle Axe/Leather/-/n15/[Parry],Levy/Battle Axe/Leather/- ×15,1,Levy,15,0,17,6,6,0.49583333333333335,0.7896416095663774,0.7838888906770283,6.0,0.3375
+16,Levy/Battle Axe/Leather/-/n25/[Parry],Levy/Battle Axe/Leather/- ×25,2,Levy,25,0,19,4,6,0.7214285714285714,0.9348760682662838,0.7183333349227906,6.0,0.4
+16,"Levy/Flail/Leather/-/n25/[Immune Unwieldy,Nimble,Parry,Riposte]",Levy/Flail/Leather/- ×25,1,Levy,25,0,22,7,6,0.37142857142857144,0.7622266059552197,0.8942857142857142,6.0,0.14166666666666666
+16,"Man-at-Arms/Flail/Leather/-/n25/[Immune Unwieldy,Nimble,Recover 8]",Man-at-Arms/Flail/Leather/- ×25,1,Man-at-Arms,25,0,17,7,6,0.8214285714285714,0.9575238098033191,0.6328571442195348,6.0,0.6000000000000001
+16,"Levy/Cudgel/Leather/-/n22/[Enduring,Parry,Recover 6]",Levy/Cudgel/Leather/- ×22,1,Levy,22,0,21,8,6,0.28750000000000003,0.7673846190212629,0.9261363644830204,5.0,0.041666666666666664
+16,"Levy/Farm Tools/Leather/-/n25/[Poison,confers:Strained]",Levy/Farm Tools/Leather/- ×25,1,Levy,25,0,16,3,6,0.5,0.8649423901874435,0.8511428582668304,6.0,0.25
+16,"Levy/Battle Axe/Leather/-/n13/[Immune Unwieldy,Nimble,Parry,Riposte]",Levy/Battle Axe/Leather/- ×13,1,Levy,13,0,27,7,6,0.15714285714285717,0.5913636425150421,0.9642857139991535,6.0,0.06666666666666667
+16,"Levy/Battle Axe/Leather/-/n12/[Enduring,Parry,Recover 6]",Levy/Battle Axe/Leather/- ×12,1,Levy,12,0,22,8,6,0.3708333333333333,0.7747948700342423,0.8548611118975614,5.0,0.21666666666666667
+17,"Levy/Flail/Leather/-/n25/[Immune Unwieldy,Nimble,Parry,Riposte]",Levy/Flail/Leather/- ×25,1,Levy,25,0,23,7,6,0.4791666666666667,0.7748523791691354,0.8703333312273026,6.0,0.175
+17,"Man-at-Arms/Flail/Leather/Buckler Shield/n25/[Buckler 2H,Immune Unwieldy,Nimble,Recover 7]",Man-at-Arms/Flail/Leather/Buckler Shield ×25,1,Man-at-Arms,25,0,19,9,6,0.9333333333333332,0.9840830456421948,0.4966666618982951,6.0,0.9
+17,"Levy/Cudgel/Leather/-/n25/[Enduring,Parry,Poison,Recover 6]",Levy/Cudgel/Leather/- ×25,1,Levy,25,0,22,9,6,0.5791666666666667,0.9049628392245105,0.809000000456969,6.0,0.37500000000000006
+17,Levy/Battle Axe/Leather/-/n21/[Parry],Levy/Battle Axe/Leather/- ×21,1,Levy,21,0,21,4,6,0.47500000000000003,0.8107232723996702,0.8222222195731269,6.0,0.1625
+17,"Levy/Battle Axe/Leather/-/n13/[Immune Unwieldy,Nimble,Parry,Riposte]",Levy/Battle Axe/Leather/- ×13,1,Levy,13,0,28,7,6,0.22083333333333335,0.6066268676125869,0.9301282059496794,6.0,0.025
+17,"Levy/Battle Axe/Leather/-/n9/[Buckler 2H,Enduring,Parry,Recover 6]",Levy/Battle Axe/Leather/- ×9,1,Levy,9,0,22,8,6,0.16666666666666666,0.6125543879831066,0.951851852376152,6.0,0.025
+17,"Levy/Battle Axe/Leather/-/n23/[First FoeParry +1 @Lance,Immune Unwieldy,Nimble,Parry]",Levy/Battle Axe/Leather/- ×23,1,Levy,23,0,21,8,6,0.6458333333333334,0.8838632465944477,0.6974637671441272,6.0,0.1
+18,"Levy/Flail/Leather/-/n25/[Immune Unwieldy,Nimble,Parry,Riposte]",Levy/Flail/Leather/- ×25,1,Levy,25,0,20,5,6,0.3333333333333333,0.6957878800594446,0.8356666605422894,6.0,0.025
+18,"Levy/Cudgel/Leather/-/n25/[Enduring,Parry,Poison,Recover 6]",Levy/Cudgel/Leather/- ×25,1,Levy,25,0,24,9,6,0.5125000000000001,0.8447878806902603,0.808000001013279,6.0,0.125
+18,"Levy/Farm Tools/Leather/-/n25/[Poison,confers:Strained]",Levy/Farm Tools/Leather/- ×25,1,Levy,25,0,14,3,6,0.31666666666666665,0.6489696961460691,0.8586666679382323,6.0,0.0
+18,"Levy/Battle Axe/Leather/-/n25/[Immune Blunder,Parry]",Levy/Battle Axe/Leather/- ×25,1,Levy,25,0,23,4,6,0.5666666666666667,0.8520303018707218,0.7253333318233489,6.0,0.05
+18,"Man-at-Arms/Battle Axe/Leather/-/n25/[Immune Blunder,Immune Unwieldy,Nimble,Parry,Riposte]",Man-at-Arms/Battle Axe/Leather/- ×25,1,Man-at-Arms,25,0,28,7,6,0.875,0.9610151515946243,0.4733333412806193,6.0,0.325
+18,"Levy/Battle Axe/Leather/-/n22/[Buckler 2H,Enduring,Immune Blunder,Parry,Recover 6]",Levy/Battle Axe/Leather/- ×22,1,Levy,22,0,22,7,6,0.8916666666666666,0.9823333335916201,0.5306818087895712,6.0,0.675
+18,"Levy/Battle Axe/Leather/-/n7/[First FoeParry +1 @Lance,Immune Blunder,Immune Unwieldy,Nimble,Parry]",Levy/Battle Axe/Leather/- ×7,1,Levy,7,0,22,9,6,0.004166666666666667,0.2467575674345999,1.0,6.0,0.0
+19,"Levy/Flail/Leather/-/n25/[Immune Unwieldy,Nimble,Parry,Riposte]",Levy/Flail/Leather/- ×25,1,Levy,25,0,19,5,5,0.385,0.744,0.846400000333786,5.0,0.08750000000000001
+19,"Levy/Cudgel/Leather/-/n25/[Enduring,Parry,Poison,Recover 6]",Levy/Cudgel/Leather/- ×25,1,Levy,25,0,24,9,5,0.525,0.8507999999523163,0.7899999975860119,5.0,0.22499999999999998
+19,"Levy/Farm Tools/Leather/-/n25/[Immune Unwieldy,Nimble,Poison,confers:Strained]",Levy/Farm Tools/Leather/- ×25,1,Levy,25,500,18,4,5,0.41500000000000004,0.7560000075101853,0.7987999992370606,5.0,0.0
+19,"Levy/Battle Axe/Leather/-/n25/[Immune Blunder,Parry]",Levy/Battle Axe/Leather/- ×25,1,Levy,25,0,24,4,5,0.71,0.8852000007629395,0.6503999934196473,5.0,0.05
+19,"Man-at-Arms/Battle Axe/Leather/-/n25/[Immune Blunder,Immune Unwieldy,Nimble,Parry,Riposte]",Man-at-Arms/Battle Axe/Leather/- ×25,1,Man-at-Arms,25,0,29,7,5,0.9650000000000001,0.9891999998986721,0.39280000686645505,5.0,0.95
+19,"Levy/Battle Axe/Leather/-/n7/[First FoeParry +1 @Cavalry Spear,First FoeParry +1 @Lance,Immune Blunder,Immune Unwieldy,Nimble,Parry]",Levy/Battle Axe/Leather/- ×7,1,Levy,7,0,24,11,5,0.0,0.2531999893188477,1.0,5.0,0.0
+20,"Levy/Flail/Leather/-/n25/[Immune Unwieldy,Nimble,Parry,Riposte]",Levy/Flail/Leather/- ×25,1,Levy,25,0,20,5,5,0.335,0.7107999973297119,0.8452000001370907,5.0,0.125
+20,"Levy/Cudgel/Leather/-/n25/[Enduring,Parry,Poison,Recover 6]",Levy/Cudgel/Leather/- ×25,1,Levy,25,0,25,9,5,0.51,0.8364000037610531,0.7908000022768975,5.0,0.15000000000000002
+20,"Levy/Farm Tools/Leather/-/n25/[Immune Unwieldy,Nimble,Poison,confers:Blunder first,confers:Strained]",Levy/Farm Tools/Leather/- ×25,1,Levy,25,500,20,4,5,0.48,0.7551999967098236,0.7928000015020371,5.0,0.037500000000000006
+20,"Levy/Battle Axe/Leather/-/n25/[Immune Blunder,Parry]",Levy/Battle Axe/Leather/- ×25,1,Levy,25,0,27,4,5,0.7150000000000001,0.8960000005960465,0.6596000041961669,5.0,0.05
+20,"Man-at-Arms/Battle Axe/Leather/-/n25/[Florentine,Immune Blunder,Immune Unwieldy,Nimble,Parry,Riposte]",Man-at-Arms/Battle Axe/Leather/- ×25,1,Man-at-Arms,25,0,31,9,5,0.96,0.9923999997973443,0.3931999969482422,5.0,0.95
+20,"Levy/Battle Axe/Leather/-/n7/[First FoeParry +1 @Cavalry Spear,First FoeParry +1 @Lance,Immune Blunder,Immune Unwieldy,Nimble,Parry,Riposte]",Levy/Battle Axe/Leather/- ×7,1,Levy,7,0,25,12,5,0.0,0.2908000068664551,1.0,5.0,0.0
+21,"Levy/Flail/Leather/Targe Shield/n25/[Buckler 2H,Immune Unwieldy,Nimble,Parry,Riposte,Shield Init +1]",Levy/Flail/Leather/Targe Shield ×25,1,Levy,25,0,23,9,4,0.675,0.9088235307090422,0.8384999990463257,4.0,0.55
+21,"Levy/Cudgel/Leather/-/n25/[Parry,Poison,Recover 7]",Levy/Cudgel/Leather/- ×25,1,Levy,25,0,23,7,4,0.15625,0.6946764751041636,0.9790000000223518,4.0,0.1
+21,"Levy/Farm Tools/Leather/-/n25/[Immune Unwieldy,Nimble,Poison,confers:Blunder first,confers:Strained]",Levy/Farm Tools/Leather/- ×25,1,Levy,25,500,21,4,4,0.24375,0.7140000041442759,0.9225000008940697,4.0,0.0
+21,"Levy/Battle Axe/Leather/-/n25/[Immune Blunder,Parry]",Levy/Battle Axe/Leather/- ×25,1,Levy,25,0,28,4,4,0.7125,0.9212058825615574,0.7365000057220459,4.0,0.5
+21,"Man-at-Arms/Battle Axe/Leather/-/n17/[Florentine,Immune Blunder,Immune Unwieldy,Nimble,Parry,Riposte]",Man-at-Arms/Battle Axe/Leather/- ×17,1,Man-at-Arms,17,0,33,9,4,0.7125,0.9149999983236193,0.6772058851578657,4.0,0.5
+22,"Levy/Cudgel/Leather/-/n25/[First FoeParry +1 @Lance,Parry,Recover 7]",Levy/Cudgel/Leather/- ×25,1,Levy,25,0,24,7,5,0.045,0.553411760891185,0.9960000000894069,5.0,0.025
+22,"Levy/Farm Tools/Leather/-/n25/[Immune Unwieldy,Nimble,Poison,confers:Blunder first,confers:Strained]",Levy/Farm Tools/Leather/- ×25,1,Levy,25,500,22,4,5,0.175,0.5504941192234264,0.9456000022888184,5.0,0.0
+22,"Levy/Battle Axe/Leather/-/n25/[Immune Blunder,Parry]",Levy/Battle Axe/Leather/- ×25,1,Levy,25,0,27,4,5,0.605,0.8241647047716029,0.7963999981284141,5.0,0.2375
+22,"Man-at-Arms/Battle Axe/Leather/-/n17/[Florentine,Immune Blunder,Immune Strained,Immune Unwieldy,Melee Crit +2,Nimble,Parry,Riposte]",Man-at-Arms/Battle Axe/Leather/- ×17,1,Man-at-Arms,17,0,35,10,5,0.65,0.8667999994158745,0.6417647053213681,5.0,0.05
+22,"Levy/Bill Hook/Leather/-/n25/[Buckler 2H,Enduring,Immune Blunder,Parry,Recover 6,Shield Init +1]",Levy/Bill Hook/Leather/- ×25,1,Levy,25,0,25,8,5,0.63,0.8923764698417749,0.7976000009477138,5.0,0.375
+22,"Man-at-Arms/Lance/Leather/-/n25/[First FoeParry +1 @Cavalry Spear,First FoeParry +1 @Lance,Immune Blunder,Immune Unwieldy,Init +1,Nimble,Parry,Riposte]",Man-at-Arms/Lance/Leather/- ×25,1,Man-at-Arms,25,0,29,13,5,0.8949999999999999,0.9793176467190771,0.4891999940872192,5.0,0.95
+23,"Man-at-Arms/Morningstar/Chainmail/Heater Shield/n25/[AP -1,Buckler 2H,Guige Strap,Immune Unwieldy,Nimble,Phalanx 1,Recover 8,Shield Init +1,Shield Wall]",Man-at-Arms/Morningstar/Chainmail/Heater Shield ×25,1,Man-at-Arms,25,500,26,13,6,0.8624999999999999,0.9676666655435282,0.5760000014305114,6.0,0.675
+23,"Levy/Cudgel/Leather/-/n25/[Enduring,First FoeParry +1 @Cavalry Spear,First FoeParry +1 @Lance,Parry,Recover 6]",Levy/Cudgel/Leather/- ×25,1,Levy,25,0,25,9,6,0.17500000000000002,0.6891176459836025,0.9773333331197501,6.0,0.025
+23,"Levy/Farm Tools/Leather/-/n25/[Immune Unwieldy,Nimble,Poison,confers:Blunder first,confers:Strained]",Levy/Farm Tools/Leather/- ×25,1,Levy,25,0,24,5,6,0.10416666666666667,0.5324313717963648,0.9860000006357829,6.0,0.0
+23,"Levy/Battle Axe/Leather/-/n25/[Immune Blunder,Parry]",Levy/Battle Axe/Leather/- ×25,1,Levy,25,0,27,4,6,0.5041666666666667,0.7990392204476339,0.8493333334724108,6.0,0.0875
+23,"Man-at-Arms/Battle Axe/Leather/-/n17/[Florentine,Immune Blunder,Immune Strained,Immune Unwieldy,Melee Crit +2,Nimble,Parry,Riposte]",Man-at-Arms/Battle Axe/Leather/- ×17,1,Man-at-Arms,17,0,35,10,6,0.6166666666666667,0.847333333765467,0.7264705875924989,6.0,0.2625
+23,"Levy/Bill Hook/Leather/-/n25/[Buckler 2H,Enduring,Guige Strap,Immune Blunder,Parry,Recover 6,Shield Init +1]",Levy/Bill Hook/Leather/- ×25,1,Levy,25,0,29,10,6,0.42083333333333334,0.8158039210912059,0.8786666673918565,6.0,0.0875
+23,"Man-at-Arms/Lance/Leather/-/n25/[First FoeParry +1 @Cavalry Spear,First FoeParry +1 @Lance,Immune Blunder,Immune Unwieldy,Init +1,Nimble,Parry,Riposte]",Man-at-Arms/Lance/Leather/- ×25,1,Man-at-Arms,25,0,30,13,6,0.8166666666666668,0.9517450984874193,0.6093333334724108,6.0,0.325
+24,"Man-at-Arms/Morningstar/Chainmail/Heater Shield/n25/[AP -1,Buckler 2H,Guige Strap,Immune Unwieldy,Nimble,Phalanx 1,Recover 8,Shield Init +1,Shield Wall]",Man-at-Arms/Morningstar/Chainmail/Heater Shield ×25,1,Man-at-Arms,25,0,26,14,6,0.8416666666666667,0.943333333954215,0.597666662534078,6.0,0.25
+24,"Levy/Cudgel/Leather/-/n25/[Enduring,First FoeParry +1 @Cavalry Spear,First FoeParry +1 @Lance,Parry,Recover 6]",Levy/Cudgel/Leather/- ×25,1,Levy,25,0,25,9,6,0.18333333333333335,0.6440000037352244,0.9720000001539786,6.0,0.0
+24,"Levy/Farm Tools/Leather/-/n25/[Immune Unwieldy,Nimble,Poison,confers:Blunder first,confers:Strained]",Levy/Farm Tools/Leather/- ×25,1,Levy,25,0,24,5,6,0.09583333333333333,0.546333332657814,0.9843333335717519,6.0,0.0
+24,"Levy/Battle Axe/Leather/-/n25/[Immune Blunder,Parry]",Levy/Battle Axe/Leather/- ×25,1,Levy,25,0,28,4,6,0.37916666666666665,0.7263333344459534,0.8836666667213042,6.0,0.025
+24,"Sergeant/Battle Axe/Leather/-/n25/[Florentine,Immune Blunder,Immune Strained,Immune Unwieldy,Melee Crit +2,Nimble,Parry,Riposte]",Sergeant/Battle Axe/Leather/- ×25,1,Sergeant,25,0,35,10,6,0.9500000000000001,0.9853333334128062,0.5083333381017049,6.0,0.75
+24,"Levy/Bill Hook/Leather/-/n25/[Buckler 2H,Enduring,Guige Strap,Immune Blunder,Parry,Recover 6,Shield Init +1,Shield Wall]",Levy/Bill Hook/Leather/- ×25,1,Levy,25,0,31,11,6,0.4291666666666667,0.8129999981323878,0.8833333345254263,6.0,0.0
+24,"Man-at-Arms/Lance/Leather/-/n25/[Buckler 2H,First FoeParry +1 @Cavalry Spear,First FoeParry +1 @Lance,Immune Blunder,Immune Unwieldy,Init +1,Nimble,Parry,Riposte]",Man-at-Arms/Lance/Leather/- ×25,1,Man-at-Arms,25,0,32,14,6,0.6208333333333333,0.8760000006109476,0.7050000013411045,6.0,0.1
+25,"Man-at-Arms/Morningstar/Chainmail/Heater Shield/n25/[AP -1,Buckler 2H,Guige Strap,Immune Unwieldy,Nimble,Phalanx 1,Recover 8,Shield Init +1,Shield Wall]",Man-at-Arms/Morningstar/Chainmail/Heater Shield ×25,1,Man-at-Arms,25,0,25,14,6,0.8708333333333332,0.952666666979591,0.6203333314259848,6.0,0.55
+25,"Knight Templar/Cudgel/Gambeson/-/n25/[Enduring,First FoeParry +1 @Cavalry Spear,First FoeParry +1 @Lance,Parry,Recover 6]",Knight Templar/Cudgel/Gambeson/- ×25,1,Knight Templar,25,2500,25,9,6,0.28,0.7223999981880188,0.9571999991834164,5.0,0.05
+25,"Levy/Farm Tools/Leather/-/n25/[Immune Unwieldy,Nimble,Poison,confers:Blunder first,confers:Strained]",Levy/Farm Tools/Leather/- ×25,1,Levy,25,0,24,5,6,0.05416666666666667,0.4753333262602488,0.9910000002384186,6.0,0.0
+25,"Levy/Battle Axe/Leather/Buckler Shield/n25/[Buckler 2H,Immune Blunder,Parry]",Levy/Battle Axe/Leather/Buckler Shield ×25,1,Levy,25,0,30,6,6,0.4458333333333333,0.7683333359907071,0.8216666654745737,6.0,0.0125
+25,"Sergeant/Battle Axe/Leather/-/n25/[Florentine,Immune Blunder,Immune Strained,Immune Unwieldy,Melee Crit +2,Nimble,Parry,Riposte]",Sergeant/Battle Axe/Leather/- ×25,1,Sergeant,25,0,36,11,6,0.8875000000000001,0.9653333332141241,0.5119999980926514,6.0,0.45
+25,"Levy/Bill Hook/Leather/-/n25/[Buckler 2H,Enduring,Guige Strap,Immune Blunder,Immune Unwieldy,Nimble,Parry,Recover 6,Shield Init +1,Shield Wall]",Levy/Bill Hook/Leather/- ×25,1,Levy,25,0,32,12,6,0.34500000000000003,0.7496000010967255,0.8983999985158443,5.0,0.025
+25,"Man-at-Arms/Lance/Leather/-/n25/[Buckler 2H,First FoeParry +1 @Cavalry Spear,First FoeParry +1 @Lance,Immune Blunder,Immune Unwieldy,Init +1,Nimble,Parry,Riposte]",Man-at-Arms/Lance/Leather/- ×25,1,Man-at-Arms,25,0,33,15,6,0.5541666666666666,0.8563333322604497,0.753333334128062,6.0,0.1375

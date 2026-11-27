@@ -29,9 +29,9 @@ This game is for:
 
 ### How to Win (Edicts)
 
-Whichever player has completed the most **Edicts** from the list below when the Last Alliance Standing condition is met wins the game. If no one has met it by the end of turn {{VAL:GAME_TURN_LIMIT}}, the game ends then, and the player with the most Edicts wins.
+The game ends when the Last Alliance Standing condition is met, at the end of turn {{VAL:GAME_TURN_LIMIT}}, or as long as players would like. Each Alliance that existed at the end of the game then adds up the **Edicts** its members have completed from the list below; a Vassal counts with its Suzerain, and a player in no Alliance counts alone (with their own Vassals). The side with the most Edicts wins, and every player on it shares the victory. If sides tie for the most, every player on the tied sides shares the victory.
 
-When an Edict is completed, increase the Renown tracker by 1. Each player may complete each other Edict once. {{VAL:EDICT_UNIQUE_RULE}}
+When an Edict is completed, increase the Renown tracker by 1. {{VAL:EDICT_UNIQUE_RULE}}
 
 {{TABLE:edicts}}
 
@@ -52,7 +52,7 @@ A few conventions make every rule in this book read the same way:
 - **may** marks something optional. If a rule doesn't say *may*, it's mandatory.
 - **can't** and **doesn't** are hard stops (see Core Principle 2).
 - Effects are written by *when* they apply: **While X** is always on; **When X** / **At X** happens once, at that moment; an action's **Cost / Effect / Endorsed** happens when you take the action.
-- Limits are written by *window*: **At the Start of the Empire Phase** happens once, in that step; **Each <Phase>** happens every time that phase does; **Once per <Phase>** can be used once, only during that phase; **Once per turn** can be used once, in any phase — a trigger such as *when an Army ends a Move action* fires in whichever phase the Move happens.
+- Limits are written by *window*: **At the Start of the Empire Phase** happens once, in that step; **Each <Phase>** happens every time that phase does; **Once per <Phase>** can be used once, only during that phase; **Once per turn** can be used once, in any phase — a trigger such as *when an Army ends a Prowess action* fires in whichever phase the Move happens.
 - A **bold label** opening an effect names when it happens or the keyword it grants. **Empire Phase start:** happens at the Start of the Empire Phase; **Each Empire Phase:** happens every Empire Phase; **Intrigue Phase:**, **Tally Phase:** and **Tally Phase end:** happen in those steps of the Envoy Phase; **Once per … Phase:** can be used once in that phase. A keyword label (*Ranger:*, *Guige Strap:*) is followed by what the keyword does.
 - **Choose one:** marks a set of options from which you pick exactly one.
 - **You** and **your** mean the player whose Holding, Infrastructure, Faction or Standing it is. Anything **targeting you** also covers what you own — your Settlements, Armies and Holdings.
@@ -100,7 +100,7 @@ A few conventions make every rule in this book read the same way:
 
 ## Resources
 
-- **Gold / Treasury** — your spendable wealth. Pays for Actions, {{VAL:SUPPLY_TERM}}, {{VAL:UPKEEP_TERM}}, and Muster recruitment. Running out triggers Insolvency (see Treasury & Upkeep).
+- **Gold / Treasury** — your spendable wealth. Pays for Actions, Muster recruitment, and the Winter bill ({{VAL:SUPPLY_TERM}} and {{VAL:UPKEEP_TERM}}). Running out triggers Insolvency (see Treasury & Upkeep).
 - {{TERM:Domain Point}}
 - **Influence** — the weight you bring to Envoy votes: spend it to Support or Oppose other players' Envoys (see Actions & Voting).
 - **Renown** — the score of the table. Gained each Rest Phase and by completing Edicts; it sets the Era. {{RULE:renown-track}}
@@ -112,14 +112,14 @@ A few conventions make every rule in this book read the same way:
 
 Each turn runs through five phases in order, then passes the Host and repeats:
 
-1. **Empire Phase**{{IDX:Empire Phase}} — Start of the Empire Phase effects, the Season, Timers, Bandit Mechanics, Influence & Envoys, income, {{VAL:SUPPLY_TERM}} and {{VAL:UPKEEP_TERM}}, Public Order.
-{{IF:PHASE_REFORM}}2. **Works Phase**{{IDX:Works Phase}} — each player performs the Era's Works actions (Industry), paying each cost.
+1. **Empire Phase**{{IDX:Empire Phase}} — Start of the Empire Phase effects, the Season, Timers, Bandit Mechanics, Influence & Envoys, the Season's income (and in Winter, the year's {{VAL:SUPPLY_TERM}} and {{VAL:UPKEEP_TERM}}), Public Order.
+{{IF:PHASE_REFORM}}2. **Works Phase**{{IDX:Works Phase}} — each player performs the Era's Works actions (Industry), paying each cost. In Spring, the **Diplomacy Phase**{{IDX:Diplomacy Phase}} replaces it: no Works actions, only Diplomacy offers between players.
 3. **Envoy Phase**{{IDX:Envoy Phase}} — send all Envoys, a Forum,{{ELSE}}2. **Council Phase**{{IDX:Council Phase}} — a Council vote on a Domain; each player then performs one action of that Domain.
-3. **Envoy Phase**{{IDX:Envoy Phase}} — send all Envoys, a Forum,{{ENDIF}} the Intrigue Phase, vote on every Envoy, the Tally Phase, then resolve them all ({{IF:!PHASE_REFORM}}Diplomacy → {{ENDIF}}Prowess → Cunning → Piety → Industry).{{IF:PHASE_REFORM}} In Spring, the **Diplomacy Phase**{{IDX:Diplomacy Phase}} replaces it: no Envoys, only Diplomacy offers between players.{{ENDIF}}
+3. **Envoy Phase**{{IDX:Envoy Phase}} — send all Envoys, a Forum,{{ENDIF}} the Intrigue Phase, vote on every Envoy, the Tally Phase, then resolve them all ({{IF:!PHASE_REFORM}}Diplomacy → {{ENDIF}}Prowess → Cunning → Piety → Industry).
 4. **Battle Phase**{{IDX:Battle Phase}} — Skirmishes, Sieges, and Battles resolve.
 5. **Rest Phase**{{IDX:Rest Phase}} — cleanup, advance the Season, score Renown, spend one Domain Point, pass the Host.
 
-**The Host.** Each turn except Spring, one player is the Host. The starting player is always the player directly clockwise from the Host token, including in Spring. The role passes clockwise each Rest Phase (except in Spring). The Host runs most of the Empire Phase's administration: collecting and distributing Trade Income, resolving Bandit Mechanics, and breaking ties ({{IF:!PHASE_REFORM}}Council vote, {{ENDIF}}Bandit targeting, and anything not otherwise resolvable). The Host Card carries the step-by-step detail. {{RULE:host}}
+**The Host.** Each turn except Spring, one player is the Host. The starting player is always the player directly clockwise from the Host token, including in Spring. The role passes clockwise each Rest Phase (except in Spring). The Host runs most of the Empire Phase's administration: resolving Bandit Mechanics and breaking ties ({{IF:!PHASE_REFORM}}Council vote, {{ENDIF}}Bandit targeting, and anything not otherwise resolvable). The Host Card carries the step-by-step detail. {{RULE:host}}
 
 ### Timers
 
@@ -134,21 +134,20 @@ Many actions set a Timer to a number of turns. Each Empire Phase, every active T
 1. **Start of the Empire Phase** — resolve every effect that happens at the Start of the Empire Phase, including Domain Standing effects (see Domain Standings).
 2. **Season** — apply this turn's Season effect.
 3. **Timers** — count down every active Timer by 1 (Build, Repair, Truce, Siege, Muster, Sack, Capture, in that order), then resolve each Timer that reached 0.
-4. **Bandit Mechanics** (the Host resolves) — grow Bandit Camps by the Era; any camp at {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues sends out a Bandit Army; Bandit Camps perform Cunning actions; Bandit Armies perform Move actions; spawn new Bandit Camps (in Spring, from Foster Rebellion, or from an Uprising).
-5. **Influence & Envoys** — gain Influence (not in Spring) from the Era, innate modifiers (Trade Partners, Alliances, At War, etc.), Holdings, and Infrastructure; then gain the Era's Envoys{{IF:PHASE_REFORM}} (not in Spring){{ENDIF}}.
-6. **Yields & Expenditures** — in this order:
-    6.1 **Income** — in Winter only, gain tax income from each of your Settlements by tier (see Settlements); then gain Holding income.
-    6.2 **Trade** — if there is a Host, the Host collects trade income and distributes it among their Trade Partners.
-    6.3 **Upkeep** — pay Army {{VAL:SUPPLY_TERM}}, Holding and Infrastructure {{VAL:UPKEEP_TERM}}, and any other costs.
-    6.4 **Extort** — resolve every Extort effect that happens in the Extort step.
-    6.5 **Edict check** — check your Treasury for the Wealth Edict condition and your Uncontested Territories for the Imperium Edict condition.
+4. **Bandit Mechanics** (the Host resolves) — grow Bandit Camps by the Era; {{IF:BANDIT_OPTIONS.bandit_armies}}any camp at {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues sends out a Bandit Army; {{ENDIF}}Bandit Camps perform Cunning actions; {{IF:BANDIT_OPTIONS.bandit_armies}}Bandit Armies perform Move actions; {{ENDIF}}spawn new Bandit Camps (from Foster Rebellion or an Uprising). {{IF:BANDIT_OPTIONS.spring_mechanics}}Spring runs the full Bandit Mechanics.{{ELSE}}In Spring, Bandit Mechanics only grows Bandit Camps{{IF:BANDIT_OPTIONS.spring_spawn}}, spawns the Spring camps{{ENDIF}} and spawns Uprising camps.{{ENDIF}}
+5. **Influence & Envoys** — gain Influence (not in Spring) from the Era, innate modifiers (Trade Partners, Alliances, At War, etc.), Holdings, and Infrastructure; then gain the Era's Envoys.
+6. **Yields & Expenditures** — each Season has its own income, and every bill is paid in Winter (see Treasury & Upkeep). In this order:
+    6.1 **Income** — gain this Season's income: in {{VAL:SEASONAL_ECONOMY.trade_season}}, Trade Income from each Trade Agreement; in {{VAL:SEASONAL_ECONOMY.holding_season}}, Holding income from your Holdings, Infrastructure and Wonders; in Fall, the Holding income of your Holdings in Hamlets; in Winter, tax income from each of your Settlements by tier (see Settlements). Gold that names a Season ("Gold +X in Fall") is gained in that Season.
+    6.2 **Winter bill** — in {{VAL:SEASONAL_ECONOMY.bill_season}} only, pay the year's {{VAL:UPKEEP_TERM}} for your Holdings and Infrastructure and each Army's {{VAL:SUPPLY_TERM}}, and any other costs.
+    6.3 **Extort** — resolve every Extort effect that happens in the Extort step.
+    6.4 **Edict check** — check your Treasury for the Wealth Edict condition and your Uncontested Territories for the Imperium Edict condition.
 7. **Public Order** — total every innate Faith / Doubt source in the Public Order tables and adjust your Public Order by the net change. *(Faith and Doubt from actions are applied the moment they're generated; see Public Order.)*
 8. **Endurance** — every Army without **Strained** gains +{{VAL:ENDURANCE_REGAIN}} Endurance; then remove Strained from all Armies. *(An Army can immediately regain these effects after losing them, if applicable.)*
 9. **Remaining effects** — resolve any remaining Each Empire Phase effects.
 
 {{IF:PHASE_REFORM}}### Works Phase
 
-Clockwise from the starting player, each player performs {{VAL:COUNCIL_DOMAIN}} actions equal to the Era's Works actions (see Eras), paying each action's cost as usual. Works actions aren't Envoys: there is no Influence and no vote, and each one Passes — it is never Endorsed, Failed, or Condemned. The Works Phase happens every Season, Spring included.{{ELSE}}### Council Phase
+Clockwise from the starting player, each player performs {{VAL:COUNCIL_DOMAIN}} actions equal to the Era's Works actions (see Eras), paying each action's cost as usual. Works actions aren't Envoys: there is no Influence and no vote, and each one Passes — it is never Endorsed, Failed, or Condemned. The Works Phase happens every Season except Spring, when the Diplomacy Phase replaces it.{{ELSE}}### Council Phase
 
 1. **Forum** — a brief open discussion of which Domain the Council should choose.
 2. **Vote** — no talking. Clockwise from the starting player, each player votes for a Domain. The Host's vote breaks a tie; if the Host's vote isn't one of the tied Domains, the Host chooses among them.
@@ -171,12 +170,12 @@ Clockwise from the starting player, each player performs {{VAL:COUNCIL_DOMAIN}} 
 {{IF:PHASE_REFORM}}
 ### Diplomacy Phase
 
-In Spring, the Diplomacy Phase replaces the Envoy Phase: no Envoys are sent (Spring's Empire Phase grants none), and this is the only time players take Diplomacy actions. Players make Diplomacy offers to one another, in any order: each offer is a Sign Treaty (name the Treaty) or a Negotiate (state the terms). An accepted offer is a Passed Diplomacy action for both players, and the Treaty is signed at once. Each player completes up to {{VAL:ERAS.Founding.diplomacy_agreements}} agreement in Founding and Ascension and up to {{VAL:ERAS.Eminence.diplomacy_agreements}} from Eminence, each with a different player; once you have, your other offers are withdrawn and you can't accept another. End Treaty needs no answer and also uses one. You may pass instead. The Diplomacy Phase ends once every player has completed their agreements or passed. Vassals take no part. Demand Tribute and a Siege's negotiation are forced Negotiates: they happen when those actions call for them, outside the Diplomacy Phase. {{RULE:diplomacy-step}}
+In Spring, the Diplomacy Phase replaces the Works Phase: there are no Works actions that turn, and the Envoy Phase follows as usual. This is the only time players take Diplomacy actions. Players make Diplomacy offers to one another, in any order: each offer is a Sign Treaty (name the Treaty) or a Negotiate (state the terms). An accepted offer is a Passed Diplomacy action for both players, and the Treaty is signed at once. Each player completes up to {{VAL:ERAS.Founding.diplomacy_agreements}} agreement in Founding and Ascension and up to {{VAL:ERAS.Eminence.diplomacy_agreements}} from Eminence, each with a different player; once you have, your other offers are withdrawn and you can't accept another. End Treaty needs no answer and also uses one. Declare War needs no answer and also uses one. You may pass instead. The Diplomacy Phase ends once every player has completed their agreements or passed. Vassals take no part. A Siege's negotiation is a forced Negotiate: it happens when the Siege calls for it, outside the Diplomacy Phase. {{RULE:diplomacy-step}}
 {{ENDIF}}
 
 ### Battle Phase
 
-If a player performed a Battle or Lay Siege Move action this turn, resolve it now — see Battles & Sieges for the full procedure.
+If a player performed a Battle or Lay Siege action this turn, resolve it now — see Battles & Sieges for the full procedure.
 
 ### Rest Phase
 
@@ -191,13 +190,15 @@ If a player performed a Battle or Lay Siege Move action this turn, resolve it no
 
 The Realm cycles through four Seasons.{{IDX:Season}} The current Season's effect is applied during the Empire Phase, and the Rest Phase advances the Season by one. Each time the Season changes to {{VAL:AGE_YEAR_SEASON}}, the Year advances by 1.
 
+The Seasons are also the economy's calendar: trade pays in {{VAL:SEASONAL_ECONOMY.trade_season}}, Holdings pay in {{VAL:SEASONAL_ECONOMY.holding_season}}, Holdings in Hamlets pay again in Fall, and Winter brings tax income and the year's bills (see Treasury & Upkeep). The game begins in {{VAL:SEASONAL_ECONOMY.start_season}}.
+
 {{TABLE:seasons}}
 
 # Setup
 
 ## Table Setup
 
-- Domain Board: set Renown to {{VAL:ERAS.Founding.renown}}, set each player's Standing in each Domain to {{VAL:STANDING_THRESHOLDS.Untested}}, set Season to Summer, and set Public Order to 0.
+- Domain Board: set Renown to {{VAL:ERAS.Founding.renown}}, set each player's Standing in each Domain to {{VAL:STANDING_THRESHOLDS.Untested}}, set Season to {{VAL:SEASONAL_ECONOMY.start_season}}, and set Public Order to 0.
 - Tactic Decks, Equipment & Retinue Cards, Holding Tiles, Bandit Camps, and the various tokens.
 
 ## Setup Order
@@ -207,7 +208,7 @@ The Realm cycles through four Seasons.{{IDX:Season}} The current Season's effect
 3. **Select Faction** — pick a Faction Card (optional for new players).
 4. **Determine Host** — give the Host Card to the most experienced player. If tied, to whoever wants to Host; if still tied, roll off.
 5. **Deploy** — taking turns from the starting player, each player places their capital Town within Range {{VAL:CAPITAL_EDGE_RANGE}} of the board edge or corner. Then each player places their Hamlet exactly Range {{VAL:HAMLET_RANGE}} from their Town. Then each player places their Outlaw Country: its first Territory exactly Range {{VAL:OUTLAW_BUFFER_RANGE}} from their Town, and no Outlaw Country Territory within Range {{VAL:OUTLAW_BUFFER_RANGE}} of their Hamlet.
-6. **Wild Outlaw Country** — the Host chooses whether the game is Hardcore (see Hardcore), then scatters the remaining Outlaw Country zones over the unclaimed board (see Outlaw Country).
+6. **Wild Outlaw Country** — the Host chooses whether the game is Hardcore (see Hardcore) and sets the Bandit Options (see Bandit Options){{IF:WILD_OUTLAW_ZONES}}, then places Wild zones on the parts of the map outside every player's Province (see Outlaw Country){{ELSE}}; in a Hardcore game, the Host then places its Wild zones (see Hardcore){{ENDIF}}.{{IF:!BANDIT_OPTIONS.spring_spawn}} Then each player places {{VAL:BANDIT_SETUP_CAMPS}} Bandit Camp on an open Territory of their Outlaw Country, and each Wild zone gains {{VAL:BANDIT_SETUP_CAMPS}}.{{ENDIF}}
 
 ### Ages
 
@@ -220,7 +221,8 @@ An Age{{IDX:Age}} sets the starting Year and which Domain every player starts Ri
 - Empire Tableau.
 - Collect {{VAL:STARTING_TREASURY}} Gold, 2 Influence Tokens, and 1 Envoy.
 - You don't begin the game with any Armies.
-- **Starting Holdings** — Select {{VAL:SETUP_CAPITAL_PICKS}} eligible Raw Material Holdings for your capital. Starting Holdings are free and begin the game built.
+- **Starting Holdings** — Select {{VAL:SETUP_CAPITAL_PICKS}} eligible Raw Material Holding for your capital and {{VAL:SETUP_HAMLET_PICKS}} Holding that can start a Hamlet (one whose parent is the Hamlet) for your Hamlet. Starting Holdings are free and begin the game built.
+- **Two-player games** — there are no Alliances, and players don't vote Influence on each other's Envoys: every Envoy resolves on its own Authority. A player who Vassalizes the other wins the game alone.
 - **Start of Turn 1 check-in** — before the first turn, each player resolves their Start of the Empire Phase effects, including Domain Standing effects (such as a *Perform …* Standing action, or Faith from an *Each Empire Phase* Standing effect). Then the first turn begins at the {{VAL:STARTING_TURN_PHASE_OPENER}} Phase instead of the Empire Phase.
 
 # Domains & Standings
@@ -300,6 +302,8 @@ If your Diplomacy Envoy passes or is endorsed but its action fails, you may send
 {{ENDIF}}
 ## Prowess Actions
 
+Every Prowess action moves one of your Armies up to its modified Speed, then does its effect. Raise is the exception: it places a new Army instead.
+
 {{ACTIONS:Prowess}}
 
 ## Cunning Actions
@@ -362,7 +366,7 @@ If the Suzerain is vassalized, both the original Vassal and the Suzerain become 
 
 ## Settlements
 
-Settlements are the primary vehicle of your Empire.{{IDX:Settlement}} They come in tiers: Village, Town, City, and a capital Metropolis. Each tier provides tax income each Winter, Settlement Wards that a Holding can fill, and a per-turn Muster limit of Retinues. The values per tier are below:
+Settlements are the primary vehicle of your Empire.{{IDX:Settlement}} They come in tiers: Village, Town, City, and a capital Metropolis. Each tier provides tax income each Winter, Settlement Wards that a Holding can fill, and a per-turn Muster limit of Retinues. Settling a Village or Expanding a Settlement costs the new tier's tax income (Cost). The values per tier are below:
 
 {{TABLE:settlements}}
 
@@ -393,6 +397,10 @@ Hamlets are unique Settlements, placed *exactly* Range {{VAL:HAMLET_RANGE}} from
 3. A Holding placed in the same Settlement Ward as its immediate parent shares that Ward, and the chain can continue upward the same way. Each Holding carries at most one descendant in its Ward.
 4. You can't build a Holding onto one whose Build Timer is still active. A Damaged Holding under a Repair Timer can still be built onto.
 
+Building a Holding costs gold and sets a Build Timer by the Standing it requires:
+
+{{TABLE:holding_costs}}
+
 ### Scope
 
 Each Holding and Infrastructure has a Scope that limits how many of it can exist.
@@ -410,6 +418,10 @@ Infrastructure is the foundation of your Settlements.{{IDX:Infrastructure}} Each
 *Example: Wooden Walls defend every one of your Settlements, and a Cathedral gives you {{VAL:INFRASTRUCTURE.Cathedral.empire_bonus}} each turn, however many Settlements you have.*
 
 Infrastructure comes in 5 ascending tiers.{{IDX:Primitive}}{{IDX:Developed}}{{IDX:Sophisticated}}{{IDX:Prodigious}}{{IDX:Wondrous}} Primitive Infrastructure builds the basic blocks of your empire. Developed Infrastructure expands and replaces some Primitive Infrastructure. Sophisticated Infrastructure allows more powerful effects and helps unlock unique Monument Holdings. Prodigious Infrastructure comes next, and Wondrous Infrastructure — the world Wonders — is the highest tier.
+
+Building Infrastructure or a Wonder costs gold and sets a Build Timer by its tier:
+
+{{TABLE:infra_tiers}}
 
 To build any Infrastructure, you need at least one active Infrastructure of the tier below it — so Developed needs one Primitive, Sophisticated needs one Developed (and therefore one Primitive), and so on up to Wondrous. *One Tier Primitive* means any one Primitive Infrastructure. Some Infrastructure also names its own requirement on top of this: a Library needs a {{VAL:INFRASTRUCTURE.Library.requirement}}, and a Magistrate's Hall needs a {{VAL:INFRASTRUCTURE.Magistrate's Hall.requirement}}.
 
@@ -429,11 +441,11 @@ Build times, in turns, by what you're building:
 
 Faith and Doubt adjust your Public Order the moment they're generated — each Faith raises it by 1, each Doubt lowers it by 1, applied immediately. Public Order is capped between {{VAL:PO_MIN}} and {{VAL:PO_MAX}}. Bands stack: every band between Neutral and your current value is active, so each step further from Neutral adds its effect to the ones before it. A band's X is its value in the current Era (the Era columns of the table).
 
-**First Doubt of the turn.** Some effects (e.g. Reliquary, Episcopal Court) reduce *the first Doubt (or first two) you gain each turn, from any source* — each instance of Doubt uses up one reduction. Because Doubt applies immediately, this is whichever Doubt lands first in the turn — usually your innate modifiers in the Empire Phase, but it can be an opponent's action if that resolves first. Track whether you've taken Doubt yet this turn; the marker resets at the Start of each Empire Phase, before innate modifiers apply.
+**First Doubt of the turn.** Some effects reduce *the first Doubt (or first two) you gain each turn, from any source* — each instance of Doubt uses up one reduction. Because Doubt applies immediately, this is whichever Doubt lands first in the turn — usually your innate modifiers in the Empire Phase, but it can be an opponent's action if that resolves first. Track whether you've taken Doubt yet this turn; the marker resets at the Start of each Empire Phase, before innate modifiers apply.
 
 Your innate Faith and Doubt — from Holdings, Infrastructure, and the modifiers below — are checked once each turn during the Empire Phase. Add them all up (after any first-Doubt reductions), apply the net change, then cap the result: at {{VAL:PO_MIN}}, Doubt 6 and Faith 3 net to Doubt 3, and you stay at {{VAL:PO_MIN}}.
 
-**Uprising** spawns its Bandit Camps at every Bandit Mechanics step that finds you at {{VAL:PO_MIN}}, not only the first time you reach it.
+**Uprising** triggers at the first Bandit Mechanics step that finds you at {{VAL:PO_MIN}}; its Bandit Camps spawn at the next Spring's Bandit Mechanics (one triggered in Spring spawns them at once). It triggers again only after a Bandit Mechanics step has found you above {{VAL:PO_MIN}}. A return to {{VAL:PO_MIN}} within {{VAL:UPRISING_COOLDOWN}} turns of your last Uprising counts as staying there: it doesn't trigger again.
 
 {{TABLE:public_order}}
 
@@ -443,13 +455,28 @@ Your innate Faith and Doubt — from Holdings, Infrastructure, and the modifiers
 
 ## Treasury & Upkeep
 
-Your Treasury is the gold you Control.{{IDX:Treasury}}{{IDX:Revenue}} Each Empire Phase you gain your Revenue (tax, trade, and Holding income) and pay your {{VAL:SUPPLY_TERM}} (Armies) and {{VAL:UPKEEP_TERM}} (Holdings and Infrastructure); the net lands in your Treasury. Costs you pay during the turn come out of the same Treasury.
+Your Treasury is the gold you Control.{{IDX:Treasury}}{{IDX:Revenue}} Your Revenue comes in by Season, and you pay your bills once a year, in Winter; costs you pay during the turn come out of the same Treasury.
 
-**Holding {{VAL:UPKEEP_TERM}}** and Build Timer follow the Holding's Standing requirement — {{VAL:HOLDING_COST_TEXT}}. Holdings and Infrastructure only pay {{VAL:UPKEEP_TERM}} while active: none while being built, Damaged, under repair, or {{VAL:SHUTTER_TERM}}.
+- **{{VAL:SEASONAL_ECONOMY.trade_season}}** — Trade Income from each of your Trade Agreements (see Trade & Income).
+- **{{VAL:SEASONAL_ECONOMY.holding_season}}** — Holding income: the gold your Holdings, Infrastructure and Wonders give.
+- **Fall** — your Holdings in Hamlets pay their Holding income again: each pays its Gold +X once more, and its Gold +X in Fall twice. Gold that scales (Gold +X per …) isn't paid again.
+- **Winter** — tax income from each of your Settlements by tier, then the Winter bill.
 
-{{TERM:Supply}} {{VAL:UPKEEP_TERM}} −X lowers Holding and Infrastructure {{VAL:UPKEEP_TERM}} the same way. Army costs by Retinue type: Levy {{VAL:RETINUES.Levy.cost}}, Man-at-Arms {{VAL:RETINUES.Man-at-Arms.cost}}, Sergeant {{VAL:RETINUES.Sergeant.cost}}, Knight Templar {{VAL:RETINUES.Knight Templar.cost}}.
+**The Winter bill.** In Winter's Yields & Expenditures step, pay:
 
-*Tracking tip: keep three small piles — Treasury, Revenue, and costs ({{VAL:SUPPLY_TERM}} and {{VAL:UPKEEP_TERM}}). When you build or muster something with income or a cost, add it to the matching pile; when it's Damaged or an Army is disbanded, subtract it. Each turn it's just Treasury + Revenue − costs, with no recounting.*
+1. **Holding {{VAL:UPKEEP_TERM}}** — {{VAL:SEASONAL_ECONOMY.holding_upkeep.Holding}} for each active Holding and {{VAL:SEASONAL_ECONOMY.holding_upkeep.Monument}} for each active Monument. Natural Holdings pay none.
+2. **Infrastructure {{VAL:UPKEEP_TERM}}** — each active Infrastructure and Wonder pays its Winter {{VAL:UPKEEP_TERM}} (see Infrastructure). {{VAL:UPKEEP_TERM}} −X lowers your Holding and Infrastructure {{VAL:UPKEEP_TERM}} total, never below 0.
+3. **{{VAL:SUPPLY_TERM}}** — each Army you hold pays its Retinue type's Winter {{VAL:SUPPLY_TERM}} (see Mustering), plus its import {{VAL:SUPPLY_TERM}}, plus every {{VAL:SUPPLY_TERM}} +X, minus every {{VAL:SUPPLY_TERM}} −X that applies to it, never below 0 for that Army.
+
+Holdings and Infrastructure only pay {{VAL:UPKEEP_TERM}} while active: none while being built, Damaged, under repair, or {{VAL:SHUTTER_TERM}}. A Holding's Build Timer follows its Standing requirement — {{VAL:HOLDING_BUILD_TEXT}}.
+
+**Mustering** pays up front: raising an Army pays its Retinue type's Muster cost (see Mustering), plus its import {{VAL:SUPPLY_TERM}}, plus every {{VAL:SUPPLY_TERM}} +X. Reinforcing costs nothing.
+
+**Import {{VAL:SUPPLY_TERM}}.** An effect that reads *Import X {{VAL:SUPPLY_TERM}} +Y* unlocks X, and each Army that uses X pays {{VAL:SUPPLY_TERM}} +Y. An Army pays only one import {{VAL:SUPPLY_TERM}}, the highest, and none for anything it could use from another unlock you have.
+
+{{TERM:Supply}}
+
+*Tracking tip: keep a running Winter bill. When you build a Holding or Infrastructure, or Muster an Army, add its Winter cost; when it's Damaged, {{VAL:SHUTTER_TERM}}, or an Army is disbanded, subtract it. Each Winter you pay the total, with no recounting.*
 
 ### Insolvency & Bankruptcy
 
@@ -468,24 +495,21 @@ If you've cut everything and a debt still remains, you're Bankrupt: your Treasur
 
 ### Who Can Trade
 
-**Who can trade:** a player needs a signed Trade Agreement{{IDX:Trade Agreement}} and a **Can Trade** effect (e.g. Dirt Roads, Harbor). Players don't need to border to sign or keep one.
+**Who can trade:** a player needs a signed Trade Agreement{{IDX:Trade Agreement}} and a **Can Trade** effect. Players don't need to border to sign or keep one.
 
 {{TERM:Craft}}
 
-**Trade income:** for each active Trade Agreement, both players gain gold equal to {{VAL:TRADE_RULES.income_per_craft}} × the Host's Craft X.
+**Trade income:** each {{VAL:SEASONAL_ECONOMY.trade_season}}, for each active Trade Agreement, both players gain {{VAL:TRADE_RULES.income_per_craft}} gold for each Craft the two of them have (your Craft + your Trade Partner's Craft).
 
-**When income flows:**
-
-- When you sign a Trade Agreement: the player who did *not* perform the Sign Treaty action gets trade income the next time they're Host. Afterwards, both get trade income each turn either of them is Host.
-- When you end a Trade Agreement: the player who ended it gets trade income the next time they're Host, then trading ceases.
+**When income flows:** an Agreement pays in the Yields & Expenditures step of each {{VAL:SEASONAL_ECONOMY.trade_season}} while it's active. One signed in the Diplomacy Phase first pays the next {{VAL:SEASONAL_ECONOMY.trade_season}}; one ended before {{VAL:SEASONAL_ECONOMY.trade_season}}'s Yields & Expenditures step pays nothing that year.
 
 {{TABLE:trade_rules}}
 
 ### Income Types
 
 - **Taxes:** each Winter, in the Yields & Expenditures step of the Empire Phase, gain tax income from each of your Settlements by tier, after modifiers.
-- **Trade:** see above.
-- **Holdings:** gain Holding income in the Yields & Expenditures step of the Empire Phase.
+- **Trade:** each {{VAL:SEASONAL_ECONOMY.trade_season}}; see above.
+- **Holdings:** each {{VAL:SEASONAL_ECONOMY.holding_season}}, gain Holding income in the Yields & Expenditures step of the Empire Phase; Holdings in Hamlets pay again in Fall.
 
 {{GLOSSARY:Economy & Public Order}}
 
@@ -505,13 +529,13 @@ To border another player, your Reach must be within or adjacent to their Territo
 
 {{TERM:Speed X}} {{RULE:speed}}
 
-Armies move with the Move action (see Prowess Actions).
+Every Prowess action moves one of your Armies up to its modified Speed, then does its effect (see Prowess Actions). Raising a new Army is the exception: it places the Army in a Settlement you Control.
 
 ### Rule: Commanding Presence
 
 {{TERM:Presence}}
 
-An Army can't move within a non-allied Presence unless that Move performs a Battle against it. A Move that performs a Battle or Lay Siege may pass through the Presence of its target only, and can't end within any other non-allied Presence — an Army within the Presence of two non-allied pieces can attack neither. An Army that begins a Move within a non-allied Presence may only move to end outside every Presence (or, if at War, to Battle or Lay Siege); if it can't, it can't move.
+An Army can't move within a non-allied Presence unless it performs a Battle against it. A Battle or Lay Siege action may pass through the Presence of its target only, and can't end within any other non-allied Presence — an Army within the Presence of two non-allied pieces can attack neither. An Army that begins a Prowess action within a non-allied Presence may only move to end outside every Presence (or, if at War, to Battle or Lay Siege); if it can't, it can't move.
 
 {{GLOSSARY:Map & Range}}
 
@@ -519,7 +543,7 @@ An Army can't move within a non-allied Presence unless that Move performs a Batt
 
 ### Armies Overview
 
-Armies{{IDX:Army}} are collections of Retinues on the Realm, and are the target of Move actions. An Army holds up to {{VAL:ARMY_MAX_RETINUES}} Retinues and up to a single piece of equipment of each type (armor, weapon, shield, and Retinue). Armies cost {{VAL:SUPPLY_TERM}} each Empire Phase (see Treasury & Upkeep).
+Armies{{IDX:Army}} are collections of Retinues on the Realm, and are the target of Prowess actions. An Army holds up to {{VAL:ARMY_MAX_RETINUES}} Retinues and up to a single piece of equipment of each type (armor, weapon, shield, and Retinue). Raising an Army pays its Muster cost, and each Army pays {{VAL:SUPPLY_TERM}} each Winter (see Treasury & Upkeep).
 
 While an Army is engaged in a Battle or Lay Siege action started by another player's Army, neither Army can be the target of any actions until that Battle or Lay Siege resolves.
 
@@ -531,9 +555,9 @@ While an Army is engaged in a Battle or Lay Siege action started by another play
 
 Armies are raised and reinforced with the Muster action (see Prowess Actions).
 
-During the Yields & Expenditures step, while an Army is within Range 0 of a Settlement you Control, you may change that Army's equipment to any unlocked equipment.
+An Army within your Province may change to any unlocked equipment, except during a Battle. Changing its Retinue type to one that costs more pays the difference in Muster cost (no refund for a cheaper one).
 
-Retinue types — cost, to-Strike, and base profile:
+Retinue types — Muster cost, Winter {{VAL:SUPPLY_TERM}}, Spoils of War value, to-Strike, and base profile:
 
 {{TABLE:retinues}}
 
@@ -561,7 +585,7 @@ A Battle is fought as a series of Skirmishes, run through the steps below until 
 
 2. **Choose Tactics and equipment.** Both players secretly pick one Tactic and, if they have a choice, the equipment they'll use this Skirmish (an Army carrying both a Ranged and a Melee weapon picks one; a Bastard Sword picks its 1H or 2H profile; an Army with Guige Strap picks its 1H Weapon and Shield or its 2H Weapon (with Florentine, that 2H Weapon may be a Dual Wielded pair of another 1H Weapon); an Army with Florentine may Dual Wield its 1H Melee Weapon instead of using its Shield), then reveal together. No one may Fall Back in the first Skirmish. Only Equipped gear counts; One-Shot and 2H limit what you can Equip.
 
-3. **Initiative.** Add your Initiative bonuses from Tactics, weapon profiles and any other source, to a maximum of +{{VAL:INITIATIVE_MAX}} (only the Ministry of Military Strategy raises it), then subtract your penalties. Initiative has no minimum. The higher Initiative Strikes first this Skirmish. If tied, both armies strike simultaneously. Resolve this taking turns rolling strikes and saves, but do not apply casualties until both sides have fought. At {{VAL:INITIATIVE_MIN}} or lower you Blunder — your to-Strike is set to {{VAL:BLUNDER_THR}}+. {{RULE:initiative}}
+3. **Initiative.** Add your Initiative bonuses from Tactics, weapon profiles and any other source, to a maximum of +{{VAL:INITIATIVE_MAX}}, then subtract your penalties. Initiative has no minimum. The higher Initiative Strikes first this Skirmish. If tied, both armies strike simultaneously. Resolve this taking turns rolling strikes and saves, but do not apply casualties until both sides have fought. At {{VAL:INITIATIVE_MIN}} or lower you Blunder — your to-Strike is set to {{VAL:BLUNDER_THR}}+. {{RULE:initiative}}
 
 4. **Strike.** The side with the higher Initiative rolls a D{{VAL:FACES}} for each front-line Retinue, applying its modifiers. It Strikes on a Modified roll ≥ its to-Strike number, which is never worse than {{VAL:CAP_THR}}+ (Levy {{VAL:RETINUES.Levy.to_hit}}+, Man-at-Arms {{VAL:RETINUES.Man-at-Arms.to_hit}}+, Sergeant {{VAL:RETINUES.Sergeant.to_hit}}+, Knight Templar {{VAL:RETINUES.Knight Templar.to_hit}}+). An Unmodified {{VAL:FOCUSED_THR}} may trigger Cleave, Deadly, or Destroy Shield. {{RULE:strike}}
 
@@ -578,7 +602,7 @@ A Battle is fought as a series of Skirmishes, run through the steps below until 
 You win a Battle when your opponent is reduced to 0 Retinues, Routs, or successfully Falls Back. This does not apply if your Army is reduced to 0 Retinues, Routs, or successfully Falls Back.
 
 1. **Clean up** — remove all Fatigue tokens.
-2. **Spoils of War** — the player who won Extorts the unmodified cost of the opposing Army, by its Retinue type.
+2. **Spoils of War** — the player who won Extorts the opposing Army's worth: its Retinue type's Spoils of War value (see Mustering) plus every {{VAL:SUPPLY_TERM}} +X it pays (reductions don't count).
 
 ### Tactic Matrix
 
@@ -607,13 +631,13 @@ A Siege Timer is the sum of the besieged Settlement's defenses minus the attacke
 
 ### Beginning a Siege
 
-1. End a Move action with your Army adjacent to another player's Settlement you're At War with.
+1. Perform a Lay Siege action: end with your Army adjacent to another player's Settlement you're At War with.
 
 2. Your Army must stay there for the Siege Timer and can't take other actions.
 
 3. If you're attacked while sieging and you Fall Back, the Siege is broken and the Siege Timer is removed from play.
 
-4. While a Settlement is besieged: it can't count Holdings toward Craft X; its Armies gain **Strained** and can't perform Move actions except to **Sally Forth**; Timers targeting the Settlement don't count down; and Industry actions can't target it.
+4. While a Settlement is besieged: it can't count Holdings toward Craft X; its Armies gain **Strained** and can't perform Prowess actions except to **Sally Forth**; Timers targeting the Settlement don't count down; and Industry actions can't target it.
 
 ### Resolving a Siege
 
@@ -635,30 +659,35 @@ When a Siege Timer reaches 0:
 
 {{TERM:Outlaw Country}}
 
-Setup places zones in two ways; after Setup, every zone works the same.
+Outlaw Country is counted by Territory, and each Territory holds at most one Bandit Camp. {{IF:WILD_OUTLAW_ZONES}}Setup places it in two ways; after Setup, all Outlaw Country works the same. {{ENDIF}}Each Province starts the game with {{VAL:OUTLAW_COUNTRY_START}} Outlaw Country Territories.
 
-- **Your zone (Deploy):** demarcate {{VAL:OUTLAW_COUNTRY_START}} Territories in your starting region, each within Range 1 of at least one other Outlaw Country Territory and at least Range {{VAL:OUTLAW_BUFFER_RANGE}} from any Settlement — the first exactly Range {{VAL:OUTLAW_BUFFER_RANGE}} from your Town, and none within Range {{VAL:OUTLAW_BUFFER_RANGE}} of your Hamlet. If that's not possible, place them Range 2 from your capital Settlement.
-- **Wild zones (last Setup step):** the Host scatters more zones over the unclaimed board — the number of players ÷ {{VAL:WILD_OUTLAW.per_players}}, rounded down, + {{VAL:WILD_OUTLAW.plus}}. Each is {{VAL:OUTLAW_COUNTRY_START}} connected Territories, none on mountain or water Territory, at least Range {{VAL:WILD_OUTLAW.border_range}} from every player's Province and at least Range {{VAL:WILD_OUTLAW.spacing}} from every other Outlaw Country zone. Each Province starts the game with exactly one Outlaw Country zone.
+- **Your Outlaw Country (Deploy):** demarcate {{VAL:OUTLAW_COUNTRY_START}} Territories in your starting region, each within Range 1 of at least one other Outlaw Country Territory and at least Range {{VAL:OUTLAW_BUFFER_RANGE}} from any Settlement — the first exactly Range {{VAL:OUTLAW_BUFFER_RANGE}} from your Town, and none within Range {{VAL:OUTLAW_BUFFER_RANGE}} of your Hamlet. If that's not possible, place them Range 2 from your capital Settlement.
+{{IF:WILD_ZONES_FORMULA}}- **Wild zones (last Setup step):** the Host places Wild zones on the parts of the map outside every player's Province — the number of players ÷ {{VAL:WILD_OUTLAW.per_players}}, rounded down, + {{VAL:WILD_OUTLAW.plus}}. Each is {{VAL:OUTLAW_COUNTRY_START}} connected Territories, none on mountain or water Territory, at least Range {{VAL:WILD_OUTLAW.border_range}} from every player's Province and at least Range {{VAL:WILD_OUTLAW.spacing}} from every other Outlaw Country zone.
+{{ENDIF}}{{IF:WILD_ZONES_FILL}}- **Wild zones (last Setup step):** the Host places Wild zones on the parts of the map outside every player's Province{{VAL:WILD_OUTLAW_CAP_TEXT}}. Each is {{VAL:OUTLAW_COUNTRY_START}} connected Territories, none on mountain or water Territory, at least Range {{VAL:WILD_OUTLAW.border_range}} from every player's Province and at least Range {{VAL:WILD_OUTLAW.spacing}} from every other Outlaw Country zone.
+{{ENDIF}}
+An Outlaw Country Territory in no player's Province belongs to no one: its camp {{IF:BANDIT_OPTIONS.bandit_armies}}spawns and grows, but takes no action until it's within a player's Province; a camp that grows into a Bandit Army Marches like any other.{{ELSE}}grows, but takes no action until it's within a player's Province.{{ENDIF}}
 
-A zone in no player's Province belongs to no one: its camps spawn and grow, but take no action until they're within a player's Province; a camp that grows into a Bandit Army Marches like any other.
+{{IF:BANDIT_OPTIONS.outlaw_clearable}}**Clearing Outlaw Country.** When you destroy the Bandit Camp on an Outlaw Country Territory, that Territory is no longer Outlaw Country.{{ELSE}}**Outlaw Country stays.** Destroying the Bandit Camp on an Outlaw Country Territory leaves the Territory open: it's still Outlaw Country, and a new camp can be placed on it.{{ENDIF}}
 
-### Spawning Bandit Camps
+{{IF:BANDIT_OPTIONS.outlaw_grows}}**New Outlaw Country.** A player who places a new Outlaw Country Territory (see Spawning Bandit Camps) places it at least Range {{VAL:OUTLAW_BUFFER_RANGE}} from every Settlement, either adjacent to their Outlaw Country or exactly Range {{VAL:OUTLAW_BUFFER_RANGE}} from their capital Settlement.
 
-In the Empire Phase each Spring: place a Bandit Camp of {{VAL:BANDIT_CAMP_START}} Bandits (Retinues) with {{VAL:BANDIT_CAMP_GOLD}} gold in each Outlaw Country zone.
+{{ENDIF}}### Spawning Bandit Camps
 
-*Note: if an Outlaw Country is chosen to receive another Bandit Camp but there's no room to place one, instead each existing Bandit Camp within that outlaw country grows according to the current Era. An Uprising places as many of its camps as fit; the camps there then grow once for each camp that couldn't be placed. Foster Rebellion is the exception: it expands that Outlaw Country by one Territory and places the camp there.*
+Every new Bandit Camp has {{VAL:BANDIT_CAMP_START}} Bandits (Retinues) and {{IF:BANDIT_CAMP_GOLD}}{{VAL:BANDIT_CAMP_GOLD}} gold in its Treasury{{ELSE}}an empty Treasury{{ENDIF}}. An open Territory is an Outlaw Country Territory with no Bandit Camp on it.
+
+{{IF:BANDIT_OPTIONS.spring_spawn}}- **Spring:** in the Empire Phase each Spring, each player places one Bandit Camp on an open Territory of their Outlaw Country. If none is open, {{IF:BANDIT_OPTIONS.outlaw_grows}}they place a new Outlaw Country Territory instead; its camp comes the next Spring.{{ELSE}}they place no camp.{{ENDIF}} Each Wild zone gains one Bandit Camp on an open Territory{{IF:BANDIT_OPTIONS.outlaw_clearable}}; a cleared Wild Territory doesn't return{{ENDIF}}.{{ELSE}}- **Setup:** at the end of Setup, each player places {{VAL:BANDIT_SETUP_CAMPS}} Bandit Camp on an open Territory of their Outlaw Country, and each Wild zone gains {{VAL:BANDIT_SETUP_CAMPS}}. Bandit Camps don't spawn in Spring.{{ENDIF}}
+- **Uprising:** each of its camps goes on an open Territory of your Outlaw Country; if none is open, {{IF:BANDIT_OPTIONS.outlaw_grows}}place a new Outlaw Country Territory and the camp on it.{{ELSE}}that camp isn't placed.{{ENDIF}}
+- **Foster Rebellion:** {{IF:BANDIT_OPTIONS.outlaw_grows}}places a new Outlaw Country Territory and its camp together{{ELSE}}places its camp on an open Territory of the target's Outlaw Country, if any{{ENDIF}} (see Foster Rebellion).
 
 ### Growing Bandit Camps
 
-A Bandit Camp{{IDX:Bandit Camp}} grows each Empire Phase by the Era's Retinues per turn. When it reaches {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues it sends out a Bandit Army of {{VAL:BANDIT_ARMY_THRESHOLD}}, and the camp stays on its Territory. While its Army is out, the camp doesn't grow or send out another Army, and no camp can spawn on its Territory. The camp can't be attacked while its Army is out. After each Battle it doesn't lose, the Army returns to its camp, and the camp re-musters toward {{VAL:BANDIT_ARMY_THRESHOLD}} from the Retinues that come back; a Bandit Army that loses a Battle is destroyed, and its camp with it. Its Retinues carry the Era's armament.
+{{IF:BANDIT_OPTIONS.bandit_armies}}A Bandit Camp{{IDX:Bandit Camp}} grows each Empire Phase by the Era's Retinues per turn. When it reaches {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues it sends out a Bandit Army of {{VAL:BANDIT_ARMY_THRESHOLD}}, and the camp stays on its Territory. While its Army is out, the camp doesn't grow or send out another Army, and no camp can spawn on its Territory. The camp can't be attacked while its Army is out. After each Battle it doesn't lose, the Army returns to its camp, and the camp re-musters toward {{VAL:BANDIT_ARMY_THRESHOLD}} from the Retinues that come back; a Bandit Army that loses a Battle is destroyed, but its camp stays and re-musters by growth. Its Retinues carry the Era's armament.{{ELSE}}A Bandit Camp{{IDX:Bandit Camp}} grows each Empire Phase by the Era's Retinues per turn, up to {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues; it never sends out a Bandit Army. Its Retinues carry the Era's armament.{{ENDIF}}
 
 {{TABLE:bandits_by_era}}
 
 ### Bandit Rules
 
-Bandits share the same Renown level as players. A Bandit's Domain value is set by the size of its Bandit Camp:
-
-- {{VAL:BANDITS.Bandit Domain Value}}
+Bandits share the same Renown level as players. {{VAL:BANDITS.Bandit Domain Value}}
 
 All players are At War with all Bandits and their camps. Players abstain on all Bandit actions, but innate modifiers can still apply and cause the action to Fail.
 
@@ -668,15 +697,17 @@ While there are {{VAL:BANDIT_CUNNING_MIN}}+ Bandits (Retinues) in a camp, roll a
 
 A camp's action targets the Settlements and Armies of every player whose Province covers the camp, the nearest first. If the camp is in no player's Province, it takes no action.
 
-A Bandit Camp keeps Extorted money in its Treasury and doesn't pay costs, {{VAL:SUPPLY_TERM}}, {{VAL:UPKEEP_TERM}}, or recoup. When you destroy a Bandit Camp or Army, you Extort its whole Treasury (a Bandit Army's includes its camp's).
+A Bandit Camp keeps Extorted money in its Treasury and doesn't pay costs, {{VAL:SUPPLY_TERM}}, {{VAL:UPKEEP_TERM}}, or recoup. When you destroy a Bandit Camp{{IF:BANDIT_OPTIONS.bandit_armies}} or Army{{ENDIF}}, you gain its Spoils of War from the bank (see Attacking a Bandit Camp) and Extort its whole Treasury{{IF:BANDIT_OPTIONS.bandit_armies}} (a Bandit Army's own; its camp keeps its Treasury){{ENDIF}}. A destroyed camp's Destabilize or Intercept Caravan that hasn't resolved yet ends: you keep that gold.
 
 ### Bandit Army Behavior
 
-After Bandit Mechanics resolve, a Bandit Army performs a Move action based on, in order:
+{{IF:!BANDIT_OPTIONS.bandit_armies}}*Bandit Armies are a Bandit Option (see Bandit Options).*
+
+{{ENDIF}}After Bandit Mechanics resolve, a Bandit Army performs a Move action based on, in order:
 
 1. **Battle** — if another player's Army is in range.
 
-2. **Pillage** — if a player's Settlement is in range by a direct route (one that Presence doesn't make longer): end adjacent to the one with the highest Holding income. Each Empire Phase, in the Extort step, the Bandit Army Extorts that Settlement's Holding income into its camp's Treasury, until it fights a Battle or leaves. A Settlement can have only one Bandit Army Pillaging it.
+2. **Pillage** — if a player's Settlement is in range by a direct route (one that Presence doesn't make longer): end adjacent to the one with the highest Holding income. Each {{VAL:SEASONAL_ECONOMY.pillage_season}}, in the Extort step, the Bandit Army Extorts that Settlement's Holding income into its camp's Treasury, until it fights a Battle or leaves. A Settlement can have only one Bandit Army Pillaging it.
 
 3. **March** — toward the player's Settlement with the highest Holding income, along a direct route; where Presence blocks that route, stop short of it rather than going around.
 
@@ -686,12 +717,12 @@ After Bandit Mechanics resolve, a Bandit Army performs a Move action based on, i
 
 The Host may make the game Hardcore at the Wild Outlaw Country Setup step. In a Hardcore game:
 
-- **Wild zones:** the Host scatters as many Wild zones as fit, each at least Range {{VAL:HARDCORE_WILD_OUTLAW.border_range}} from every player's Province and at least Range {{VAL:HARDCORE_WILD_OUTLAW.spacing}} from every other Outlaw Country zone.
+- **Wild zones:** the Host places Wild zones on the parts of the map outside every player's Province{{VAL:HARDCORE_WILD_CAP_TEXT}}, each at least Range {{VAL:HARDCORE_WILD_OUTLAW.border_range}} from every player's Province and at least Range {{VAL:HARDCORE_WILD_OUTLAW.spacing}} from every other Outlaw Country zone.
 - **Armament:** Bandits are armed by Era from this table instead:
 
 {{TABLE:bandit_armaments_hardcore}}
 
-- **Bandit Army Behavior:** a Bandit Army targets the player's Settlement with the highest Holding income (if several tie, the closest), and performs its Move action based on, in order:
+- **Bandit Army Behavior:** {{IF:!BANDIT_OPTIONS.bandit_armies}}with Bandit Armies on, {{ENDIF}}a Bandit Army targets the player's Settlement with the highest Holding income (if several tie, the closest), and performs its Move action based on, in order:
 
 1. **Pillage** — if that Settlement is in range: end adjacent to it and Pillage it as above.
 
@@ -703,13 +734,24 @@ The Host may make the game Hardcore at the Wild Outlaw Country Setup step. In a 
 
 *Note: if targets tie, the Host chooses the target.*
 
+### Bandit Options
+
+At the Wild Outlaw Country Setup step the Host may change any of these from the standard rules:
+
+{{IF:BANDIT_OPTIONS.outlaw_grows}}- **Outlaw Country doesn't grow:** no new Outlaw Country Territory is ever placed. With no open Territory, a Spring or Uprising camp isn't placed; Foster Rebellion places its camp on an open Territory of the target's Outlaw Country, if any.{{ELSE}}- **Outlaw Country grows:** with no open Territory, a Spring or Uprising camp goes on a new Outlaw Country Territory, and Foster Rebellion places a new Outlaw Country Territory and its camp together. A new Territory goes at least Range {{VAL:OUTLAW_BUFFER_RANGE}} from every Settlement, either adjacent to the player's Outlaw Country or exactly Range {{VAL:OUTLAW_BUFFER_RANGE}} from their capital Settlement.{{ENDIF}}
+{{IF:BANDIT_OPTIONS.outlaw_clearable}}- **Outlaw Country doesn't clear:** destroying a Bandit Camp doesn't clear its Territory; it stays Outlaw Country.{{ELSE}}- **Outlaw Country clears:** destroying a Bandit Camp clears its Territory; it's no longer Outlaw Country.{{ENDIF}}
+{{IF:BANDIT_OPTIONS.era_standing}}- **Bandit Standing by size:** a Bandit Camp or Army has +2 Cunning and +2 Prowess for every 5 Retinues in it, instead of the Era's Standing.{{ELSE}}- **Bandit Standing by Era:** every Bandit Camp and Army has the Era's Standing in every Domain, whatever its size: {{VAL:BANDIT_ERA_STANDING.Founding}} in Founding, {{VAL:BANDIT_ERA_STANDING.Ascension}} in Ascension, {{VAL:BANDIT_ERA_STANDING.Eminence}} in Eminence, {{VAL:BANDIT_ERA_STANDING.Zenith}} in Zenith.{{ENDIF}}
+{{IF:BANDIT_OPTIONS.spring_spawn}}- **No Spring camps:** Bandit Camps don't spawn in Spring. Instead, at the end of Setup each player places {{VAL:BANDIT_SETUP_CAMPS}} Bandit Camp on an open Territory of their Outlaw Country, and each Wild zone gains {{VAL:BANDIT_SETUP_CAMPS}}.{{ELSE}}- **Spring camps:** no camps are placed at Setup. Instead, in the Empire Phase each Spring, each player places one Bandit Camp on an open Territory of their Outlaw Country (if none is open, a new Outlaw Country Territory instead; its camp comes the next Spring), and each Wild zone gains one.{{ENDIF}}
+{{IF:BANDIT_OPTIONS.spring_mechanics}}- **Bandit Mechanics in Spring only grow camps:** in Spring, Bandit Mechanics only grows Bandit Camps and spawns any Spring and Uprising camps.{{ELSE}}- **Bandit Mechanics in Spring:** Spring runs the full Bandit Mechanics — Bandit actions, Uprisings and Bandit Army Moves — as in any other Season.{{ENDIF}}
+{{IF:BANDIT_OPTIONS.bandit_armies}}- **No Bandit Armies:** a Bandit Camp stops growing at {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues and never sends out a Bandit Army.{{ELSE}}- **Bandit Armies:** a Bandit Camp at {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues sends out a Bandit Army of {{VAL:BANDIT_ARMY_THRESHOLD}}, and the camp stays on its Territory. While its Army is out, the camp doesn't grow or send out another Army, can't be attacked, and no camp can spawn on its Territory. After each Battle it doesn't lose, the Army returns and the camp re-musters toward {{VAL:BANDIT_ARMY_THRESHOLD}}; a Bandit Army that loses a Battle is destroyed, and its camp re-musters by growth. Destroying a Bandit Army gains its Spoils of War and Extorts its own Treasury. Bandit Armies Move by Bandit Army Behavior.{{ENDIF}}
+
 ### Attacking a Bandit Camp
 
-Use the Move action to end adjacent to a Bandit Camp, then resolve it as a Battle in the Battle Phase. Another player rolls the Bandits' Tactic each Skirmish and makes their to-Strike and Save rolls:
+Use the Battle action to end adjacent to a Bandit Camp, then resolve it as a Battle in the Battle Phase. Another player rolls the Bandits' Tactic each Skirmish and makes their to-Strike and Save rolls:
 
 {{TABLE:bandit_tactics}}
 
-Winning the Battle destroys the Bandit Camp, whether its Bandits are wiped out or Rout: Extort its whole Treasury (your Spoils of War come out of it). Bandits never Fall Back, but they may Rout as normal.
+Winning the Battle destroys the Bandit Camp, whether its Bandits are wiped out or Rout: gain Spoils of War from the bank equal to its Retinue type's Spoils of War value (the Era's armament; see Mustering), then Extort its whole Treasury. Bandits never Fall Back, but they may Rout as normal.
 
 {{GLOSSARY:World}}
 

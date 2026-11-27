@@ -60,7 +60,7 @@ from combat_kernel import (
 import combat_primitives as _cp
 import re
 from dice_config import FACES, FOCUSED_THR, CAP_THR, AUTO_PASS_FLOOR
-from dice_config import NO_FALL_BACK, clamp_init
+from dice_config import NO_FALL_BACK, clamp_init, blunder_at
 _AP_FLOOR = AUTO_PASS_FLOOR if AUTO_PASS_FLOOR is not None else 1  # None (rule off) => floor 1, nothing auto-passes
 try:
     import numba
@@ -401,7 +401,7 @@ def _roll_saves_batch(rng, n, save_target, n_strikes, deadly_strikes,
         n_strikes_arr, deadly_arr, save_clip_arr, deadly_clip_arr, ap_arr,
         _cp._as_bool_arr(poison, n), pmask, parry_thr_arr, regen_thr_arr,
         riposte_mask, rip5_arr, prr, parry_rolls2,
-        bool(PARRY_BEFORE_SAVE), bool(halfsword), bool(_cp.DEADLY_NO_RECOVER), bool(_dc_dwr.DW_REROLL_RIPOSTE))
+        bool(PARRY_BEFORE_SAVE), bool(halfsword), bool(_cp.DEADLY_NO_RECOVER), bool(_dc_dwr.DW_REROLL_RIPOSTE), int(_dc_dwr.DW_PARRY_FLOOR))
     if rec_out is not None:          # Recovered Strikes (Panic tally unless Enduring)
         rec_out += rec
     return cas, rip
@@ -888,9 +888,9 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
         no_combat_this = no_combat_pair & active
         proceed = active & (~ending) & (~no_combat_this)
 
-        # Blunder: Initiative -2, or "Blunder first" in the first Skirmish; Immune Blunder negates (mirrors vectorized)
-        a_tripped = ((a_init <= -2) | (tflag(Pa, skl, "Blunder first") & first)) & proceed & (~tflag(Pa, skl, "Immune Blunder"))
-        b_tripped = ((b_init <= -2) | (tflag(Pb, skl, "Blunder first") & first)) & proceed & (~tflag(Pb, skl, "Immune Blunder"))
+        # Blunder: Initiative INITIATIVE_MIN or lower, a Tactic pairing that says so, or "Blunder first" in the first Skirmish; Immune Blunder negates (mirrors vectorized)
+        a_tripped = ((a_init <= blunder_at()) | tab["a_blunder"][a_tac, b_tac] | (tflag(Pa, skl, "Blunder first") & first)) & proceed & (~tflag(Pa, skl, "Immune Blunder"))
+        b_tripped = ((b_init <= blunder_at()) | tab["b_blunder"][a_tac, b_tac] | (tflag(Pb, skl, "Blunder first") & first)) & proceed & (~tflag(Pb, skl, "Immune Blunder"))
         a_first_mask = (a_init > b_init) & proceed
         b_first_mask = (b_init > a_init) & proceed
         simul_mask = (a_init == b_init) & proceed
@@ -1318,6 +1318,7 @@ def _precompute_outrider_tables(pairs, Pa, Pb):
             a_ct[i] = _best_response_table(tab, sa_list[i], sb_list[i], me_first=True, opp_first=True)
         if bm is not None:
             tab_b = {"a_I":tab["b_I"].T,"a_TH":tab["b_TH"].T,"b_I":tab["a_I"].T,"b_TH":tab["a_TH"].T,
+                     "a_blunder":tab["b_blunder"].T,"b_blunder":tab["a_blunder"].T,
                      "end":tab["end"].T,"no_combat":tab["no_combat"].T}
             b_ct[i] = _best_response_table(tab_b, sb_list[i], sa_list[i], me_first=True, opp_first=True)
     return a_mode, b_mode, a_ct, b_ct
@@ -1526,7 +1527,7 @@ def _write_batch_summary(summary, summary_path, n_runs):
             "win_rate", "loss_rate", "decisive_rate", "decisive_win_rate",
             "avg_self_survivors", "avg_opp_survivors", "kill_efficiency",
             "upkeep_per_retinue", "army_upkeep", "wins_per_1000_upkeep",
-            "military_pursuit_count", "domain_count", "pursuits", "weapon_2h",
+            "military_pursuit_count", "domain_count", "pursuits", "weapon_2h", "ranged2",
         ])
         for name, s in summary.items():
             ld = s["loadout"]
@@ -1551,7 +1552,7 @@ def _write_batch_summary(summary, summary_path, n_runs):
                 f"{win_rate:.4f}", f"{loss_rate:.4f}", f"{decisive_rate:.4f}", f"{decisive_win_rate:.4f}",
                 f"{avg_self_rem:.2f}", f"{avg_opp_rem:.2f}", f"{kill_eff:.2f}",
                 ld.upkeep_per_retinue, army_upkeep, f"{wins_per_1k:.2f}",
-                mpc, dc, "|".join(sorted(pursuits)), getattr(ld, "weapon_2h", None) or "",
+                mpc, dc, "|".join(sorted(pursuits)), getattr(ld, "weapon_2h", None) or "", getattr(ld, "ranged2", None) or "",
             ])
 
 

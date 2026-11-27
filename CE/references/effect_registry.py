@@ -67,7 +67,7 @@ REG = {
     # Rogue Network: every Cunning action (player or Bandit) that Passes Extorts m[1] more from its target
     "cunning_extort_more": ("clause", "hiwf", r"Whenever any player or Bandit performs a Cunning action, it Extorts (\d+) more from its target"),
     # Corsair Haven: non-Trade Partners who receive Trade Income gain Doubt m[1]
-    "trade_doubt":         ("clause", "hiwf", r"Whenever a player who isn.t your Trade Partner receives Trade Income, they gain Doubt \+(\d+)"),
+    "trade_doubt":         ("clause", "hiwf", r"Whenever (?:a|another) player who isn.t your Trade Partner receives Trade Income, they gain Doubt \+(\d+)"),
     # Outlaw Rookery: in the Extort step, every Bandit Camp in its owner's Province is emptied into their Treasury
     "province_camp_extort":("clause", "hiwf", r"Each Empire Phase[,:] Extort the whole Treasury of every Bandit Camp within your Province"),
     "syndicate_camp_extort":("clause", "hiwf",r"Whenever a Bandit Camp within your Province Extorts, you Extort the Bandit Camp for half the amount"),
@@ -115,14 +115,24 @@ REG = {
     "danegeld":            ("clause", "hiwf", r"While At War, your Armies (?:within reach of at-war Settlements Extort their upkeep|pay no upkeep in Territory your at-war player controls)"),
     # ---- movement triggers (Toll House, Beacon Towers, False Lights, Fleet Anchorage) ----
     "water_blocked":       ("clause", "hiwf", r"Non-allied Armies that Move onto a Water Territory in your Province gain Blocked"),
-    "sail_water":          ("clause", "hiwf", r"If your Army begins a Move adjacent to a Water Territory, it may end that Move adjacent to any Water Territory connected to it"),
-    "win_reinforce":       ("clause", "hiwf", r"If your Army wins a Battle, it Reinforces (\d+) Retinues"),
-    "toll_extort":         ("clause", "hiwf", r"Extort (\d+) when non-allied Army ends a Move action within your Province"),
-    "toll_diplomacy":      ("clause", "hiwf", r"when an Army ends a Move action within your Province,? Perform a Diplomacy action targeting that army.s player"),
-    "beacon_move":         ("clause", "hiwf", r"Whenever a non-allied Army ends a Move action within your Province, you may immediately perform a Move action"),
+    # Beachhead Assault keyword (Nov 23 2026): m[1] = the Initiative bonus while on or adjacent to the owner's Harbor's Body of Water
+    "beachhead":           ("clause", "hiwf", r"Each Skirmish, your Army gains Initiative \+(\d+) while it is on or adjacent to your Harbor['’]s Body of Water"),
+    # sail between waters: the old Fleet Anchorage wording, or the Corsair Fleet keyword's (Body of Water)
+    "sail_water":          ("clause", "hiwf", r"If your Army begins a Move (?:on or )?adjacent to a (?:Water Territory|Body of Water), it may end that Move adjacent to any (?:Water Territory connected to it|Territory of that Body of Water)"),
+    # "If your Army [of <Retinue>] wins a Battle, it Reinforces N Retinues": m[1] = the Retinue it is limited to (any when absent), m[2] = N
+    "win_reinforce":       ("clause", "hiwf", r"If your Army(?: of ([A-Z][\w' -]*?))? wins a Battle, it Reinforces (\d+) Retinues"),
+    # "When your Army [of <Retinue>] collects Spoils of War, it Reinforces N Retinues" (Marines line): fires when that Army
+    # actually collects Spoils (from a player's Army or from Bandits); m[1] = the Retinue it is limited to, m[2] = N
+    "spoils_reinforce":    ("clause", "hiwf", r"When your Army(?: of ([A-Z][\w' -]*?))? collects Spoils of War, it Reinforces (\d+) Retinues"),
+    "toll_extort":         ("clause", "hiwf", r"Extort (\d+) when non-allied Army ends a (?:Move|Prowess) action within your Province"),
+    "toll_diplomacy":      ("clause", "hiwf", r"when an Army ends a (?:Move|Prowess) action within your Province,? Perform a Diplomacy action targeting that army.s player"),
+    "beacon_move":         ("clause", "hiwf", r"Whenever a non-allied Army ends a (?:Move|Prowess) action within your Province, you may immediately perform a (?:Move|Prowess) action"),
     "beacon_start_move":   ("clause", "hiwf", r"(?:At the Start of the Empire Phase,|Empire Phase start:) you may select an Army within your Province and move it up to its modified Speed"),
     "start_empire_move":   ("clause", "hiwf", r"(?:At the Start of the Empire Phase,|Empire Phase start:) you may perform a Move action"),
+    "follow_move":         ("clause", "hiwf", r"Once per turn: when one of your Armies performs a Prowess action, that Army may perform another Prowess action"),   # Baggage Train (Nov 27 2026)
     "start_empire_spread": ("clause", "hiwf", r"(?:At the Start of the Empire Phase,|Empire Phase start:) you may perform an Endorsed Spread Truth"),
+    # High Quartermaster (Sovereign Prowess): one of your Armies, anywhere, gains N Retinues of its type (no cost or Muster Timer, up to its cap)
+    "start_reinforce":     ("clause", "hiwfs", r"(?:At the Start of the Empire Phase,|Empire Phase start:) one of your Armies Reinforces (\d+) Retinues"),
     # Cipher Chamber: "choose one" of the two each Start of the Empire Phase (the board offers both until one is used)
     "cipher_block_army":   ("text", "hiwf", r"(?:At the Start of the Empire Phase,?|Empire Phase start:) (?:choose one: )?select an army you did not select last turn; that army gains Blocked"),
     "cipher_timer_plus":   ("text", "hiwf", r"(?:(?:At the Start of the Empire Phase|Empire Phase start): |; or )select any active Timer you did not select last turn; increase it by (\d+)"),
@@ -133,6 +143,7 @@ REG = {
     "po_cap":              ("clause", "hiwf", r"Public Order can.t exceed (-?\d+)"),
     "po_floor":            ("clause", "hiwf", r"Public Order would ever be less than (-?\d+),? set it to (-?\d+)"),
     "immune_war_weariness":("clause", "hiwf", r"Immune War Weariness"),
+    "immune_state_of_alarm":("clause", "hiwfs", r"Immune State of Alarm"),   # Warlord (Established Prowess)
     "immune_mounting_panic":("clause", "hiwf", r"Immune Mounting Panic"),
     "immune_invasion":     ("clause", "hiwf", r"Immune Invasion"),
     # Baggage Train: your Armies never have Blocked (Siege, Sack, Sabotage, Cipher Chamber, a condemned Prowess Envoy)
@@ -157,7 +168,7 @@ REG = {
     "trade_no_roads":      ("clause", "hiwf", r"may trade without Dirt Roads|^Can Trade$"),
     "trade_border":        ("clause", "hiwf", r"may trade so long as your border touches another player"),
     "loan_terms":          ("clause", "hiwf", r"loan money to (Trade Partners|another player) at (\d+) per (\d+)\s*/\s*turn interest\s*\(minimum (\d+)\)"),
-    "loan_default":        ("clause", "hiwf", r"^on Default:\s*Perform (.+)$"),
+    "loan_default":        ("clause", "hiwf", r"^on Default:\s*(?:Perform |you may )?(.+)$"),
     "loan_once":           ("clause", "hiwf", r"Once per (turn|Empire Phase)[,:]? (?:you )?may loan money"),
     "tithe_lower":         ("clause", "hiwf", r"Tithe each other player with lower ((?:Piety|Prowess|Cunning|Industry|Public Order)(?: or (?:Piety|Prowess|Cunning|Industry|Public Order))?)"),
     "extort_half_trade":   ("clause", "hiwf", r"Extort half of Trade Income from players who (?:don.t trade with you|aren.t your Trade Partners)"),
@@ -194,7 +205,7 @@ REG = {
     "reach_plus_rec":      ("json", "iw", r"Reach\s*\+\s*(\d+)"),
     "garrison":            ("text", "i", r"Your Settlements gain Garrisons"),
     # March-Tower: in place of a Move, one of your Garrisons Battles a non-allied Army within its Settlement's Presence
-    "garrison_battle":     ("text", "i", r"Instead of performing a Move action, you may have a Garrison Battle a Bandit Camp, Bandit Army, or an Army you're At War with within its Presence"),
+    "garrison_battle":     ("text", "i", r"Instead of performing a (?:Move|Prowess) action, you may have a Garrison Battle a Bandit Camp, Bandit Army, or an Army you're At War with within its Presence"),
     "muster_field":        ("text", "i", r"Can Muster"),
     "shipyard":            ("text", "hi", r"Water Territory treated as Grassland"),
     "bridges":             ("text", "hi", r"cross Water Territory at full movement within (?:your )?Province"),
@@ -302,16 +313,27 @@ def _groups(m):
     return [m.group(0)] + [m.group(i) for i in range(1, (m.re.groups or 0) + 1)]
 
 
+def kw_expand(ns, text):
+    """"gain <keyword>" -> the keyword's rule (renown_data HOLDING_KEYWORDS), so patterns match a keyword as they match its
+    rule written out. parity_efx.js does the same with DATA.kwRules."""
+    t = text or ""
+    for k, rule in (ns.get("HOLDING_KEYWORDS") or {}).items():
+        r = str(rule).rstrip(". ")
+        t = re.sub(r"\bgains?\s+" + re.escape(k) + r"\b", lambda m: r, t, flags=F)
+    return t
+
+
 def sources(ns, records, infra, wonders, strip_md):
-    """[(key, name, kind, text)] in the order the board reads them."""
+    """[(key, name, kind, text)] in the order the board reads them (Holding keywords expanded, see kw_expand)."""
     out = []
+    X = lambda t: kw_expand(ns, t)
     for n, r in records.items():
-        out.append(("h:" + n, n, "h", r.get("innate_raw") or ""))
-        if r.get("mastery_raw"): out.append(("hm:" + n, n, "hm", r.get("mastery_raw") or ""))
-    for n, r in infra.items(): out.append(("i:" + n, n, "i", r.get("effect_raw") or ""))
-    for n, r in wonders.items(): out.append(("w:" + n, n, "w", r.get("effect_raw") or ""))
+        out.append(("h:" + n, n, "h", X(r.get("innate_raw") or "")))
+        if r.get("mastery_raw"): out.append(("hm:" + n, n, "hm", X(r.get("mastery_raw") or "")))
+    for n, r in infra.items(): out.append(("i:" + n, n, "i", X(r.get("effect_raw") or "")))
+    for n, r in wonders.items(): out.append(("w:" + n, n, "w", X(r.get("effect_raw") or "")))
     for n, v in {**(ns.get("FACTIONS") or {}), **(ns.get("DEPRECATED_FACTIONS") or {})}.items():   # deprecated: saved games still read them
-        mech = str(v.get("mechanic") or "")
+        mech = X(str(v.get("mechanic") or ""))
         if not mech: continue
         out.append(("f:" + n, n, "f", mech.replace("**", "")))
         out.append(("F:" + n, n, "F", mech))
@@ -333,7 +355,7 @@ def _speed_rows(text, fac=False):
         if not m: continue
         v = (1 if m.group(1) == "+" else -1) * int(m.group(2))
         r = {"c": c, "v": v, "yp": bool(re.search(r"your Province", c, F)), "en": bool(re.search(r"Enemy", c, F)), "na": bool(re.search(r"non-allied", c, F))}
-        if re.search(r"start a Move action within (?:your )?Province", c, F): r["k"] = "startProv"
+        if re.search(r"start a (?:Move|Prowess) action within (?:your )?Province", c, F): r["k"] = "startProv"
         elif re.search(r"your Province|non-allied|Enemy", c, F): r["k"] = "others"
         else:
             ms = re.search(r"in (Spring|Summer|Fall|Winter)", c, F)

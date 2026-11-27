@@ -9,7 +9,7 @@ So for every pairing the optimal player solves the Skirmish as a simultaneous ze
 
 The expected values follow the engine's own Skirmish order (batch_engine.run_batch_random):
 Initiative after Tactic mods with the Steady / Unwieldy clamps, max Initiative, Strained and Seize already
-in the base value; Blunder at -2 (or "Blunder first"), Immune Blunder; strike order (the side striking first
+in the base value; Blunder at INITIATIVE_MIN or lower (or "Blunder first"), Immune Blunder; strike order (the side striking first
 removes front-line Retinues before the other strikes, refilled from reserve); to-Strike with the cap rules
 (Strike +N, Tactic TH, Shielded / Negate Shielded, Blunder clamp); Cleave / Deadly / Crit N on
 the dice; Parry first, then the Save (AP, Shield, Tactic TS, Planishing cap, Poison), then Recover; Riposte.
@@ -26,11 +26,12 @@ answered); the Outrider side plays the best response to it.
     OP.explain(la, lb)            # both mixes, the payoff table and the initiative read for one pairing
 """
 import numpy as np
-from dice_config import clamp_init
+from dice_config import clamp_init, blunder_at
 import combat_primitives as _cp
 
 from dice_config import FACES, FOCUSED_THR, CAP_THR, AUTO_PASS_FLOOR, PARRY_BASE, DEADLY_AP, UNSTOPPABLE_MOD
 from dice_config import DW_REROLL_RIPOSTE as _DWR
+from dice_config import DW_PARRY_FLOOR as _DWF
 
 _AP = AUTO_PASS_FLOOR if AUTO_PASS_FLOOR is not None else 1
 N_TAC = 6                    # Fall Back (index 6) is never part of the optimal mix
@@ -97,10 +98,17 @@ def _cas_per_strike(def_s, atk_s, save_t, deadly_frac, atk_unstop, atk_ranged, a
     no_rip = atk_deflect | atk_ranged | atk_negrip   # Ranged / Negate Riposte block Riposte; only a Deflect tag worsens Parry
     pthr = PARRY_BASE - def_s["parry_bonus"] + UNSTOPPABLE_MOD * atk_unstop + atk_deflect + atk_fp   # 11+ = no Parry (_p_ge -> 0)
     pm = def_s["parry"]
-    dw = def_s["dw"]                     # Dual Wield: a failed Parry is rerolled once (a rerolled Parry can't Riposte unless DW_REROLL_RIPOSTE)
-    q_n, q_d = _p_ge(pthr), _p_ge(np.maximum(FOCUSED_THR, pthr))   # Deadly: at best a Focused roll
-    pp_n = np.where(pm, np.where(dw, 1 - (1 - q_n) ** 2, q_n), 0.0)
-    pp_d = np.where(pm, np.where(dw, 1 - (1 - q_d) ** 2, q_d), 0.0)
+    dw = def_s["dw"]
+    pthr_d = np.maximum(FOCUSED_THR, pthr)                           # Deadly: at best a Focused roll
+    if _DWF:   # Florentine floor rule: Dual Wield Parry never worse than _DWF+ (Deadly too), Riposte +1, no reroll
+        pthr = np.where(dw, np.minimum(pthr, _DWF), pthr)
+        pthr_d = np.where(dw, np.minimum(pthr_d, _DWF), pthr_d)
+        rr = np.zeros_like(dw)
+    else:      # reroll rule: a failed Parry is rerolled once (a rerolled Parry can't Riposte unless DW_REROLL_RIPOSTE)
+        rr = dw
+    q_n, q_d = _p_ge(pthr), _p_ge(pthr_d)
+    pp_n = np.where(pm, np.where(rr, 1 - (1 - q_n) ** 2, q_n), 0.0)
+    pp_d = np.where(pm, np.where(rr, 1 - (1 - q_d) ** 2, q_d), 0.0)
     rthr = def_s["regen"]
     has_rec = rthr > 0
     p_rec = np.where(has_rec, _p_ge(np.minimum(rthr, CAP_THR)), 0.0)
@@ -115,8 +123,9 @@ def _cas_per_strike(def_s, atk_s, save_t, deadly_frac, atk_unstop, atk_ranged, a
     cas_d = (1 - pp_d) * (f_d + f_dp) * (1 - (0.0 if _cp.DEADLY_NO_RECOVER else p_rec_foc))   # Version D: no Recover
     cas = (1 - deadly_frac) * cas_n + deadly_frac * cas_d
     rip_ok = def_s["riposte"] & ~no_rip
-    q_r = _p_ge(np.maximum(pthr, np.where(def_s["rp1"], FOCUSED_THR - 1, FOCUSED_THR)))   # a parrying roll that Ripostes (Riposte +1: 9)
-    rip_n = np.where(dw, q_r * (2 - q_n) if _DWR else q_r, q_r)                 # reroll: first roll, or the reroll (unless DW_REROLL_RIPOSTE off)
+    rp1 = (def_s["rp1"] | dw) if _DWF else def_s["rp1"]                  # Florentine floor rule grants Riposte +1
+    q_r = _p_ge(np.maximum(pthr, np.where(rp1, FOCUSED_THR - 1, FOCUSED_THR)))   # a parrying roll that Ripostes (Riposte +1: 9)
+    rip_n = np.where(rr, q_r * (2 - q_n) if _DWR else q_r, q_r)                 # reroll: first roll, or the reroll (unless DW_REROLL_RIPOSTE off)
     rip = np.where(rip_ok, (1 - deadly_frac) * np.where(pm, rip_n, 0.0)
                    + deadly_frac * pp_d, 0.0)
     return cas, rip
@@ -154,14 +163,15 @@ def payoff(Pa, Pb, RP, skl, a_bi, b_bi, tab, front_cap, reserve_cap):
     A_fl = np.asarray(A["fluted"]).astype(np.int64)[:, None, None] + (np.asarray(A["swall"])[:, None, None] & _dfa[None, :, None])
     B_fl = np.asarray(B["fluted"]).astype(np.int64)[:, None, None] + (np.asarray(B["swall"])[:, None, None] & _dfa[None, None, :])
     no_combat = tab["no_combat"][T, T][None]
+    aBl = tab["a_blunder"][T, T][None]; bBl = tab["b_blunder"][T, T][None]   # Tactic-pairing Blunder
     x = lambda v: np.asarray(v)[:, None, None]
     # Initiative (Steady: negative Tactic mods -> 0; Unwieldy: positive -> 0)
     aIm = np.where(x(A["steady"]) & (aI < 0), 0, aI); aIm = np.where(x(A["unw_active"]) & (aIm > 0), 0, aIm)
     bIm = np.where(x(B["steady"]) & (bI < 0), 0, bI); bIm = np.where(x(B["unw_active"]) & (bIm > 0), 0, bIm)
     a_init = clamp_init(x(a_bi) + aIm, x(Pa[f"binit_neg_{skl}"]) + np.minimum(aIm, 0), x(A["max_init"]), np)
     b_init = clamp_init(x(b_bi) + bIm, x(Pb[f"binit_neg_{skl}"]) + np.minimum(bIm, 0), x(B["max_init"]), np)
-    a_trip = ((a_init <= -2) | (x(A["blunder_first"]) & first)) & ~x(A["imm_blunder"])
-    b_trip = ((b_init <= -2) | (x(B["blunder_first"]) & first)) & ~x(B["imm_blunder"])
+    a_trip = ((a_init <= blunder_at()) | aBl | (x(A["blunder_first"]) & first)) & ~x(A["imm_blunder"])
+    b_trip = ((b_init <= blunder_at()) | bBl | (x(B["blunder_first"]) & first)) & ~x(B["imm_blunder"])
 
     def to_strike(S, O, TH, trip):
         improve = -x(S["strike_bonus"]) - np.maximum(TH, 0)

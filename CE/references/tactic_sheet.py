@@ -85,6 +85,8 @@ def _cell_text(m):
         parts.append(("+1" if m["TS"] > 0 else "-1") + " to Save"
                      if abs(m["TS"]) == 1 else
                      (f"+{m['TS']}" if m["TS"] > 0 else str(m["TS"])) + " to Save")
+    if m.get("blunder"):
+        parts.append("Blunder")
     return ", ".join(parts) if parts else "No Bonus"
 
 

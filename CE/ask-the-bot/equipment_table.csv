@@ -1,40 +1,40 @@
 Item,Type,Tier,AP_or_Save,Init,Keywords
-Farm Tools,Melee,Crude,0,0,Crude
-Cudgel,Melee,Crude,-1,-1,"2H, Crude"
-Pitchfork,Melee,Crude,0,1,"2H, Unwieldy, Crude"
-Bill Hook,Melee,Cast,-1,0,"2H, Hook 1"
-Daggers,Melee,Cast,-1,-1,"2H, Deadly, Awkward"
-Short Sword,Melee,Cast,-1,0,Steady
-Spears,Melee,Cast,0,1,"Unwieldy, Deadly, Awkward"
-2HSpears,Melee,Cast,0,1,"2H, Steady, Deadly, Awkward"
-Arming Sword,Melee,Wrought,-2,0,"Steady, Parry +1"
-Flail,Melee,Wrought,-2,-1,"Unstoppable, Cleave, Awkward"
-Halberd,Melee,Wrought,-2,1,"2H, Hook 1"
-Battle Axe,Melee,Wrought,-4,-1,"2H, Unstoppable, Cleave, Hook 1"
-Cavalry Spear,Melee,Wrought,-1,1,"Steady, Unwieldy, Unstoppable, Awkward"
-Pike,Melee,Forged,-3,2,"2H, Steady, Unwieldy, Deadly, Unstoppable, Awkward"
-Morningstar,Melee,Forged,-4,-1,Cleave
-Bastard Sword,Melee,Forged,-2,0,"Steady, Deadly, Parry +1"
-2HBastard,Melee,Forged,-2,0,"2H, Unstoppable, Cleave, Parry +1"
-War Hammer,Melee,Forged,-10,-1,"2H, Steady, Unstoppable, Hook 2"
-Lance,Melee,Crafted,-5,1,"Steady, Unwieldy, Unstoppable, Awkward, Deadly"
-Estoc,Melee,Crafted,-3,0,"Steady, Cleave, Unstoppable, Parry +1"
-Poleaxe,Melee,Crafted,-4,1,"2H, Steady, Deadly, Unstoppable, Hook 1"
-Claymore,Melee,Crafted,-3,1,"2H, Cleave, Unstoppable, Parry +1"
-Hunting Bow,Ranged,Crude,-1,2,"2H, Unstoppable, Deadly, Awkward"
-Longbow,Ranged,Cast,-2,2,"2H, Unstoppable, Deadly, Awkward"
-Javelin,Ranged,Wrought,-3,2,"Deadly, Unstoppable, Hook 1, Destroy Shield, One-Shot, Awkward"
-Crossbow,Ranged,Forged,-5,2,"2H, Unwieldy, Deadly, Unstoppable, Hook 2, One-Shot, Awkward"
-Pilum,Ranged,Crafted,-4,2,"Deadly, Unstoppable, Hook 2, Destroy Shield, One-Shot, Awkward"
-Arquebus,Ranged,Crude,-8,2,"2H, Steady, Deadly, Unstoppable, Hook 2, Awkward"
+Farm Tools,Melee,Crude,0,2,Crude
+Cudgel,Melee,Crude,-1,1,"2H, Crude"
+Pitchfork,Melee,Crude,0,3,"2H, Unwieldy, Crude"
+Bill Hook,Melee,Cast,-1,2,"2H, Hook 1"
+Daggers,Melee,Cast,-1,1,"2H, Deadly"
+Short Sword,Melee,Cast,-1,2,Steady
+Spears,Melee,Cast,-1,3,"Unwieldy, Deadly, Awkward"
+2HSpears,Melee,Cast,-2,3,"2H, Steady, Deadly, Awkward"
+Arming Sword,Melee,Wrought,-2,2,"Steady, Parry +1"
+Flail,Melee,Wrought,-3,1,"Unstoppable, Cleave, Awkward"
+Halberd,Melee,Wrought,-2,3,"2H, Hook 1"
+Battle Axe,Melee,Wrought,-4,1,"2H, Steady, Unstoppable, Cleave, Hook 2"
+Cavalry Spear,Melee,Wrought,-1,3,"Steady, Unwieldy, Unstoppable, Awkward"
+Pike,Melee,Forged,-4,4,"2H, Steady, Unwieldy, Deadly, Unstoppable, Awkward"
+Morningstar,Melee,Forged,-3,1,Cleave
+Bastard Sword,Melee,Forged,-2,2,"Steady, Deadly, Parry +1"
+2HBastard,Melee,Forged,-2,2,"2H, Unstoppable, Cleave, Parry +1"
+War Hammer,Melee,Forged,-10,1,"2H, Steady, Unstoppable, Hook 3"
+Lance,Melee,Crafted,-5,3,"Steady, Unwieldy, Unstoppable, Awkward, Deadly"
+Estoc,Melee,Crafted,-3,2,"Steady, Cleave, Unstoppable, Parry +1"
+Poleaxe,Melee,Crafted,-4,2,"2H, Deadly, Unstoppable, Hook 2"
+Claymore,Melee,Crafted,-3,2,"2H, Cleave, Unstoppable, Parry +2"
+Hunting Bow,Ranged,Crude,-1,5,"2H, Unstoppable, Deadly, Awkward"
+Javelin,Ranged,Cast,-2,5,"Deadly, Unstoppable, Hook 1, Destroy Shield, One-Shot"
+Longbow,Ranged,Wrought,-3,5,"2H, Unstoppable, Deadly, Awkward"
+Pilum,Ranged,Forged,-4,5,"Deadly, Unstoppable, Hook 2, Destroy Shield, One-Shot"
+Crossbow,Ranged,Crafted,-5,5,"2H, Unwieldy, Deadly, Unstoppable, Hook 1, Awkward"
+Arquebus,Ranged,Crude,-8,5,"2H, Steady, Deadly, Unstoppable, Hook 2, Awkward"
 Buckler Shield,Shield,Crude,+1,0,Shielded
 Targe Shield,Shield,Cast,+1,-1,"Unwieldy, Shielded 2"
 Kite Shield,Shield,Wrought,+2,-1,"Steady, Shielded 2"
 Tower Shield,Shield,Forged,+2,-2,"Unwieldy, Crude, Shielded 3"
-Heater Shield,Shield,Crafted,+2,-1,"Shielded 2, Immune Destroy Shield"
+Heater Shield,Shield,Crafted,+3,-1,"Shielded 2, Immune Destroy Shield"
 Cloth,Armor,,10+,,
 Gambeson,Armor,Crude,8+,,
 Leather,Armor,Cast,7+,,
 Chainmail,Armor,Wrought,6+,,
-Full Plate,Armor,Forged,4+,,
-Gothic Plate,Armor,Crafted,3+,,Articulated
+Full Plate,Armor,Forged,4+,,Init -1
+Gothic Plate,Armor,Crafted,4+,,Articulated

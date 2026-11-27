@@ -47,6 +47,7 @@ def save_pool(pool, basename):
         "military_pursuit_count": l.military_pursuit_count,
         "domain_count": l.domain_count,
         "weapon_2h": getattr(l, "weapon_2h", None) or "",
+        "ranged2": getattr(l, "ranged2", None) or "",
     } for l in pool]
     df = pd.DataFrame(rows)
     df.to_parquet(basename + ".parquet", index=False)
@@ -59,7 +60,7 @@ def pool_fingerprint(kind, **params):
     """Hash of what pool building reads, so wording-only edits reuse the cache:
       Holdings   each one's parsed sim entry (tokens, Domain, parents, root, Monument, upkeep) and the weapon
                  keywords its text points at (holding_synergy) - not the raw text
-      Standings  STANDING_EFFECTS + STANDING_THRESHOLDS (become saved tags)
+      Standings  STANDING_EFFECTS + STANDING_THRESHOLDS (become saved tags) + DOMAIN_MAX (pool cap)
       gear       tier / keywords / Initiative / notes / requires / 2H profile (not AP or Save numbers)
       Retinues   names + cost (cost becomes the saved upkeep)
       code       loadouts.py as parsed (comments and layout ignored), and the pool settings."""
@@ -71,7 +72,7 @@ def pool_fingerprint(kind, **params):
              for nm in ("WEAPONS", "RANGED", "SHIELDS", "ARMORS")}
     synergy = {n: [sorted(s) for s in loadouts.holding_synergy(n)] for n in rd.HOLDING_SIM}
     standings = {"effects": {str(k): v for k, v in getattr(rd, "STANDING_EFFECTS", {}).items()},
-                 "thresholds": getattr(rd, "STANDING_THRESHOLDS", None)}
+                 "thresholds": getattr(rd, "STANDING_THRESHOLDS", None), "domain_max": getattr(rd, "DOMAIN_MAX", None)}
     retinues = {n: r.get("cost") for n, r in rd.RETINUES.items()}
     code = hashlib.sha1(ast.dump(ast.parse(open(loadouts.__file__, encoding="utf-8").read())).encode()).hexdigest()
     blob = json.dumps({"kind": kind, "params": params, "sim": rd.HOLDING_SIM, "synergy": synergy,

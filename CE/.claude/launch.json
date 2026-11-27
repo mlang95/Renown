@@ -265,6 +265,31 @@
         "C:\\Users\\Matt\\AppData\\Local\\Temp\\claude\\b2018bd4141d9d75\\c9c481bc-fd4a-43fa-9ee7-79642c0d9383\\scratchpad\\board"
       ],
       "port": 8786
+    },
+    {
+      "name": "board-fx",
+      "runtimeExecutable": "C:\\Users\\Matt\\anaconda3\\envs\\kotr\\python.exe",
+      "runtimeArgs": [
+        "references/server.py"
+      ],
+      "env": {
+        "PORT": "8787",
+        "RENOWN_DB": "C:\\Users\\Matt\\AppData\\Local\\Temp\\claude\\9e14ab74e87cec9c\\d5fe756c-bd51-4696-9f8c-3548f1556ef4\\scratchpad\\boardfx.db"
+      },
+      "port": 8787
+    },
+    {
+      "name": "renown-board-seasons",
+      "runtimeExecutable": "C:\\Users\\Matt\\anaconda3\\envs\\kotr\\python.exe",
+      "runtimeArgs": [
+        "references/server.py"
+      ],
+      "env": {
+        "PORT": "8770",
+        "RENOWN_DB": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\references\\games_seasons\\renown.db",
+        "RENOWN_GAMES": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\references\\games_seasons"
+      },
+      "port": 8770
     }
   ]
 }

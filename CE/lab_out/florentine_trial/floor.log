@@ -1,0 +1,275 @@
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — florentine_floor ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\florentine_floor
+
+  d10 + isolation checks passed.
+
+Loaded 900 loadouts from lab_out/florentine_trial/pool_florentine_trial.csv
+  pool matches the current data (Holding keywords and gear unlocks)
+  equipment fixed per build: 598 builds with a choice {'multi': 280, 'one': 271, 'guige': 19, 'profile': 28}, panel 100, 31s
+  dropped 5 builds paying for a weapon they Equip under 10% of the time (kept when that weapon is Wrought or cheaper, except a 1H beside a Buckler kept with the 2H): {'melee unused': 3, 'ranged unused': 2} -> 895 builds
+By retinue: {'Man-at-Arms': 313, 'Sergeant': 244, 'Knight Templar': 197, 'Levy': 141}
+By TI: {8: 44, 9: 62, 10: 49, 11: 62, 12: 79, 13: 75, 14: 78, 15: 67, 16: 81, 17: 73, 18: 60, 19: 55, 20: 41, 21: 47, 22: 22}
+
+Pool: 895 builds  (~800,130 raw pairs before monument filter)
+Workers: 13  |  n_runs: 25
+
+[batch mode=optimal] 895 loadouts → 715,032 pairs × 25 runs | n_workers=13
+  slot_budget=263359 → block_size=10,534 pairs (263,350 slots/block); est. peak ≈ 6.4 GB (13 blocks in flight)
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+  d10 + isolation checks passed.
+
+  d10 + isolation checks passed.
+
+  d10 + isolation checks passed.
+
+  d10 + isolation checks passed.
+
+  d10 + isolation checks passed.
+
+  d10 + isolation checks passed.
+
+  d10 + isolation checks passed.
+
+  d10 + isolation checks passed.
+
+  d10 + isolation checks passed.
+
+  d10 + isolation checks passed.
+
+  d10 + isolation checks passed.
+
+  d10 + isolation checks passed.
+
+  d10 + isolation checks passed.
+
+  [10,534/715,032] 74s eta 4949s
+  [21,068/715,032] 76s eta 2507s
+  [31,602/715,032] 83s eta 1793s
+  [42,136/715,032] 84s eta 1335s
+  [52,670/715,032] 84s eta 1057s
+  [63,204/715,032] 85s eta 875s
+  [73,738/715,032] 86s eta 747s
+  [84,272/715,032] 87s eta 648s
+  [94,806/715,032] 87s eta 569s
+  [105,340/715,032] 89s eta 516s
+  [115,874/715,032] 90s eta 466s
+  [126,408/715,032] 90s eta 421s
+  [136,942/715,032] 93s eta 394s
+  [147,476/715,032] 128s eta 493s
+  [158,010/715,032] 129s eta 456s
+  [168,544/715,032] 139s eta 451s
+  [179,078/715,032] 141s eta 421s
+  [189,612/715,032] 149s eta 412s
+  [200,146/715,032] 152s eta 392s
+  [210,680/715,032] 154s eta 368s
+  [221,214/715,032] 154s eta 344s
+  [231,748/715,032] 155s eta 323s
+  [242,282/715,032] 155s eta 303s
+  [252,816/715,032] 158s eta 288s
+  [263,350/715,032] 161s eta 277s
+  [273,884/715,032] 162s eta 260s
+  [284,418/715,032] 193s eta 292s
+  [294,952/715,032] 194s eta 276s
+  [305,486/715,032] 208s eta 279s
+  [316,020/715,032] 209s eta 263s
+  [326,554/715,032] 217s eta 258s
+  [337,088/715,032] 225s eta 252s
+  [347,622/715,032] 226s eta 239s
+  [358,156/715,032] 227s eta 226s
+  [368,690/715,032] 227s eta 213s
+  [379,224/715,032] 228s eta 202s
+  [389,758/715,032] 230s eta 192s
+  [400,292/715,032] 230s eta 181s
+  [410,826/715,032] 235s eta 174s
+  [421,360/715,032] 258s eta 180s
+  [431,894/715,032] 262s eta 172s
+  [442,428/715,032] 284s eta 175s
+  [452,962/715,032] 287s eta 166s
+  [463,496/715,032] 287s eta 156s
+  [474,030/715,032] 290s eta 147s
+  [484,564/715,032] 293s eta 139s
+  [495,098/715,032] 296s eta 131s
+  [505,632/715,032] 299s eta 124s
+  [516,166/715,032] 302s eta 117s
+  [526,700/715,032] 306s eta 109s
+  [537,234/715,032] 306s eta 101s
+  [547,768/715,032] 308s eta 94s
+  [558,302/715,032] 319s eta 90s
+  [568,836/715,032] 324s eta 83s
+  [579,370/715,032] 345s eta 81s
+  [589,904/715,032] 350s eta 74s
+  [600,438/715,032] 351s eta 67s
+  [610,972/715,032] 354s eta 60s
+  [621,506/715,032] 354s eta 53s
+  [632,040/715,032] 358s eta 47s
+  [642,574/715,032] 360s eta 41s
+  [653,108/715,032] 368s eta 35s
+  [663,642/715,032] 368s eta 28s
+  [674,176/715,032] 369s eta 22s
+  [684,710/715,032] 371s eta 16s
+  [695,244/715,032] 379s eta 11s
+  [705,778/715,032] 381s eta 5s
+  [715,032/715,032] 387s eta 0s
+  wrote C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\florentine_floor\matchups_optimal.parquet, summary_optimal.csv, tactic_matrix_optimal.csv
+Optimal tournament complete in 388s
+
+==============================================================================
+DONE. Notebook (Combatv4/v11Renown_Combat_Lab.ipynb), cell 2:
+==============================================================================
+    OUT_DIR        = None      # latest run = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\florentine_floor
+    SUMMARY_SOURCE = "optimal"      (this run holds: optimal)
+    pool: C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\florentine_trial\pool_florentine_trial.csv
+  Then run the notebook top to bottom.
+
+  All files: C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\florentine_floor
+==============================================================================

@@ -53,7 +53,7 @@ function bfSideInfo(X){const B=battle(),sd=B[X],c=sideCalc(X);if(!c)return null;
   const nm=sd.kind==="bandit"?"Bandits":(a.label||(pl&&pl.name)||(X==="A"?"Left":"Right"));
   return {X,c,a,pl,nm,col:pl?pl.color:"#8b2b2b",rk:"army:"+(a.retinue||BANDIT_DEFAULT_RETINUE),tac,tst,locked:!!pk.picked,F0,FM,RM,cas,
     pend:B.id?pendCas(X):0,mor:!!(B.pendCas&&B.pendCas[X]&&B.pendCas[X].mor),rout:!!(rep&&rep.rout),ranged:c.eqX.mode==="ranged",
-    rw:c.eqX.mode==="ranged"&&a.ranged&&a.ranged!=="None"?a.ranged:""};}
+    rw:c.eqX.mode==="ranged"&&a.ranged&&a.ranged!=="None"?eqWName(a,c.eqX):""};}
 let BF=null;
 function bfFigure(s,id){const flip=s.X==="B";
   return '<g class="bf-u" data-x="'+s.X+'" data-id="'+id+'" style="--lx:'+(flip?-12:12)+'px"><g class="bf-b">'+
@@ -154,7 +154,7 @@ function bfUpdate(S,T){const W=BF.wrap,B=battle(),fresh=BF.fresh;BF.fresh=false;
   bfEffects(S);BF.res={A:S.A?S.A.c.reserve:0,B:S.B?S.B.c.reserve:0};
   const ls=bfLaySig(S);if(ls!==BF.lay){BF.lay=ls;bfQ(()=>bfLayout(S,false),1000,"layout");}}
 // the gear a side has Equipped this Skirmish: the weapon in hand, a usable shield, the armour
-function bfGear(s){const a=s.a,c=s.c,w=c.eqX.mode==="ranged"&&a.ranged&&a.ranged!=="None"?a.ranged:a.weapon;
+function bfGear(s){const a=s.a,c=s.c,w=c.eqX.mode==="ranged"&&a.ranged&&a.ranged!=="None"?eqWName(a,c.eqX):a.weapon;
   return [w,c.dualW?w:null,a.shield&&a.shield!=="None"&&!c.shDest&&!c.shOff?a.shield:null,a.armor].filter(n=>n&&SPR.S["eq:"+n]);}
 // pop-up feed under the field header: every event of this Skirmish, one line each, stacked (k replaces an earlier line of the
 // same kind). Kept here, not in the DOM, so a redraw that rebuilds the field repaints them; they stay until the Skirmish ends.

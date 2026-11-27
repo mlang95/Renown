@@ -24,11 +24,16 @@ function hardcore(){return !!D.hardcore;}
 function banLO(){return hardcore()?BLO_HC:BLO;}
 function banEquip(){return (hardcore()?(BAN.hardcore||{}).equipment:null)||BAN.equipment||{};}
 function banWild(){return (hardcore()?(BAN.hardcore||{}).wild:null)||BAN.wild||{};}
+// Bandit options (BANDIT_OPTIONS; the Host's choices at Setup › Wild Outlaw Country): D.banditOpts overrides the data default
+function banOpt(k){const o=D.banditOpts||{};return k in o?!!o[k]:!!(BAN.options||{})[k];}
+function banArmyAt(n){return banOpt("bandit_armies")&&+n>=(BAN.armyThreshold||25);}   // a camp this size is a Bandit Army
 function banditArmy(camp){camp.army=camp.army||{retinue:"",endurance:0,fatigue:0,weapon:"",ranged:"None",armor:"",shield:"None",strained:false};
   return new Proxy(camp.army,{get:(t,k)=>k==="count"?camp.n:k==="label"?"Bandits":t[k],
     set:(t,k,v)=>{if(k==="count")camp.n=v;else t[k]=v;return true;}});}
 const BANDIT_DEFAULT_RETINUE="Levy";   // ruling: bandits default to Levies, changeable per battle
 // the era whose Bandit loadout this camp uses: the current era, unless an era was picked for it during this era
+// a new Bandit Camp's Treasury (Nov 22 2026): empty
+function campStartGold(){return +((DATA.bandits||{}).campGold)||0;}   // BANDIT_CAMP_GOLD (0: a camp holds only what it steals; its Spoils of War are paid fresh from the bank when it falls)
 function banditEra(a){const cur=currentEra();return a.eraPick&&a.eraPickAt===cur&&banLO()[a.eraPick]?a.eraPick:cur;}
 function armBandits(camp){const a=banditArmy(camp),era=banditEra(a),lo=banLO()[era],tag=era+(hardcore()?"/hc":"");
   // Apply that era's loadout (retinue and gear) when the camp is first armed, the game enters a new era, or another era is picked.
@@ -81,11 +86,14 @@ function hasArmyTok(p,tok){return !!p&&withBoard(p.board,()=>!!armyTokHolder(tok
 function g2h(a){return a&&a.weapon2h&&a.weapon2h!=="None"&&EQ.weapons[a.weapon2h]?a.weapon2h:"";}
 // ...with Florentine that second set may be two of a 1H weapon, Dual Wielded (it counts as the 2H weapon)
 function g2hPair(a){const n=g2h(a);return !!n&&!((EQ.weapons[n].tags||[]).includes("2H"));}
-function eqWName(a,e){return e.mode==="ranged"?a.ranged:e.mode==="2h"&&g2h(a)?a.weapon2h:(a.weapon||"");}
+// Advanced Ranger (Archery Butts): a One-Shot Ranged Weapon (a.ranged) and a second Ranged Weapon (a.ranged2), no Melee Weapon
+function r2n(a){return a&&a.ranged2&&a.ranged2!=="None"&&EQ.ranged[a.ranged2]?a.ranged2:"";}
+function eqWName(a,e){return e.mode==="ranged"?(e.r2&&r2n(a)?a.ranged2:a.ranged):e.mode==="2h"&&g2h(a)?a.weapon2h:(a.weapon||"");}
 function eqOptions(X){const B=battle(),{p,a}=sideArmy(B[X]);if(!a)return {opts:["melee"],bastard:false};fixBastard(a);
   const r=(a.ranged&&a.ranged!=="None")?EQ.ranged[a.ranged]:null,real=!!a.weapon&&a.weapon!=="Farm Tools",
         one=!!r&&(r.tags||[]).includes("One-Shot"),sk1=(B.sk||1)===1,
         volley2=one&&(B.sk||1)===2&&hasArmyTok(p,"Second Volley")&&String((B.eq1||{})[X]||"").split(":")[0]==="ranged",bastard=!!prof2h(a.weapon);
+  if(r&&r2n(a))return {opts:sk1?["ranged","ranged2"]:["ranged2"],bastard:false,dual:false,carry:true,flor:false,one:false};   // Advanced Ranger: One-Shot in Skirmish 1, the second Ranged Weapon after
   let opts;
   if(!r)opts=["melee"];
   else if(one)opts=sk1||volley2?["ranged","melee"]:["melee"];    // One-Shot: the first Skirmish only (Second Volley: also the second, if Equipped in the first)
@@ -100,10 +108,11 @@ function eqCode(X){const o=eqOptions(X),s=EQSEL[X]||{},m=o.opts.includes(s.mode)
   return m+(o.bastard&&m==="melee"&&b2h?":2H":"");}
 function eqNow(X){const B=battle(),rv=B.rev&&B.rev.sk===B.sk?B.rev:null,o=eqOptions(X);
   let code=rv&&rv["eq"+X]?rv["eq"+X]:eqCode(X);const [mode,prof]=code.split(":");
-  const m=o.opts.includes(mode)?mode:o.opts[0];return {mode:m,b2h:prof==="2H"&&o.bastard&&m==="melee",revealed:!!(rv&&rv["eq"+X])};}
+  const m=o.opts.includes(mode)?mode:o.opts[0];return {mode:m==="ranged2"?"ranged":m,r2:m==="ranged2",b2h:prof==="2H"&&o.bastard&&m==="melee",revealed:!!(rv&&rv["eq"+X])};}
 // Dual Wield: chosen in the equipment step (Florentine), only for a 1H melee weapon that allows it; it confers 2H, so the Shield gives nothing
 function dualOn(a,e){return !!e&&e.mode==="dual"&&canDualWield(a.weapon);}
 function eqWeapon(a,e,shDest){if(!a)return {ap:0};const r=(a.ranged&&a.ranged!=="None")?EQ.ranged[a.ranged]:null,w=EQ.weapons[a.weapon]||{};
+  if(e.mode==="ranged"&&e.r2&&r2n(a))return EQ.ranged[a.ranged2];                    // Advanced Ranger: the second Ranged Weapon
   if(e.mode==="ranged"&&r)return r;
   if(e.mode==="2h"&&g2h(a)){const w2=EQ.weapons[a.weapon2h];                         // Guige Strap: the 2H weapon (or Florentine pair)
     return g2hPair(a)?Object.assign({},w2,{tags:[].concat(w2.tags||[],["2H","Dual Wield"])}):w2;}
@@ -114,8 +123,13 @@ function eqWeapon(a,e,shDest){if(!a)return {ap:0};const r=(a.ranged&&a.ranged!==
 // those an equipped weapon allows when its note says "May only use …" (e.g. Arquebus).
 // Weapon-imposed Tactic limit (tactics_allowed, e.g. Arquebus; tactics_banned, e.g. Lance): applies while that weapon is the one
 // Equipped this Skirmish — same rule as Combatv4 (tactic_mask_ranged). Returns the allowed list, or null.
-function tacAllowedW(X){const B=battle(),{a}=sideArmy(B[X]||{});if(!a)return null;
-  const w=eqWeapon(a,eqNow(X),!!((B.shDest||{})[X]));
+function tacAllowedW(X){const B=battle(),{p,a}=sideArmy(B[X]||{});if(!a)return null;
+  const e=eqNow(X),w=eqWeapon(a,e,!!((B.shDest||{})[X])),wl=tacAllowedW0(w);
+  const um=a.shield==="Tower Shield"&&e.mode==="ranged"&&(w.tags||[]).includes("2H")?sideUnlocks(p).mods:[],
+        tt=um.some(m=>m.tok==="Tower 2H Ranged")&&(um.find(m=>String(m.tok).startsWith("Tower 2H Tactics: "))||{}).tok;   // Skirmish Field
+  if(!tt)return wl;const tw=tt.split(": ")[1].split("|").filter(t=>BT.tactics.includes(t));
+  return wl?wl.filter(t=>tw.includes(t)):tw;}
+function tacAllowedW0(w){
   if(Array.isArray(w.tactics_allowed)&&w.tactics_allowed.length)return w.tactics_allowed.filter(t=>BT.tactics.includes(t));
   if(Array.isArray(w.tactics_banned)&&w.tactics_banned.length)return BT.tactics.filter(t=>!w.tactics_banned.includes(t));   // e.g. Lance: no Defensive Formation
   const n=String(w.note||"");if(/May only use/i.test(n)){const ok=BT.tactics.filter(t=>n.includes(t));if(ok.length)return ok;}
@@ -135,6 +149,9 @@ function tacWhyNot(X,t){if(tacTooEarly(t,X))return "not in the first Skirmish";c
 function randomTacticPool(X){let pool=BT.tactics.filter(t=>t!=="Fall Back");const al=tacAllowed(X);
   if(al){const nf=al.filter(t=>t!=="Fall Back");pool=nf.length?nf:al.filter(t=>tacOK(X,t));}
   return pool;}
+// the Shield stays Equipped while firing: a non-2H ranged weapon, or a Tower Shield with Skirmish Field ("Tower 2H Ranged")
+function rngShield(sd,rn){const {p,a}=sideArmy(sd);if(!a||!a.shield||a.shield==="None")return false;
+  return !((EQ.ranged[rn||a.ranged]||{}).tags||[]).includes("2H")||(a.shield==="Tower Shield"&&sideUnlocks(p).mods.some(m=>m.tok==="Tower 2H Ranged"));}
 function sideCalc(X){
   const B=battle(),sd=B[X],o=B[X==="A"?"B":"A"],{p,a}=sideArmy(sd);if(!a)return null;
   const eo=sideArmy(o).a;
@@ -145,17 +162,21 @@ function sideCalc(X){
   const O=X==="A"?"B":"A",shDest=!!((B.shDest||{})[X]);
   const eqX=eqNow(X),wpn=eqWeapon(a,eqX,shDest),is2H=(wpn.tags||[]).includes("2H"),dualW=(wpn.tags||[]).includes("Dual Wield");
   const buck2h=a.shield==="Buckler Shield"&&!dualW&&u.mods.some(m=>m.tok==="Buckler 2H");   // Buckler School
-  const shOff=is2H&&!!a.shield&&a.shield!=="None"&&!buck2h;                 // 2H: "Cannot use a Shield" — not Equipped this Skirmish
+  const tow2h=a.shield==="Tower Shield"&&eqX.mode==="ranged"&&u.mods.some(m=>m.tok==="Tower 2H Ranged");   // Skirmish Field: Tower Shield with a 2H ranged weapon
+  const shOff=is2H&&!!a.shield&&a.shield!=="None"&&!buck2h&&!tow2h;         // 2H: "Cannot use a Shield" — not Equipped this Skirmish
   const sh0=(shDest||shOff)?{save_bonus:0,init:0,tags:[]}:shRaw;             // a destroyed or unequipped shield gives nothing
   const sh=(sh0.init<0&&u.mods.some(m=>m.tok==="Shield Init +1"))?Object.assign({},sh0,{init:sh0.init+1}):sh0;   // Shieldwright
   const eqO=eqNow(O),eShD=!!((B.shDest||{})[O]);
   let ewpn={ap:0},ewm={ap:0};if(eo){ewpn=eqWeapon(eo,eqO,eShD);ewm=eqWeapon(eo,{mode:eqO.mode==="ranged"?"melee":eqO.mode,b2h:eqO.b2h},eShD);}   // Riposte = the Equipped melee weapon (the 1H one while firing)
-  const strikePlus=u.mods.filter(m=>m.tok==="Strike +1").length,initPlus=u.mods.filter(m=>m.tok==="Init +1").length;
+  const strikePlus=u.mods.filter(m=>m.tok==="Strike +1").length,initPlus=u.mods.filter(m=>m.tok==="Init +1").length,
+        nimI=(B.sk||1)===1&&u.mods.some(m=>m.tok==="Nimble")?1:0;   // Nimble (Conditioning Field): +1 Initiative in the first Skirmish
   const rev=B.rev&&B.rev.sk===B.sk?B.rev:null,cell=rev?TMX[rev.A+"|"+rev.B]:null,tm0=cell?(X==="A"?cell[0]:cell[1]):{I:0,TH:0,TS:0};
   const swall=!!(rev&&(X==="A"?rev.A:rev.B)==="Defensive Formation"&&!(shDest||shOff)&&!!a.shield&&a.shield!=="None"&&u.mods.some(m=>m.tok==="Shield Wall")),
         tm=tm0;                                                              // Shield Wall (Pavisiers' Yard): incoming AP -1 in Defensive Formation
   const forced=seizeForced(),seize=B.sk===1&&(forced?forced===X:B.seize===X)?1:0,   // Ministry: always Seizes, its opponent never
         hillI=onHill(X)?1:0;                                                            // Hill: +1 Initiative every Skirmish (TACTICAL_TERRAIN)
+  // Beachhead Assault: Initiative +N each Skirmish while this Army (not a Garrison) is on or adjacent to its owner's Harbor's Body of Water
+  const bhN=p&&!String(sd.aid||"").startsWith("g:")?srcMatch(p.board,"beachhead").reduce((v,x)=>Math.max(v,+x.m[1]||0),0):0,beachI=bhN&&byHarborWater(p,a)?bhN:0;
   // Mire (Wetlands): gain Unwieldy and Immune Steady, -1 to Save · Tundra: gain Strained (TACTICAL_TERRAIN)
   const tTile=sideTile(X),mire=!!tTile&&tTile.t==="wetland",tundra=!!tTile&&tTile.t==="tundra",mireS=mire?1:0;
   // Unwieldy: Initiative can't be improved by Tactics (clamp a positive Tactic I to 0) unless Immune Unwieldy.
@@ -177,17 +198,19 @@ function sideCalc(X){
         oBlunder=(B.sk||1)===1?oFx.find(f=>/Opponent gains Blunder in the first Skirmish/i.test(f.text)):null;
   const strainI=((effStrained(p,a)||tundra||(oStrain&&!immuneStrainIn(p,a)))&&!mt.has("Immune Strained"))?-1:0;   // Strained: −1 Init unless Immune Strained (or inside a controlled Settlement: Granary)
   const maxI=mt.has("MaxInit3")?INIT_MAX+1:INIT_MAX;   // Ministry of Military Strategy only: ceiling +1
-  const rawI=(wpn.init||0)+(sh.init||0)+initPlus+tmI+seize+hillI+strainI+sd.adj.I;
+  const rawI=(wpn.init||0)+(sh.init||0)+initPlus+nimI+tmI+seize+hillI+beachI+strainI+sd.adj.I;
   // INIT_CAP_FIRST: bonuses are capped at the maximum, then penalties apply · INIT_FLOOR off: no lower limit (Blunder at INIT_MIN or lower)
-  const negI=[wpn.init||0,sh.init||0,initPlus,tmI,seize,hillI,strainI,sd.adj.I].reduce((s,v)=>s+Math.min(v,0),0);
+  const negI=[wpn.init||0,sh.init||0,initPlus,nimI,tmI,seize,hillI,beachI,strainI,sd.adj.I].reduce((s,v)=>s+Math.min(v,0),0);
   const I0=INIT_CAP_FIRST?Math.min(maxI,rawI-negI)+negI:Math.min(maxI,rawI);
-  const I=INIT_FLOOR?Math.max(INIT_MIN,I0):I0,blunder=!immBlunder&&(I<=INIT_MIN||!!oBlunder);
+  const tacBlunder=!!tm.blunder;   // Tactic pairing that says this side Blunders (TACTIC_PAIRS blunder=True)
+  const I=INIT_FLOOR?Math.max(INIT_MIN,I0):I0,blunder=!immBlunder&&(I<=INIT_MIN||!!oBlunder||tacBlunder);
   // where Initiative comes from, part by part (datasheet breakdown); a Tactic modifier its gear ignores is listed as ignored
   const initParts=[[eqWName(a,eqX)||"weapon",wpn.init||0]];
   if(sh.init)initParts.push([a.shield,sh.init]);
   u.mods.filter(m=>m.tok==="Init +1").forEach(m=>initParts.push([m.node||"Init +1",1]));
+  if(nimI)initParts.push(["Nimble",nimI]);
   if(tm.I)initParts.push(["Tactic",tmNote?tm.I:tmI,tmNote?"ignored ("+tmNote.split(":")[0]+")":""]);
-  if(seize)initParts.push(["Seize",seize]);if(hillI)initParts.push(["Hill",hillI]);
+  if(seize)initParts.push(["Seize",seize]);if(hillI)initParts.push(["Hill",hillI]);if(beachI)initParts.push(["Beachhead Assault",beachI]);
   if(strainI)initParts.push(["Strained"+(a.strained?"":tundra?" (Tundra)":siegeStrains(p,a)?" (Besieged)":oStrain?" (enemy "+oStrain.t+" "+oStrain.d+")":""),strainI]);
   if(sd.adj.I)initParts.push(["Duke adjust",sd.adj.I]);
   // to-Strike (same order as Combatv4): base − improving, capped at CAP; Blunder clamps to CAP (Fatigue tokens only worsen Morale);
@@ -198,7 +221,8 @@ function sideCalc(X){
   const terrR=eqX.mode==="ranged"&&onGrass(X)?1:0;                                          // Open Field (a Hill counts): Ranged +1 to Strike
   const improve=strikePlus+rngPlus+terrR+th1+Math.max(tacTH,0);
   const eShOff=(ewpn.tags||[]).includes("2H")&&!(eo&&eo.shield==="Buckler Shield"&&!(ewpn.tags||[]).includes("Dual Wield")
-        &&sideUnlocks(sideArmy(o).p).mods.some(m=>m.tok==="Buckler 2H"));   // enemy's 2H Equipped: its Shield gives nothing this Skirmish (Buckler School excepted)
+        &&sideUnlocks(sideArmy(o).p).mods.some(m=>m.tok==="Buckler 2H"))
+        &&!(eo&&eo.shield==="Tower Shield"&&eqO.mode==="ranged"&&sideUnlocks(sideArmy(o).p).mods.some(m=>m.tok==="Tower 2H Ranged"));   // enemy's 2H Equipped: its Shield gives nothing this Skirmish (Buckler School, Skirmish Field excepted)
   const esh=(eo&&!((B.shDest||{})[O])&&!eShOff)?(EQ.shields[(eo.shield==="None"||!eo.shield)?"null":eo.shield]||{tags:[]}):{tags:[]};
   // Shielded N (Heater: Shielded 2, Tower: Shielded 3) vs the attacker's Hook X (Negate Shielded = all of it)
   const shVal=tg=>[].concat(tg||[]).reduce((b,t)=>{const m=String(t).match(/^Shielded (\d+)$/);return m?Math.max(b,+m[1]):t==="Shielded"?Math.max(b,1):b;},0);
@@ -211,7 +235,7 @@ function sideCalc(X){
   // Save: Riveted (Armory ward; was Planishing): AP can't push the save past CAP+
   // (normal or Deadly) unless the attacker has Negate Riveted. Deadly strikes save at +DEADLY_AP.
   const FACES_=BT.faces||10,FOC=BT.focusedThr||10,DAP=BT.deadlyAp??5;
-  const plan=mt.has("Riveted")||mt.has("GF Armor");
+  const planTok=["Gusseted","Riveted","GF Armor"].find(t=>mt.has(t)),plan=!!planTok;   // Gusseted (Gilded Foundry; data PLANISHING) · older names kept
   const eTags=new Set([].concat(ewpn.tags||[]));
   const planOn=plan&&!eTags.has("Negate Riveted")&&!eTags.has("Negate Tempered");
   const eUap=sideUnlocks(sideArmy(o).p),sk1AP=(B.sk||1)===1,eApMod=apMod(eUap,!!(eqO&&eqO.mode==="ranged"),sk1AP,eo?eqWName(eo,eqO):""),
@@ -245,16 +269,16 @@ function sideCalc(X){
   if(apOwn)trig.push("Weapons "+apOwn+" AP ("+u.mods.filter(m=>/^AP -\d+$/.test(m.tok)).map(m=>m.node).join(", ")+")");
   if(terrR)trig.push((onHill(X)?"Hill (Open Field)":"Open Field")+": Ranged Weapons +1 to Strike");
   if(hasM("Always Unwieldy"))trig.push("Faction: always Unwieldy"+(hasM("No Immune Unwieldy")?", can't gain Immune Unwieldy":""));
-  if(immBlunder&&(I<=INIT_MIN||oBlunder))trig.push("Immune Blunder (Standing): no Blunder");
-  if(blunder)trig.push("Blunder: to-Strike "+CAP+"+ before penalties"+(oBlunder&&I>INIT_MIN?" (enemy "+oBlunder.t+" "+oBlunder.d+", first Skirmish)":""));
+  if(immBlunder&&(I<=INIT_MIN||oBlunder||tacBlunder))trig.push("Immune Blunder (Standing): no Blunder");
+  if(blunder)trig.push("Blunder: to-Strike "+CAP+"+ before penalties"+(tacBlunder&&I>INIT_MIN?" (Tactic matchup)":oBlunder&&I>INIT_MIN?" (enemy "+oBlunder.t+" "+oBlunder.d+", first Skirmish)":""));
   if(mire)trig.push("Mire: Unwieldy, Immune Steady, −1 to Save");
   if(a.strained||tundra||siegeStrains(p,a)||oStrain)trig.push(strainI?"Strained −1 Init"+(a.strained?"":tundra?" (Tundra)":siegeStrains(p,a)?" (Besieged)":" (enemy "+oStrain.t+" "+oStrain.d+")"):"Immune Strained: no Init loss");
   {const ms=moraleStanding(a);if(ms)trig.push(ms.src+" Morale +"+ms.n+": Morale value −"+ms.n+" (steadier)");}
   {const mp=moralePO(a);if(mp)trig.push(mp.src+" (Public Order) Morale −"+mp.n+": Morale value +"+mp.n);}
   if(maxI>INIT_MAX)trig.push("Init ceiling +"+maxI);
-  if(plan)trig.push(planOn?"Riveted: save capped "+CAP+"+"+(saveRaw>CAP||deadlyRaw>CAP?" (was "+saveRaw+"+ / Deadly "+deadlyRaw+"+)":""):"Riveted negated by enemy weapon");
+  if(plan)trig.push(planOn?planTok+": save capped "+CAP+"+"+(saveRaw>CAP||deadlyRaw>CAP?" (was "+saveRaw+"+ / Deadly "+deadlyRaw+"+)":""):planTok+" negated by enemy weapon");
   if(flut)trig.push(((ar.tags||[]).includes("Articulated")?"Articulated":"")+(swall?((ar.tags||[]).includes("Articulated")?" + ":"")+"Shield Wall":"")+": enemy AP reduced by "+flutN);
-  if(hasDeadly)trig.push(BT.deadlyMode==="set"?"Deadly: strikes on "+critFloor+"+ are AP −"+DAP+", Parried only on "+FOC+", can't be Recovered":"Deadly: strikes on "+critFloor+"+ save at +"+DAP);
+  if(hasDeadly)trig.push(BT.deadlyMode==="set"?"Deadly: strikes on "+critFloor+"+ are AP −"+DAP+", Parried only on "+((ewpn.tags||[]).includes("Dual Wield")?(FOC-1)+"+ (their Florentine)":FOC)+", can't be Recovered":"Deadly: strikes on "+critFloor+"+ save at +"+DAP);
   if(hasCleave)trig.push("Cleave: strikes on "+critFloor+"+ roll an extra die");
   if(hasDestroy)trig.push("Destroy Shield: any "+critFloor+"+ strike destroys the enemy shield");
   const morale=(c=>c!=null?Math.min(c,effMorale(a)+sd.adj.M):effMorale(a)+sd.adj.M)(moraleCap(a));
@@ -262,12 +286,20 @@ function sideCalc(X){
   const eSd=o,eU=sideUnlocks(sideArmy(eSd).p),eTok=new Set(eU.mods.map(m=>m.tok)),eW=new Set([].concat(ewpn.tags||[])),eRanged=!!(eo&&eo.ranged&&eo.ranged!=="None"&&eqO&&eqO.mode==="ranged");   // Negate Riposte only while their Ranged weapon is Equipped
   const sfx=standingFxOf(sideDomains(sd,p)),gainParry=sfx.find(x=>/Gain Parry/i.test(x.text));
   const crudeSh=(sh.tags||[]).includes("Crude"),crude=wTags.has("Crude")||crudeSh,awkward=crude||(mt.has("Awkward")&&!mt.has("Immune Awkward")),canParry=(!!gainParry||mt.has("Parry"))&&!awkward;       // Awkward: no Parry, so no Riposte · Crude: same, and Immune Awkward doesn't help
-  const parryPlus=u.mods.filter(m=>m.tok==="Parry +1").length,IPM=BT.improvedParryMod??1,UM=BT.unstoppableMod??2;
+  // Parry +1 from Holdings and from the Equipped weapon's own tag (Arming Sword, Bastard Sword, Estoc, Claymore); they stack, as Combatv4
+  const parryPlus=u.mods.filter(m=>m.tok==="Parry +1").length+(wpn.tags||[]).filter(t=>t==="Parry +1").length,IPM=BT.improvedParryMod??1,UM=BT.unstoppableMod??2;
   const eUnstop=eW.has("Unstoppable")||eTok.has("Unstoppable"),adjP=+(sd.adj.P||0),adjR=+(sd.adj.R||0),fatN=a.fatigue||0;
   const eWm=new Set([].concat(ewm.tags||[]));
-  const parryThr=Math.min(CAP,(BT.parryBase||8)-parryPlus*IPM+(eUnstop?UM:0)-adjP);                 // Fatigue no longer affects Parry
-  const parryThrMelee=Math.min(CAP,(BT.parryBase||8)-parryPlus*IPM+(eWm.has("Unstoppable")?UM:0)-adjP);
-  const ripP=mt.has("Riposte +1"),hasRip=mt.has("Riposte"),eNegRip=eTok.has("Negate Riposte"),riposte=hasRip&&!eW.has("Negate Riposte")&&!eNegRip&&!eRanged,riposteMelee=hasRip&&!eWm.has("Negate Riposte")&&!eNegRip;   // Dual Wield: Riposte +1 (a parrying 9 also Ripostes)
+  // Wedge ("First FoeParry +1 @Lance"): our Parry is worse against Strikes from that weapon, first Skirmish only (an unscoped / non-First FoeParry token always)
+  const foeP=wn=>eo?eU.mods.reduce((s,m)=>{const x=/^(First )?FoeParry \+(\d+)(?: @(.+))?$/.exec(m.tok);return s+(x&&(!x[1]||(B.sk||1)===1)&&(!x[3]||x[3]===wn)?+x[2]:0);},0):0;
+  const eWedge=foeP(eo?eqWName(eo,eqO):""),eWedgeM=foeP(eo?eqWName(eo,{mode:eqO.mode==="ranged"?"melee":eqO.mode}):"");
+  // no cap: a Parry that would need more than FACES+ can't be made (glossary Parry; Combatv4 since Nov 9 2026)
+  const parryThr=(BT.parryBase||8)-parryPlus*IPM+(eUnstop?UM:0)+eWedge-adjP;                 // Fatigue no longer affects Parry
+  const parryThrMelee=(BT.parryBase||8)-parryPlus*IPM+(eWm.has("Unstoppable")?UM:0)+eWedgeM-adjP;
+  // Florentine (Dual Wield): Parry can't be worse than FOC-1, Deadly Strikes included, and Riposte +1
+  const dwFloor=FOC-1,pThr=dualW?Math.min(parryThr,dwFloor):parryThr,pThrMelee=dualW?Math.min(parryThrMelee,dwFloor):parryThrMelee,
+        parryThrD0=Math.max(FOC,parryThr),parryThrD=dualW?Math.min(parryThrD0,dwFloor):parryThrD0;   // Deadly Strikes: Parry only on a Focused roll (none if the normal target is already past it), or the floor
+  const ripP=mt.has("Riposte +1")||dualW,hasRip=mt.has("Riposte"),eNegRip=eTok.has("Negate Riposte"),riposte=hasRip&&!eW.has("Negate Riposte")&&!eNegRip&&!eRanged,riposteMelee=hasRip&&!eWm.has("Negate Riposte")&&!eNegRip;   // Florentine (Dual Wield) gives Riposte +1 (a parrying 9 also Ripostes)
   // Poison (attacker keyword): a Focused Save fails, and that wound Recovers only on a Focused roll
   const imPz=mt.has("Immune Poison"),ePzAll=eTok.has("Poison");
   const poisoned=!imPz&&(ePzAll||eW.has("Poison")),poisonedMelee=!imPz&&(ePzAll||eWm.has("Poison"));
@@ -278,7 +310,7 @@ function sideCalc(X){
   if(recs.length){const rv=Math.min(...recs)-recPlus,base=Math.min(CAP,rv+serrN*SM);
     recThr=Math.min(CAP,base-adjR);                                                  // Fatigue no longer affects Recover
     recNote="Recover "+rv+"+"+(recPlus?" (base "+Math.min(...recs)+" −"+recPlus+")":"")+(serrN?" · Serrated +"+serrN*SM:"")+(enduring?" · Enduring: Recovered Strikes don't count for Panic":"");}
-  if(canParry)trig.push("Parry "+parryThr+"+"+(parryPlus?" (Improved −"+parryPlus*IPM+")":"")+(eUnstop?" · enemy Unstoppable +"+UM:"")+(riposte?" · Riposte on "+(ripP?(FOC-1)+"+":FOC):"")+(dualW?" · Dual Wield: failed Parries re-rolled (a reroll can't Riposte)":""));
+  if(canParry)trig.push("Parry "+tgtTxt(pThr)+(parryPlus?" (Improved −"+parryPlus*IPM+")":"")+(eUnstop?" · enemy Unstoppable +"+UM:"")+(eWedge?" · enemy Wedge +"+eWedge:"")+(dualW?" · Dual Wield: never worse than "+dwFloor+"+, Deadly too":"")+(riposte?" · Riposte on "+(ripP?(FOC-1)+"+":FOC):""));
   else if(awkward)trig.push("No Parry: "+(crudeSh&&!wTags.has("Crude")?a.shield:eqWName(a,eqX))+" is "+(crude?"Crude":"Awkward"));
   else trig.push("No Parry (needs "+(Object.keys(BT.standingFx||{}).find(k=>/Gain Parry/i.test(BT.standingFx[k]))||"Parry").replace("|"," ").split(" ").reverse().join(" ")+")");
   if(poisoned||poisonedMelee)trig.push("Enemy Poison: a "+FOC+" Save fails; Recover it only on "+FOC+(poisoned?"":" (melee only)"));
@@ -306,8 +338,8 @@ function sideCalc(X){
   const eAP=(ewpn.ap||0)+eApMod,saveParts=[[(a.armor||"Cloth")+" base",ar.save||0]];
   if(eAP)saveParts.push(["their "+(eWName||"weapon")+" (AP "+String(eAP).replace("-","−")+")",-eAP]);if(flut&&eAP<0)saveParts.push([(a.armor||"armor")+" (Articulated)",-1]);if(sh.save_bonus)saveParts.push([a.shield,-sh.save_bonus]);
   if(tm.TS)saveParts.push(["Tactic",-tm.TS]);if(mireS)saveParts.push(["Mire",mireS]);if(sd.adj.TS)saveParts.push(["Duke adjust",-sd.adj.TS]);
-  if(planOn&&saveRaw>CAP)saveParts.push(["Riveted: no worse than "+CAP+"+",0]);
-  return {dualW,ripP,immunePanic:mt.has("Immune Panic")||stImmPanic||(typeof escOn==="function"&&escOn()&&escBoon(p,"immune_panic")),eqX,shOff,enduring,canParry,parryThr,parryThrMelee,riposte,riposteMelee,saveMelee,poisoned,poisonedMelee,recThr,serrN,p,a,rt,I,rawI,tmNote,initParts,strainI,strainBy:a.strained?"":tundra?"Tundra":siegeStrains(p,a)?"Besieged":oStrain&&!immuneStrainIn(p,a)?"enemy "+oStrain.t+" "+oStrain.d:"",tmEff:Object.assign({},tm,{I:tmI,TH:mt.has("Immune Tactic TH")&&tacTH<0?0:tacTH}),tmBlk:[tmNote,mt.has("Immune Tactic TH")&&tacTH<0?"Immune Tactic TH: Tactic "+tacTH+" ignored":""].filter(Boolean),blunder,toStrike,save,saveRaw,deadlySave,planOn,critFloor,hasDeadly,hasCleave,hasDestroy,shDest,trig,apOwn,morale,front,field,reserve:Math.max(0,field-front),camp:Math.max(0,(a.count||0)-field),skCas,tags,tm,seize,cell:!!cell,outrider:(u.outEvery||(u.outFirst&&B.sk===1)),outEvery:u.outEvery,
+  if(planOn&&saveRaw>CAP)saveParts.push([planTok+": no worse than "+CAP+"+",0]);
+  return {dualW,ripP,drilled:mt.has("Drilled"),immunePanic:mt.has("Immune Panic")||stImmPanic||(typeof escOn==="function"&&escOn()&&escBoon(p,"immune_panic")),eqX,shOff,enduring,canParry,parryThr:pThr,parryThrMelee:pThrMelee,parryThrD,riposte,riposteMelee,saveMelee,poisoned,poisonedMelee,recThr,serrN,p,a,rt,I,rawI,tmNote,initParts,strainI,strainBy:a.strained?"":tundra?"Tundra":siegeStrains(p,a)?"Besieged":oStrain&&!immuneStrainIn(p,a)?"enemy "+oStrain.t+" "+oStrain.d:"",tmEff:Object.assign({},tm,{I:tmI,TH:mt.has("Immune Tactic TH")&&tacTH<0?0:tacTH}),tmBlk:[tmNote,mt.has("Immune Tactic TH")&&tacTH<0?"Immune Tactic TH: Tactic "+tacTH+" ignored":""].filter(Boolean),blunder,toStrike,save,saveRaw,deadlySave,planOn,critFloor,hasDeadly,hasCleave,hasDestroy,shDest,trig,apOwn,morale,front,field,reserve:Math.max(0,field-front),camp:Math.max(0,(a.count||0)-field),skCas,tags,tm,seize,cell:!!cell,outrider:(u.outEvery||(u.outFirst&&B.sk===1)),outEvery:u.outEvery,
     wName,wpn,eWName,strikeParts,saveParts,ar};
 }
 // hidden picks: server when online, in-page when not
@@ -355,9 +387,9 @@ function mdLite(t){return esc(t||"").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").repla
 // long form for the side panel: "-1 Initiative, +1 to Strike" (the matrix table keeps the short codes)
 function fmtModLong(m){if(!m)return "—";const L={I:"Initiative",TH:"TH",TS:"TS"},o=[];
   ["I","TH","TS"].forEach(k=>{if(m[k])o.push((m[k]>0?"+":"")+m[k]+" "+L[k]);});
-  if(m.no_combat)o.push("no combat");if(m.end)o.push("ends");if(m.strain)o.push("Strained");return o.join(", ")||"no modifier";}
+  if(m.no_combat)o.push("no combat");if(m.end)o.push("ends");if(m.strain)o.push("Strained");if(m.blunder)o.push("Blunder");return o.join(", ")||"no modifier";}
 function fmtMod(m){if(!m)return"—";const o=[];["I","TH","TS"].forEach(k=>{if(m[k])o.push(k+" "+(m[k]>0?"+":"")+m[k]);});
-  if(m.no_combat)o.push("no combat");if(m.end)o.push("ends");if(m.strain)o.push("Strained");return o.join(" ")||"·";}
+  if(m.no_combat)o.push("no combat");if(m.end)o.push("ends");if(m.strain)o.push("Strained");if(m.blunder)o.push("Blunder");return o.join(" ")||"·";}
 // roll modifiers go on the dice, not the target: a die shows its natural roll + mod and succeeds at base+ (same maths as
 // natural >= target, with mod = base - target); positive is good. Filled = made it, outlined gold = a natural 10 (Focused).
 const sgnD=m=>m>0?"+"+m:m<0?"\u2212"+(-m):"±0";
@@ -393,7 +425,7 @@ function datasheetHTML(X,c,pl){
     st("Strike",tgt(c.toStrike),"",c.toStrike>F?"auto-fail":c.blunder?"Blunder":"",c.blunder||c.toStrike>F)+
     st("Save",tgt(c.save),"armor − enemy AP − shield − TS"+(c.planOn?" · Riveted cap":""),c.save>F?"auto-fail":c.planOn&&c.saveRaw>c.save?"capped":"",c.save>F)+
     (oc&&oc.hasDeadly?st("vs Deadly",tgt(c.deadlySave),(BT.deadlyMode==="set"?"Deadly strikes: AP −"+(BT.deadlyAp??10):"Deadly strikes: save +"+(BT.deadlyAp??5))+(c.planOn?", Riveted cap":""),c.deadlySave>F?"auto-fail":"",c.deadlySave>F):"")+
-    st("Parry",c.canParry?c.parryThr+"+":"—",c.canParry?"vs enemy Strikes; Deadly: "+(BT.focusedThr||10)+" only; vs Riposte "+c.parryThrMelee+"+":"no Parry")+
+    st("Parry",c.canParry?tgt(c.parryThr):"—",c.canParry?"vs enemy Strikes; Deadly: "+(c.parryThrD>F?"can't":c.parryThrD<(BT.focusedThr||10)?c.parryThrD+"+":(BT.focusedThr||10)+" only")+"; vs Riposte "+tgtTxt(c.parryThrMelee):"no Parry",c.canParry&&c.parryThr>F?"can't":"",c.canParry&&c.parryThr>F)+
     st("Recover",c.recThr!=null?c.recThr+"+":"—","after a failed Save; Deadly: "+(BT.deadlyMode==="set"?"can't be Recovered":(BT.focusedThr||10)+" only"))+
     st("Morale",c.morale+"+","",c.morale>=11?"Rout":"",c.morale>=11)+
     st("End.",a.endurance||0,"Endurance")+st("Fatigue",a.fatigue||0)+'</div>';
@@ -416,7 +448,9 @@ function datasheetHTML(X,c,pl){
       (tg.length?'<tr class="trt'+(on?'':' off')+'"><td colspan="4">'+tg.map(t=>{shown.add(t);return kwc(t);}).join("")+'</td></tr>':'');};
   const wrow=(n,nm,it,on,fl)=>row(n,nm,it,(it.ap||0)+(c.apOwn||0),sg(it.init),"—",on,fl),two=!!(rw&&mw&&!(onR&&a.weapon==="Farm Tools"));
   let g='';const w2n=g2h(a),w2=w2n?EQ.weapons[w2n]:null;
-  if(w2&&mw){const on2=c.eqX.mode==="2h";                                       // Guige Strap: the Equipped set first
+  if(r2n(a)){const e2=c.eqX.mode==="ranged"&&c.eqX.r2,n1=e2?a.ranged2:a.ranged,n2=e2?a.ranged:a.ranged2;   // Advanced Ranger: the Equipped Ranged Weapon first
+    g+=wrow(n1,n1,EQ.ranged[n1],c.eqX.mode==="ranged","equipped")+wrow(n2,n2,EQ.ranged[n2],false,"carried");}
+  else if(w2&&mw){const on2=c.eqX.mode==="2h";                                       // Guige Strap: the Equipped set first
     const w2l=w2n+(g2hPair(a)?" ×2":"");
     if(on2)g+=wrow(w2n,w2l,w2,true,"equipped")+wrow(a.weapon,a.weapon,mw,false,"carried");
     else g+=wrow(a.weapon,a.weapon+(c.dualW?" ×2":""),mw,true,"equipped")+wrow(w2n,w2l,w2,false,"carried");}
@@ -458,10 +492,10 @@ function tacticPickHTML(X){
   else if(B.id&&(mine||!API.online||tmode==="manual")&&tmode!=="random"&&!(B.rev&&B.rev.sk===B.sk)){
     {const eo_=eqOptions(X),cur=eqNow(X);
       if(eo_.opts.length>1||eo_.bastard)h+='<div style="margin-top:4px;display:flex;gap:6px;align-items:center"><span class="note">Equipment</span>'+
-        (eo_.opts.length>1?'<select class="beq" data-x="'+X+'"'+(pk2.picked?' disabled':'')+'>'+eo_.opts.map(m=>'<option value="'+m+'"'+(cur.mode===m?' selected':'')+'>'+(m==="ranged"?esc(a.ranged)+(!((EQ.ranged[a.ranged]||{}).tags||[]).includes("2H")&&a.shield&&a.shield!=="None"?' + '+esc(a.shield):''):m==="dual"?'Florentine: two '+esc(a.weapon):m==="2h"?(g2hPair(a)?'Florentine: two '+esc(a.weapon2h):esc(a.weapon2h)):esc(a.weapon||"melee")+(a.shield&&a.shield!=="None"?' + '+esc(a.shield):''))+'</option>').join('')+'</select>':'')+
+        (eo_.opts.length>1?'<select class="beq" data-x="'+X+'"'+(pk2.picked?' disabled':'')+'>'+eo_.opts.map(m=>'<option value="'+m+'"'+((cur.r2?"ranged2":cur.mode)===m?' selected':'')+'>'+(m==="ranged"?esc(a.ranged)+(rngShield(sd)?' + '+esc(a.shield):''):m==="ranged2"?esc(a.ranged2)+(rngShield(sd,a.ranged2)?' + '+esc(a.shield):''):m==="dual"?'Florentine: two '+esc(a.weapon):m==="2h"?(g2hPair(a)?'Florentine: two '+esc(a.weapon2h):esc(a.weapon2h)):esc(a.weapon||"melee")+(a.shield&&a.shield!=="None"?' + '+esc(a.shield):''))+'</option>').join('')+'</select>':'')+
         (eo_.bastard?'<select class="beqb" data-x="'+X+'"'+(pk2.picked?' disabled':'')+'><option value="1H"'+(cur.b2h?'':' selected')+'>1H</option><option value="2H"'+(cur.b2h?' selected':'')+'>2H</option></select>':'')+
         '<span class="note">submitted with your Tactic</span></div>';
-      else if(eo_.one&&eo_.opts[0]==="ranged")h+='<div class="note" style="margin-top:4px">One-Shot: '+esc(a.ranged)+(!((EQ.ranged[a.ranged]||{}).tags||[]).includes("2H")&&a.shield&&a.shield!=="None"?' + '+esc(a.shield):'')+' is Equipped this Skirmish.</div>';}
+      else if(eo_.one&&eo_.opts[0]==="ranged")h+='<div class="note" style="margin-top:4px">One-Shot: '+esc(a.ranged)+(rngShield(sd)?' + '+esc(a.shield):'')+' is Equipped this Skirmish.</div>';}
     if(sideCalc(O)&&sideCalc(O).outrider&&!pk2.picked)h+='<div class="note" style="color:var(--order)">Opponent has Outrider: pick first — your Tactic is shown to them.</div>';
     h+='<div class="tcards">'+BT.tactics.map(t=>{const ok=tacOK(X,t),on=pk2.tactic===t||(!pk2.picked&&TAC_SEL[X]===t);return '<button class="btac tcard'+(on?' on':'')+'" data-x="'+X+'" data-t="'+esc(t)+'"'+(ok&&!pk2.picked?'':' disabled'+(ok?'':' title="'+tacWhyNot(X,t)+'"'))+'>'+(ok?tacCardBody(X,t):'<b>'+esc(t)+'</b><div class="note">'+tacWhyNot(X,t)+'</div>')+'</button>';}).join('')+
       (!pk2.picked&&sideSwaps(X)?'<label class="note" title="'+esc(sideSwaps(X))+'"><input type="checkbox" class="bswap" data-x="'+X+'"'+(SWAP_SEL[X]?' checked':'')+'> swap Tactics with the opponent</label> ':'')+
@@ -481,7 +515,7 @@ function recFx(sv){return (BT.deadlyMode==="set"?0:(sv.d||0))+(sv.pz||0);}   // 
 // chance one Strike die from att becomes a casualty on def: hit, not Parried, not Saved, not Recovered (Deadly: Parry / Recover on a 10
 // only, Save at the Deadly target); Cleave's chain of extra dice counted. An estimate for comparing Tactics, not a rule.
 function woundChance(att,def){const F=BT.faces||10,FOC=BT.focusedThr||10,pge=t=>t>F?0:Math.max(0,Math.min(1,(F-t+1)/F));
-  const pp=x=>def.dualW?1-(1-x)*(1-x):x,through=dl=>(1-(def.canParry?pp(pge(dl?FOC:def.parryThr)):0))*(1-pge(dl?def.deadlySave:def.save))*(1-(def.recThr!=null?(dl&&BT.deadlyMode==="set"?0:pge(dl?FOC:def.recThr)):0));
+  const through=dl=>(1-(def.canParry?pge(dl?(def.parryThrD||FOC):def.parryThr):0))*(1-pge(dl?def.deadlySave:def.save))*(1-(def.recThr!=null?(dl&&BT.deadlyMode==="set"?0:pge(dl?FOC:def.recThr)):0));
   let p=0;for(let v=1;v<=F;v++){if(att.toStrike>F||v<att.toStrike)continue;const crit=v>=att.critFloor,dl=att.hasDeadly&&crit;p+=through(dl)/F;
     if(att.hasCleave&&crit){const pc=pge(Math.max(att.toStrike,att.critFloor)),chain=1/(1-Math.min(pc,0.95));   // expected Cleave dice per Focused Strike
       for(let e=1;e<=F;e++)if(e>=att.toStrike)p+=chain*through(att.hasDeadly&&e>=att.critFloor)/F/F;}}
@@ -495,11 +529,12 @@ const tgtTxt=v=>v>(BT.faces||10)?"can't":v+"+";
 // a Tactic's motifs in words, from the matrix: [key, label, +1 good for you / −1 bad / 0 neither]. Initiative is read against theirs.
 const TAC_MOTIF=[["iU","Gain Initiative",1],["iD","Lose Initiative",-1],["iS","Initiative swings",0],["sU","Gain Strike",1],["sD","Lose Strike",-1],
   ["vU","Gain Save",1],["vD","Lose Save",-1],["fsU","Foe gains Strike",-1],["fsD","Foe loses Strike",1],["fvU","Foe gains Save",-1],["fvD","Foe loses Save",1],
-  ["end","Ends the Battle",0],["str","Gain Strained",-1],["fstr","Foe gains Strained",1],["none","No combat",0]];
+  ["end","Ends the Battle",0],["str","Gain Strained",-1],["fstr","Foe gains Strained",1],["bl","Blunder",-1],["fbl","Foe Blunders",1],["none","No combat",0]];
 function cellMotifs(mine,their){const k=[];if(!mine||!their)return k;
   if(mine.end){k.push("end");if(mine.strain)k.push("str");if(their.strain)k.push("fstr");return k;}if(mine.no_combat)return ["none"];
   const r=(mine.I||0)-(their.I||0);if(r>0)k.push("iU");if(r<0)k.push("iD");
-  [["TH","s"],["TS","v"]].forEach(([f,p])=>{if(mine[f]>0)k.push(p+"U");if(mine[f]<0)k.push(p+"D");if(their[f]>0)k.push("f"+p+"U");if(their[f]<0)k.push("f"+p+"D");});return k;}
+  [["TH","s"],["TS","v"]].forEach(([f,p])=>{if(mine[f]>0)k.push(p+"U");if(mine[f]<0)k.push(p+"D");if(their[f]>0)k.push("f"+p+"U");if(their[f]<0)k.push("f"+p+"D");});
+  if(mine.blunder)k.push("bl");if(their.blunder)k.push("fbl");return k;}
 const motifChip=key=>{const m=TAC_MOTIF.find(x=>x[0]===key);return '<span class="tc-m" style="color:'+(m[2]>0?'var(--income)':m[2]<0?'var(--upkeep)':'var(--dim)')+'">'+esc(m[1])+'</span>';};
 function tacCells(X,t,u){const c=TMX[X==="A"?t+"|"+u:u+"|"+t];return c?(X==="A"?c:[c[1],c[0]]):[null,null];}
 function tacCardBody(X,t){const O=X==="A"?"B":"A",opp=BT.tactics.filter(u=>tacOK(O,u)),L=opp.map(u=>Object.assign({u},tacPair(X,t,u)||{})).filter(r=>r.cx);
@@ -551,8 +586,8 @@ function rollGuideHTML(X){const B=battle(),fl=bFlow(),c=sideCalc(X);if(!c||!B.di
       '<div class="note">Modifiers: '+sm.txt+'.</div>'+
       '<div class="note">Your '+esc(c.wName)+': '+(ap?'AP '+sgnD(ap)+' — each of their Save dice '+sgnD(ap):'no AP')+(c.wpn.init?' · Initiative '+sgnD(c.wpn.init):'')+'.</div>'+
       '<div class="note">'+(c.critFloor<FOC?c.critFloor+'+':'10s')+' (Focused): '+(tens.length?tens.join('; '):'just a hit — your '+esc(c.wName)+' has no Focused effect')+'.</div>';}
-  else if(k==="parry"||k==="rip"){h='<b>Parry</b> — roll one die per hit coming at you ('+(k==="rip"?ripN(X):inc)+'). Each <b>'+tgtTxt(c.parryThr)+'</b> turns a hit aside'+(ic.d?'; Deadly hits only on a 10':'')+'.'+
-      (c.dualW?' Dual Wield: each failed Parry is re-rolled once; a re-rolled Parry can\'t Riposte.':'')+
+  else if(k==="parry"||k==="rip"){h='<b>Parry</b> — roll one die per hit coming at you ('+(k==="rip"?ripN(X):inc)+'). Each <b>'+tgtTxt(c.parryThr)+'</b> turns a hit aside'+(ic.d?(c.parryThrD>(BT.faces||10)?'; Deadly hits can\'t be Parried':c.parryThrD<FOC?'; Deadly hits on '+c.parryThrD+'+':'; Deadly hits only on a 10'):'')+'.'+
+      (c.dualW?' Dual Wield (Florentine): your Parry is never worse than '+(FOC-1)+'+, Deadly hits too.':'')+
       (c.riposte?'<div class="note">'+(c.ripP?(FOC-1)+'s and 10s':'10s')+': <b>Riposte</b> — you strike back once with your '+esc(c.a.weapon||"melee weapon")+'.</div>':'<div class="note">10s: just a Parry.</div>');}
   else if(k==="save"){const vm=dmods(c.saveParts,c.save);h='<b>Save</b> — roll one die per hit that got through ('+inc+'). Your '+esc(c.a.armor||"Cloth")+' saves on <b>'+vm.base+'+</b>, each die <b>'+sgnD(vm.m)+'</b>'+(c.save>F?" — it can't save":'')+'; every failed Save is a casualty.'+
       '<div class="note">Modifiers: '+vm.txt+'.'+(ic.d?' Deadly hits ('+ic.d+'): each die '+sgnD(vm.base-c.deadlySave)+'.':'')+'</div>'+
@@ -591,7 +626,7 @@ function sideHTML(X){
   let h='<div class="tot bside" data-side="'+X+'"><h3 style="font-size:14px">Side '+X+(X==="A"?" (attacker)":"")+'</h3>'+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><select class="bsel" data-x="'+X+'" data-f="pid"><option value="">player…</option>'+
     D.players.map(p=>'<option value="'+p.id+'"'+(sd.kind!=="bandit"&&String(p.id)===String(sd.pid)?' selected':'')+'>'+esc(p.name)+'</option>').join('')+
-    Object.keys(mapState().camps).map(k=>{const cp=mapState().camps[k];return '<option value="bandit:'+k+'"'+(sd.kind==="bandit"&&sd.camp===k?' selected':'')+'>☠ Bandit '+(cp.n>=(BAN.armyThreshold||25)?'Army':'Camp')+' @ '+k+' ('+cp.n+')</option>';}).join('')+'</select>';
+    Object.keys(mapState().camps).map(k=>{const cp=mapState().camps[k];return '<option value="bandit:'+k+'"'+(sd.kind==="bandit"&&sd.camp===k?' selected':'')+'>☠ Bandit '+(banArmyAt(cp.n)?'Army':'Camp')+' @ '+k+' ('+cp.n+')</option>';}).join('')+'</select>';
   if(sd.kind==="bandit"){const {a}=sideArmy(sd),era=a?banditEra(a):currentEra(),lo=banLO()[era]||{};
     h+=a?'<select class="bera" data-x="'+X+'">'+Object.keys(ERAS).map(e=>'<option value="'+esc(e)+'"'+(era===e?' selected':'')+'>'+esc(e)+(e===currentEra()?' (current)':'')+'</option>').join('')+'</select></div>'+
       '<div class="note">Armed for '+esc(era)+': '+esc((banEquip()[era])||'—')+' → '+esc([a.retinue,a.weapon,a.armor,a.shield].filter(x=>x&&x!=="None").join(', '))+
@@ -610,7 +645,9 @@ function sideHTML(X){
 function fatigueImmune(X){const sa=sideArmy(battle()[X]||{});return !!(sa.garrison&&sa.p&&srcHas(sa.p.board,"immune_fatigue_garrison"));}
 // a side whose Endurance reaches 0 at the end of this Skirmish (Fatigued: Break check, then a Fatigue token)
 function fatiguesNow(X){const B=battle(),c=sideCalc(X);if(!B.id||!c||fatigueImmune(X))return false;const cell=B.rev&&B.rev.sk===B.sk?TMX[B.rev.A+"|"+B.rev.B]:null,
-  tm=cell?cell[X==="A"?0:1]:null;return Math.max(0,(c.a.endurance||0)-((!tm||tm.endurance_loss!==false)?1:0))===0;}
+  tm=cell?cell[X==="A"?0:1]:null;return Math.max(0,(c.a.endurance||0)-(endLoss(c,tm)?1:0))===0;}
+// loses 1 Endurance at the end of this Skirmish: not when the Tactic pairing says so, nor in the first Skirmish with Drilled (Ministry)
+function endLoss(c,tm){return (!tm||tm.endurance_loss!==false)&&!(c&&c.drilled&&(battle().sk||1)===1);}
 function sideNm(X){const B=battle(),sd=B[X]||{};if(sd.kind==="bandit")return "Bandits";const sa=sideArmy(sd),a=sa.a;return (a&&a.label)||(sa.p&&sa.p.name)||("Side "+X);}
 // Skirmish flow (rules: Initiative, Strike, Defend, Panic check) while dice are emulated: what each side may roll now.
 // The higher Initiative Strikes first; the defender Parries (if able), Saves, Recovers (if able); the Striker answers any Riposte;
@@ -710,11 +747,11 @@ function resultHTML(oc){const B=battle(),nm=X=>esc(sideNm(X));let h='<div class=
   const pl=X=>B[X].kind==="bandit",reasons=["A","B"].filter(X=>oc.why[X]).map(X=>nm(X)+' '+(pl(X)?{"Routs":"Rout","is wiped out":"are wiped out"}[oc.why[X]]:oc.why[X]));
   {
     h+='<div class="bcmd-t">'+(oc.win?nm(oc.win)+' wins the Battle':'No winner')+'</div><div>'+reasons.join(' · ')+'</div>';
-    if(oc.win){const L=oc.win==="A"?"B":"A",lc=sideCalc(L),cost=+((lc&&lc.rt&&lc.rt.cost)||0);
+    if(oc.win){const L=oc.win==="A"?"B":"A",lc=sideCalc(L),lp=sideArmy(B[L]).p,cost=lp&&lc?armySupplyGross(lp.board,lc.a):+((lc&&lc.rt&&lc.rt.cost)||0);
       if(B[L].kind!=="bandit")h+='<div>Spoils of War: '+nm(oc.win)+' Extorts up to '+cost.toLocaleString()+' ('+esc((lc&&lc.a.retinue)||"")+' cost)</div>';
       else{const M=mapState(),cp=M.camps[B[L].camp]||{},home=cp.home&&M.camps[cp.home]&&M.camps[cp.home].out===cp.uid?M.camps[cp.home]:null,
           gold=(+cp.gold||0)+(home?(+home.gold||0):0);
-        h+='<div>The Bandits are destroyed: '+nm(oc.win)+' Extorts their whole Treasury ('+gold.toLocaleString()+', Spoils of War included)'+(home?', and their camp @ '+esc(cp.home)+' goes with them':'')+'</div>';}}
+        h+='<div>The Bandits are destroyed: '+nm(oc.win)+' gains Spoils of War '+cost.toLocaleString()+' ('+esc((lc&&lc.a.retinue)||"")+' cost) and Extorts their whole Treasury ('+gold.toLocaleString()+')'+(home?', and their camp @ '+esc(cp.home)+' goes with them':'')+'</div>';}}
     ["A","B"].forEach(X=>{if(oc.why[X]&&oc.why[X]!=="Falls Back"&&B[X].kind!=="bandit"&&!String(B[X].aid||"").startsWith("g:"))h+='<div>'+nm(X)+(oc.why[X]==="Routs"?' is destroyed and':'')+' leaves the map</div>';});
     h+='<div class="note">Fatigue tokens are removed.</div><button class="bFinish go" data-w="'+(oc.win||"")+'">Finish battle</button>';}
   return h+'</div>';}
@@ -743,7 +780,7 @@ function bCmdHTML(){const B=battle();if(!B.id)return seizeHTML();
     '<div class="btacs">'+actionsHTML("A")+actionsHTML("B")+'</div>';}
 // your edge in one matchup: Initiative over theirs, and how much lower your TH / TS targets are than theirs; Strained / ends noted
 function tacEdge(a,b){const c=TMX[a+"|"+b];if(!c)return null;const [m,o]=c;
-  const v=((+m.I||0)-(+o.I||0))+((+o.TH||0)-(+m.TH||0))+((+o.TS||0)-(+m.TS||0))+(o.strain?1:0)-(m.strain?1:0);return {m,o,v};}
+  const v=((+m.I||0)-(+o.I||0))+((+o.TH||0)-(+m.TH||0))+((+o.TS||0)-(+m.TS||0))+(o.strain?1:0)-(m.strain?1:0)+(o.blunder?2:0)-(m.blunder?2:0);return {m,o,v};}
 let TAC_PICK=null;
 // Teaching view of the Tactic matrix: rows = your Tactic, columns = theirs. Each pairing reads "ahead / even / behind" by your edge
 // (your Initiative over theirs + how much lower your To-Hit / To-Save targets are, ±1 for Strained), and the chosen row is spelled
@@ -809,7 +846,7 @@ function renderBattle(){WHATIF.clear();
 function battleGlanceHTML(){const B=battle(),cA=sideCalc("A"),cB=sideCalc("B");if(!cA||!cB)return "";const rev=B.rev&&B.rev.sk===B.sk?B.rev:null,cell=rev?TMX[rev.A+"|"+rev.B]:null;
   const col=X=>{const sd=B[X],p=sd&&sd.pid!=null?pById(sd.pid):null;return (p&&p.color)||(X==="A"?"#4a8ad8":"#c8302a");};
   const pk=X=>{const P=(PICKS||{})[X]||{};return rev?'<span class="gl-tac">'+esc(rev[X])+'</span>':P.picked?'<span class="gl-tac wait">🔒 locked</span>':'<span class="gl-tac wait">choosing…</span>';};
-  const md=(m)=>{if(!m)return "";const L=[];if(m.I)L.push((m.I>0?"+":"")+m.I+" Init");if(m.TH)L.push((m.TH>0?"+":"")+m.TH+" to Strike");if(m.TS)L.push((m.TS>0?"+":"")+m.TS+" to Save");if(m.strain)L.push("Strained");if(m.end)L.push("ends the Battle");if(m.no_combat)L.push("no combat");return L.join(" · ");};
+  const md=(m)=>{if(!m)return "";const L=[];if(m.I)L.push((m.I>0?"+":"")+m.I+" Init");if(m.TH)L.push((m.TH>0?"+":"")+m.TH+" to Strike");if(m.TS)L.push((m.TS>0?"+":"")+m.TS+" to Save");if(m.strain)L.push("Strained");if(m.blunder)L.push("Blunder");if(m.end)L.push("ends the Battle");if(m.no_combat)L.push("no combat");return L.join(" · ");};
   const troops=(X,c)=>{const a=c.a,st=+((B.start||{})[X]||0)||(+a.count||0),fallen=Math.max(0,st-(+a.count||0)),tot=Math.max(1,st),f=+c.front||0,r=+c.reserve||0,cp=Math.max(0,(+a.count||0)-f-r);
     const seg=(n,cls,t)=>n>0?'<i class="'+cls+'" style="flex:'+n+'" title="'+t+' '+n+'"></i>':'';
     return '<div class="gl-bar">'+seg(f,"f","front")+seg(r,"r","reserve")+seg(cp,"c","camp")+seg(fallen,"x","fallen")+'</div><div class="gl-cnt"><span>⚔ front '+f+'</span><span>reserve '+r+'</span><span>camp '+cp+'</span>'+(fallen?'<span class="neg">✝ '+fallen+' fallen</span>':'')+'</div>';};
@@ -889,21 +926,16 @@ function rollCore(X,kind,nOverride){
     if(c.hasDestroy&&dice.some(v=>!af&&v>=target&&v>=c.critFloor)&&esh&&!(esh.tags||[]).includes("Immune Destroy Shield")&&!hasArmyTok(sideArmy(B[O]).p,"Immune Destroy Shield")&&!B.shDest[O]){B.shDest[O]=true;blog(O+"'s "+ea.shield+" is DESTROYED");}
   }else if(kind==="Parry"){
     const tot=nOverride!=null?nOverride:inc.n+inc.d,d=Math.min(inc.d,tot),nn=tot-d,T=c.parryThr;
-    const ok=c.canParry;let dn=d10(nn),dd=d10(d),rrN=[],rrD=[];                       // rrN/rrD: Dual Wield rerolls (they can't Riposte)
-    const dn0=dn.slice(),dd0=dd.slice(),dsc=(x,y)=>y-x;
-    if(ok&&c.dualW){const fn=dn.filter(v=>v<T),fd=dd.filter(v=>v<FOC);                // Dual Wield: each failed Parry is re-rolled once
-      if(fn.length+fd.length){const rn=d10(fn.length),rd=d10(fd.length);rrN=rn;rrD=rd;dn=dn.filter(v=>v>=T).concat(rn);dd=dd.filter(v=>v>=FOC).concat(rd);
-        blog(X+" re-rolls "+(fn.length+fd.length)+" failed Parr"+(fn.length+fd.length===1?"y":"ies")+" (Dual Wield) ["+rn.concat(rd).join(",")+"]");}}
-    const p=ok?dn.filter(v=>v>=T).length:0,pd=ok?dd.filter(v=>v>=FOC).length:0;   // no Parry: every Parry fails
+    const ok=c.canParry,TD=c.parryThrD||FOC;let dn=d10(nn),dd=d10(d);                // TD: Deadly Strikes' Parry target (Focused, or the Florentine floor)
+    const p=ok?dn.filter(v=>v>=T).length:0,pd=ok?dd.filter(v=>v>=TD).length:0;   // no Parry: every Parry fails
     if(!ok)blog(X+" has no Parry — all Parries fail");
-    const RT=c.ripP?FOC-1:FOC,rp=a=>a.filter(v=>v>=Math.max(T,RT)).length,ripN0=ok?rp(dn)-rp(rrN):0;  // Riposte +1: a parrying 9 also Ripostes
-    const rip=ok&&c.riposte?ripN0+pd-rrD.filter(v=>v>=FOC).length:0;                  // a rerolled Parry can't Riposte
+    const RT=c.ripP?FOC-1:FOC,rp=a=>a.filter(v=>v>=Math.max(T,RT)).length,ripN0=ok?rp(dn):0;  // Riposte +1: a parrying 9 also Ripostes
+    const rip=ok&&c.riposte?ripN0+dd.filter(v=>v>=Math.max(TD,RT)).length:0;
     if(rip){addRip(O,rip);blog(X+" Ripostes ×"+rip+" → "+O+" takes "+rip+" Strike(s) from "+X+"'s melee weapon");}
     B.par[X]={sk:B.sk,p:p+((B.par[X]&&B.par[X].sk===B.sk)?B.par[X].p:0),pd:pd+((B.par[X]&&B.par[X].sk===B.sk)?B.par[X].pd:0)};
     B.rolls[X]={kind,target:ok?T:99,dice:dn.sort((x,y)=>y-x),succ:p,nat10:ripN0,
-      dl:d?{target:ok?FOC:99,dice:dd.sort((x,y)=>y-x),succ:pd}:null,
-      prr:rrN.length||rrD.length?{n0:dn0.sort(dsc),d0:dd0.sort(dsc),n:rrN.slice().sort(dsc),d:rrD.slice().sort(dsc)}:null};   // Dual Wield: first roll + re-rolls
-    blog(X+" Parry "+nn+"d10 vs "+(ok?T+"+":"auto-fail")+" ["+dn.join(",")+"] → "+p+" parried"+(d?" · Deadly "+d+"d10 vs "+FOC+"+ ["+dd.join(",")+"] → "+pd+" parried":""));
+      dl:d?{target:ok?TD:99,dice:dd.sort((x,y)=>y-x),succ:pd}:null,prr:null};
+    blog(X+" Parry "+nn+"d10 vs "+(ok?T+"+":"auto-fail")+" ["+dn.join(",")+"] → "+p+" parried"+(d?" · Deadly "+d+"d10 vs "+TD+"+ ["+dd.join(",")+"] → "+pd+" parried":""));
   }else if(kind==="Save"){
     const tot=nOverride!=null?nOverride:inc.n+inc.d,d=Math.min(inc.d,tot),nn=tot-d;
     const T=c.save,TD=c.deadlySave,dn=d10(nn),dd=d10(d),pz=c.poisoned?FOC:99;
@@ -922,11 +954,9 @@ function rollCore(X,kind,nOverride){
     blog(X+" Recover "+sv.n+"d10 vs "+T+"+ ["+dn.join(",")+"] → "+r1+" recovered"+(fx?" · "+(BT.deadlyMode==="set"?"Poisoned ":"Deadly/Poisoned ")+fx+"d10 vs "+FOC+"+ ["+dd.join(",")+"] → "+r2+" recovered":"")+(dLost?" · "+dLost+" Deadly can't be Recovered":"")+" → "+(left+dLost)+" casualties");
   }else if(kind==="RipParry"||kind==="RipSave"){
     const pr=ripN(X);if(!pr){blog(X+": no Riposte Strikes pending");save();render();return;}
-    if(kind==="RipParry"){if(!c.canParry){blog(X+" has no Parry — Riposte Strikes can't be Parried");save();render();return;}const T=c.parryThrMelee;let dn=d10(pr);const dn0=dn.slice();
-      let rr=[];if(c.dualW){const fn=dn.filter(v=>v<T).length;if(fn){const rn=d10(fn);rr=rn;dn=dn.filter(v=>v>=T).concat(rn);blog(X+" re-rolls "+fn+" failed Parr"+(fn===1?"y":"ies")+" (Dual Wield) ["+rn.join(",")+"]");}}
-      const RT2=Math.max(T,c.ripP?FOC-1:FOC),p=dn.filter(v=>v>=T).length,back=c.riposteMelee?dn.filter(v=>v>=RT2).length-rr.filter(v=>v>=RT2).length:0;   // Riposte +1, not Dual Wield, Ripostes on a 9; a rerolled Parry can't Riposte
-      B.rip[X].n=pr-p;B.rolls[X]={kind:"Parry",target:T,dice:dn.sort((x,y)=>y-x),succ:p,nat10:back,
-        prr:rr.length?{n0:dn0.sort((x,y)=>y-x),d0:[],n:rr.slice().sort((x,y)=>y-x),d:[]}:null};
+    if(kind==="RipParry"){if(!c.canParry){blog(X+" has no Parry — Riposte Strikes can't be Parried");save();render();return;}const T=c.parryThrMelee;let dn=d10(pr);
+      const RT2=Math.max(T,c.ripP?FOC-1:FOC),p=dn.filter(v=>v>=T).length,back=c.riposteMelee?dn.filter(v=>v>=RT2).length:0;   // Riposte +1 (or Florentine) Ripostes on a 9
+      B.rip[X].n=pr-p;B.rolls[X]={kind:"Parry",target:T,dice:dn.sort((x,y)=>y-x),succ:p,nat10:back,prr:null};
       blog(X+" Parries Riposte "+pr+"d10 vs "+T+"+ ["+dn.join(",")+"] → "+p+" parried");if(back){addRip(O,back);blog(X+" Ripostes the Riposte ×"+back+" → "+O+" takes "+back+" Strike(s)");}}
     else{const T=c.saveMelee,dn=d10(pr),pz=c.poisonedMelee?FOC:99,s1=T>FACES_?0:dn.filter(v=>v>=T&&v<pz).length,pz1=dn.filter(v=>v>=pz).length,f=pr-s1;
       B.rolls[X]={kind:"Save",target:T,dice:dn.sort((x,y)=>y-x),succ:s1,nat10:0,cas:f};delete B.rip[X];
@@ -977,7 +1007,7 @@ function endSkirmish(){
   {const P=panicOwed();if(P.length){flash("Panic check first: "+P.map(sideNm).join(", "));save();render();return;}}
   const B=battle();const cell=B.rev&&B.rev.sk===B.sk?TMX[B.rev.A+"|"+B.rev.B]:null,rep=[];
   ["A","B"].forEach((X,i)=>{const c=sideCalc(X);if(!c)return;const a=c.a,tm=cell?cell[i]:null,r={X,e0:a.endurance||0};
-    if(!tm||tm.endurance_loss!==false){a.endurance=Math.max(0,(a.endurance||0)-1);}
+    if(endLoss(c,tm)){a.endurance=Math.max(0,(a.endurance||0)-1);}
     r.e1=a.endurance||0;
     if((a.endurance||0)===0&&!fatigueImmune(X)){
       const n=(BT.moraleDiceMax||5),done=(B.brk||{})[X];r.brk={n,target:c.morale};
@@ -1002,28 +1032,40 @@ function endBattle(win){
     siegeCamp=banditSiege&&mapState().camps[queued.A.camp],siegeUid=siegeCamp&&siegeCamp.uid;
   ["A","B"].forEach(X=>{const c=sideCalc(X);if(!c)return;c.a.fatigue=0;});
   if(win==="A"||win==="B"){const O=win==="A"?"B":"A",oc=sideCalc(O),W=side(win),L=side(O);
-    if(oc&&W&&L){const cost=+oc.rt.cost||0,t=extortGold(L,W,cost,"Spoils of War");   // Spoils of War = the defeated Army's Retinue cost (per Army, as its upkeep)
-      blog(W.name+" won — Spoils of War: "+(oc.a.retinue||"")+" cost, extort "+t.toLocaleString()+(t<cost?" (of "+cost.toLocaleString()+")":""));
-      // ruling: winning a Battle against Bandits destroys them: extort the whole Treasury and remove the camp
-      // (a Bandit Army takes its home camp, and that camp's Treasury, with it)
+    // Reinforce rules on an Army ("If your Army [of <Retinue>] wins a Battle" / "When your Army [of <Retinue>] collects Spoils of War",
+    // "it Reinforces N Retinues"): no cost or Muster Timer, up to the cap; m[1] limits it to that Retinue (singular or plural); not Garrisons
+    const reinf=(sd,X,a,key)=>{if(!sd||!sd.b||!a||!(+a.count>0)||String((B[X]||{}).aid||"").startsWith("g:"))return;
+      srcMatch(sd.b,key).forEach(x=>{const rn=s=>String(s||"").toLowerCase().replace(/s$/,"");if(x.m[1]&&rn(x.m[1])!==rn(a.retinue))return;
+        const cap=+((EQ.retinues[a.retinue]||{}).max_size)||+RC.ARMY_MAX_RETINUES||25,add=Math.max(0,Math.min(+x.m[2],cap-(+a.count||0)));
+        if(add){a.count=(+a.count||0)+add;blog(sd.name+" · "+x.n+": Reinforces "+add+" "+(a.retinue||"")+" Retinues");}});};
+    let wSpoils=0;
+    if(oc&&W&&L){const cost=L.b?armySupplyGross(L.b,oc.a):(+oc.rt.cost||0);   // Spoils of War = the defeated Army's Supply: Retinue type + every "Supply +X" of its owner (not reductions)
+      if(L.camp&&W.b){tGold(W.b,cost,"Spoils of War (Bandits)");wSpoils=cost;blog(W.name+" won — Spoils of War: "+(oc.a.retinue||"")+" cost, gain "+cost.toLocaleString());}   // Bandits: gained, not Extorted (their Treasury is what they stole)
+      else{const t=extortGold(L,W,cost,"Spoils of War");wSpoils=t;
+      blog(W.name+" won — Spoils of War: "+(oc.a.retinue||"")+" cost, extort "+t.toLocaleString()+(t<cost?" (of "+cost.toLocaleString()+")":""));}
+      // winning a Battle against Bandits destroys them and Extorts their Treasury. A Bandit Camp takes its Outlaw Country
+      // Territory with it; a Bandit Army doesn't take its camp (Nov 25 2026): the camp stays, emptied, and re-musters by growth
       if(L.camp){const M=mapState(),k=Object.keys(M.camps).find(k=>M.camps[k]===L.camp),hk=L.camp.home,
           home=hk&&M.camps[hk]&&M.camps[hk].out===L.camp.uid?M.camps[hk]:null,g=extortGold(L,W,L.camp.gold||0,"destroyed camp");
         blog(W.name+" extorts the Bandits' Treasury: "+g.toLocaleString());
-        if(k!=null){delete M.camps[k];blog("Bandit "+(hk?"Army":"Camp")+" @ "+k+" destroyed and removed from play");}
-        if(home){const g2=extortGold({camp:home,name:"Bandits"},W,home.gold||0,"destroyed camp");delete M.camps[hk];
-          blog(W.name+" extorts its home camp's Treasury: "+g2.toLocaleString()+" · Bandit Camp @ "+hk+" destroyed with its Army");}
-        const uids=[L.camp.uid,home&&home.uid].filter(Boolean).map(String),timers=realmTimers();
+        if(k!=null){delete M.camps[k];blog("Bandit "+(hk?"Army":"Camp")+" @ "+k+" destroyed and removed from play");
+          if(!hk&&M.outlaw&&M.outlaw[k]&&banOpt("outlaw_clearable")){delete M.outlaw[k];blog("Outlaw Country @ "+k+" is cleared");}}
+        if(home){delete home.out;blog("its camp @ "+hk+" stays and re-musters");}
+        const uids=[L.camp.uid].filter(Boolean).map(String),timers=realmTimers();
         for(let i=timers.length-1;i>=0;i--)if(timers[i].bandit&&uids.includes(String(timers[i].bandit)))timers.splice(i,1);
-        const gone=[k,home?hk:null].filter(x=>x!=null).map(String);
+        const gone=[k].filter(x=>x!=null).map(String);
         D.bqueue=bq().filter(o=>![o.A,o.B].some(s=>s&&s.kind==="bandit"&&gone.includes(String(s.camp))));}}
-    if(W&&W.b){W.b.lossStreak=0;W.b.lastBattle="won";}if(L&&L.b){L.b.lossStreak=(+L.b.lossStreak||0)+1;L.b.lastBattle="lost";}
+    // War Weariness (consecutive Battles lost) and Victory Rush (most recent Battle won) count only Battles against another
+    // player: a Battle with Bandits changes neither. Both give Faith / Doubt only while At War (poModRows)
+    const pvp=!!(W&&W.b&&L&&L.b);
+    if(pvp){W.b.lossStreak=0;W.b.lastBattle="won";L.b.lossStreak=(+L.b.lossStreak||0)+1;L.b.lastBattle="lost";}
     if(W&&W.b&&L&&L.b)chron("battle",{winner:W.name,loser:L.name});
     const wc=sideCalc(win);if(L&&L.b&&W&&wc&&srcHas(L.b,"spoils_always")){
-      const t2=extortGold(W,L,+wc.rt.cost||0,"Spoils of War");if(t2)blog(L.name+" also collects Spoils of War: "+t2.toLocaleString());}
+      const t2=extortGold(W,L,W.b?armySupplyGross(W.b,wc.a):(+wc.rt.cost||0),"Spoils of War");if(t2){blog(L.name+" also collects Spoils of War: "+t2.toLocaleString());if(oc)reinf(L,O,oc.a,"spoils_reinforce");}}
+    if(wSpoils>0&&wc)reinf(W,win,wc.a,"spoils_reinforce");
     // "If your Army wins a Battle, it Reinforces N Retinues of its current type at once" (Fleet Anchorage): no cost or Muster Timer, up to the cap
-    if(W&&W.b&&wc&&wc.a&&!String((B[win]||{}).aid||"").startsWith("g:"))srcMatch(W.b,"win_reinforce").forEach(x=>{const a=wc.a,
-        cap=+((EQ.retinues[a.retinue]||{}).max_size)||+RC.ARMY_MAX_RETINUES||25,add=Math.max(0,Math.min(+x.m[1],cap-(+a.count||0)));
-      if(add){a.count=(+a.count||0)+add;blog(W.name+" · "+x.n+": Reinforces "+add+" "+(a.retinue||"")+" Retinues");}});
+    // "If your Army of <Retinue> wins …" (m[1]) only for Armies of that Retinue (singular or plural name); m[2] = N
+    if(wc)reinf(W,win,wc.a,"win_reinforce");
     [[win,W],[O,L]].forEach(([X,sd])=>{const c=sideCalc(X);if(!sd||!sd.b||!c)return;const lost=Math.max(0,(B.start[X]||0)-(c.a.count||0));
       srcMatch(sd.b,"faith_battle_loss").forEach(x=>{if(lost>=+x.m[2]){addFaith(sd.b,+x.m[1]);blog(sd.name+" · "+x.n+": Faith +"+x.m[1]);}});});}
   else blog("Battle ended with no winner");
@@ -1038,9 +1080,8 @@ function endBattle(win){
   if(B.qid){D.bqueue=bq().filter(x=>x.id!==B.qid);delete B.qid;}
   if(banditSiege){const T=realmTimers(),i=T.findIndex(t=>t.kind==="siege"&&t.bandit&&String(t.bandit)===String(siegeUid));
     if(i>=0){const t=T[i];if(win==="A"){blog(banditSack(t));endSettlementSieges(t.tp,t.sid);}else T.splice(i,1);}}
-  // a Bandit Army goes home after every Battle (survivors re-join its camp); if it was
-  // destroyed, its camp is destroyed with it
-  bHome.forEach(h=>{const M=mapState();if(M.camps[h.k])banditReturn(h.k);else{const c=M.camps[h.home];if(c&&c.out===h.uid){delete M.camps[h.home];blog("Bandit Camp @ "+h.home+" destroyed with its Army");}}});
+  // a Bandit Army goes home after every Battle (survivors re-join its camp); if it was destroyed, its camp stays and re-musters
+  bHome.forEach(h=>{const M=mapState();if(M.camps[h.k])banditReturn(h.k);else{const c=M.camps[h.home];if(c&&c.out===h.uid){delete c.out;blog("Bandit Camp @ "+h.home+" stays and re-musters (its Army was destroyed)");}}});
   if(escOn())try{escAfterBattle(win,B);}catch(e){console.warn("escalation",e);}
   blog("Battle ended — Fatigue tokens removed");B.id=null;B.seizeSet=false;B.rev=null;B.rolls={};save();render();
 }
@@ -1122,7 +1163,7 @@ function bumpRenown(d){D.renown=Math.max(1,Math.min(+RC.RENOWN_MAX||30,(D.renown
 // Sovereign Standing / Monument / Wonder: noted the moment one is held (every save); with EDICT_UNIQUE, a Domain / Monument /
 // Wonder another player completed it with doesn't count. Wealth and Imperium: their timers advance at Yields & Expenditures;
 // Living Saints: at the Public Order step — otherwise the timer is removed; at its length the Edict is pending.
-// Vassalize and Last Alliance Standing stay manual.
+// Duress: its own timers (below). Vassalize: on a capital's Capture (70_rules.js vassalizeBy). Last Alliance Standing stays manual.
 function edictCond(name,b){const e=EDICTS[name]||{};
   if(name==="Wealth")return +RC.WEALTH_EDICT_GOLD>0&&(b.treasury||0)>=+RC.WEALTH_EDICT_GOLD;
   if(name==="Living Saints")return (b.po||0)>=PO_MAX;
@@ -1147,23 +1188,59 @@ function edictIsPending(b,name,lab){return (b.edictPending||[]).some(x=>x.name==
 function edictDone(b,name){return ((b.edictLog||{})[name]||[]).length>0||(b.edictPending||[]).some(x=>x.name===name);}
 // multi Edicts (EDICTS[*].per): one per Domain / Monument / Wonder; "first" = only the first player, "each" = every player once
 function edictPer(name){return (EDICTS[name]||{}).per||"";}
-function edictClosed(b,name){if(edictPer(name))return false;return edictDone(b,name)||(!!(EDICTS[name]||{}).unique&&(D.players||[]).some(q=>q.board&&edictDone(q.board,name)));}
+// unique: closed once another player has completed it (pending doesn't close it: a same-turn tie scores for no one) or it was spent
+function edictClosed(b,name){if(edictPer(name))return false;const u=!!(EDICTS[name]||{}).unique;
+  return edictDone(b,name)||(u&&(edictSpent(name,"")||(D.players||[]).some(q=>q.board&&q.board!==b&&((q.board.edictLog||{})[name]||[]).length>0)));}
+// spent Edicts (Nov 26 2026): two or more players completed the same one in the same turn — no one scores it, it can't be scored later
+function edictSpent(name,lab){return !!((TB().edictSpent||{})[name+"|"+(lab||"")]);}
 // timed Edict step (called from empEconomy for Wealth and Imperium, empPO for Living Saints)
 function edictTick(b,name){if(!EDICTS[name])return;b.edictTimers=b.edictTimers||{};
   if(edictClosed(b,name)){b.edictTimers[name]=0;return;}
   const tl=edictTimerLen(EDICTS[name]),c=edictCond(name,b);if(!tl||c==null)return;
   if(!c){b.edictTimers[name]=0;return;}
   b.edictTimers[name]=(b.edictTimers[name]||0)+1;if(b.edictTimers[name]>=tl){edictPend(b,name,"");b.edictTimers[name]=0;}}
+// ---- Duress (EDICTS.Duress): when a player reaches PO_MIN, every other player who gave them Doubt this turn or last turn starts a
+// Duress Timer on them — RC.DURESS_SOURCES "cunning": Cunning actions and Holding effects (a fostered camp's Local Unrest is its
+// fosterer's Cunning); "any": any action or effect. b.duressBy = {giver id: last turn they gave Doubt}. The timers sit on the player under Duress (b.duress = {causer id: turns}); each Public Order step at PO_MIN advances them, above
+// PO_MIN removes them, and at the Edict's length the causer's Edict is pending (once per player). The scoreboard timer shows each
+// player's longest running one.
+function srcKind(n){return R[n]?"holding":"faction";}
+function duressCounts(kind){return String(RC.DURESS_SOURCES||"cunning")==="any"||kind==="cunning"||kind==="holding";}
+function duressMark(b,by){if(!EDICTS.Duress)return;const v=playerOfBoard(b);if(!v)return;
+  (by||[]).forEach(x=>{if(!x||x.pid==null||String(x.pid)===String(v.id)||!duressCounts(x.kind))return;(b.duressBy=b.duressBy||{})[String(x.pid)]=tTurn();});}
+function duressStart(b){if(!EDICTS.Duress)return;const t=tTurn();
+  Object.keys(b.duressBy||{}).forEach(id=>{if(b.duressBy[id]<t-1)return;const q=pById(id);
+    if(!q||edictClosed(q.board,"Duress"))return;b.duress=b.duress||{};if(b.duress[q.id]==null)b.duress[q.id]=0;});duressShow();}
+function duressTick(b){if(!EDICTS.Duress||!b.duress)return;const v=playerOfBoard(b),tl=edictTimerLen(EDICTS.Duress);
+  if((b.po||0)>PO_MIN)b.duress={};
+  else Object.keys(b.duress).forEach(id=>{const q=pById(id);if(!q||edictClosed(q.board,"Duress")){delete b.duress[id];return;}
+    b.duress[id]++;if(tl&&b.duress[id]>=tl){edictPend(q.board,"Duress",v?v.name:"");delete b.duress[id];}});
+  duressShow();}
+function duressShow(){D.players.forEach(q=>{let m=0;D.players.forEach(v=>{const t=+(((v.board||{}).duress||{})[q.id])||0;if(t>m)m=t;});
+  q.board.edictTimers=q.board.edictTimers||{};q.board.edictTimers.Duress=m;});}
+// who a Public Order modifier's Doubt comes from: war (Border Tension, Invasion, Mounting Panic, State of Alarm, War Weariness) and
+// a fostered camp's Local Unrest; the rest are the player's own
+function poModBy(p,k){if(!p)return null;const pid=String(p.id);
+  if(k==="Local Unrest"){const M=mapState();return unrestCamps(p).map(c=>M.camps[c].by).filter(Boolean).map(id=>({pid:String(id),kind:"cunning"}));}
+  if(k==="Border Tension"||k==="Invasion")return intrudersOf(p).filter(x=>k==="Invasion"?x.war:!x.ally).map(x=>({pid:x.pid,kind:"war"}));
+  if(k==="Mounting Panic")return realmTimers().filter(t=>t.kind==="siege"&&String(t.tp)===pid&&t.by!=null).map(t=>({pid:String(t.by),kind:"war"}));
+  if(k==="State of Alarm"||k==="War Weariness")return D.players.filter(q=>!sameP(q,p)&&effPair(pid,q.id).war).map(q=>({pid:String(q.id),kind:"war"}));
+  return null;}
 // held Edicts (every save): the first held Domain / Monument / Wonder goes pending; with EDICT_UNIQUE (build_all_CE.bat
 // toggle) one another player already completed this Edict with is skipped
 function edictTaken(b,name,l){return ((b.edictLog||{})[name]||[]).includes(l)||edictIsPending(b,name,l);}
 function edictWatch(){const P=D.players||[];P.forEach(p=>{const b=p.board;if(!b)return;
   EDICT_NAMES.forEach(name=>{if(edictClosed(b,name))return;const held=edictHeld(name,b);if(!held)return;
     const per=edictPer(name);
-    if(per){held.forEach(l=>{if(edictTaken(b,name,l))return;if(per==="first"&&P.some(q=>q.board&&q.board!==b&&edictTaken(q.board,name,l)))return;edictPend(b,name,l);});return;}
+    if(per){held.forEach(l=>{if(edictTaken(b,name,l)||edictSpent(name,l))return;if(per==="first"&&P.some(q=>q.board&&q.board!==b&&((q.board.edictLog||{})[name]||[]).includes(l)))return;edictPend(b,name,l);});return;}
     const l=held.find(l=>!(RC.EDICT_UNIQUE&&P.some(q=>q.board&&edictTaken(q.board,name,l))));if(l!=null)edictPend(b,name,l);});});}
 // Rest Phase: pending Edicts are added, Renown +1 each, and announced
 function checkEdicts(){edictWatch();const news=[];
+  // a race (unique, or a "first" Domain / Wonder) two or more players complete this turn: no one scores it, and it's spent
+  {const cnt={};D.players.forEach(p=>(p.board.edictPending||[]).forEach(x=>{const e=EDICTS[x.name]||{};if(!(e.unique||edictPer(x.name)==="first"))return;const k=x.name+"|"+(x.lab||"");cnt[k]=(cnt[k]||0)+1;}));
+    const tie=Object.keys(cnt).filter(k=>cnt[k]>1);if(tie.length){const T=TB();T.edictSpent=T.edictSpent||{};tie.forEach(k=>{T.edictSpent[k]=tTurn();});
+      D.players.forEach(p=>{p.board.edictPending=(p.board.edictPending||[]).filter(x=>!tie.includes(x.name+"|"+(x.lab||"")));});
+      flash("Edict tied — no one scores it: "+tie.map(k=>k.replace(/\|$/,"").replace("|"," · ")).join(", "));}}
   D.players.forEach(p=>{const b=p.board;b.edictLog=b.edictLog||{};
     (b.edictPending||[]).forEach(x=>{(b.edictLog[x.name]=b.edictLog[x.name]||[]).push(x.lab);news.push({p:p.name,name:x.name,lab:x.lab});});
     b.edictPending=[];});

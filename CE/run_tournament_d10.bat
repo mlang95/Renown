@@ -56,7 +56,7 @@ REM POOL: holding_first = Holdings first, gear from their text, balanced per (Re
 REM       balanced      = gear first, full legal gear cross, balanced per (Retinue x TI)     [TI_MIN/TI_MAX, PER_CELL]
 REM       generator     = every Holding combination within TI (archetype_pool)              [TI_MIN/TI_MAX, STRATIFY per TI]
 set POOL=holding_first
-set TI_MIN=8
+set TI_MIN=5
 set TI_MAX=22
 REM PER_CELL vs STRATIFY: both cap how many builds go into the pool; which one is read depends on POOL.
 REM   PER_CELL  (holding_first, balanced): max builds per (Retinue x TI) cell, i.e. per Retinue at each TI value.
@@ -100,7 +100,7 @@ set EXPLORER=0
 REM ============================ MEMORY SETTINGS ===============================
 REM WORKERS: each initializes numba and RESERVES several GB of Windows COMMIT.
 REM Keep at 6-8. Lower on MemoryError; raise cautiously.
-set WORKERS=13
+set WORKERS=15
 set RENOWN_MEM_DEBUG=1
 set SLOT_BUDGET=auto
 REM auto

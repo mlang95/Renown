@@ -1,0 +1,2869 @@
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — skirmish_field_tower ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\skirmish_field_tower
+
+  d10 + isolation checks passed.
+
+  sampled per cell balanced by weapon_kit
+holding_first_pool: 333,571 Holding sets -> 5,811 builds (dropped 24,775 sets whose named weapon keywords no unlocked weapon carries; 891,987 builds owning a Holding they don't use; 22,247 sets needing more than DOMAIN_MAX 21 Domain Points)
+  per retinue: {'Knight Templar': 1325, 'Levy': 1500, 'Man-at-Arms': 1500, 'Sergeant': 1486}
+  per TI: {8: 301, 9: 336, 10: 374, 11: 400, 12: 400, 13: 400, 14: 400, 15: 400, 16: 400, 17: 400, 18: 400, 19: 400, 20: 400, 21: 400, 22: 400}
+  Saved pool -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\skirmish_field_tower\loadouts_hf_8_22_pc100_balk.parquet (+ .csv)
+  equipment fixed per build: 3973 builds with a choice {'multi': 2498, 'one': 1134, 'guige': 132, 'profile': 209}, panel 100, 299s
+  dropped 784 builds paying for a weapon they Equip under 10% of the time (kept when that weapon is Wrought or cheaper, except a 1H beside a Buckler kept with the 2H): {'ranged unused': 696, '2H unused': 20, 'melee unused': 68} -> 5027 builds
+  Saved pool -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\skirmish_field_tower\loadouts_hf_8_22_pc100_balk.parquet (+ .csv)
+By retinue: {'Levy': 1340, 'Sergeant': 1283, 'Man-at-Arms': 1242, 'Knight Templar': 1162}
+By TI: {8: 295, 9: 322, 10: 354, 11: 367, 12: 353, 13: 348, 14: 337, 15: 327, 16: 334, 17: 330, 18: 331, 19: 325, 20: 333, 21: 333, 22: 338}
+
+Pool: 5027 builds  (~25,265,702 raw pairs before monument filter)
+Workers: 6  |  n_runs: 25
+
+[MEM] auto_slot_budget: psutil=True free_used=9.4GB workers=6 bytes/slot=1400 safety=0.35 -> raw=421,870 clamped=400,000 (CAP)
+[batch mode=optimal] 5027 loadouts → 21,976,310 pairs × 25 runs | n_workers=6
+  slot_budget=400000 → block_size=16,000 pairs (400,000 slots/block); est. peak ≈ 4.5 GB (6 blocks in flight)
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+  d10 + isolation checks passed.
+
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=411 | 66.8s
+  [16,000/21,976,310] 70s eta 95422s
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+  d10 + isolation checks passed.
+
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=407 | 67.2s
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+  d10 + isolation checks passed.
+
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=404 | 67.7s
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+  d10 + isolation checks passed.
+
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=405 | 68.0s
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+  d10 + isolation checks passed.
+
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=404 | 68.1s
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+
+  d10 + isolation checks passed.
+
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=404 | 68.0s
+  [32,000/21,976,310] 72s eta 49494s
+  [48,000/21,976,310] 74s eta 34026s
+  [64,000/21,976,310] 75s eta 25600s
+  [80,000/21,976,310] 75s eta 20535s
+  [96,000/21,976,310] 75s eta 17165s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=412 | 65.1s
+  [112,000/21,976,310] 137s eta 26823s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=410 | 65.3s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=409 | 66.3s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=411 | 66.7s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=410 | 67.3s
+  [128,000/21,976,310] 142s eta 24206s
+  [144,000/21,976,310] 144s eta 21876s
+  [160,000/21,976,310] 145s eta 19707s
+  [176,000/21,976,310] 145s eta 17932s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=413 | 67.4s
+  [192,000/21,976,310] 147s eta 16699s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 64.2s
+  [208,000/21,976,310] 206s eta 21575s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 62.3s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 62.9s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 63.7s
+  [224,000/21,976,310] 210s eta 20350s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 64.5s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 62.8s
+  [240,000/21,976,310] 212s eta 19228s
+  [256,000/21,976,310] 213s eta 18031s
+  [272,000/21,976,310] 215s eta 17136s
+  [288,000/21,976,310] 215s eta 16190s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 64.2s
+  [304,000/21,976,310] 274s eta 19532s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 65.1s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 63.9s
+  [320,000/21,976,310] 279s eta 18866s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 64.3s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 66.9s
+  [336,000/21,976,310] 281s eta 18129s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 64.7s
+  [352,000/21,976,310] 284s eta 17435s
+  [368,000/21,976,310] 284s eta 16678s
+  [384,000/21,976,310] 286s eta 16106s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 65.6s
+  [400,000/21,976,310] 344s eta 18575s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=416 | 67.7s
+  [416,000/21,976,310] 349s eta 18111s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 69.1s
+  [432,000/21,976,310] 354s eta 17647s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 71.2s
+  [448,000/21,976,310] 357s eta 17173s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 71.2s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 70.7s
+  [464,000/21,976,310] 360s eta 16696s
+  [480,000/21,976,310] 363s eta 16278s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 80.1s
+  [496,000/21,976,310] 430s eta 18607s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 78.6s
+  [512,000/21,976,310] 435s eta 18245s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 81.1s
+  [528,000/21,976,310] 440s eta 17880s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 80.6s
+  [544,000/21,976,310] 444s eta 17495s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 82.2s
+  [560,000/21,976,310] 448s eta 17115s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 83.8s
+  [576,000/21,976,310] 451s eta 16749s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 82.4s
+  [592,000/21,976,310] 518s eta 18702s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 80.4s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 79.4s
+  [608,000/21,976,310] 523s eta 18388s
+  [624,000/21,976,310] 528s eta 18059s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 84.4s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 81.5s
+  [640,000/21,976,310] 532s eta 17746s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 82.0s
+  [656,000/21,976,310] 536s eta 17406s
+  [672,000/21,976,310] 539s eta 17077s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 77.5s
+  [688,000/21,976,310] 601s eta 18589s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 75.1s
+  [704,000/21,976,310] 608s eta 18359s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 81.3s
+  [720,000/21,976,310] 612s eta 18069s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 81.5s
+  [736,000/21,976,310] 617s eta 17808s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 78.4s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 81.9s
+  [752,000/21,976,310] 621s eta 17523s
+  [768,000/21,976,310] 624s eta 17223s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 77.8s
+  [784,000/21,976,310] 684s eta 18493s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 80.1s
+  [800,000/21,976,310] 692s eta 18323s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 81.2s
+  [816,000/21,976,310] 698s eta 18091s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 79.9s
+  [832,000/21,976,310] 702s eta 17835s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 82.0s
+  [848,000/21,976,310] 706s eta 17587s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 82.0s
+  [864,000/21,976,310] 709s eta 17326s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 75.1s
+  [880,000/21,976,310] 765s eta 18336s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 80.1s
+  [896,000/21,976,310] 777s eta 18285s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 79.0s
+  [912,000/21,976,310] 785s eta 18121s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 76.0s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 84.3s
+  [928,000/21,976,310] 787s eta 17861s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 76.2s
+  [944,000/21,976,310] 790s eta 17596s
+  [960,000/21,976,310] 792s eta 17341s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 63.9s
+  [976,000/21,976,310] 834s eta 17946s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 65.9s
+  [992,000/21,976,310] 848s eta 17933s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 70.9s
+  [1,008,000/21,976,310] 858s eta 17856s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 72.8s
+  [1,024,000/21,976,310] 863s eta 17654s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 72.9s
+  [1,040,000/21,976,310] 866s eta 17434s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 71.9s
+  [1,056,000/21,976,310] 869s eta 17210s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 66.5s
+  [1,072,000/21,976,310] 905s eta 17651s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 71.3s
+  [1,088,000/21,976,310] 924s eta 17738s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 77.7s
+  [1,104,000/21,976,310] 940s eta 17778s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 74.3s
+  [1,120,000/21,976,310] 944s eta 17583s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 79.7s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 76.5s
+  [1,136,000/21,976,310] 948s eta 17383s
+  [1,152,000/21,976,310] 950s eta 17182s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 67.9s
+  [1,168,000/21,976,310] 979s eta 17435s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 70.7s
+  [1,184,000/21,976,310] 999s eta 17550s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=408 | 71.1s
+  [1,200,000/21,976,310] 1015s eta 17580s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.14GB | bytes/slot~=386 | 75.6s
+  [1,216,000/21,976,310] 1023s eta 17470s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=410 | 78.0s
+  [1,232,000/21,976,310] 1032s eta 17369s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=401 | 82.5s
+  [1,248,000/21,976,310] 1035s eta 17186s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=403 | 72.6s
+  [1,264,000/21,976,310] 1055s eta 17286s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=397 | 71.1s
+  [1,280,000/21,976,310] 1075s eta 17385s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=406 | 70.4s
+  [1,296,000/21,976,310] 1090s eta 17392s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=394 | 73.1s
+  [1,312,000/21,976,310] 1101s eta 17333s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 72.1s
+  [1,328,000/21,976,310] 1107s eta 17210s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=397 | 73.7s
+  [1,344,000/21,976,310] 1112s eta 17064s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=398 | 69.9s
+  [1,360,000/21,976,310] 1128s eta 17100s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=396 | 65.7s
+  [1,376,000/21,976,310] 1145s eta 17148s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=410 | 73.6s
+  [1,392,000/21,976,310] 1167s eta 17256s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=391 | 69.4s
+  [1,408,000/21,976,310] 1174s eta 17148s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=394 | 67.6s
+  [1,424,000/21,976,310] 1182s eta 17066s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 72.7s
+  [1,440,000/21,976,310] 1185s eta 16906s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=402 | 66.5s
+  [1,456,000/21,976,310] 1197s eta 16874s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=395 | 67.6s
+  [1,472,000/21,976,310] 1217s eta 16948s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=409 | 69.8s
+  [1,488,000/21,976,310] 1241s eta 17086s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=392 | 68.8s
+  [1,504,000/21,976,310] 1246s eta 16961s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=401 | 64.2s
+  [1,520,000/21,976,310] 1250s eta 16818s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=410 | 65.6s
+  [1,536,000/21,976,310] 1254s eta 16687s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=402 | 67.6s
+  [1,552,000/21,976,310] 1268s eta 16684s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=396 | 57.7s
+  [1,568,000/21,976,310] 1278s eta 16631s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=409 | 59.6s
+  [1,584,000/21,976,310] 1304s eta 16791s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=393 | 57.3s
+  [1,600,000/21,976,310] 1308s eta 16654s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=403 | 56.4s
+  [1,616,000/21,976,310] 1311s eta 16514s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=401 | 58.6s
+  [1,632,000/21,976,310] 1315s eta 16398s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=404 | 59.2s
+  [1,648,000/21,976,310] 1330s eta 16401s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=399 | 59.9s
+  [1,664,000/21,976,310] 1341s eta 16366s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=407 | 62.1s
+  [1,680,000/21,976,310] 1370s eta 16549s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=409 | 60.9s
+  [1,696,000/21,976,310] 1375s eta 16437s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=402 | 64.4s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=398 | 59.8s
+  [1,712,000/21,976,310] 1378s eta 16307s
+  [1,728,000/21,976,310] 1380s eta 16172s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=409 | 61.4s
+  [1,744,000/21,976,310] 1394s eta 16166s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=400 | 56.5s
+  [1,760,000/21,976,310] 1400s eta 16077s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=407 | 58.6s
+  [1,776,000/21,976,310] 1432s eta 16293s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=411 | 61.6s
+  [1,792,000/21,976,310] 1439s eta 16212s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=399 | 61.5s
+  [1,808,000/21,976,310] 1443s eta 16093s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=401 | 60.9s
+  [1,824,000/21,976,310] 1445s eta 15970s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 63.5s
+  [1,840,000/21,976,310] 1459s eta 15972s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=403 | 59.3s
+  [1,856,000/21,976,310] 1462s eta 15847s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=405 | 55.7s
+  [1,872,000/21,976,310] 1492s eta 16028s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=408 | 59.8s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=397 | 57.1s
+  [1,888,000/21,976,310] 1502s eta 15987s
+  [1,904,000/21,976,310] 1505s eta 15871s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=402 | 58.7s
+  [1,920,000/21,976,310] 1508s eta 15754s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=413 | 60.5s
+  [1,936,000/21,976,310] 1522s eta 15759s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=409 | 60.6s
+  [1,952,000/21,976,310] 1525s eta 15642s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=407 | 55.7s
+  [1,968,000/21,976,310] 1552s eta 15775s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 65.7s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=394 | 60.7s
+  [1,984,000/21,976,310] 1571s eta 15834s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=394 | 64.1s
+  [2,000,000/21,976,310] 1574s eta 15721s
+  [2,016,000/21,976,310] 1577s eta 15611s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=417 | 58.2s
+  [2,032,000/21,976,310] 1583s eta 15538s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=407 | 60.7s
+  [2,048,000/21,976,310] 1588s eta 15450s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=407 | 55.6s
+  [2,064,000/21,976,310] 1611s eta 15538s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 58.4s
+  [2,080,000/21,976,310] 1633s eta 15616s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=399 | 57.2s
+  [2,096,000/21,976,310] 1637s eta 15523s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=410 | 60.2s
+  [2,112,000/21,976,310] 1639s eta 15418s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=416 | 57.2s
+  [2,128,000/21,976,310] 1643s eta 15322s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=395 | 59.0s
+  [2,144,000/21,976,310] 1649s eta 15254s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=410 | 58.4s
+  [2,160,000/21,976,310] 1672s eta 15341s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 63.5s
+  [2,176,000/21,976,310] 1700s eta 15465s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=399 | 60.8s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=412 | 58.4s
+  [2,192,000/21,976,310] 1702s eta 15365s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 58.2s
+  [2,208,000/21,976,310] 1705s eta 15263s
+  [2,224,000/21,976,310] 1707s eta 15162s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=402 | 57.7s
+  [2,240,000/21,976,310] 1710s eta 15063s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=411 | 62.3s
+  [2,256,000/21,976,310] 1738s eta 15192s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=405 | 58.9s
+  [2,272,000/21,976,310] 1766s eta 15317s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=405 | 64.9s
+  [2,288,000/21,976,310] 1770s eta 15231s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 69.1s
+  [2,304,000/21,976,310] 1773s eta 15139s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 67.1s
+  [2,320,000/21,976,310] 1777s eta 15055s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=405 | 65.8s
+  [2,336,000/21,976,310] 1779s eta 14959s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=410 | 60.2s
+  [2,352,000/21,976,310] 1801s eta 15030s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 62.1s
+  [2,368,000/21,976,310] 1832s eta 15171s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=412 | 60.3s
+  [2,384,000/21,976,310] 1836s eta 15089s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=417 | 59.2s
+  [2,400,000/21,976,310] 1839s eta 15004s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=406 | 67.7s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=406 | 60.5s
+  [2,416,000/21,976,310] 1842s eta 14915s
+  [2,432,000/21,976,310] 1844s eta 14822s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 58.2s
+  [2,448,000/21,976,310] 1862s eta 14852s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=413 | 57.7s
+  [2,464,000/21,976,310] 1897s eta 15024s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=413 | 61.7s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=416 | 58.0s
+  [2,480,000/21,976,310] 1901s eta 14943s
+  [2,496,000/21,976,310] 1904s eta 14860s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=403 | 61.4s
+  [2,512,000/21,976,310] 1907s eta 14775s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=408 | 63.0s
+  [2,528,000/21,976,310] 1910s eta 14692s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=412 | 57.6s
+  [2,544,000/21,976,310] 1922s eta 14679s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=417 | 56.2s
+  [2,560,000/21,976,310] 1957s eta 14844s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=408 | 61.7s
+  [2,576,000/21,976,310] 1966s eta 14805s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=408 | 63.9s
+  [2,592,000/21,976,310] 1974s eta 14759s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 67.7s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=416 | 63.8s
+  [2,608,000/21,976,310] 1976s eta 14678s
+  [2,624,000/21,976,310] 1979s eta 14594s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=409 | 62.9s
+  [2,640,000/21,976,310] 1987s eta 14552s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 60.9s
+  [2,656,000/21,976,310] 2022s eta 14710s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=413 | 59.3s
+  [2,672,000/21,976,310] 2029s eta 14657s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=412 | 61.6s
+  [2,688,000/21,976,310] 2038s eta 14624s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=417 | 62.0s
+  [2,704,000/21,976,310] 2041s eta 14548s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=412 | 61.8s
+  [2,720,000/21,976,310] 2044s eta 14470s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=416 | 62.2s
+  [2,736,000/21,976,310] 2051s eta 14424s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 66.6s
+  [2,752,000/21,976,310] 2093s eta 14620s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=412 | 60.9s
+  [2,768,000/21,976,310] 2096s eta 14548s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=416 | 60.4s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=408 | 65.7s
+  [2,784,000/21,976,310] 2107s eta 14524s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 63.1s
+  [2,800,000/21,976,310] 2109s eta 14445s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=413 | 58.2s
+  [2,816,000/21,976,310] 2112s eta 14367s
+  [2,832,000/21,976,310] 2114s eta 14288s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 57.0s
+  [2,848,000/21,976,310] 2154s eta 14464s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=416 | 63.3s
+  [2,864,000/21,976,310] 2163s eta 14437s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=413 | 62.3s
+  [2,880,000/21,976,310] 2172s eta 14400s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=413 | 67.2s
+  [2,896,000/21,976,310] 2179s eta 14355s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=406 | 65.4s
+  [2,912,000/21,976,310] 2182s eta 14282s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 70.8s
+  [2,928,000/21,976,310] 2184s eta 14211s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 62.3s
+  [2,944,000/21,976,310] 2220s eta 14352s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 61.1s
+  [2,960,000/21,976,310] 2228s eta 14316s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=416 | 64.7s
+  [2,976,000/21,976,310] 2240s eta 14300s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=408 | 64.6s
+  [2,992,000/21,976,310] 2246s eta 14252s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=411 | 66.7s
+  [3,008,000/21,976,310] 2251s eta 14192s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 67.8s
+  [3,024,000/21,976,310] 2254s eta 14129s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 54.6s
+  [3,040,000/21,976,310] 2279s eta 14193s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 62.1s
+  [3,056,000/21,976,310] 2294s eta 14201s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 67.4s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=410 | 61.7s
+  [3,072,000/21,976,310] 2311s eta 14219s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 59.0s
+  [3,088,000/21,976,310] 2313s eta 14150s
+  [3,104,000/21,976,310] 2316s eta 14081s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 63.8s
+  [3,120,000/21,976,310] 2320s eta 14024s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 57.0s
+  [3,136,000/21,976,310] 2338s eta 14048s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 59.0s
+  [3,152,000/21,976,310] 2356s eta 14072s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 62.5s
+  [3,168,000/21,976,310] 2376s eta 14106s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=411 | 60.5s
+  [3,184,000/21,976,310] 2379s eta 14042s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 59.2s
+  [3,200,000/21,976,310] 2382s eta 13977s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=410 | 65.2s
+  [3,216,000/21,976,310] 2385s eta 13910s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 60.9s
+  [3,232,000/21,976,310] 2401s eta 13928s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=416 | 67.1s
+  [3,248,000/21,976,310] 2427s eta 13994s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 58.6s
+  [3,264,000/21,976,310] 2443s eta 14007s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 66.0s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=416 | 64.6s
+  [3,280,000/21,976,310] 2447s eta 13946s
+  [3,296,000/21,976,310] 2449s eta 13881s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 64.6s
+  [3,312,000/21,976,310] 2452s eta 13818s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=417 | 62.9s
+  [3,328,000/21,976,310] 2467s eta 13822s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 67.3s
+  [3,344,000/21,976,310] 2498s eta 13917s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 68.0s
+  [3,360,000/21,976,310] 2515s eta 13933s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 64.2s
+  [3,376,000/21,976,310] 2518s eta 13874s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=406 | 69.3s
+  [3,392,000/21,976,310] 2521s eta 13812s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=417 | 70.3s
+  [3,408,000/21,976,310] 2525s eta 13755s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=413 | 66.8s
+  [3,424,000/21,976,310] 2536s eta 13740s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 59.2s
+  [3,440,000/21,976,310] 2560s eta 13797s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 64.4s
+  [3,456,000/21,976,310] 2583s eta 13840s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=416 | 64.9s
+  [3,472,000/21,976,310] 2586s eta 13783s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 64.0s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 61.6s
+  [3,488,000/21,976,310] 2589s eta 13724s
+  [3,504,000/21,976,310] 2591s eta 13662s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 65.7s
+  [3,520,000/21,976,310] 2604s eta 13653s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 67.0s
+  [3,536,000/21,976,310] 2631s eta 13720s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=410 | 61.6s
+  [3,552,000/21,976,310] 2653s eta 13762s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 66.0s
+  [3,568,000/21,976,310] 2657s eta 13707s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 70.7s
+  [3,584,000/21,976,310] 2659s eta 13648s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=416 | 68.2s
+  [3,600,000/21,976,310] 2662s eta 13589s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 65.3s
+  [3,616,000/21,976,310] 2672s eta 13565s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 63.0s
+  [3,632,000/21,976,310] 2697s eta 13623s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 60.2s
+  [3,648,000/21,976,310] 2717s eta 13650s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 61.6s
+  [3,664,000/21,976,310] 2721s eta 13600s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 63.7s
+  [3,680,000/21,976,310] 2726s eta 13553s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 69.7s
+  [3,696,000/21,976,310] 2734s eta 13524s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 64.6s
+  [3,712,000/21,976,310] 2739s eta 13475s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=408 | 61.8s
+  [3,728,000/21,976,310] 2762s eta 13522s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 59.9s
+  [3,744,000/21,976,310] 2781s eta 13541s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 70.7s
+  [3,760,000/21,976,310] 2795s eta 13541s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 69.9s
+  [3,776,000/21,976,310] 2799s eta 13490s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 70.6s
+  [3,792,000/21,976,310] 2807s eta 13462s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 67.9s
+  [3,808,000/21,976,310] 2810s eta 13405s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=416 | 58.7s
+  [3,824,000/21,976,310] 2824s eta 13406s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 63.3s
+  [3,840,000/21,976,310] 2847s eta 13449s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=408 | 64.7s
+  [3,856,000/21,976,310] 2863s eta 13455s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 64.6s
+  [3,872,000/21,976,310] 2867s eta 13404s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 66.3s
+  [3,888,000/21,976,310] 2876s eta 13381s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 65.4s
+  [3,904,000/21,976,310] 2879s eta 13326s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 64.5s
+  [3,920,000/21,976,310] 2891s eta 13317s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 66.9s
+  [3,936,000/21,976,310] 2918s eta 13374s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 59.3s
+  [3,952,000/21,976,310] 2929s eta 13359s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=409 | 67.9s
+  [3,968,000/21,976,310] 2935s eta 13319s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 68.1s
+  [3,984,000/21,976,310] 2947s eta 13308s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 68.3s
+  [4,000,000/21,976,310] 2950s eta 13256s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 67.4s
+  [4,016,000/21,976,310] 2961s eta 13242s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 67.9s
+  [4,032,000/21,976,310] 2989s eta 13303s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=409 | 64.9s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 70.1s
+  [4,048,000/21,976,310] 3003s eta 13299s
+  [4,064,000/21,976,310] 3006s eta 13249s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 69.3s
+  [4,080,000/21,976,310] 3019s eta 13243s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 68.0s
+  [4,096,000/21,976,310] 3022s eta 13190s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 65.1s
+  [4,112,000/21,976,310] 3028s eta 13155s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 66.5s
+  [4,128,000/21,976,310] 3059s eta 13228s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=413 | 67.2s
+  [4,144,000/21,976,310] 3073s eta 13225s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 71.8s
+  [4,160,000/21,976,310] 3081s eta 13195s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 64.0s
+  [4,176,000/21,976,310] 3086s eta 13153s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 69.7s
+  [4,192,000/21,976,310] 3094s eta 13125s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 70.1s
+  [4,208,000/21,976,310] 3101s eta 13092s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=413 | 65.0s
+  [4,224,000/21,976,310] 3128s eta 13146s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=416 | 69.9s
+  [4,240,000/21,976,310] 3147s eta 13164s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 63.4s
+  [4,256,000/21,976,310] 3152s eta 13124s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 52.1s
+  [4,272,000/21,976,310] 3155s eta 13076s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 72.0s
+  [4,288,000/21,976,310] 3158s eta 13026s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 67.4s
+  [4,304,000/21,976,310] 3164s eta 12990s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 49.2s
+  [4,320,000/21,976,310] 3181s eta 13001s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=417 | 49.9s
+  [4,336,000/21,976,310] 3201s eta 13022s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 50.2s
+  [4,352,000/21,976,310] 3206s eta 12982s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 51.0s
+  [4,368,000/21,976,310] 3209s eta 12936s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 50.0s
+  [4,384,000/21,976,310] 3212s eta 12888s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 54.1s
+  [4,400,000/21,976,310] 3220s eta 12863s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 47.3s
+  [4,416,000/21,976,310] 3231s eta 12849s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=416 | 51.8s
+  [4,432,000/21,976,310] 3256s eta 12890s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 52.5s
+  [4,448,000/21,976,310] 3261s eta 12851s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 51.6s
+  [4,464,000/21,976,310] 3264s eta 12806s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 54.1s
+  [4,480,000/21,976,310] 3269s eta 12765s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 51.7s
+  [4,496,000/21,976,310] 3274s eta 12730s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=412 | 49.2s
+  [4,512,000/21,976,310] 3283s eta 12706s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 50.0s
+  [4,528,000/21,976,310] 3310s eta 12754s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 49.3s
+  [4,544,000/21,976,310] 3314s eta 12713s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 51.6s
+  [4,560,000/21,976,310] 3319s eta 12676s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 49.9s
+  [4,576,000/21,976,310] 3322s eta 12631s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 50.8s
+  [4,592,000/21,976,310] 3327s eta 12597s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=417 | 49.9s
+  [4,608,000/21,976,310] 3335s eta 12569s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 49.7s
+  [4,624,000/21,976,310] 3364s eta 12622s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=412 | 51.0s
+  [4,640,000/21,976,310] 3368s eta 12585s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 50.9s
+  [4,656,000/21,976,310] 3375s eta 12557s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 56.4s
+  [4,672,000/21,976,310] 3378s eta 12513s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 51.4s
+  [4,688,000/21,976,310] 3381s eta 12469s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 52.0s
+  [4,704,000/21,976,310] 3389s eta 12443s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 48.9s
+  [4,720,000/21,976,310] 3417s eta 12491s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=416 | 54.9s
+  [4,736,000/21,976,310] 3427s eta 12474s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 50.7s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 53.5s
+  [4,752,000/21,976,310] 3432s eta 12439s
+  [4,768,000/21,976,310] 3435s eta 12396s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 52.5s
+  [4,784,000/21,976,310] 3437s eta 12352s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=416 | 53.0s
+  [4,800,000/21,976,310] 3444s eta 12323s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=417 | 48.7s
+  [4,816,000/21,976,310] 3469s eta 12361s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 51.1s
+  [4,832,000/21,976,310] 3482s eta 12353s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 50.6s
+  [4,848,000/21,976,310] 3485s eta 12313s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 53.6s
+  [4,864,000/21,976,310] 3491s eta 12281s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 52.2s
+  [4,880,000/21,976,310] 3493s eta 12238s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 54.3s
+  [4,896,000/21,976,310] 3500s eta 12211s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 49.9s
+  [4,912,000/21,976,310] 3522s eta 12236s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 50.1s
+  [4,928,000/21,976,310] 3535s eta 12230s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 50.3s
+  [4,944,000/21,976,310] 3539s eta 12191s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 52.0s
+  [4,960,000/21,976,310] 3545s eta 12163s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 52.2s
+  [4,976,000/21,976,310] 3548s eta 12122s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 51.5s
+  [4,992,000/21,976,310] 3554s eta 12092s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 53.5s
+  [5,008,000/21,976,310] 3579s eta 12127s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 51.4s
+  [5,024,000/21,976,310] 3590s eta 12115s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 51.3s
+  [5,040,000/21,976,310] 3594s eta 12076s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 53.2s
+  [5,056,000/21,976,310] 3602s eta 12053s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 55.6s
+  [5,072,000/21,976,310] 3606s eta 12019s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 50.7s
+  [5,088,000/21,976,310] 3608s eta 11977s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 48.6s
+  [5,104,000/21,976,310] 3631s eta 12004s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 49.8s
+  [5,120,000/21,976,310] 3647s eta 12006s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 53.5s
+  [5,136,000/21,976,310] 3650s eta 11967s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 53.7s
+  [5,152,000/21,976,310] 3658s eta 11946s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 53.4s
+  [5,168,000/21,976,310] 3662s eta 11910s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=417 | 53.7s
+  [5,184,000/21,976,310] 3665s eta 11870s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 49.6s
+  [5,200,000/21,976,310] 3684s eta 11885s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 52.6s
+  [5,216,000/21,976,310] 3702s eta 11896s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 54.9s
+  [5,232,000/21,976,310] 3708s eta 11866s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 55.2s
+  [5,248,000/21,976,310] 3716s eta 11846s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 55.6s
+  [5,264,000/21,976,310] 3720s eta 11811s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 58.0s
+  [5,280,000/21,976,310] 3725s eta 11779s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 51.3s
+  [5,296,000/21,976,310] 3738s eta 11773s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 52.1s
+  [5,312,000/21,976,310] 3758s eta 11789s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 54.1s
+  [5,328,000/21,976,310] 3765s eta 11764s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 52.4s
+  [5,344,000/21,976,310] 3772s eta 11739s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 51.1s
+  [5,360,000/21,976,310] 3775s eta 11702s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 51.2s
+  [5,376,000/21,976,310] 3778s eta 11667s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 51.6s
+  [5,392,000/21,976,310] 3792s eta 11664s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 48.8s
+  [5,408,000/21,976,310] 3810s eta 11673s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 50.2s
+  [5,424,000/21,976,310] 3818s eta 11651s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 53.1s
+  [5,440,000/21,976,310] 3828s eta 11636s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 51.4s
+  [5,456,000/21,976,310] 3831s eta 11599s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 51.6s
+  [5,472,000/21,976,310] 3833s eta 11562s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 51.2s
+  [5,488,000/21,976,310] 3846s eta 11555s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 51.2s
+  [5,504,000/21,976,310] 3865s eta 11566s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 51.6s
+  [5,520,000/21,976,310] 3873s eta 11545s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 51.5s
+  [5,536,000/21,976,310] 3882s eta 11529s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 50.4s
+  [5,552,000/21,976,310] 3885s eta 11493s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 49.8s
+  [5,568,000/21,976,310] 3887s eta 11455s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 51.0s
+  [5,584,000/21,976,310] 3899s eta 11447s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 52.5s
+  [5,600,000/21,976,310] 3921s eta 11466s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 54.0s
+  [5,616,000/21,976,310] 3930s eta 11448s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 52.1s
+  [5,632,000/21,976,310] 3937s eta 11426s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 55.5s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 53.5s
+  [5,648,000/21,976,310] 3943s eta 11399s
+  [5,664,000/21,976,310] 3945s eta 11362s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 50.8s
+  [5,680,000/21,976,310] 3952s eta 11340s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 54.9s
+  [5,696,000/21,976,310] 3979s eta 11373s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 53.8s
+  [5,712,000/21,976,310] 3987s eta 11353s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 50.6s
+  [5,728,000/21,976,310] 3991s eta 11321s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 52.5s
+  [5,744,000/21,976,310] 3998s eta 11297s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 54.0s
+  [5,760,000/21,976,310] 4002s eta 11266s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 52.8s
+  [5,776,000/21,976,310] 4008s eta 11240s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 51.6s
+  [5,792,000/21,976,310] 4034s eta 11273s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 50.7s
+  [5,808,000/21,976,310] 4041s eta 11249s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 54.5s
+  [5,824,000/21,976,310] 4048s eta 11228s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 53.8s
+  [5,840,000/21,976,310] 4054s eta 11202s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 55.0s
+  [5,856,000/21,976,310] 4059s eta 11174s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 51.6s
+  [5,872,000/21,976,310] 4062s eta 11139s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 51.2s
+  [5,888,000/21,976,310] 4089s eta 11174s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 51.5s
+  [5,904,000/21,976,310] 4096s eta 11151s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 52.5s
+  [5,920,000/21,976,310] 4104s eta 11131s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 51.0s
+  [5,936,000/21,976,310] 4113s eta 11113s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 56.4s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 51.6s
+  [5,952,000/21,976,310] 4115s eta 11079s
+  [5,968,000/21,976,310] 4117s eta 11044s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 48.0s
+  [5,984,000/21,976,310] 4141s eta 11068s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=418 | 53.5s
+  [6,000,000/21,976,310] 4153s eta 11059s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 54.9s
+  [6,016,000/21,976,310] 4162s eta 11042s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 54.0s
+  [6,032,000/21,976,310] 4169s eta 11020s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 52.5s
+  [6,048,000/21,976,310] 4172s eta 10987s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 57.5s
+  [6,064,000/21,976,310] 4175s eta 10955s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 52.7s
+  [6,080,000/21,976,310] 4197s eta 10973s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 53.2s
+  [6,096,000/21,976,310] 4210s eta 10967s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 51.3s
+  [6,112,000/21,976,310] 4216s eta 10944s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 54.0s
+  [6,128,000/21,976,310] 4226s eta 10929s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 53.0s
+  [6,144,000/21,976,310] 4230s eta 10901s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 58.2s
+  [6,160,000/21,976,310] 4233s eta 10868s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 50.8s
+  [6,176,000/21,976,310] 4250s eta 10874s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 48.5s
+  [6,192,000/21,976,310] 4262s eta 10864s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 48.5s
+  [6,208,000/21,976,310] 4268s eta 10840s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 49.9s
+  [6,224,000/21,976,310] 4279s eta 10830s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 54.2s
+  [6,240,000/21,976,310] 4287s eta 10811s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 54.3s
+  [6,256,000/21,976,310] 4290s eta 10779s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 49.8s
+  [6,272,000/21,976,310] 4303s eta 10774s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 56.0s
+  [6,288,000/21,976,310] 4327s eta 10795s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=416 | 65.5s
+  [6,304,000/21,976,310] 4330s eta 10766s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 52.8s
+  [6,320,000/21,976,310] 4335s eta 10739s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 53.1s
+  [6,336,000/21,976,310] 4343s eta 10720s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 51.3s
+  [6,352,000/21,976,310] 4345s eta 10688s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 51.2s
+  [6,368,000/21,976,310] 4357s eta 10678s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 51.5s
+  [6,384,000/21,976,310] 4382s eta 10702s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 50.1s
+  [6,400,000/21,976,310] 4385s eta 10672s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 54.5s
+  [6,416,000/21,976,310] 4392s eta 10653s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 55.4s
+  [6,432,000/21,976,310] 4401s eta 10635s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 57.4s
+  [6,448,000/21,976,310] 4405s eta 10608s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 53.7s
+  [6,464,000/21,976,310] 4412s eta 10589s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 53.3s
+  [6,480,000/21,976,310] 4441s eta 10620s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 58.3s
+  [6,496,000/21,976,310] 4444s eta 10591s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 58.7s
+  [6,512,000/21,976,310] 4454s eta 10578s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 57.9s
+  [6,528,000/21,976,310] 4461s eta 10558s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 56.5s
+  [6,544,000/21,976,310] 4464s eta 10527s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 54.8s
+  [6,560,000/21,976,310] 4469s eta 10503s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 56.4s
+  [6,576,000/21,976,310] 4501s eta 10540s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 54.5s
+  [6,592,000/21,976,310] 4504s eta 10512s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 55.7s
+  [6,608,000/21,976,310] 4513s eta 10496s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 52.9s
+  [6,624,000/21,976,310] 4517s eta 10469s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 52.4s
+  [6,640,000/21,976,310] 4524s eta 10449s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 61.5s
+  [6,656,000/21,976,310] 4528s eta 10422s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 52.3s
+  [6,672,000/21,976,310] 4560s eta 10460s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 57.2s
+  [6,688,000/21,976,310] 4563s eta 10431s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 54.5s
+  [6,704,000/21,976,310] 4571s eta 10412s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 54.5s
+  [6,720,000/21,976,310] 4574s eta 10385s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 56.4s
+  [6,736,000/21,976,310] 4583s eta 10369s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 56.8s
+  [6,752,000/21,976,310] 4587s eta 10343s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 56.5s
+  [6,768,000/21,976,310] 4620s eta 10381s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 58.9s
+  [6,784,000/21,976,310] 4626s eta 10359s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 56.5s
+  [6,800,000/21,976,310] 4630s eta 10334s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 59.4s
+  [6,816,000/21,976,310] 4636s eta 10312s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 56.3s
+  [6,832,000/21,976,310] 4642s eta 10289s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 56.5s
+  [6,848,000/21,976,310] 4646s eta 10263s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 58.5s
+  [6,864,000/21,976,310] 4682s eta 10309s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 56.9s
+  [6,880,000/21,976,310] 4686s eta 10283s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 61.9s
+  [6,896,000/21,976,310] 4695s eta 10268s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 63.2s
+  [6,912,000/21,976,310] 4702s eta 10249s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 59.0s
+  [6,928,000/21,976,310] 4705s eta 10219s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 58.5s
+  [6,944,000/21,976,310] 4707s eta 10190s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 56.4s
+  [6,960,000/21,976,310] 4746s eta 10240s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 60.5s
+  [6,976,000/21,976,310] 4750s eta 10213s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 52.7s
+  [6,992,000/21,976,310] 4753s eta 10185s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 53.7s
+  [7,008,000/21,976,310] 4759s eta 10164s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 55.2s
+  [7,024,000/21,976,310] 4764s eta 10142s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 57.8s
+  [7,040,000/21,976,310] 4767s eta 10113s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 57.6s
+  [7,056,000/21,976,310] 4810s eta 10172s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 64.8s
+  [7,072,000/21,976,310] 4815s eta 10147s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 61.1s
+  [7,088,000/21,976,310] 4818s eta 10121s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 59.6s
+  [7,104,000/21,976,310] 4821s eta 10093s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 55.0s
+  [7,120,000/21,976,310] 4824s eta 10065s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 56.9s
+  [7,136,000/21,976,310] 4826s eta 10036s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 60.7s
+  [7,152,000/21,976,310] 4875s eta 10105s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 62.2s
+  [7,168,000/21,976,310] 4880s eta 10083s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 60.8s
+  [7,184,000/21,976,310] 4885s eta 10058s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 66.1s
+  [7,200,000/21,976,310] 4888s eta 10031s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 62.4s
+  [7,216,000/21,976,310] 4890s eta 10003s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 63.3s
+  [7,232,000/21,976,310] 4893s eta 9975s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 51.4s
+  [7,248,000/21,976,310] 4942s eta 10042s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 66.2s
+  [7,264,000/21,976,310] 4946s eta 10017s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 63.4s
+  [7,280,000/21,976,310] 4949s eta 9991s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 64.6s
+  [7,296,000/21,976,310] 4953s eta 9965s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 61.5s
+  [7,312,000/21,976,310] 4956s eta 9940s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 65.6s
+  [7,328,000/21,976,310] 4959s eta 9912s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 51.4s
+  [7,344,000/21,976,310] 5004s eta 9970s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 61.4s
+  [7,360,000/21,976,310] 5008s eta 9945s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 56.0s
+  [7,376,000/21,976,310] 5011s eta 9920s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 64.7s
+  [7,392,000/21,976,310] 5015s eta 9894s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 62.1s
+  [7,408,000/21,976,310] 5021s eta 9874s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 62.0s
+  [7,424,000/21,976,310] 5023s eta 9846s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 63.8s
+  [7,440,000/21,976,310] 5072s eta 9909s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 61.0s
+  [7,456,000/21,976,310] 5075s eta 9884s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 59.3s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 62.8s
+  [7,472,000/21,976,310] 5079s eta 9858s
+  [7,488,000/21,976,310] 5081s eta 9832s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 58.0s
+  [7,504,000/21,976,310] 5084s eta 9805s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 62.9s
+  [7,520,000/21,976,310] 5086s eta 9778s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 55.2s
+  [7,536,000/21,976,310] 5137s eta 9843s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 63.0s
+  [7,552,000/21,976,310] 5140s eta 9818s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 57.0s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 63.3s
+  [7,568,000/21,976,310] 5143s eta 9792s
+  [7,584,000/21,976,310] 5146s eta 9765s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 60.7s
+  [7,600,000/21,976,310] 5149s eta 9739s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 64.5s
+  [7,616,000/21,976,310] 5153s eta 9716s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 63.8s
+  [7,632,000/21,976,310] 5204s eta 9781s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 61.7s
+  [7,648,000/21,976,310] 5208s eta 9757s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 63.6s
+  [7,664,000/21,976,310] 5211s eta 9732s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 63.1s
+  [7,680,000/21,976,310] 5214s eta 9706s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 63.5s
+  [7,696,000/21,976,310] 5217s eta 9679s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 62.0s
+  [7,712,000/21,976,310] 5219s eta 9653s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 51.7s
+  [7,728,000/21,976,310] 5263s eta 9704s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 60.1s
+  [7,744,000/21,976,310] 5268s eta 9682s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 61.6s
+  [7,760,000/21,976,310] 5276s eta 9665s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 63.0s
+  [7,776,000/21,976,310] 5280s eta 9641s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 60.7s
+  [7,792,000/21,976,310] 5282s eta 9616s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 64.2s
+  [7,808,000/21,976,310] 5284s eta 9589s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=416 | 66.7s
+  [7,824,000/21,976,310] 5334s eta 9648s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 65.9s
+  [7,840,000/21,976,310] 5338s eta 9625s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 58.7s
+  [7,856,000/21,976,310] 5341s eta 9600s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 66.6s
+  [7,872,000/21,976,310] 5346s eta 9578s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 64.3s
+  [7,888,000/21,976,310] 5349s eta 9553s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 64.9s
+  [7,904,000/21,976,310] 5351s eta 9528s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 55.5s
+  [7,920,000/21,976,310] 5397s eta 9578s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 61.2s
+  [7,936,000/21,976,310] 5401s eta 9555s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 58.6s
+  [7,952,000/21,976,310] 5404s eta 9531s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 54.6s
+  [7,968,000/21,976,310] 5408s eta 9508s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 65.6s
+  [7,984,000/21,976,310] 5414s eta 9488s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 64.1s
+  [8,000,000/21,976,310] 5416s eta 9463s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 57.6s
+  [8,016,000/21,976,310] 5465s eta 9517s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 66.5s
+  [8,032,000/21,976,310] 5469s eta 9494s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 66.5s
+  [8,048,000/21,976,310] 5472s eta 9470s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 63.8s
+  [8,064,000/21,976,310] 5475s eta 9446s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 60.9s
+  [8,080,000/21,976,310] 5479s eta 9424s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 66.2s
+  [8,096,000/21,976,310] 5483s eta 9400s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 63.1s
+  [8,112,000/21,976,310] 5532s eta 9454s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 63.1s
+  [8,128,000/21,976,310] 5536s eta 9431s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 65.9s
+  [8,144,000/21,976,310] 5541s eta 9411s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 65.4s
+  [8,160,000/21,976,310] 5544s eta 9387s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 63.6s
+  [8,176,000/21,976,310] 5548s eta 9365s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 67.6s
+  [8,192,000/21,976,310] 5551s eta 9340s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 64.0s
+  [8,208,000/21,976,310] 5603s eta 9399s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 69.3s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 61.9s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 59.4s
+  [8,224,000/21,976,310] 5607s eta 9375s
+  [8,240,000/21,976,310] 5609s eta 9351s
+  [8,256,000/21,976,310] 5609s eta 9322s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 60.4s
+  [8,272,000/21,976,310] 5612s eta 9297s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 65.9s
+  [8,288,000/21,976,310] 5619s eta 9280s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 58.0s
+  [8,304,000/21,976,310] 5665s eta 9327s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 54.6s
+  [8,320,000/21,976,310] 5668s eta 9304s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 65.3s
+  [8,336,000/21,976,310] 5675s eta 9285s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 66.4s
+  [8,352,000/21,976,310] 5677s eta 9261s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 69.1s
+  [8,368,000/21,976,310] 5683s eta 9243s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 64.0s
+  [8,384,000/21,976,310] 5686s eta 9218s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 57.0s
+  [8,400,000/21,976,310] 5729s eta 9259s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 65.9s
+  [8,416,000/21,976,310] 5734s eta 9239s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 56.2s
+  [8,432,000/21,976,310] 5737s eta 9216s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 64.6s
+  [8,448,000/21,976,310] 5742s eta 9195s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 62.6s
+  [8,464,000/21,976,310] 5748s eta 9177s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 66.7s
+  [8,480,000/21,976,310] 5755s eta 9159s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 59.6s
+  [8,496,000/21,976,310] 5792s eta 9190s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 68.8s
+  [8,512,000/21,976,310] 5806s eta 9185s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 68.8s
+  [8,528,000/21,976,310] 5810s eta 9162s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 67.0s
+  [8,544,000/21,976,310] 5813s eta 9138s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 67.7s
+  [8,560,000/21,976,310] 5819s eta 9120s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 63.2s
+  [8,576,000/21,976,310] 5821s eta 9095s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 61.2s
+  [8,592,000/21,976,310] 5857s eta 9124s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 62.4s
+  [8,608,000/21,976,310] 5878s eta 9129s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 69.3s
+  [8,624,000/21,976,310] 5881s eta 9106s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 69.1s
+  [8,640,000/21,976,310] 5884s eta 9082s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 62.3s
+  [8,656,000/21,976,310] 5887s eta 9059s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 66.2s
+  [8,672,000/21,976,310] 5889s eta 9034s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 59.2s
+  [8,688,000/21,976,310] 5920s eta 9055s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 64.3s
+  [8,704,000/21,976,310] 5946s eta 9066s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 66.9s
+  [8,720,000/21,976,310] 5951s eta 9047s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 64.6s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 67.3s
+  [8,736,000/21,976,310] 5954s eta 9024s
+  [8,752,000/21,976,310] 5956s eta 9000s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 66.4s
+  [8,768,000/21,976,310] 5958s eta 8976s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 66.6s
+  [8,784,000/21,976,310] 5989s eta 8995s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 62.1s
+  [8,800,000/21,976,310] 6012s eta 9001s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 58.4s
+  [8,816,000/21,976,310] 6015s eta 8979s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 68.7s
+  [8,832,000/21,976,310] 6023s eta 8963s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 65.3s
+  [8,848,000/21,976,310] 6025s eta 8940s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 70.7s
+  [8,864,000/21,976,310] 6031s eta 8922s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 65.1s
+  [8,880,000/21,976,310] 6057s eta 8932s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 64.4s
+  [8,896,000/21,976,310] 6080s eta 8939s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 67.0s
+  [8,912,000/21,976,310] 6085s eta 8920s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 65.4s
+  [8,928,000/21,976,310] 6091s eta 8902s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 65.1s
+  [8,944,000/21,976,310] 6093s eta 8879s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 63.1s
+  [8,960,000/21,976,310] 6097s eta 8857s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 68.4s
+  [8,976,000/21,976,310] 6128s eta 8875s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 59.4s
+  [8,992,000/21,976,310] 6143s eta 8870s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 64.7s
+  [9,008,000/21,976,310] 6153s eta 8858s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 64.6s
+  [9,024,000/21,976,310] 6160s eta 8842s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 69.2s
+  [9,040,000/21,976,310] 6163s eta 8819s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 66.1s
+  [9,056,000/21,976,310] 6165s eta 8796s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 66.2s
+  [9,072,000/21,976,310] 6196s eta 8814s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 61.9s
+  [9,088,000/21,976,310] 6208s eta 8804s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 61.7s
+  [9,104,000/21,976,310] 6218s eta 8792s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 61.9s
+  [9,120,000/21,976,310] 6225s eta 8775s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 65.7s
+  [9,136,000/21,976,310] 6233s eta 8760s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 69.4s
+  [9,152,000/21,976,310] 6235s eta 8737s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=414 | 66.2s
+  [9,168,000/21,976,310] 6265s eta 8753s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 62.6s
+  [9,184,000/21,976,310] 6274s eta 8738s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 64.1s
+  [9,200,000/21,976,310] 6285s eta 8728s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 59.1s
+  [9,216,000/21,976,310] 6288s eta 8706s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 66.3s
+  [9,232,000/21,976,310] 6302s eta 8699s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 66.3s
+  [9,248,000/21,976,310] 6304s eta 8677s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 68.0s
+  [9,264,000/21,976,310] 6336s eta 8694s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 68.1s
+  [9,280,000/21,976,310] 6344s eta 8680s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 62.4s
+  [9,296,000/21,976,310] 6353s eta 8666s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 67.3s
+  [9,312,000/21,976,310] 6356s eta 8644s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 67.4s
+  [9,328,000/21,976,310] 6372s eta 8640s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 66.9s
+  [9,344,000/21,976,310] 6374s eta 8617s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 61.6s
+  [9,360,000/21,976,310] 6400s eta 8627s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 59.2s
+  [9,376,000/21,976,310] 6406s eta 8609s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 62.6s
+  [9,392,000/21,976,310] 6418s eta 8600s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 64.9s
+  [9,408,000/21,976,310] 6423s eta 8581s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 61.0s
+  [9,424,000/21,976,310] 6437s eta 8574s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 66.7s
+  [9,440,000/21,976,310] 6441s eta 8553s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 66.0s
+  [9,456,000/21,976,310] 6469s eta 8565s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 64.7s
+  [9,472,000/21,976,310] 6474s eta 8546s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 60.4s
+  [9,488,000/21,976,310] 6486s eta 8537s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 67.8s
+  [9,504,000/21,976,310] 6489s eta 8516s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 66.5s
+  [9,520,000/21,976,310] 6506s eta 8512s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 63.7s
+  [9,536,000/21,976,310] 6508s eta 8490s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 65.5s
+  [9,552,000/21,976,310] 6537s eta 8503s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 68.4s
+  [9,568,000/21,976,310] 6545s eta 8487s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 69.2s
+  [9,584,000/21,976,310] 6558s eta 8480s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 69.8s
+  [9,600,000/21,976,310] 6561s eta 8459s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 66.8s
+  [9,616,000/21,976,310] 6577s eta 8454s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 69.1s
+  [9,632,000/21,976,310] 6579s eta 8431s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 67.1s
+  [9,648,000/21,976,310] 6607s eta 8443s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 62.5s
+  [9,664,000/21,976,310] 6610s eta 8422s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 63.4s
+  [9,680,000/21,976,310] 6627s eta 8419s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 67.4s
+  [9,696,000/21,976,310] 6630s eta 8397s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 62.4s
+  [9,712,000/21,976,310] 6643s eta 8389s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 70.5s
+  [9,728,000/21,976,310] 6649s eta 8372s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 63.9s
+  [9,744,000/21,976,310] 6674s eta 8378s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 64.5s
+  [9,760,000/21,976,310] 6677s eta 8358s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 66.4s
+  [9,776,000/21,976,310] 6697s eta 8357s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 67.3s
+  [9,792,000/21,976,310] 6700s eta 8337s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 65.5s
+  [9,808,000/21,976,310] 6711s eta 8326s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 67.8s
+  [9,824,000/21,976,310] 6719s eta 8312s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 64.3s
+  [9,840,000/21,976,310] 6741s eta 8315s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 66.4s
+  [9,856,000/21,976,310] 6746s eta 8296s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 66.3s
+  [9,872,000/21,976,310] 6766s eta 8296s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 66.7s
+  [9,888,000/21,976,310] 6769s eta 8276s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 70.1s
+  [9,904,000/21,976,310] 6784s eta 8269s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 64.0s
+  [9,920,000/21,976,310] 6786s eta 8247s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 66.2s
+  [9,936,000/21,976,310] 6810s eta 8252s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 70.3s
+  [9,952,000/21,976,310] 6819s eta 8239s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 64.3s
+  [9,968,000/21,976,310] 6833s eta 8232s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 65.3s
+  [9,984,000/21,976,310] 6837s eta 8213s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 65.8s
+  [10,000,000/21,976,310] 6852s eta 8206s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 65.3s
+  [10,016,000/21,976,310] 6854s eta 8185s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.15GB | bytes/slot~=415 | 66.6s
+  [10,032,000/21,976,310] 6880s eta 8191s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=419 | 66.8s
+  [10,048,000/21,976,310] 6888s eta 8177s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 67.6s
+  [10,064,000/21,976,310] 6904s eta 8172s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 66.4s
+  [10,080,000/21,976,310] 6907s eta 8151s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 66.7s
+  [10,096,000/21,976,310] 6921s eta 8144s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 71.7s
+  [10,112,000/21,976,310] 6928s eta 8128s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 66.1s
+  [10,128,000/21,976,310] 6948s eta 8128s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 65.1s
+  [10,144,000/21,976,310] 6956s eta 8114s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 63.2s
+  [10,160,000/21,976,310] 6970s eta 8106s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 67.4s
+  [10,176,000/21,976,310] 6977s eta 8091s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 65.1s
+  [10,192,000/21,976,310] 6988s eta 8080s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 66.5s
+  [10,208,000/21,976,310] 6997s eta 8066s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 66.9s
+  [10,224,000/21,976,310] 7018s eta 8067s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 67.1s
+  [10,240,000/21,976,310] 7026s eta 8052s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 70.6s
+  [10,256,000/21,976,310] 7044s eta 8049s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 66.0s
+  [10,272,000/21,976,310] 7047s eta 8029s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 58.7s
+  [10,288,000/21,976,310] 7050s eta 8009s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 58.0s
+  [10,304,000/21,976,310] 7057s eta 7994s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=420 | 52.9s
+  [10,320,000/21,976,310] 7074s eta 7990s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 57.2s
+  [10,336,000/21,976,310] 7086s eta 7980s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 55.0s
+  [10,352,000/21,976,310] 7102s eta 7975s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 60.5s
+  [10,368,000/21,976,310] 7110s eta 7961s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 59.0s
+  [10,384,000/21,976,310] 7113s eta 7941s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 55.0s
+  [10,400,000/21,976,310] 7116s eta 7920s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 50.3s
+  [10,416,000/21,976,310] 7127s eta 7910s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 49.7s
+  [10,432,000/21,976,310] 7139s eta 7901s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 55.5s
+  [10,448,000/21,976,310] 7161s eta 7902s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 54.3s
+  [10,464,000/21,976,310] 7168s eta 7886s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 55.4s
+  [10,480,000/21,976,310] 7171s eta 7867s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 55.2s
+  [10,496,000/21,976,310] 7174s eta 7847s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 55.8s
+  [10,512,000/21,976,310] 7185s eta 7836s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 54.6s
+  [10,528,000/21,976,310] 7197s eta 7826s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 50.2s
+  [10,544,000/21,976,310] 7215s eta 7823s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 52.4s
+  [10,560,000/21,976,310] 7224s eta 7809s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 57.6s
+  [10,576,000/21,976,310] 7232s eta 7796s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 56.6s
+  [10,592,000/21,976,310] 7235s eta 7776s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 52.1s
+  [10,608,000/21,976,310] 7240s eta 7759s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 52.5s
+  [10,624,000/21,976,310] 7252s eta 7749s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 49.4s
+  [10,640,000/21,976,310] 7268s eta 7744s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 51.5s
+  [10,656,000/21,976,310] 7278s eta 7732s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 54.0s
+  [10,672,000/21,976,310] 7289s eta 7721s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 57.6s
+  [10,688,000/21,976,310] 7295s eta 7705s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 53.9s
+  [10,704,000/21,976,310] 7297s eta 7685s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 54.8s
+  [10,720,000/21,976,310] 7309s eta 7675s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 52.2s
+  [10,736,000/21,976,310] 7324s eta 7668s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 56.1s
+  [10,752,000/21,976,310] 7337s eta 7660s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 55.4s
+  [10,768,000/21,976,310] 7347s eta 7648s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 58.6s
+  [10,784,000/21,976,310] 7359s eta 7637s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 62.7s
+  [10,800,000/21,976,310] 7361s eta 7618s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 56.1s
+  [10,816,000/21,976,310] 7368s eta 7602s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 55.9s
+  [10,832,000/21,976,310] 7382s eta 7595s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 59.0s
+  [10,848,000/21,976,310] 7399s eta 7591s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 54.1s
+  [10,864,000/21,976,310] 7405s eta 7574s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 59.6s
+  [10,880,000/21,976,310] 7421s eta 7569s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 57.8s
+  [10,896,000/21,976,310] 7424s eta 7549s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 55.5s
+  [10,912,000/21,976,310] 7427s eta 7530s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 50.7s
+  [10,928,000/21,976,310] 7436s eta 7518s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 57.9s
+  [10,944,000/21,976,310] 7461s eta 7521s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 58.0s
+  [10,960,000/21,976,310] 7466s eta 7504s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=421 | 60.0s
+  [10,976,000/21,976,310] 7484s eta 7501s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 57.5s
+  [10,992,000/21,976,310] 7487s eta 7482s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 63.2s
+  [11,008,000/21,976,310] 7490s eta 7463s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=422 | 57.4s
+  [11,024,000/21,976,310] 7496s eta 7447s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 56.4s
+  [11,040,000/21,976,310] 7520s eta 7450s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 53.0s
+  [11,056,000/21,976,310] 7524s eta 7431s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 53.2s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 56.0s
+  [11,072,000/21,976,310] 7543s eta 7429s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 52.2s
+  [11,088,000/21,976,310] 7546s eta 7410s
+  [11,104,000/21,976,310] 7548s eta 7391s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 51.4s
+  [11,120,000/21,976,310] 7550s eta 7371s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 48.8s
+  [11,136,000/21,976,310] 7576s eta 7375s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 54.9s
+  [11,152,000/21,976,310] 7580s eta 7357s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 53.9s
+  [11,168,000/21,976,310] 7602s eta 7357s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 57.2s
+  [11,184,000/21,976,310] 7605s eta 7339s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 54.4s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 57.5s
+  [11,200,000/21,976,310] 7608s eta 7320s
+  [11,216,000/21,976,310] 7610s eta 7301s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 50.5s
+  [11,232,000/21,976,310] 7630s eta 7299s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 58.3s
+  [11,248,000/21,976,310] 7641s eta 7288s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 55.0s
+  [11,264,000/21,976,310] 7660s eta 7285s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 59.1s
+  [11,280,000/21,976,310] 7667s eta 7271s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 57.6s
+  [11,296,000/21,976,310] 7670s eta 7252s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 61.0s
+  [11,312,000/21,976,310] 7673s eta 7234s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 59.1s
+  [11,328,000/21,976,310] 7692s eta 7230s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 57.3s
+  [11,344,000/21,976,310] 7702s eta 7219s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 61.0s
+  [11,360,000/21,976,310] 7725s eta 7219s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 54.0s
+  [11,376,000/21,976,310] 7728s eta 7201s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 54.6s
+  [11,392,000/21,976,310] 7731s eta 7183s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 61.0s
+  [11,408,000/21,976,310] 7733s eta 7164s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 53.5s
+  [11,424,000/21,976,310] 7748s eta 7157s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 53.3s
+  [11,440,000/21,976,310] 7759s eta 7146s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 59.4s
+  [11,456,000/21,976,310] 7788s eta 7152s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 54.9s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 57.3s
+  [11,472,000/21,976,310] 7791s eta 7134s
+  [11,488,000/21,976,310] 7794s eta 7116s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 61.1s
+  [11,504,000/21,976,310] 7797s eta 7098s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 56.8s
+  [11,520,000/21,976,310] 7807s eta 7086s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 52.1s
+  [11,536,000/21,976,310] 7814s eta 7072s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 57.4s
+  [11,552,000/21,976,310] 7848s eta 7082s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 55.6s
+  [11,568,000/21,976,310] 7853s eta 7065s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 59.7s
+  [11,584,000/21,976,310] 7856s eta 7048s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 57.4s
+  [11,600,000/21,976,310] 7859s eta 7030s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 54.6s
+  [11,616,000/21,976,310] 7864s eta 7014s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 59.3s
+  [11,632,000/21,976,310] 7875s eta 7003s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 56.0s
+  [11,648,000/21,976,310] 7909s eta 7013s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 54.9s
+  [11,664,000/21,976,310] 7914s eta 6997s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 61.0s
+  [11,680,000/21,976,310] 7917s eta 6979s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 58.1s
+  [11,696,000/21,976,310] 7920s eta 6962s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 54.8s
+  [11,712,000/21,976,310] 7923s eta 6944s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 53.8s
+  [11,728,000/21,976,310] 7931s eta 6931s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 55.5s
+  [11,744,000/21,976,310] 7969s eta 6943s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 53.3s
+  [11,760,000/21,976,310] 7973s eta 6926s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 56.0s
+  [11,776,000/21,976,310] 7976s eta 6909s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 58.4s
+  [11,792,000/21,976,310] 7981s eta 6893s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 60.7s
+  [11,808,000/21,976,310] 7986s eta 6877s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 59.2s
+  [11,824,000/21,976,310] 7993s eta 6863s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 58.4s
+  [11,840,000/21,976,310] 8031s eta 6875s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 60.3s
+  [11,856,000/21,976,310] 8036s eta 6860s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 65.3s
+  [11,872,000/21,976,310] 8045s eta 6847s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 62.3s
+  [11,888,000/21,976,310] 8048s eta 6830s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 62.3s
+  [11,904,000/21,976,310] 8051s eta 6812s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 58.2s
+  [11,920,000/21,976,310] 8053s eta 6794s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 57.0s
+  [11,936,000/21,976,310] 8092s eta 6807s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 58.6s
+  [11,952,000/21,976,310] 8099s eta 6793s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 60.5s
+  [11,968,000/21,976,310] 8109s eta 6781s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 59.9s
+  [11,984,000/21,976,310] 8112s eta 6764s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 60.9s
+  [12,000,000/21,976,310] 8116s eta 6748s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 63.8s
+  [12,016,000/21,976,310] 8118s eta 6730s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 60.5s
+  [12,032,000/21,976,310] 8157s eta 6742s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 60.4s
+  [12,048,000/21,976,310] 8163s eta 6727s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 59.7s
+  [12,064,000/21,976,310] 8172s eta 6714s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 61.4s
+  [12,080,000/21,976,310] 8180s eta 6701s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 67.7s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 61.9s
+  [12,096,000/21,976,310] 8183s eta 6684s
+  [12,112,000/21,976,310] 8185s eta 6666s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 53.4s
+  [12,128,000/21,976,310] 8215s eta 6671s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=445 | 62.1s
+  [12,144,000/21,976,310] 8229s eta 6663s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 59.1s
+  [12,160,000/21,976,310] 8234s eta 6647s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 54.6s
+  [12,176,000/21,976,310] 8239s eta 6632s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 57.5s
+  [12,192,000/21,976,310] 8244s eta 6616s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 64.2s
+  [12,208,000/21,976,310] 8247s eta 6599s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 57.5s
+  [12,224,000/21,976,310] 8276s eta 6603s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=448 | 64.0s
+  [12,240,000/21,976,310] 8297s eta 6600s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 62.6s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=424 | 58.0s
+  [12,256,000/21,976,310] 8301s eta 6583s
+  [12,272,000/21,976,310] 8303s eta 6566s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 59.5s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=446 | 57.5s
+  [12,288,000/21,976,310] 8306s eta 6549s
+  [12,304,000/21,976,310] 8308s eta 6531s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 54.6s
+  [12,320,000/21,976,310] 8335s eta 6533s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 59.8s
+  [12,336,000/21,976,310] 8361s eta 6534s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 60.8s
+  [12,352,000/21,976,310] 8364s eta 6517s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 62.3s
+  [12,368,000/21,976,310] 8369s eta 6501s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=446 | 62.4s
+  [12,384,000/21,976,310] 8373s eta 6485s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 66.1s
+  [12,400,000/21,976,310] 8375s eta 6468s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 57.4s
+  [12,416,000/21,976,310] 8396s eta 6465s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=450 | 59.9s
+  [12,432,000/21,976,310] 8424s eta 6468s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 58.0s
+  [12,448,000/21,976,310] 8428s eta 6451s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 57.5s
+  [12,464,000/21,976,310] 8431s eta 6434s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 56.2s
+  [12,480,000/21,976,310] 8434s eta 6418s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 60.9s
+  [12,496,000/21,976,310] 8437s eta 6401s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 58.1s
+  [12,512,000/21,976,310] 8456s eta 6396s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 59.8s
+  [12,528,000/21,976,310] 8488s eta 6401s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 58.7s
+  [12,544,000/21,976,310] 8492s eta 6385s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 61.2s
+  [12,560,000/21,976,310] 8495s eta 6369s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 60.2s
+  [12,576,000/21,976,310] 8498s eta 6352s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 64.8s
+  [12,592,000/21,976,310] 8504s eta 6338s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 61.8s
+  [12,608,000/21,976,310] 8521s eta 6331s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 62.2s
+  [12,624,000/21,976,310] 8554s eta 6337s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 57.7s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 61.6s
+  [12,640,000/21,976,310] 8558s eta 6321s
+  [12,656,000/21,976,310] 8561s eta 6304s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 61.5s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=447 | 56.6s
+  [12,672,000/21,976,310] 8563s eta 6288s
+  [12,688,000/21,976,310] 8566s eta 6271s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 60.9s
+  [12,704,000/21,976,310] 8584s eta 6265s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 58.3s
+  [12,720,000/21,976,310] 8616s eta 6270s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 63.0s
+  [12,736,000/21,976,310] 8624s eta 6257s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 60.5s
+  [12,752,000/21,976,310] 8629s eta 6242s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 63.9s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 66.3s
+  [12,768,000/21,976,310] 8631s eta 6225s
+  [12,784,000/21,976,310] 8634s eta 6208s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 58.4s
+  [12,800,000/21,976,310] 8644s eta 6197s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 58.7s
+  [12,816,000/21,976,310] 8679s eta 6204s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 59.7s
+  [12,832,000/21,976,310] 8687s eta 6191s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 58.0s
+  [12,848,000/21,976,310] 8692s eta 6175s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 60.9s
+  [12,864,000/21,976,310] 8697s eta 6161s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 66.1s
+  [12,880,000/21,976,310] 8699s eta 6144s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 61.6s
+  [12,896,000/21,976,310] 8708s eta 6132s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 62.4s
+  [12,912,000/21,976,310] 8746s eta 6140s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 60.8s
+  [12,928,000/21,976,310] 8752s eta 6125s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 63.5s
+  [12,944,000/21,976,310] 8758s eta 6112s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 62.3s
+  [12,960,000/21,976,310] 8762s eta 6096s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 61.2s
+  [12,976,000/21,976,310] 8764s eta 6079s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 62.1s
+  [12,992,000/21,976,310] 8772s eta 6066s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 59.4s
+  [13,008,000/21,976,310] 8810s eta 6074s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 61.9s
+  [13,024,000/21,976,310] 8818s eta 6061s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 58.8s
+  [13,040,000/21,976,310] 8821s eta 6045s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 59.3s
+  [13,056,000/21,976,310] 8824s eta 6029s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 60.8s
+  [13,072,000/21,976,310] 8828s eta 6013s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 61.8s
+  [13,088,000/21,976,310] 8836s eta 6001s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 70.6s
+  [13,104,000/21,976,310] 8885s eta 6016s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 64.2s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=445 | 61.6s
+  [13,120,000/21,976,310] 8888s eta 6000s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 62.7s
+  [13,136,000/21,976,310] 8891s eta 5984s
+  [13,152,000/21,976,310] 8894s eta 5967s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 65.6s
+  [13,168,000/21,976,310] 8897s eta 5951s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 59.3s
+  [13,184,000/21,976,310] 8899s eta 5935s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 58.7s
+  [13,200,000/21,976,310] 8950s eta 5951s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 62.3s
+  [13,216,000/21,976,310] 8954s eta 5935s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 59.3s
+  [13,232,000/21,976,310] 8957s eta 5919s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 64.6s
+  [13,248,000/21,976,310] 8960s eta 5903s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 63.3s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 61.9s
+  [13,264,000/21,976,310] 8963s eta 5887s
+  [13,280,000/21,976,310] 8965s eta 5871s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 59.2s
+  [13,296,000/21,976,310] 9013s eta 5884s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 59.9s
+  [13,312,000/21,976,310] 9020s eta 5871s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 64.2s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 60.7s
+  [13,328,000/21,976,310] 9024s eta 5855s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 59.5s
+  [13,344,000/21,976,310] 9026s eta 5839s
+  [13,360,000/21,976,310] 9029s eta 5823s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 62.1s
+  [13,376,000/21,976,310] 9031s eta 5806s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 54.9s
+  [13,392,000/21,976,310] 9072s eta 5815s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 62.8s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 60.4s
+  [13,408,000/21,976,310] 9087s eta 5807s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 60.9s
+  [13,424,000/21,976,310] 9090s eta 5791s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=446 | 62.0s
+  [13,440,000/21,976,310] 9093s eta 5775s
+  [13,456,000/21,976,310] 9095s eta 5759s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 69.1s
+  [13,472,000/21,976,310] 9102s eta 5746s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 62.2s
+  [13,488,000/21,976,310] 9139s eta 5751s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 62.4s
+  [13,504,000/21,976,310] 9153s eta 5742s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 58.1s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 63.2s
+  [13,520,000/21,976,310] 9156s eta 5727s
+  [13,536,000/21,976,310] 9159s eta 5711s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 66.4s
+  [13,552,000/21,976,310] 9164s eta 5697s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 66.8s
+  [13,568,000/21,976,310] 9171s eta 5683s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 72.3s
+  [13,584,000/21,976,310] 9215s eta 5693s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 64.4s
+  [13,600,000/21,976,310] 9226s eta 5682s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 72.6s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=445 | 70.6s
+  [13,616,000/21,976,310] 9229s eta 5667s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 65.5s
+  [13,632,000/21,976,310] 9232s eta 5651s
+  [13,648,000/21,976,310] 9234s eta 5635s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 61.9s
+  [13,664,000/21,976,310] 9237s eta 5619s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 60.0s
+  [13,680,000/21,976,310] 9280s eta 5628s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 58.2s
+  [13,696,000/21,976,310] 9288s eta 5615s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 60.1s
+  [13,712,000/21,976,310] 9292s eta 5601s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 63.8s
+  [13,728,000/21,976,310] 9298s eta 5587s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 64.9s
+  [13,744,000/21,976,310] 9302s eta 5571s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 64.5s
+  [13,760,000/21,976,310] 9304s eta 5555s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 62.3s
+  [13,776,000/21,976,310] 9346s eta 5563s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 59.1s
+  [13,792,000/21,976,310] 9351s eta 5549s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 61.7s
+  [13,808,000/21,976,310] 9358s eta 5536s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 57.3s
+  [13,824,000/21,976,310] 9360s eta 5520s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 61.5s
+  [13,840,000/21,976,310] 9367s eta 5507s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 64.1s
+  [13,856,000/21,976,310] 9370s eta 5491s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 59.6s
+  [13,872,000/21,976,310] 9410s eta 5497s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 66.9s
+  [13,888,000/21,976,310] 9421s eta 5487s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 68.5s
+  [13,904,000/21,976,310] 9429s eta 5474s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 66.9s
+  [13,920,000/21,976,310] 9432s eta 5459s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 64.1s
+  [13,936,000/21,976,310] 9436s eta 5444s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 68.3s
+  [13,952,000/21,976,310] 9438s eta 5428s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 63.3s
+  [13,968,000/21,976,310] 9477s eta 5434s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 61.2s
+  [13,984,000/21,976,310] 9486s eta 5422s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 57.8s
+  [14,000,000/21,976,310] 9490s eta 5407s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 66.5s
+  [14,016,000/21,976,310] 9501s eta 5396s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 67.0s
+  [14,032,000/21,976,310] 9505s eta 5382s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 65.7s
+  [14,048,000/21,976,310] 9508s eta 5366s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 59.1s
+  [14,064,000/21,976,310] 9540s eta 5367s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 62.6s
+  [14,080,000/21,976,310] 9556s eta 5359s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 69.6s
+  [14,096,000/21,976,310] 9560s eta 5344s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 66.7s
+  [14,112,000/21,976,310] 9571s eta 5334s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 66.0s
+  [14,128,000/21,976,310] 9574s eta 5318s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 66.4s
+  [14,144,000/21,976,310] 9576s eta 5303s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 65.0s
+  [14,160,000/21,976,310] 9609s eta 5304s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 58.0s
+  [14,176,000/21,976,310] 9618s eta 5292s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 66.5s
+  [14,192,000/21,976,310] 9630s eta 5282s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 65.2s
+  [14,208,000/21,976,310] 9639s eta 5270s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 63.4s
+  [14,224,000/21,976,310] 9642s eta 5255s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 68.9s
+  [14,240,000/21,976,310] 9645s eta 5240s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 61.6s
+  [14,256,000/21,976,310] 9674s eta 5239s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 62.7s
+  [14,272,000/21,976,310] 9684s eta 5228s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 64.3s
+  [14,288,000/21,976,310] 9697s eta 5218s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 58.9s
+  [14,304,000/21,976,310] 9701s eta 5203s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 60.0s
+  [14,320,000/21,976,310] 9708s eta 5190s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 66.6s
+  [14,336,000/21,976,310] 9711s eta 5176s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 62.9s
+  [14,352,000/21,976,310] 9740s eta 5174s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 69.6s
+  [14,368,000/21,976,310] 9757s eta 5167s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 70.1s
+  [14,384,000/21,976,310] 9771s eta 5157s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=446 | 65.4s
+  [14,400,000/21,976,310] 9775s eta 5143s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 72.6s
+  [14,416,000/21,976,310] 9778s eta 5128s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 67.0s
+  [14,432,000/21,976,310] 9781s eta 5113s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 63.4s
+  [14,448,000/21,976,310] 9807s eta 5110s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 63.6s
+  [14,464,000/21,976,310] 9825s eta 5103s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 69.4s
+  [14,480,000/21,976,310] 9844s eta 5096s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=445 | 68.2s
+  [14,496,000/21,976,310] 9847s eta 5081s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 69.6s
+  [14,512,000/21,976,310] 9853s eta 5068s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 72.6s
+  [14,528,000/21,976,310] 9855s eta 5052s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 64.4s
+  [14,544,000/21,976,310] 9874s eta 5046s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 63.6s
+  [14,560,000/21,976,310] 9892s eta 5038s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 64.8s
+  [14,576,000/21,976,310] 9912s eta 5032s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 63.6s
+  [14,592,000/21,976,310] 9916s eta 5018s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 64.1s
+  [14,608,000/21,976,310] 9921s eta 5004s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 70.9s
+  [14,624,000/21,976,310] 9926s eta 4990s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 63.2s
+  [14,640,000/21,976,310] 9939s eta 4981s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 66.6s
+  [14,656,000/21,976,310] 9962s eta 4976s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 66.8s
+  [14,672,000/21,976,310] 9982s eta 4970s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 68.8s
+  [14,688,000/21,976,310] 9988s eta 4956s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 66.4s
+  [14,704,000/21,976,310] 9991s eta 4941s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 67.3s
+  [14,720,000/21,976,310] 9996s eta 4927s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 65.0s
+  [14,736,000/21,976,310] 10007s eta 4917s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 68.5s
+  [14,752,000/21,976,310] 10034s eta 4914s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 67.3s
+  [14,768,000/21,976,310] 10053s eta 4907s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 67.5s
+  [14,784,000/21,976,310] 10058s eta 4893s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 69.5s
+  [14,800,000/21,976,310] 10063s eta 4879s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 67.9s
+  [14,816,000/21,976,310] 10066s eta 4865s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 70.9s
+  [14,832,000/21,976,310] 10080s eta 4855s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 65.7s
+  [14,848,000/21,976,310] 10103s eta 4850s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 60.6s
+  [14,864,000/21,976,310] 10118s eta 4841s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 65.9s
+  [14,880,000/21,976,310] 10128s eta 4830s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 69.1s
+  [14,896,000/21,976,310] 10135s eta 4817s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 70.2s
+  [14,912,000/21,976,310] 10139s eta 4803s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 71.3s
+  [14,928,000/21,976,310] 10154s eta 4794s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 66.4s
+  [14,944,000/21,976,310] 10173s eta 4787s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 72.2s
+  [14,960,000/21,976,310] 10193s eta 4781s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 65.4s
+  [14,976,000/21,976,310] 10197s eta 4766s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 65.7s
+  [14,992,000/21,976,310] 10203s eta 4753s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 65.3s
+  [15,008,000/21,976,310] 10206s eta 4739s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 70.9s
+  [15,024,000/21,976,310] 10227s eta 4732s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 66.2s
+  [15,040,000/21,976,310] 10242s eta 4723s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 68.2s
+  [15,056,000/21,976,310] 10265s eta 4718s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 78.5s
+  [15,072,000/21,976,310] 10278s eta 4708s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 75.0s
+  [15,088,000/21,976,310] 10282s eta 4694s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 76.1s
+  [15,104,000/21,976,310] 10285s eta 4680s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 66.0s
+  [15,120,000/21,976,310] 10295s eta 4669s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 71.3s
+  [15,136,000/21,976,310] 10316s eta 4662s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 77.2s
+  [15,152,000/21,976,310] 10346s eta 4660s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 71.6s
+  [15,168,000/21,976,310] 10359s eta 4650s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=445 | 78.0s
+  [15,184,000/21,976,310] 10362s eta 4635s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 79.3s
+  [15,200,000/21,976,310] 10365s eta 4621s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 69.1s
+  [15,216,000/21,976,310] 10368s eta 4606s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 73.5s
+  [15,232,000/21,976,310] 10392s eta 4601s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 75.2s
+  [15,248,000/21,976,310] 10425s eta 4600s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 76.2s
+  [15,264,000/21,976,310] 10447s eta 4594s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 82.6s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 85.9s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 81.7s
+  [15,280,000/21,976,310] 10450s eta 4579s
+  [15,296,000/21,976,310] 10452s eta 4565s
+  [15,312,000/21,976,310] 10452s eta 4549s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 72.3s
+  [15,328,000/21,976,310] 10466s eta 4540s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 72.1s
+  [15,344,000/21,976,310] 10501s eta 4539s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 71.1s
+  [15,360,000/21,976,310] 10523s eta 4533s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 76.3s
+  [15,376,000/21,976,310] 10527s eta 4519s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 75.0s
+  [15,392,000/21,976,310] 10530s eta 4504s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 76.6s
+  [15,408,000/21,976,310] 10532s eta 4490s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 72.5s
+  [15,424,000/21,976,310] 10541s eta 4478s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 62.3s
+  [15,440,000/21,976,310] 10566s eta 4473s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 67.7s
+  [15,456,000/21,976,310] 10598s eta 4471s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 83.0s
+  [15,472,000/21,976,310] 10610s eta 4460s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 77.4s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 79.9s
+  [15,488,000/21,976,310] 10613s eta 4446s
+  [15,504,000/21,976,310] 10616s eta 4432s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 79.9s
+  [15,520,000/21,976,310] 10623s eta 4419s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 74.8s
+  [15,536,000/21,976,310] 10643s eta 4412s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 68.0s
+  [15,552,000/21,976,310] 10669s eta 4407s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 70.0s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 75.7s
+  [15,568,000/21,976,310] 10689s eta 4400s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 75.9s
+  [15,584,000/21,976,310] 10692s eta 4386s
+  [15,600,000/21,976,310] 10694s eta 4371s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 72.5s
+  [15,616,000/21,976,310] 10698s eta 4357s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 70.7s
+  [15,632,000/21,976,310] 10716s eta 4349s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 66.7s
+  [15,648,000/21,976,310] 10740s eta 4343s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 67.3s
+  [15,664,000/21,976,310] 10759s eta 4336s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 73.7s
+  [15,680,000/21,976,310] 10771s eta 4325s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 79.6s
+  [15,696,000/21,976,310] 10774s eta 4311s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 75.3s
+  [15,712,000/21,976,310] 10776s eta 4297s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 66.4s
+  [15,728,000/21,976,310] 10785s eta 4285s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 69.7s
+  [15,744,000/21,976,310] 10813s eta 4280s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 77.6s
+  [15,760,000/21,976,310] 10841s eta 4276s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 70.1s
+  [15,776,000/21,976,310] 10847s eta 4263s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 79.9s
+  [15,792,000/21,976,310] 10854s eta 4251s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 77.4s
+  [15,808,000/21,976,310] 10857s eta 4236s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 74.1s
+  [15,824,000/21,976,310] 10862s eta 4223s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 76.9s
+  [15,840,000/21,976,310] 10892s eta 4219s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 76.2s
+  [15,856,000/21,976,310] 10921s eta 4215s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 76.2s
+  [15,872,000/21,976,310] 10926s eta 4202s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 71.6s
+  [15,888,000/21,976,310] 10929s eta 4188s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 79.1s
+  [15,904,000/21,976,310] 10938s eta 4176s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 75.6s
+  [15,920,000/21,976,310] 10941s eta 4162s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 75.0s
+  [15,936,000/21,976,310] 10970s eta 4158s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 70.8s
+  [15,952,000/21,976,310] 10995s eta 4152s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 69.6s
+  [15,968,000/21,976,310] 10999s eta 4139s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 74.5s
+  [15,984,000/21,976,310] 11007s eta 4126s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 73.0s
+  [16,000,000/21,976,310] 11016s eta 4115s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 76.8s
+  [16,016,000/21,976,310] 11018s eta 4100s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 63.8s
+  [16,032,000/21,976,310] 11036s eta 4092s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 66.6s
+  [16,048,000/21,976,310] 11065s eta 4088s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 53.4s
+  [16,064,000/21,976,310] 11072s eta 4075s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 54.7s
+  [16,080,000/21,976,310] 11076s eta 4061s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 77.1s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 69.7s
+  [16,096,000/21,976,310] 11079s eta 4048s
+  [16,112,000/21,976,310] 11082s eta 4033s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 52.2s
+  [16,128,000/21,976,310] 11090s eta 4021s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 53.1s
+  [16,144,000/21,976,310] 11123s eta 4018s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 50.7s
+  [16,160,000/21,976,310] 11127s eta 4005s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 50.8s
+  [16,176,000/21,976,310] 11131s eta 3991s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 50.2s
+  [16,192,000/21,976,310] 11133s eta 3977s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 50.4s
+  [16,208,000/21,976,310] 11136s eta 3963s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 51.2s
+  [16,224,000/21,976,310] 11143s eta 3951s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 50.5s
+  [16,240,000/21,976,310] 11178s eta 3948s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 49.2s
+  [16,256,000/21,976,310] 11182s eta 3935s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 52.1s
+  [16,272,000/21,976,310] 11186s eta 3921s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 52.5s
+  [16,288,000/21,976,310] 11189s eta 3908s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 53.0s
+  [16,304,000/21,976,310] 11192s eta 3894s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 51.5s
+  [16,320,000/21,976,310] 11197s eta 3881s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 51.9s
+  [16,336,000/21,976,310] 11233s eta 3879s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 51.5s
+  [16,352,000/21,976,310] 11238s eta 3865s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 49.7s
+  [16,368,000/21,976,310] 11241s eta 3852s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 54.0s
+  [16,384,000/21,976,310] 11246s eta 3838s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 52.3s
+  [16,400,000/21,976,310] 11248s eta 3825s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 51.8s
+  [16,416,000/21,976,310] 11251s eta 3811s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 49.7s
+  [16,432,000/21,976,310] 11287s eta 3808s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 49.7s
+  [16,448,000/21,976,310] 11291s eta 3795s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 52.4s
+  [16,464,000/21,976,310] 11297s eta 3782s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=445 | 51.8s
+  [16,480,000/21,976,310] 11300s eta 3769s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 52.2s
+  [16,496,000/21,976,310] 11303s eta 3755s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 52.8s
+  [16,512,000/21,976,310] 11306s eta 3741s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 50.4s
+  [16,528,000/21,976,310] 11342s eta 3739s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 49.4s
+  [16,544,000/21,976,310] 11346s eta 3725s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 53.2s
+  [16,560,000/21,976,310] 11353s eta 3713s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 52.7s
+  [16,576,000/21,976,310] 11356s eta 3700s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 51.7s
+  [16,592,000/21,976,310] 11359s eta 3686s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 54.6s
+  [16,608,000/21,976,310] 11363s eta 3673s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 50.2s
+  [16,624,000/21,976,310] 11396s eta 3669s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 49.8s
+  [16,640,000/21,976,310] 11400s eta 3656s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 52.9s
+  [16,656,000/21,976,310] 11409s eta 3644s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 53.3s
+  [16,672,000/21,976,310] 11413s eta 3631s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 53.7s
+  [16,688,000/21,976,310] 11415s eta 3617s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 52.2s
+  [16,704,000/21,976,310] 11418s eta 3604s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 49.5s
+  [16,720,000/21,976,310] 11449s eta 3599s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 50.1s
+  [16,736,000/21,976,310] 11453s eta 3586s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 52.5s
+  [16,752,000/21,976,310] 11465s eta 3576s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 53.8s
+  [16,768,000/21,976,310] 11469s eta 3562s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 52.5s
+  [16,784,000/21,976,310] 11472s eta 3549s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 52.9s
+  [16,800,000/21,976,310] 11474s eta 3535s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 50.3s
+  [16,816,000/21,976,310] 11504s eta 3530s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 51.8s
+  [16,832,000/21,976,310] 11509s eta 3517s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 53.0s
+  [16,848,000/21,976,310] 11521s eta 3507s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 52.2s
+  [16,864,000/21,976,310] 11525s eta 3494s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 52.0s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 51.1s
+  [16,880,000/21,976,310] 11527s eta 3480s
+  [16,896,000/21,976,310] 11529s eta 3467s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 49.6s
+  [16,912,000/21,976,310] 11557s eta 3461s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 49.5s
+  [16,928,000/21,976,310] 11562s eta 3448s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 51.5s
+  [16,944,000/21,976,310] 11576s eta 3438s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 53.2s
+  [16,960,000/21,976,310] 11580s eta 3425s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 53.1s
+  [16,976,000/21,976,310] 11583s eta 3412s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 53.3s
+  [16,992,000/21,976,310] 11585s eta 3398s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 52.6s
+  [17,008,000/21,976,310] 11614s eta 3393s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 50.7s
+  [17,024,000/21,976,310] 11617s eta 3380s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 53.1s
+  [17,040,000/21,976,310] 11633s eta 3370s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 51.6s
+  [17,056,000/21,976,310] 11636s eta 3357s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 52.0s
+  [17,072,000/21,976,310] 11638s eta 3343s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 51.6s
+  [17,088,000/21,976,310] 11641s eta 3330s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 50.1s
+  [17,104,000/21,976,310] 11668s eta 3324s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 52.3s
+  [17,120,000/21,976,310] 11673s eta 3311s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 52.1s
+  [17,136,000/21,976,310] 11688s eta 3301s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 52.2s
+  [17,152,000/21,976,310] 11691s eta 3288s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 52.3s
+  [17,168,000/21,976,310] 11694s eta 3275s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 55.4s
+  [17,184,000/21,976,310] 11698s eta 3262s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 49.7s
+  [17,200,000/21,976,310] 11721s eta 3255s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 51.2s
+  [17,216,000/21,976,310] 11728s eta 3243s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 55.2s
+  [17,232,000/21,976,310] 11747s eta 3234s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 53.4s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 51.4s
+  [17,248,000/21,976,310] 11749s eta 3221s
+  [17,264,000/21,976,310] 11752s eta 3208s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 52.6s
+  [17,280,000/21,976,310] 11754s eta 3195s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 54.5s
+  [17,296,000/21,976,310] 11779s eta 3187s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 53.6s
+  [17,312,000/21,976,310] 11785s eta 3175s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 54.1s
+  [17,328,000/21,976,310] 11803s eta 3166s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 53.5s
+  [17,344,000/21,976,310] 11806s eta 3153s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 55.5s
+  [17,360,000/21,976,310] 11810s eta 3140s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 56.5s
+  [17,376,000/21,976,310] 11813s eta 3128s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 51.6s
+  [17,392,000/21,976,310] 11834s eta 3119s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 51.4s
+  [17,408,000/21,976,310] 11839s eta 3107s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 52.3s
+  [17,424,000/21,976,310] 11859s eta 3098s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 51.6s
+  [17,440,000/21,976,310] 11862s eta 3085s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 53.0s
+  [17,456,000/21,976,310] 11865s eta 3073s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 53.7s
+  [17,472,000/21,976,310] 11870s eta 3060s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 49.5s
+  [17,488,000/21,976,310] 11886s eta 3051s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=445 | 51.3s
+  [17,504,000/21,976,310] 11894s eta 3039s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 52.3s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 49.4s
+  [17,520,000/21,976,310] 11914s eta 3030s
+  [17,536,000/21,976,310] 11917s eta 3017s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 51.9s
+  [17,552,000/21,976,310] 11920s eta 3005s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 52.1s
+  [17,568,000/21,976,310] 11925s eta 2992s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 52.5s
+  [17,584,000/21,976,310] 11942s eta 2983s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 51.4s
+  [17,600,000/21,976,310] 11949s eta 2971s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 53.7s
+  [17,616,000/21,976,310] 11974s eta 2964s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 58.1s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 53.6s
+  [17,632,000/21,976,310] 11977s eta 2951s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 51.1s
+  [17,648,000/21,976,310] 11980s eta 2938s
+  [17,664,000/21,976,310] 11982s eta 2925s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 51.8s
+  [17,680,000/21,976,310] 11996s eta 2915s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=446 | 50.7s
+  [17,696,000/21,976,310] 12002s eta 2903s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=446 | 55.7s
+  [17,712,000/21,976,310] 12033s eta 2897s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 54.8s
+  [17,728,000/21,976,310] 12037s eta 2885s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 58.0s
+  [17,744,000/21,976,310] 12040s eta 2872s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 55.7s
+  [17,760,000/21,976,310] 12043s eta 2859s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 54.3s
+  [17,776,000/21,976,310] 12053s eta 2848s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 53.8s
+  [17,792,000/21,976,310] 12058s eta 2836s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 52.5s
+  [17,808,000/21,976,310] 12089s eta 2830s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 52.6s
+  [17,824,000/21,976,310] 12093s eta 2817s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 55.0s
+  [17,840,000/21,976,310] 12098s eta 2805s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 54.8s
+  [17,856,000/21,976,310] 12101s eta 2792s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 53.3s
+  [17,872,000/21,976,310] 12109s eta 2781s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 53.1s
+  [17,888,000/21,976,310] 12113s eta 2769s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=446 | 55.9s
+  [17,904,000/21,976,310] 12149s eta 2763s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 54.4s
+  [17,920,000/21,976,310] 12153s eta 2751s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=428 | 56.3s
+  [17,936,000/21,976,310] 12157s eta 2739s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 55.7s
+  [17,952,000/21,976,310] 12160s eta 2726s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 54.9s
+  [17,968,000/21,976,310] 12166s eta 2714s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 53.7s
+  [17,984,000/21,976,310] 12169s eta 2701s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 55.4s
+  [18,000,000/21,976,310] 12208s eta 2697s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 57.9s
+  [18,016,000/21,976,310] 12215s eta 2685s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 56.3s
+  [18,032,000/21,976,310] 12218s eta 2673s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 60.4s
+  [18,048,000/21,976,310] 12223s eta 2660s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 56.7s
+  [18,064,000/21,976,310] 12226s eta 2648s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 54.8s
+  [18,080,000/21,976,310] 12228s eta 2635s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 52.2s
+  [18,096,000/21,976,310] 12265s eta 2630s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 57.2s
+  [18,112,000/21,976,310] 12279s eta 2620s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 60.9s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 54.0s
+  [18,128,000/21,976,310] 12281s eta 2607s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 54.7s
+  [18,144,000/21,976,310] 12284s eta 2595s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 55.7s
+  [18,160,000/21,976,310] 12286s eta 2582s
+  [18,176,000/21,976,310] 12288s eta 2569s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 51.8s
+  [18,192,000/21,976,310] 12321s eta 2563s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 54.8s
+  [18,208,000/21,976,310] 12336s eta 2553s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 53.3s
+  [18,224,000/21,976,310] 12340s eta 2541s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 54.0s
+  [18,240,000/21,976,310] 12343s eta 2528s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 54.8s
+  [18,256,000/21,976,310] 12345s eta 2516s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 56.2s
+  [18,272,000/21,976,310] 12347s eta 2503s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 48.3s
+  [18,288,000/21,976,310] 12373s eta 2495s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 50.9s
+  [18,304,000/21,976,310] 12391s eta 2486s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 53.9s
+  [18,320,000/21,976,310] 12397s eta 2474s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 56.0s
+  [18,336,000/21,976,310] 12403s eta 2462s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 59.3s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 56.3s
+  [18,352,000/21,976,310] 12406s eta 2450s
+  [18,368,000/21,976,310] 12408s eta 2438s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 51.6s
+  [18,384,000/21,976,310] 12428s eta 2428s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 53.5s
+  [18,400,000/21,976,310] 12448s eta 2419s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 53.8s
+  [18,416,000/21,976,310] 12454s eta 2408s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 54.8s
+  [18,432,000/21,976,310] 12461s eta 2396s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 54.1s
+  [18,448,000/21,976,310] 12465s eta 2384s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 57.4s
+  [18,464,000/21,976,310] 12467s eta 2372s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 51.7s
+  [18,480,000/21,976,310] 12482s eta 2362s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 57.8s
+  [18,496,000/21,976,310] 12509s eta 2354s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 55.0s
+  [18,512,000/21,976,310] 12519s eta 2343s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 65.1s
+  [18,528,000/21,976,310] 12523s eta 2331s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 54.9s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 58.1s
+  [18,544,000/21,976,310] 12525s eta 2318s
+  [18,560,000/21,976,310] 12528s eta 2306s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 52.8s
+  [18,576,000/21,976,310] 12537s eta 2295s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 60.3s
+  [18,592,000/21,976,310] 12574s eta 2289s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 54.6s
+  [18,608,000/21,976,310] 12578s eta 2277s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 56.0s
+  [18,624,000/21,976,310] 12582s eta 2265s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 57.7s
+  [18,640,000/21,976,310] 12586s eta 2253s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 56.4s
+  [18,656,000/21,976,310] 12588s eta 2240s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 55.6s
+  [18,672,000/21,976,310] 12595s eta 2229s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 54.8s
+  [18,688,000/21,976,310] 12633s eta 2223s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 55.7s
+  [18,704,000/21,976,310] 12641s eta 2212s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 61.4s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 56.0s
+  [18,720,000/21,976,310] 12644s eta 2199s
+  [18,736,000/21,976,310] 12647s eta 2187s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 60.6s
+  [18,752,000/21,976,310] 12651s eta 2175s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 55.6s
+  [18,768,000/21,976,310] 12654s eta 2163s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 60.2s
+  [18,784,000/21,976,310] 12697s eta 2158s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 56.4s
+  [18,800,000/21,976,310] 12701s eta 2146s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 57.1s
+  [18,816,000/21,976,310] 12705s eta 2134s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 55.7s
+  [18,832,000/21,976,310] 12708s eta 2122s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=445 | 58.7s
+  [18,848,000/21,976,310] 12712s eta 2110s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 58.5s
+  [18,864,000/21,976,310] 12715s eta 2098s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 57.7s
+  [18,880,000/21,976,310] 12759s eta 2092s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 64.3s
+  [18,896,000/21,976,310] 12772s eta 2082s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 62.4s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 58.6s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 69.5s
+  [18,912,000/21,976,310] 12775s eta 2070s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 59.1s
+  [18,928,000/21,976,310] 12777s eta 2058s
+  [18,944,000/21,976,310] 12777s eta 2045s
+  [18,960,000/21,976,310] 12779s eta 2033s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 53.0s
+  [18,976,000/21,976,310] 12816s eta 2026s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 56.7s
+  [18,992,000/21,976,310] 12834s eta 2017s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 60.1s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 57.8s
+  [19,008,000/21,976,310] 12837s eta 2005s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 56.4s
+  [19,024,000/21,976,310] 12840s eta 1993s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 63.8s
+  [19,040,000/21,976,310] 12842s eta 1980s
+  [19,056,000/21,976,310] 12844s eta 1968s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 50.1s
+  [19,072,000/21,976,310] 12870s eta 1960s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 52.2s
+  [19,088,000/21,976,310] 12889s eta 1950s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 57.2s
+  [19,104,000/21,976,310] 12899s eta 1939s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 60.0s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=447 | 57.3s
+  [19,120,000/21,976,310] 12902s eta 1927s
+  [19,136,000/21,976,310] 12904s eta 1915s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 59.0s
+  [19,152,000/21,976,310] 12906s eta 1903s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 57.6s
+  [19,168,000/21,976,310] 12932s eta 1895s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 54.6s
+  [19,184,000/21,976,310] 12948s eta 1885s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 58.3s
+  [19,200,000/21,976,310] 12960s eta 1874s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 60.5s
+  [19,216,000/21,976,310] 12965s eta 1862s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 58.6s
+  [19,232,000/21,976,310] 12968s eta 1850s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 64.8s
+  [19,248,000/21,976,310] 12971s eta 1839s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 53.5s
+  [19,264,000/21,976,310] 12988s eta 1829s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 53.9s
+  [19,280,000/21,976,310] 13005s eta 1819s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 59.5s
+  [19,296,000/21,976,310] 13023s eta 1809s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 55.8s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 55.2s
+  [19,312,000/21,976,310] 13026s eta 1797s
+  [19,328,000/21,976,310] 13029s eta 1785s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 59.9s
+  [19,344,000/21,976,310] 13034s eta 1774s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 55.7s
+  [19,360,000/21,976,310] 13046s eta 1763s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 53.3s
+  [19,376,000/21,976,310] 13062s eta 1753s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 56.7s
+  [19,392,000/21,976,310] 13086s eta 1744s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 54.8s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 60.3s
+  [19,408,000/21,976,310] 13089s eta 1732s
+  [19,424,000/21,976,310] 13091s eta 1720s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=445 | 57.7s
+  [19,440,000/21,976,310] 13094s eta 1708s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=447 | 56.6s
+  [19,456,000/21,976,310] 13105s eta 1698s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 51.4s
+  [19,472,000/21,976,310] 13116s eta 1687s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 53.2s
+  [19,488,000/21,976,310] 13142s eta 1678s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 57.5s
+  [19,504,000/21,976,310] 13149s eta 1667s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=445 | 60.0s
+  [19,520,000/21,976,310] 13154s eta 1655s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 60.9s
+  [19,536,000/21,976,310] 13158s eta 1644s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=446 | 59.8s
+  [19,552,000/21,976,310] 13167s eta 1633s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 57.2s
+  [19,568,000/21,976,310] 13176s eta 1622s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 62.0s
+  [19,584,000/21,976,310] 13207s eta 1613s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 57.0s
+  [19,600,000/21,976,310] 13211s eta 1602s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 58.1s
+  [19,616,000/21,976,310] 13219s eta 1591s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 64.5s
+  [19,632,000/21,976,310] 13222s eta 1579s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 60.2s
+  [19,648,000/21,976,310] 13230s eta 1568s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 57.0s
+  [19,664,000/21,976,310] 13235s eta 1556s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 54.4s
+  [19,680,000/21,976,310] 13269s eta 1548s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 59.2s
+  [19,696,000/21,976,310] 13273s eta 1537s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=445 | 60.4s
+  [19,712,000/21,976,310] 13282s eta 1526s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 64.1s
+  [19,728,000/21,976,310] 13289s eta 1514s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 60.6s
+  [19,744,000/21,976,310] 13293s eta 1503s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 61.1s
+  [19,760,000/21,976,310] 13298s eta 1492s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 56.4s
+  [19,776,000/21,976,310] 13333s eta 1483s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 62.4s
+  [19,792,000/21,976,310] 13336s eta 1472s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=443 | 54.0s
+  [19,808,000/21,976,310] 13340s eta 1460s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 58.2s
+  [19,824,000/21,976,310] 13350s eta 1449s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 56.8s
+  [19,840,000/21,976,310] 13352s eta 1438s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 60.5s
+  [19,856,000/21,976,310] 13361s eta 1427s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 57.1s
+  [19,872,000/21,976,310] 13394s eta 1418s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 60.2s
+  [19,888,000/21,976,310] 13403s eta 1407s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=445 | 65.1s
+  [19,904,000/21,976,310] 13406s eta 1396s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 56.8s
+  [19,920,000/21,976,310] 13412s eta 1384s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 63.8s
+  [19,936,000/21,976,310] 13416s eta 1373s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 63.0s
+  [19,952,000/21,976,310] 13426s eta 1362s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 55.3s
+  [19,968,000/21,976,310] 13453s eta 1353s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 64.4s
+  [19,984,000/21,976,310] 13471s eta 1343s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 62.8s
+  [20,000,000/21,976,310] 13474s eta 1331s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 64.1s
+  [20,016,000/21,976,310] 13479s eta 1320s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 61.1s
+  [20,032,000/21,976,310] 13482s eta 1309s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 55.3s
+  [20,048,000/21,976,310] 13484s eta 1297s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 56.5s
+  [20,064,000/21,976,310] 13513s eta 1288s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 53.9s
+  [20,080,000/21,976,310] 13528s eta 1278s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 61.7s
+  [20,096,000/21,976,310] 13539s eta 1267s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 62.5s
+  [20,112,000/21,976,310] 13544s eta 1255s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 64.4s
+  [20,128,000/21,976,310] 13551s eta 1244s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 68.8s
+  [20,144,000/21,976,310] 13553s eta 1233s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 54.6s
+  [20,160,000/21,976,310] 13570s eta 1223s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 59.2s
+  [20,176,000/21,976,310] 13591s eta 1213s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 54.8s
+  [20,192,000/21,976,310] 13597s eta 1202s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 60.4s
+  [20,208,000/21,976,310] 13608s eta 1191s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 54.2s
+  [20,224,000/21,976,310] 13611s eta 1179s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 60.0s
+  [20,240,000/21,976,310] 13613s eta 1168s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=427 | 55.5s
+  [20,256,000/21,976,310] 13628s eta 1157s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=447 | 64.6s
+  [20,272,000/21,976,310] 13659s eta 1148s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 59.0s
+  [20,288,000/21,976,310] 13662s eta 1137s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 63.0s
+  [20,304,000/21,976,310] 13674s eta 1126s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 59.3s
+  [20,320,000/21,976,310] 13677s eta 1115s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 67.7s
+  [20,336,000/21,976,310] 13681s eta 1104s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 65.3s
+  [20,352,000/21,976,310] 13696s eta 1093s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=449 | 60.1s
+  [20,368,000/21,976,310] 13722s eta 1084s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 58.1s
+  [20,384,000/21,976,310] 13725s eta 1072s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 59.1s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 61.9s
+  [20,400,000/21,976,310] 13738s eta 1062s
+  [20,416,000/21,976,310] 13741s eta 1050s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 59.9s
+  [20,432,000/21,976,310] 13743s eta 1039s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 61.7s
+  [20,448,000/21,976,310] 13760s eta 1028s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 63.1s
+  [20,464,000/21,976,310] 13788s eta 1019s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=423 | 60.6s
+  [20,480,000/21,976,310] 13791s eta 1008s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 53.0s
+  [20,496,000/21,976,310] 13794s eta 996s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 59.9s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 62.5s
+  [20,512,000/21,976,310] 13806s eta 986s
+  [20,528,000/21,976,310] 13808s eta 974s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 55.1s
+  [20,544,000/21,976,310] 13818s eta 963s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 53.4s
+  [20,560,000/21,976,310] 13845s eta 954s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 55.9s
+  [20,576,000/21,976,310] 13853s eta 943s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 62.0s
+  [20,592,000/21,976,310] 13856s eta 932s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 60.4s
+  [20,608,000/21,976,310] 13871s eta 921s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 66.3s
+  [20,624,000/21,976,310] 13875s eta 910s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 61.3s
+  [20,640,000/21,976,310] 13882s eta 899s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 67.3s
+  [20,656,000/21,976,310] 13915s eta 889s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 69.4s
+  [20,672,000/21,976,310] 13926s eta 879s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 68.5s
+  [20,688,000/21,976,310] 13929s eta 867s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 62.2s
+  [20,704,000/21,976,310] 13939s eta 857s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 66.2s
+  [20,720,000/21,976,310] 13942s eta 845s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 59.8s
+  [20,736,000/21,976,310] 13944s eta 834s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 60.3s
+  [20,752,000/21,976,310] 13990s eta 825s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 70.7s
+  [20,768,000/21,976,310] 13993s eta 814s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 63.9s
+  [20,784,000/21,976,310] 13997s eta 803s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 64.7s
+  [20,800,000/21,976,310] 14006s eta 792s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 62.8s
+  [20,816,000/21,976,310] 14009s eta 781s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 64.1s
+  [20,832,000/21,976,310] 14011s eta 770s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 66.4s
+  [20,848,000/21,976,310] 14060s eta 761s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 74.0s
+  [20,864,000/21,976,310] 14071s eta 750s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 72.3s
+  [20,880,000/21,976,310] 14074s eta 739s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 66.5s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 64.6s
+  [20,896,000/21,976,310] 14077s eta 728s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 64.7s
+  [20,912,000/21,976,310] 14079s eta 717s
+  [20,928,000/21,976,310] 14081s eta 705s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 60.5s
+  [20,944,000/21,976,310] 14124s eta 696s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 60.3s
+  [20,960,000/21,976,310] 14135s eta 685s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 65.4s
+  [20,976,000/21,976,310] 14145s eta 675s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 70.3s
+  [20,992,000/21,976,310] 14148s eta 663s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 71.5s
+  [21,008,000/21,976,310] 14153s eta 652s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 69.7s
+  [21,024,000/21,976,310] 14155s eta 641s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=425 | 68.5s
+  [21,040,000/21,976,310] 14197s eta 632s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 68.4s
+  [21,056,000/21,976,310] 14207s eta 621s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 65.6s
+  [21,072,000/21,976,310] 14214s eta 610s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 67.1s
+  [21,088,000/21,976,310] 14218s eta 599s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 63.4s
+  [21,104,000/21,976,310] 14220s eta 588s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 63.6s
+  [21,120,000/21,976,310] 14223s eta 577s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 62.6s
+  [21,136,000/21,976,310] 14264s eta 567s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 56.4s
+  [21,152,000/21,976,310] 14268s eta 556s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 57.2s
+  [21,168,000/21,976,310] 14274s eta 545s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 65.1s
+  [21,184,000/21,976,310] 14286s eta 534s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 65.1s
+  [21,200,000/21,976,310] 14288s eta 523s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=431 | 70.6s
+  [21,216,000/21,976,310] 14295s eta 512s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 65.0s
+  [21,232,000/21,976,310] 14333s eta 502s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 66.8s
+  [21,248,000/21,976,310] 14344s eta 492s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=448 | 73.9s
+  [21,264,000/21,976,310] 14348s eta 481s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 60.2s
+  [21,280,000/21,976,310] 14351s eta 470s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 63.8s
+  [21,296,000/21,976,310] 14354s eta 459s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 62.3s
+  [21,312,000/21,976,310] 14360s eta 448s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 64.9s
+  [21,328,000/21,976,310] 14402s eta 438s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=446 | 67.4s
+  [21,344,000/21,976,310] 14415s eta 427s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 65.5s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 70.7s
+  [21,360,000/21,976,310] 14422s eta 416s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=444 | 68.7s
+  [21,376,000/21,976,310] 14424s eta 405s
+  [21,392,000/21,976,310] 14426s eta 394s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=430 | 65.2s
+  [21,408,000/21,976,310] 14429s eta 383s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 66.6s
+  [21,424,000/21,976,310] 14473s eta 373s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=443 | 63.5s
+  [21,440,000/21,976,310] 14482s eta 362s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=447 | 72.6s
+  [21,456,000/21,976,310] 14497s eta 352s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 71.9s
+  [21,472,000/21,976,310] 14500s eta 341s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=437 | 72.3s
+  [21,488,000/21,976,310] 14503s eta 330s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 74.8s
+  [21,504,000/21,976,310] 14505s eta 319s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 68.5s
+  [21,520,000/21,976,310] 14546s eta 308s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=449 | 73.6s
+  [21,536,000/21,976,310] 14560s eta 298s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 59.3s
+  [21,552,000/21,976,310] 14563s eta 287s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=440 | 66.5s
+  [21,568,000/21,976,310] 14567s eta 276s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 70.3s
+  [21,584,000/21,976,310] 14576s eta 265s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 71.7s
+  [21,600,000/21,976,310] 14579s eta 254s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=435 | 68.2s
+  [21,616,000/21,976,310] 14618s eta 244s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=446 | 69.8s
+  [21,632,000/21,976,310] 14633s eta 233s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 68.7s
+  [21,648,000/21,976,310] 14638s eta 222s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 72.5s
+  [21,664,000/21,976,310] 14641s eta 211s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=447 | 69.4s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 72.8s
+  [21,680,000/21,976,310] 14651s eta 200s
+  [21,696,000/21,976,310] 14653s eta 189s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 71.2s
+  [21,712,000/21,976,310] 14694s eta 179s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=438 | 63.5s
+  [21,728,000/21,976,310] 14700s eta 168s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=439 | 66.6s
+  [21,744,000/21,976,310] 14708s eta 157s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=450 | 66.5s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=436 | 75.7s
+  [21,760,000/21,976,310] 14719s eta 146s
+  [21,776,000/21,976,310] 14722s eta 135s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=433 | 69.2s
+  [21,792,000/21,976,310] 14724s eta 125s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=432 | 65.5s
+  [21,808,000/21,976,310] 14763s eta 114s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=434 | 67.0s
+  [21,824,000/21,976,310] 14771s eta 103s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=446 | 67.1s
+  [21,840,000/21,976,310] 14778s eta 92s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=442 | 68.6s
+  [21,856,000/21,976,310] 14791s eta 81s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 69.1s
+  [21,872,000/21,976,310] 14793s eta 71s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=429 | 69.5s
+  [21,888,000/21,976,310] 14796s eta 60s
+[MEM] block: 8310 pairs x 25 = 207,750 slots | RSS=0.15GB | bytes/slot~=790 | 40.4s
+  [21,896,310/21,976,310] 14838s eta 54s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=445 | 60.2s
+  [21,912,310/21,976,310] 14842s eta 43s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 68.2s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=426 | 78.5s
+  [21,928,310/21,976,310] 14845s eta 32s
+  [21,944,310/21,976,310] 14848s eta 22s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.17GB | bytes/slot~=446 | 64.4s
+  [21,960,310/21,976,310] 14858s eta 11s
+[MEM] block: 16000 pairs x 25 = 400,000 slots | RSS=0.16GB | bytes/slot~=441 | 66.6s
+  [21,976,310/21,976,310] 14862s eta 0s
+  wrote C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\skirmish_field_tower\matchups_optimal.parquet, summary_optimal.csv, tactic_matrix_optimal.csv
+Optimal tournament complete in 14885s
+
+==============================================================================
+DONE. Notebook (Combatv4/v11Renown_Combat_Lab.ipynb), cell 2:
+==============================================================================
+    OUT_DIR        = None      # latest run = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\skirmish_field_tower
+    SUMMARY_SOURCE = "optimal"      (this run holds: optimal)
+    pool: C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\skirmish_field_tower\loadouts_hf_8_22_pc100_balk.csv
+  Then run the notebook top to bottom.
+
+  All files: C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\skirmish_field_tower
+==============================================================================

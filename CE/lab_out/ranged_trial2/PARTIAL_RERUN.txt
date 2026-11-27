@@ -1,0 +1,3 @@
+base run: lab_out/d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst
+pool: lab_out/d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst/loadouts_hf_8_22_pc100_balk.csv
+re-fought: matchups with a Crossbow,Pilum+Archery Butts build (8,556,960 of 24,025,856); all others reused from the base run's matchups_optimal.parquet

@@ -1889,7 +1889,7 @@ def pursuit_presence_effect(df, n_runs_per_matchup=None):
 # Retinue-vs-retinue matrices, per-MPC leaderboards, and confound filtering
 # ==============================================================================
 
-RETINUE_ORDER = ["Levy", "Man-at-Arms", "Sergeant", "Knight Templar"]
+RETINUE_ORDER = ["Levy", "Man-at-Arms", "Marines", "Sergeant", "Knight Templar"]
 
 
 def retinue_matchup_matrices(df, retinue_order=None):

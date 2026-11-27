@@ -16,58 +16,57 @@ can't reach the other Phase's Envoys: it is read as that Phase's Envoys (Envoy P
 
 | Piece | Kind | Clause |
 |---|---|---|
-| Jewelry Foundry | Holding | If they do, that Envoy gains Authority +1 |
-| Polish House | Holding | If they do, that Envoy gains Authority +1 |
-| Spice Merchant | Holding | If they do, that Envoy gains Authority +1 |
 | Priory | Holding | If your Piety Envoy would be Condemned, it Fails instead |
 | University | Holding | Max Influence +1 on every Envoy |
 | Collegium Archives | Holding | Authority +1 on every Envoy |
 | Secret Cellar | Holding | Passed Cunning envoys Recoup 500 Gold |
 | Secret Cellar | Holding | Endorsed Cunning envoys Recoup 1000 Gold |
-| Dark Scriptorium | Holding | Extort 300 anytime a player Opposes an Envoy of yours |
+| Dark Scriptorium | Holding | Extort 500 anytime a player Opposes an Envoy of yours |
 | Toxicarium | Holding | Endorsed Cunning envoys give an additional Doubt +1 to Target |
 | Imperial Palace | Holding | If your Envoy would fail, it passes instead |
 | Papal Palace | Holding | You no longer pay cost for Piety Envoys |
 | The Eternal Court | Faction | While the Era is Zenith, your Max Influence is 5 on every Envoy |
 | The Blazing Standard | Faction | During Envoy Declaration, if you don't have an Army of 25 Knight's Templar, you must send a Prowess Envoy |
 | The Smoldering Crown | Faction | A Prowess Envoy you send can't fail or be condemned & will instead pass |
+| The Iron Whisper | Faction | You have Authority +1 on Cunning Envoys for each Army you control |
+| The Shadow Ledger | Faction | You no longer pay cost for Cunning Envoys |
+| The Shadow Ledger | Faction | You can't send Industry Envoys |
 | The Hermit Crown | Faction | You Abstain on every vote on other players' Envoys, and other players must spend 2 Influence to affect your Envoys by 1 |
 | The Illusionists | Faction | Your Diplomacy Envoys start at Authority equal to your Cunning rank, and your Max Influence on Diplomacy Envoys is your Cunning rank |
 
-## Every Envoy clause (40)
+## Every Envoy clause (39)
 
 | Piece | Kind | Clause | Window | Limit | Predicate |
 |---|---|---|---|---|---|
-| Jewelry Foundry | Holding | In the Envoy Phase, a player may target you with a Cunning Envoy | envoy | each | personal (by Phase) |
-| Jewelry Foundry | Holding | If they do, that Envoy gains Authority +1 | - | - | - |
-| Polish House | Holding | In the Envoy Phase, a player may target you with a Cunning Envoy | envoy | each | personal (by Phase) |
-| Polish House | Holding | If they do, that Envoy gains Authority +1 | - | - | - |
-| Spice Merchant | Holding | In the Envoy Phase, a player may target you with a Cunning Envoy | envoy | each | personal (by Phase) |
-| Spice Merchant | Holding | If they do, that Envoy gains Authority +1 | - | - | - |
 | Priory | Holding | If your Piety Envoy would be Condemned, it Fails instead | - | - | - |
 | Jester's Court | Holding | First and second Oppose on an Envoy of yours each Envoy Phase: reduce by 1 | envoy | each | personal (by Phase) |
 | University | Holding | Max Influence +1 on every Envoy | - | - | - |
 | Collegium Archives | Holding | Authority +1 on every Envoy | - | - | - |
-| Courier Network | Holding | In the Intrigue Phase: Authority -1 on one Envoy | intrigue | once | personal (by Phase) |
+| Courier Network | Holding | Intrigue Phase: Authority -1 on one Envoy | intrigue | once | personal (by Phase) |
 | Secret Cellar | Holding | Passed Cunning envoys Recoup 500 Gold | - | - | - |
 | Secret Cellar | Holding | Endorsed Cunning envoys Recoup 1000 Gold | - | - | - |
 | Syndicate Hub | Holding | Both Bandit Camps & you have Authority +1 on Personal Cunning Envoys | - | - | personal |
-| Dark Scriptorium | Holding | Extort 300 anytime a player Opposes an Envoy of yours | - | - | - |
-| Forgery Workshop | Holding | At the end of the Tally Phase, if a Cunning Envoy you sent Failed, you may send another Cunning Envoy | tally | once | personal (by Phase) |
+| Dark Scriptorium | Holding | Extort 500 anytime a player Opposes an Envoy of yours | - | - | - |
+| Forgery Workshop | Holding | Tally Phase end: if a Cunning Envoy you sent Failed, you may send another Cunning Envoy | tally | once | personal (by Phase) |
 | Toxicarium | Holding | Endorsed Cunning envoys give an additional Doubt +1 to Target | - | - | - |
+| Black Hold | Holding | Whenever another player within your Province sends a Personal Envoy, it gains Authority -2 | - | - | personal |
 | Imperial Palace | Holding | If your Envoy would fail, it passes instead | - | - | - |
-| Senate Hall | Holding | In the Intrigue Phase, you may Condemn an At War player's Envoy or Endorse an Ally's Envoy | intrigue | once | personal (by Phase) |
+| Senate Hall | Holding | Intrigue Phase: you may Condemn an At War player's Envoy or Endorse an Ally's Envoy | intrigue | once | personal (by Phase) |
 | Papal Palace | Holding | You no longer pay cost for Piety Envoys | - | - | - |
-| Whispering Undercroft | Holding | In the Intrigue Phase, choose a Personal Envoy: its sender must declare the specific action & target they would Perform if it passes (including sub-Actions) | intrigue | once | personal |
-| Colossus | Wonder | In the Intrigue Phase, you may support your own Personal Prowess Envoys before other players vote | intrigue | once | personal |
-| High Chancery | Wonder | In the Tally Phase, you may Endorse one Envoy you sent | tally | once | personal (by Phase) |
+| Whispering Undercroft | Holding | Intrigue Phase: choose a Personal Envoy: its sender must declare the specific action & target they would Perform if it passes (including sub-Actions) | intrigue | once | personal |
+| Colossus | Wonder | Intrigue Phase: you may support your own Personal Prowess Envoys before other players vote | intrigue | once | personal |
+| High Chancery | Wonder | Tally Phase: you may Endorse one Envoy you sent | tally | once | personal (by Phase) |
 | The Eternal Court | Faction | While the Era is Zenith, your Max Influence is 5 on every Envoy | - | - | - |
 | The Blazing Standard | Faction | During Envoy Declaration, if you don't have an Army of 25 Knight's Templar, you must send a Prowess Envoy | - | - | - |
 | The Inner Circle | Faction | Each player allied with you has Authority +1 on their Personal Envoys | - | - | personal |
 | The Inner Circle | Faction | Once per Envoy Phase, you may spend 1 of an ally's Influence, targeting your own Envoys if you wish | envoy | once | personal (by Phase) |
-| The Velvet Hand | Faction | Each Empire Phase, a player who supported a Personal Envoy you sent that passed gains Faith +1 | empire | each | personal |
+| The Velvet Hand | Faction | Each Empire Phase: a player who supported a Personal Envoy you sent that passed gains Faith +1 | empire | each | personal |
 | The Velvet Hand | Faction | if that Personal Envoy was endorsed, they Extort 500 gold from you | - | - | personal |
 | The Smoldering Crown | Faction | A Prowess Envoy you send can't fail or be condemned & will instead pass | - | - | - |
+| The Iron Whisper | Faction | You have Authority +1 on Cunning Envoys for each Army you control | - | - | - |
+| The Endless Host | Faction | while you don't, you must send all of your Prowess Envoys in the Envoy Phase | envoy | each | personal (by Phase) |
+| The Shadow Ledger | Faction | You no longer pay cost for Cunning Envoys | - | - | - |
+| The Shadow Ledger | Faction | You can't send Industry Envoys | - | - | - |
 | The Crowned Star | Faction | Each Council Phase, you choose every Council Envoy's Domain | council | each | council |
 | The Crowned Star | Faction | You abstain every Personal Envoy | - | - | personal |
 | The Hermit Crown | Faction | You Abstain on every vote on other players' Envoys, and other players must spend 2 Influence to affect your Envoys by 1 | - | - | - |
@@ -75,13 +74,13 @@ can't reach the other Phase's Envoys: it is read as that Phase's Envoys (Envoy P
 | The Hermit Crown | Faction | You can't vote nor send Council Envoys | - | - | council |
 | The Illusionists | Faction | Your Diplomacy Envoys start at Authority equal to your Cunning rank, and your Max Influence on Diplomacy Envoys is your Cunning rank | - | - | - |
 | The Illusionists | Faction | Whenever your Personal Diplomacy Envoy passes or is endorsed, you may instead perform a Cunning action | - | - | personal |
-| Prowess Rising | Standing | Indomitable: In the Tally Phase, you may Support one of your own Prowess Envoys | tally | once | personal (by Phase) |
-| Cunning Rising | Standing | Clandestine Councilor: In the Intrigue Phase, target an Envoy and a player with a lower Cunning value - that player Abstains that Envoy | intrigue | once | personal (by Phase) |
+| Prowess Rising | Standing | Tally Phase: you may Support one of your own Prowess Envoys | tally | once | personal (by Phase) |
+| Cunning Rising | Standing | Clandestine Councilor: Intrigue Phase: target an Envoy and a player with a lower Cunning value - that player Abstains that Envoy | intrigue | once | personal (by Phase) |
 | Cunning Sovereign | Standing | Master Conspirator: Once per Envoy Phase, if your non-Cunning Envoy passes or is endorsed, you may instead perform a Cunning action | envoy | once | personal (by Phase) |
 
 ## Registry coverage
 
-122 of 134 registry patterns match at least one piece.
+147 of 164 registry patterns match at least one piece.
 
-Patterns with no match in the current data (wording changed, or the piece is gone): `rider_your_extra`, `envoy_next_fewer`, `courier_defer`, `muster_plus`, `army_free_province`, `army_upkeep_outside`, `toll_diplomacy`, `extort_lower_treasury`, `ep_action`, `immune_uprising`, `fac_type_bonus`, `build_edict`
+Patterns with no match in the current data (wording changed, or the piece is gone): `rider_your_extra`, `recoup_on_cunning`, `envoy_invite`, `envoy_next_fewer`, `courier_defer`, `army_free_province`, `army_upkeep_outside`, `army_upkeep_home`, `win_reinforce`, `toll_diplomacy`, `start_empire_move`, `extort_half_trade`, `extort_lower_treasury`, `immune_uprising`, `muster_field`, `fac_type_bonus`, `build_edict`
 

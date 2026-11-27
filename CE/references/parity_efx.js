@@ -9,10 +9,12 @@ const D=JSON.parse(m[1]);
 const REG=JSON.parse(execFileSync(process.argv[3]||"python",["-c","import sys,json;sys.path.insert(0,sys.argv[1]);import effect_registry as E;print(json.dumps({k:list(v) for k,v in E.REG.items()}))",__dirname],{encoding:"utf8"}));
 const R=D.records,INFRA=D.infra,WON=D.wonders,FAC=D.factions||{},EFX=D.efx||{};
 const src=[];
-Object.keys(R).forEach(n=>{src.push(["h:"+n,n,"h",R[n].innate_raw||""]);if(R[n].mastery_raw)src.push(["hm:"+n,n,"hm",R[n].mastery_raw]);});
-Object.keys(INFRA).forEach(n=>src.push(["i:"+n,n,"i",INFRA[n].effect_raw||""]));
-Object.keys(WON).forEach(n=>src.push(["w:"+n,n,"w",WON[n].effect_raw||""]));
-Object.keys(FAC).forEach(n=>{const m=String(FAC[n].mechanic||"");if(!m)return;src.push(["f:"+n,n,"f",m.replace(/\*\*/g,"")]);src.push(["F:"+n,n,"F",m]);});
+// "gain <keyword>" -> its rule (DATA.kwRules), as effect_registry.kw_expand does
+const X=t=>Object.entries(D.kwRules||{}).reduce((s,[k,r])=>s.replace(new RegExp("\\bgains?\\s+"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","gi"),()=>String(r).replace(/[. ]+$/,"")),t||"");
+Object.keys(R).forEach(n=>{src.push(["h:"+n,n,"h",X(R[n].innate_raw)]);if(R[n].mastery_raw)src.push(["hm:"+n,n,"hm",X(R[n].mastery_raw)]);});
+Object.keys(INFRA).forEach(n=>src.push(["i:"+n,n,"i",X(INFRA[n].effect_raw)]));
+Object.keys(WON).forEach(n=>src.push(["w:"+n,n,"w",X(WON[n].effect_raw)]));
+Object.keys(FAC).forEach(n=>{const m=X(String(FAC[n].mechanic||""));if(!m)return;src.push(["f:"+n,n,"f",m.replace(/\*\*/g,"")]);src.push(["F:"+n,n,"F",m]);});
 const norm=a=>JSON.stringify(a,(k,v)=>v===undefined?null:v);
 const arr=m=>Array.from(m);
 let bad=0,checked=0;
@@ -43,7 +45,7 @@ src.forEach(([key,name,kind,text])=>{const E=EFX[key]||{};
   const SP_RE=/Speed\s*([+\-−])\s?(\d+)/i;
   const spRows=(t,fac)=>{t=String(t||"").replace(/\*\*/g,"");if(fac)t=t.replace(/don.t gain Speed[^.;]*/ig,"");
     return t.split(/[;.]\s*/).filter(c=>SP_RE.test(c)).map(c=>{const m=SP_RE.exec(c),r={c,v:(m[1]==="+"?1:-1)*(+m[2]),yp:/your Province/i.test(c),en:/Enemy/i.test(c),na:/non-allied/i.test(c)};
-      if(/start a Move action within (?:your )?Province/i.test(c))r.k="startProv";else if(/your Province|non-allied|Enemy/i.test(c))r.k="others";
+      if(/start a (?:Move|Prowess) action within (?:your )?Province/i.test(c))r.k="startProv";else if(/your Province|non-allied|Enemy/i.test(c))r.k="others";
       else{const ms=/in (Spring|Summer|Fall|Winter)/i.exec(c);if(ms){r.k="season";r.s=ms[1];}else if(/\b(while|if|when)\b/i.test(c))r.k="cond";else r.k="plain";}
       return r;});};
   const srt=L=>(L||[]).map(r=>{const o={};Object.keys(r).sort().forEach(k=>o[k]=r[k]);return o;});
