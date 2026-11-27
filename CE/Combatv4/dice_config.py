@@ -115,9 +115,13 @@ def _env_str(name, default):
 NO_FALL_BACK = str(os.environ.get("RENOWN_NO_FALL_BACK", "1")).strip() not in ("0", "", "false", "False")
 # Dual Wield (Nov 10 2026): a rerolled Parry can't Riposte (the rule, default 0); 1 = the old rule (a rerolled Parry can Riposte)
 DW_REROLL_RIPOSTE = str(os.environ.get("RENOWN_DW_REROLL_RIPOSTE", "0")).strip() not in ("0", "", "false", "False")
+# Florentine (Nov 19 2026 trial). "floor" = while Dual Wielding, Parry can't be worse than FOCUSED_THR-1 (9+ on d10),
+# Deadly Strikes included, and the Army has Riposte +1; no reroll. "reroll" = the Nov 10 rule (a failed Parry is rerolled once).
+FLORENTINE_MODE = _env_str("RENOWN_FLORENTINE", "floor").lower()
+DW_PARRY_FLOOR = FOCUSED_THR - 1 if FLORENTINE_MODE == "floor" else 0   # 0 = reroll rule
 # Initiative rules (defaults from the data: INIT_CAP_BEFORE_PENALTIES / INIT_FLOOR; env overrides for tests).
 #   INIT_CAP_FIRST 1 = bonuses are capped at the maximum BEFORE penalties apply; 0 = sum everything, then cap.
-#   INIT_FLOOR     1 = Initiative can't go below -2;                   0 = no lower limit (Blunder is still <= -2).
+#   INIT_FLOOR     1 = Initiative can't go below INITIATIVE_MIN;      0 = no lower limit (Blunder is still <= INITIATIVE_MIN).
 # Resolved on first use, not at import: the data file imports this module before it defines the two flags.
 INIT_CAP_FIRST = None
 INIT_FLOOR = None
@@ -139,12 +143,29 @@ def init_rules():
         if INIT_FLOOR is None:
             INIT_FLOOR = _env_bool("RENOWN_INIT_FLOOR", ifl)
     return INIT_CAP_FIRST, INIT_FLOOR
+# Initiative scale from the data (Nov 24 2026: 0 .. 5, Ministry 6; was -2 .. 2, Ministry 3). Resolved on first use.
+INIT_MIN = INIT_MAX = INIT_MAX_MINISTRY = None
+def init_limits():
+    """(Blunder threshold / floor, cap, Ministry cap) — the data's INITIATIVE_MIN / INITIATIVE_MAX /
+    INITIATIVE_MAX_MINISTRY (cap + 1 when the data has no Ministry constant)."""
+    global INIT_MIN, INIT_MAX, INIT_MAX_MINISTRY
+    if INIT_MIN is None:
+        try:
+            import renown_data as _rd_lim
+            INIT_MIN, INIT_MAX = int(_rd_lim.INITIATIVE_MIN), int(_rd_lim.INITIATIVE_MAX)
+            INIT_MAX_MINISTRY = int(getattr(_rd_lim, "INITIATIVE_MAX_MINISTRY", INIT_MAX + 1))
+        except Exception:
+            INIT_MIN, INIT_MAX, INIT_MAX_MINISTRY = -2, 2, 3
+    return INIT_MIN, INIT_MAX, INIT_MAX_MINISTRY
+def blunder_at():
+    """Initiative at or below this Blunders (the data's INITIATIVE_MIN)."""
+    return init_limits()[0]
 def clamp_init(total, neg, cap, np):
     """Final Initiative. total = every modifier summed; neg = the sum of its negative parts (<= 0)."""
     init_rules()
     if INIT_CAP_FIRST:
         total = np.minimum(total - neg, cap) + neg
-    return np.clip(total, -2 if INIT_FLOOR else -99, cap)
+    return np.clip(total, blunder_at() if INIT_FLOOR else -99, cap)
 DEADLY_MODE = _env_str("RENOWN_DEADLY_MODE", _RUN.get("deadly_mode", "set"))  # "set" (Version D): Deadly Strike = AP -DEADLY_AP, Parry only Focused, no Recover; "additional" = old rule
 UNSTOPPABLE_MOD    = _knob("UNSTOPPABLE_MOD", 2)         # +N to the defender's Parry target when the attacker is Unstoppable
 IMPROVED_PARRY_MOD = _knob("IMPROVED_PARRY_MOD", 1)      # -N to the defender's own Parry target with Improved Parry

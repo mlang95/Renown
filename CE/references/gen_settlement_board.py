@@ -51,13 +51,14 @@ COND_WORDS = [
     " recoup", "another player", "every ", "may perform", "targeting", " move ",
 ]
 SEASON_RE = re.compile(r"([+-]?\d{2,})\s*(?:gold\s*)?in\s+(Fall|Winter|Spring|Summer)", re.I)
+HAMLET_SCALE_RE = re.compile(r"\+?(\d+)\s*(?:gold\s*)?per\s+active\s+Holding\s+in\s+your\s+Hamlets\b", re.I)
 SCALE_RE  = re.compile(r"\+?(\d+)\s*(?:gold\s*)?(?:for each|per)\s+active\s+(\w+)\s+(?:special\w*|holdings?|pursuits?)\b", re.I)
 CRAFT_RE  = re.compile(r"Craft\s*\+?\s*(\d+)", re.I)
 FAITH_RE  = re.compile(r"Faith\s*\+?\s*(\d+)", re.I)
 DOUBT_RE  = re.compile(r"Doubt\s*\+?\s*(\d+)", re.I)
 # cost reducers, set from the data in build(): "<UPKEEP_TERM> -X" (Holdings / Infrastructure) and "<SUPPLY_TERM> -X" (Armies)
 BLD_COST_RE  = re.compile(r"Upkeep\s*(-?\d{2,})", re.I)
-ARMY_COST_RE = re.compile(r"Supply\s*(-?\d{2,})", re.I)
+ARMY_COST_RE = re.compile(r"Supply\s*([+\-−]?\s?\d{2,})", re.I)   # "Supply -X" lowers, "Supply +X" raises each Army's Supply
 AUTH_RE   = re.compile(r"Authority\s*([+\-\u2212]\s?\d+)")   # Envoy score modifier (TERM_ENVOY_SCORE)
 INFL_RE   = re.compile(r"(?:(?<!Max )Influence\s*([+-]\s?\d+))|(?:([+-]\s?\d+)\s*Influence)", re.I)   # Influence tokens (canon "Influence +N"; "Max Influence +N" is the vote limit)
 EXTORT_RE = re.compile(r"Extort\s*(\d+)", re.I)
@@ -79,7 +80,7 @@ def has_cond(lc):
     return any(w in lc for w in COND_WORDS)
 
 def to_int(x):
-    return int(re.sub(r"\s+", "", x))
+    return int(re.sub(r"\s+", "", x).replace("−", "-"))
 
 def classify(clause):
     c = clause.strip().strip(".;,").strip()
@@ -90,6 +91,10 @@ def classify(clause):
     atom = {"text": c, "cat": "other", "val": None, "season": None,
             "cond": False, "flat": False, "scale": None, "natural": False}
 
+    m = HAMLET_SCALE_RE.search(c)     # Manor House (Nov 27 2026): Holdings in your Hamlets
+    if m:
+        atom.update(cat="gold", scale={"per": int(m.group(1)), "of": "hamlet"}, cond=True)
+        return atom
     m = SCALE_RE.search(c)
     if m:
         atom.update(cat="gold", scale={"per": int(m.group(1)), "of": m.group(2).lower()}, cond=True)
@@ -119,7 +124,8 @@ def classify(clause):
         atom.update(cat="recoup", cond=True); return atom
     if BLD_COST_RE.search(c):                 # Holding / Infrastructure cost (atom cat "dues")
         return finish("dues", to_int(BLD_COST_RE.search(c).group(1)), {"dues"})
-    if ARMY_COST_RE.search(c):                # Army cost (atom cat "upkeep": the Army reduction pool)
+    if ARMY_COST_RE.search(c) and not re.match(r"\s*Import\b", c, re.I):   # Army cost (atom cat "upkeep": the Army reduction pool);
+        # "Import X Supply +Y" is priced per Army that uses X (armyImportSupply), not on every Army
         return finish("upkeep", to_int(ARMY_COST_RE.search(c).group(1)), {"upkeep"})
     if FAITH_RE.search(c):
         return finish("faith", to_int(FAITH_RE.search(c).group(1)), {"faith"})
@@ -444,7 +450,7 @@ def classify_req_token(tok, names, settle_names):
 def build(ns):
     global BLD_COST_RE, ARMY_COST_RE
     BLD_COST_RE = re.compile(re.escape(ns.get("UPKEEP_TERM", "Upkeep")) + r"\s*(-?\d{2,})", re.I)
-    ARMY_COST_RE = re.compile(re.escape(ns.get("SUPPLY_TERM", "Supply")) + r"\s*(-?\d{2,})", re.I)
+    ARMY_COST_RE = re.compile(re.escape(ns.get("SUPPLY_TERM", "Supply")) + r"\s*([+\-−]?\s?\d{2,})", re.I)
     N = ns["NODES"]
     names = set(N.keys())
     settle_names = set(ns.get("SETTLEMENTS", {}).keys())
@@ -473,6 +479,7 @@ def build(ns):
             "scope": v.get("scope") or ("Realm" if v.get("monument") else "Empire"),          # Root: no Mastery Chain check; efficient (if any) = optional Ward-sharing only
             # SIMPLE: upkeep / Build Timer by Standing (holding_cost); legacy leaves these out
             **(dict(zip(("upkeep", "build_time"), ns["holding_cost"](v))) if ns.get("SIMPLE") and ns.get("holding_cost") else {}),
+            **({"build_cost": ns["holding_build_cost"](v)} if ns.get("holding_build_cost") else {}),   # gold to Build (by Standing)
             "innate_raw": strip_md(v.get("innate", "")),
             "mastery_raw": strip_md(v.get("mastery", "")),
             "mreq_raw": strip_md(req_src),
@@ -782,7 +789,7 @@ def check_rules(ns, rules_path):
         rows.append(("rule anchors", "—", f"check failed: {e}", "MISMATCH"))
     # board plumbing: phase rule sections the board reads by heading
     for h in ("Empire Phase", council_heading(ns), "Envoy Phase", "Battle Phase", "Rest Phase",
-              "The Skirmish Steps", "Beginning a Battle", "Ending a Battle") + (("Diplomacy Phase",) if ns.get("ENVOY_PHASE_SPRING") else ()):
+              "The Skirmish Steps", "Beginning a Battle", "Ending a Battle") + (("Diplomacy Phase",) if ns.get("ENVOY_PHASE_SPRING") or ns.get("COUNCIL_DOMAIN_SPRING") == "Diplomacy" else ()):
         if not re.search(r"^#+\s*" + re.escape(h) + r"\s*$", txt, re.M):
             rows.append(("heading '" + h + "'", "board reads", "missing", "MISMATCH"))
 
@@ -910,15 +917,15 @@ def bandit_loadouts(ns, equip, key="BANDIT_EQUIPMENT_PER_ERA"):
 
 # Rule constants passed through to the board as DATA.rulesConst (plumbing for mechanics the board
 # shows or flags; anything the board hard-codes should read from here instead).
-RULES_CONSTS = ("PHASES", "MARCH_MULTIPLIER", "MUSTER_RANGE", "CHARTER_MIN_RANGE", "HAMLET_RANGE",
-                "OUTLAW_BUFFER_RANGE", "SACK_EXTORT_PER_TIER", "INTERCEPT_EXTORT_PER_CRAFT", "WEALTH_EDICT_GOLD", "EDICT_UNIQUE", "CUNNING_EXTORT", "CUNNING_DOUBT", "GAME_TURN_LIMIT", "VASSAL_EXCHANGE_CAP",
+RULES_CONSTS = ("PHASES", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPLIER", "MUSTER_RANGE", "CHARTER_MIN_RANGE", "HAMLET_RANGE",
+                "OUTLAW_BUFFER_RANGE", "SACK_EXTORT_PER_TIER", "INTERCEPT_EXTORT_PER_CRAFT", "WEALTH_EDICT_GOLD", "EDICT_UNIQUE", "DURESS_SOURCES", "CUNNING_EXTORT", "CUNNING_DOUBT", "GAME_TURN_LIMIT", "VASSAL_EXCHANGE_CAP",
                 "BLUNDER_THR", "BANDIT_BEHAVIOR", "UPKEEP_TRACKS",
                 "GLOSSARY_CATEGORIES", "KEYWORD_BUNDLES", "STARTING_TREASURY", "EMPIRE_START_TIERS", "TERM_ENVOY_SCORE", "SHUTTER_TERM", "UPKEEP_TERM", "SUPPLY_TERM", "RENOWN_MAX",
                 "CAPITAL_EDGE_RANGE", "AGE_YEAR_SEASON",
                 "PRESENCE_RANGE", "DOMAIN_MAX", "EXPOSED", "EXPOSED_DOMAIN", "FAITH_FICKLE_PO", "WARD_MODEL", "SETUP_HAMLET_HOLDINGS",
-                "SETUP_CAPITAL_PICKS", "SETUP_HAMLET_PICKS", "HAMLET_REPEATABLE", "AGE_YEAR_ROLL_MEAN", "AGE_YEAR_ROLL_SD",
+                "SETUP_CAPITAL_PICKS", "TWO_PLAYER_NO_ALLIANCES", "ALLIANCE_MAX_MEMBERS", "TWO_PLAYER_NO_VOTES", "TWO_PLAYER_SUZERAIN_WINS", "SETUP_HAMLET_PICKS", "SETUP_HAMLET_STARTER", "HAMLET_NATURAL_ROOTS", "HAMLET_REPEATABLE", "AGE_YEAR_ROLL_MEAN", "AGE_YEAR_ROLL_SD",
                 "AI_DOMAIN_POINTS", "AI_PRIORITIES", "AI_FAITH_AVOID", "AI_DIPLOMACY", "AI_PROFILES",
-                "AI_STYLE", "AI_MUSTER", "AI_ARCHETYPE", "AI_PO_GOLD",
+                "AI_STYLE", "AI_MUSTER", "AI_ARCHETYPE", "AI_PO_GOLD", "AI_TEMPERAMENT",
                 "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS")
 
 def effects_report(ns, records, infra, wonders, out_md):
@@ -1036,7 +1043,8 @@ def esc_payload(ns, data_path, summary_arg=""):
         ps = sorted(P)
         pool.append([n, r.get("retinue") or "", r.get("weapon") or "", r.get("shield") or "", r.get("armor") or "",
                      r.get("ranged") or "", [hi[p] for p in ps], round(wr[n], 4) if n in wr else None,
-                     r.get("weapon_2h") or ""])                       # Guige Strap's second weapon
+                     r.get("weapon_2h") or "",                        # Guige Strap's second weapon
+                     r.get("ranged2") or ""])                         # Advanced Ranger's second Ranged Weapon
     pool.sort(key=lambda x: -(x[7] or 0))
     rel = lambda f: os.path.relpath(f, lab) if os.path.abspath(f).startswith(os.path.abspath(lab)) else os.path.basename(f)
     src = (rel(summ) if summ else "") + (" + " + rel(pool_csv) if pool_csv else "")
@@ -1066,6 +1074,8 @@ def main():
     if not os.path.exists(a.data):
         sys.exit(f"data file not found: {a.data}")
     ns = load(a.data)
+    if "renown_data" not in sys.modules:          # the rules passes (rule_numbers.conditionals, wiki_markers) `import renown_data`:
+        import types as _ty; _m = _ty.ModuleType("renown_data"); _m.__dict__.update(ns); sys.modules["renown_data"] = _m   # hand them --data
     if a.check_rules:
         sys.exit(1 if check_rules(ns, a.rules) else 0)
     (records, natural, external, infra, wonders,
@@ -1100,7 +1110,7 @@ def main():
         poByEra={e: {str(k): v for k, v in t.items()} for e, t in ns.get("PUBLIC_ORDER_BY_ERA", {}).items()}, wikiBase=a.wiki_base, wikiHome=a.wiki_home,
         tree=tree_payload(ns, os.path.dirname(os.path.abspath(__file__))),
         rulebook=rules_payload(ns, rules_path if os.path.exists(rules_path) else None),
-        limits={"poMin": ns.get("PO_MIN", -5), "poMax": ns.get("PO_MAX", 10),
+        limits={"poMin": ns.get("PO_MIN", -5), "poMax": ns.get("PO_MAX", 10), "uprisingCd": ns.get("UPRISING_COOLDOWN", 0),
                 "initMin": ns.get("INITIATIVE_MIN", -2), "initMax": ns.get("INITIATIVE_MAX", 2),
                 "initCapFirst": bool(ns.get("INIT_CAP_BEFORE_PENALTIES", False)), "initFloor": bool(ns.get("INIT_FLOOR", True)),
                 "standing": ns.get("STANDING_THRESHOLDS", {"Untested": 1, "Rising": 3, "Established": 6, "Sovereign": 10})},
@@ -1113,7 +1123,7 @@ def main():
         phaseRules={k: rules_section(rules_path, h, ns) for k, h in
                     (("empire", "Empire Phase"), ("council", council_heading(ns)), ("envoy", "Envoy Phase"),
                      ("battle", "Battle Phase"), ("rest", "Rest Phase"))
-                    + ((("diplomacy", "Diplomacy Phase"),) if ns.get("ENVOY_PHASE_SPRING") else ())},   # Spring's Envoy Phase
+                    + ((("diplomacy", "Diplomacy Phase"),) if ns.get("ENVOY_PHASE_SPRING") or ns.get("COUNCIL_DOMAIN_SPRING") == "Diplomacy" else ())},   # Spring's Diplomacy Phase
         phaseSteps={k: phase_steps(rules_section(rules_path, h, ns)) for k, h in
                     (("empire", "Empire Phase"), ("council", council_heading(ns)), ("envoy", "Envoy Phase"),
                      ("battle", "Battle Phase"), ("rest", "Rest Phase"))},
@@ -1124,6 +1134,7 @@ def main():
         standings=["Rising", "Established", "Sovereign"],
         tradePerCraft=ns.get("TRADE_RULES", {}).get("income_per_craft", 100),
         noTradeSeason=ns.get("TRADE_RULES", {}).get("no_trade_season", ""),
+        seasonEcon=ns.get("SEASONAL_ECONOMY") or None,   # renown_data_d10.py SEASONAL_ECONOMY: the seasonal economy
         tradeBorder=bool(ns.get("TRADE_RULES", {}).get("requires_border", False)),
         renownPerTurn=ns.get("RENOWN_PER_TURN", 1), dpPerTurn=ns.get("DOMAIN_POINTS_PER_TURN", 1),
         settlements=ns.get("SETTLEMENTS", {}),
@@ -1139,6 +1150,8 @@ def main():
             "cunningMin": ns.get("BANDIT_CUNNING_MIN"), "faces": ns.get("BANDIT_FACES"),
             "outlawStart": ns.get("OUTLAW_COUNTRY_START"), "outlawBuffer": ns.get("OUTLAW_BUFFER_RANGE"),
             "wild": ns.get("WILD_OUTLAW", {}), "campReach": ns.get("BANDIT_CAMP_REACH"),
+            "options": ns.get("BANDIT_OPTIONS", {}), "eraStanding": ns.get("BANDIT_ERA_STANDING", {}), "setupCamps": ns.get("BANDIT_SETUP_CAMPS", 0),
+            "standingThresh": ns.get("STANDING_THRESHOLDS", {}),
             "hardcore": {"wild": ns.get("HARDCORE_WILD_OUTLAW") or ns.get("WILD_OUTLAW", {}),
                          "equipment": ns.get("HARDCORE_BANDIT_EQUIPMENT_PER_ERA") or ns.get("BANDIT_EQUIPMENT_PER_ERA", {})},
             "cunningTable": [list(x) for x in ns["die_table_ranges"](ns["BANDIT_CUNNING_TABLE"])] if "die_table_ranges" in ns and "BANDIT_CUNNING_TABLE" in ns else [],
@@ -1151,7 +1164,7 @@ def main():
         treaties=ns.get("TREATIES", {}), allianceRules=list(ns.get("ALLIANCE_RULES", [])),
         startTiers=list(ns.get("EMPIRE_START_TIERS", ())), startTreasury=ns.get("STARTING_TREASURY", 0),
         pursuitUpkeep={"byType": ns.get("PURSUIT_UPKEEP_BY_TYPE", {}), "def": ns.get("PURSUIT_UPKEEP_DEFAULT", 0)},
-        buildTimers=ns.get("BUILD_TIMERS", {}), infraTiers=list(ns.get("INFRA_TIERS", [])), timers=ns.get("TIMERS", {}), seasons=ns.get("SEASONS", {}),
+        buildTimers=ns.get("BUILD_TIMERS", {}), infraTierCost=ns.get("INFRA_TIER_COST") or {}, infraTiers=list(ns.get("INFRA_TIERS", [])), timers=ns.get("TIMERS", {}), seasons=ns.get("SEASONS", {}),
         poModifiers=ns.get("PO_MODIFIERS", {}), vassalInfluenceTake=ns.get("VASSAL_INFLUENCE_TAKE", 0),
         aliases=ns.get("ALIASES", {}) or {}, scoreTerm=ns.get("TERM_ENVOY_SCORE", "Influence"), costs=ns.get("COSTS", {}), influenceGain=ns.get("INFLUENCE_GAIN", {}),
         siege={"calculus": ns.get("SIEGE_CALCULUS", {}), "sources": ns.get("SIEGE_SOURCE_VALUES", {})},
@@ -1167,6 +1180,7 @@ def main():
         monSummary=dict(ns.get("MONUMENT_SUMMARY", {}) or {}), wonSummary=dict(ns.get("WONDER_SUMMARY", {}) or {}),
         cultureSelf=ns.get("CULTURE_SELF_MADE", "Self-made"), placeNames=pn_payload,
         warnings=b_warn, version=ns.get("VERSION", "?"), sprites=_spr, efx=efx,
+        kwRules=dict(ns.get("HOLDING_KEYWORDS") or {}),
     )
     with open(a.out, "w", encoding="utf-8") as fh:
         fh.write(html)

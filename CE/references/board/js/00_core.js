@@ -15,8 +15,14 @@ const NAMES = Object.keys(R).filter(n=>!R[n].deprecated).sort();   // deprecated
 const NATURAL = new Set(DATA.naturalNames);
 const SIMPLE=!!DATA.simple;   // SIMPLE pursuit graph (renown_data.SIMPLE)
 const SCORE=DATA.scoreTerm||"Influence";
+// "Unlocks <Retinue> for Muster" shows that Retinue's Supply from the Retinue data (as renown_data.display_text does for print);
+// idempotent: an existing " (…" after it is left alone
+const RET_NORM={"Sergeants":"Sergeant","Knight's Templar":"Knight Templar","Knights Templar":"Knight Templar","Man at Arms":"Man-at-Arms"};
+function retinueSupply(t){if(typeof EQ==="undefined"||!EQ.retinues)return t;const ST=((DATA.rulesConst||{}).SUPPLY_TERM)||"Supply";
+  return t.replace(/(Unlocks? (.+?) for Muster)(?! \()/g,(m,a,n)=>{const k=RET_NORM[n.trim()]||n.trim(),r=EQ.retinues[k]||EQ.retinues[k.replace(/s$/,"")];
+    return r&&r.cost!=null?a+" ("+ST+" "+r.cost+" per Army)":m;});}
 function dispScore(t){if(!t)return t;
-  return String(t).replace(/\b([Nn]et|[Ii]nnate|[Ss]tarting|Envoy's net|Envoy's|action's) Influence\b/g,"$1 "+SCORE)
+  return retinueSupply(String(t)).replace(/\b([Nn]et|[Ii]nnate|[Ss]tarting|Envoy's net|Envoy's|action's) Influence\b/g,"$1 "+SCORE)
     .replace(/\bAuthority(\**\s?)([+\-\u2212\u00b1]\s?\d+|[+\-\u2212\u00b1]?X\b)/g,SCORE+"$1$2");}
 const CHAIN=DATA.chainTerm||"Efficient", CHAINL=CHAIN.toLowerCase();   // display name of the efficient field
 const PHASE = {gold:"income",scale:"income",extort:"income",recoup:"income",tax:"income",
@@ -41,7 +47,7 @@ const PO=DATA.publicOrder||{};
 function POB(k){const t=(DATA.poByEra||{})[currentEra()];return (t&&t[String(k)])||PO[String(k)];}
 function poNum(k){const e=POB(k),m=e&&String(e[1]).match(/(\d+)/);return m?+m[1]:0;}
 const LIM=DATA.limits||{};
-const PO_MIN=(LIM.poMin??-5),PO_MAX=(LIM.poMax??10),INIT_MIN=(LIM.initMin??-2),INIT_MAX=(LIM.initMax??2),
+const UPRISING_CD=(LIM.uprisingCd??0),PO_MIN=(LIM.poMin??-5),PO_MAX=(LIM.poMax??10),INIT_MIN=(LIM.initMin??-2),INIT_MAX=(LIM.initMax??2),
       INIT_CAP_FIRST=!!LIM.initCapFirst,INIT_FLOOR=LIM.initFloor!==false,   // bonuses capped before penalties · Initiative floored at INIT_MIN
       INIT_LIMIT_TXT=(INIT_CAP_FIRST?"bonuses to +"+INIT_MAX+", then penalties":"limit +"+INIT_MAX)+(INIT_FLOOR?", floor "+INIT_MIN:"");
 const ST=LIM.standing||{Untested:1,Rising:3,Established:6,Sovereign:10};

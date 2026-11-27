@@ -74,8 +74,10 @@ echo This publishes: the wiki ^(GitHub Pages^), branch %ALPHA_BRANCH% and its ta
 choice /m "Go ahead"
 if errorlevel 2 ( echo Cancelled - nothing changed. & pause & exit /b 0 )
 
-REM lab_out output copied by the last promotion is re-copied below; reset the tracked part so the merge is clean
+REM lab_out output copied by the last promotion is re-copied below; reset the tracked part and drop the
+REM untracked copies (dev may now track the same paths, which would block the merge) so the merge is clean
 %GIT% -C "%ALPHA_DIR%" checkout -- CE/lab_out 2>nul
+%GIT% -C "%ALPHA_DIR%" clean -f -q -- CE/lab_out 2>nul
 %GIT% -C "%ALPHA_DIR%" merge --no-edit -X theirs %SHA% -m "Promote %REF% (%SHA%) to %ALPHA_BRANCH%"
 if errorlevel 1 (
   %GIT% -C "%ALPHA_DIR%" merge --abort 2>nul

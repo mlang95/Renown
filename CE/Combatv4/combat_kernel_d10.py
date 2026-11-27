@@ -178,7 +178,7 @@ def _saves_kernel3(rolls, parry_rolls, regen_rolls,
                   atk_has_poison, parry_mask, parry_thr, regen_thr,
                   riposte_mask, riposte_on5, parry_reroll, parry_rolls2,
                   parry_before_save=False, halfsword_mode=False, deadly_no_recover=False,
-                  reroll_riposte=True):
+                  reroll_riposte=True, dw_floor=0):
     """Per-run save resolution. All roll arrays (n,max_strikes) int8.
     save_clip / deadly_save_clip: per-run save targets (2..7; 7 = impossible).
       Deadly strikes resolve at deadly_save_clip (normal target worsened by Deadly's AP -5;
@@ -191,6 +191,9 @@ def _saves_kernel3(rolls, parry_rolls, regen_rolls,
     riposte_on5: Riposte +1 — a Parry roll of FOCUSED_THR-1 that parries also Ripostes (per run).
     parry_reroll / parry_rolls2: Dual Wield — a failed Parry roll is rerolled once, from parry_rolls2
       (n,max_strikes); the reroll can Riposte unless reroll_riposte is False (dice_config.DW_REROLL_RIPOSTE).
+    dw_floor: Florentine floor rule (dice_config.DW_PARRY_FLOOR) — when > 0, a Dual Wielding run (parry_reroll) never
+      rerolls; instead its Parry target is never worse than dw_floor+ (Deadly and Halfsword Strikes included) and it
+      has Riposte +1. 0 = the reroll rule.
     halfsword_mode: DEPRECATED; carried forward inert (never set True by current callers).
     Returns (casualties (n,), ripostes (n,), recovered (n,)) — recovered = Strikes a failed Save
     let through that the Recover roll then saved (they still count toward Panic unless Enduring)."""
@@ -229,15 +232,17 @@ def _saves_kernel3(rolls, parry_rolls, regen_rolls,
                 pthr_eff = FOCUSED_THR if pthr < FOCUSED_THR else pthr
             else:
                 pthr_eff = pthr
+            if prr and dw_floor > 0 and pthr_eff > dw_floor:   # Florentine: Parry can't be worse than dw_floor+
+                pthr_eff = dw_floor
             # ── PARRY-FIRST ordering (experiment toggle) ──
             if parry_before_save and pmask and pthr_eff <= FACES:
                 pr = parry_rolls[r, d]
                 rr2 = False
-                if prr and pr < pthr_eff:          # Dual Wield: a failed Parry is rerolled once
+                if prr and dw_floor == 0 and pr < pthr_eff:   # Dual Wield (reroll rule): a failed Parry is rerolled once
                     pr = parry_rolls2[r, d]
                     rr2 = True
                 if pr >= pthr_eff:
-                    if (not is_half) and rip_on and (reroll_riposte or not rr2) and (pr >= FOCUSED_THR or (rip5 and pr >= FOCUSED_THR - 1 and pthr_eff <= FOCUSED_THR - 1)):
+                    if (not is_half) and rip_on and (reroll_riposte or not rr2) and (pr >= FOCUSED_THR or ((rip5 or (prr and dw_floor > 0)) and pr >= FOCUSED_THR - 1 and pthr_eff <= FOCUSED_THR - 1)):
                         rip += 1
                     continue
             # ── Armor save (Halfsword strikes allow NO save) ──
@@ -259,11 +264,11 @@ def _saves_kernel3(rolls, parry_rolls, regen_rolls,
             if (not parry_before_save) and pmask and pthr_eff <= FACES:
                 pr = parry_rolls[r, d]
                 rr2 = False
-                if prr and pr < pthr_eff:          # Dual Wield: a failed Parry is rerolled once
+                if prr and dw_floor == 0 and pr < pthr_eff:   # Dual Wield (reroll rule): a failed Parry is rerolled once
                     pr = parry_rolls2[r, d]
                     rr2 = True
                 if pr >= pthr_eff:
-                    if (not is_half) and rip_on and (reroll_riposte or not rr2) and (pr >= FOCUSED_THR or (rip5 and pr >= FOCUSED_THR - 1 and pthr_eff <= FOCUSED_THR - 1)):
+                    if (not is_half) and rip_on and (reroll_riposte or not rr2) and (pr >= FOCUSED_THR or ((rip5 or (prr and dw_floor > 0)) and pr >= FOCUSED_THR - 1 and pthr_eff <= FOCUSED_THR - 1)):
                         rip += 1
                     continue
             # ── Recover (Halfsword: -1 to Recover, i.e. thr+1) ──

@@ -176,20 +176,24 @@ def _table(headers, rows, widths=None):
 # ── table builders ──
 def retinues():
     aura = any("aura" in x for x in rd.RETINUES.values())               # Aura column only when the data has it
-    rows = [[n, str(x.get("cost", "")), f"{x['to_hit']}+", str(x['endurance']), f"{x['shaking']}+",
+    se = getattr(rd, "SEASONAL_ECONOMY", None) or {}                    # seasonal economy: Muster and Winter Supply columns; Cost = Spoils of War
+    sea = bool(se.get("muster") and se.get("supply"))
+    rows = [[n] + ([str(se["muster"].get(n, "—")), str(se["supply"].get(n, "—"))] if sea else []) + [str(x.get("cost", "")), f"{x['to_hit']}+", str(x['endurance']), f"{x['shaking']}+",
              str(x.get("speed", "—"))] + ([str(x.get("aura", "—"))] if aura else []) + [str(x.get("max_size", "—")),
              "Unbreakable" if x.get("unbreakable") else "—"] for n, x in rd.RETINUES.items()]
-    return _table(["Retinue", "Cost", "To Strike", "Endurance", "Morale", "Speed"] + (["Aura"] if aura else []) + ["Max Size", "Keyword"], rows)
+    return _table(["Retinue"] + (["Muster", "Winter " + getattr(rd, "SUPPLY_TERM", "Supply"), "Spoils of War"] if sea else ["Cost"])
+                  + ["To Strike", "Endurance", "Morale", "Speed"] + (["Aura"] if aura else []) + ["Max Size", "Keyword"], rows)
 
 def settlements():
     # 9-col form matching the authored Rules table; sourced from SETTLEMENTS.
     sea = any(v.get("sea_variant") for v in rd.SETTLEMENTS.values())      # no column when no Settlement has a sea variant (SIMPLE)
     aura = any("aura" in v for v in rd.SETTLEMENTS.values())
-    rows = [[str(v["tier"]), n] + ([v["sea_variant"] or "None"] if sea else []) + [str(v["tax_income"]),
+    cost = lambda n, v: str(v["tax_income"]) if v.get("tax_income") else "—"   # Settle / Expand: the new tier's tax income (Hamlets aren't built)
+    rows = [[str(v["tier"]), n] + ([v["sea_variant"] or "None"] if sea else []) + [str(v["tax_income"]), cost(n, v),
              str(v["muster_limit"]), str(v["build_time"]), str(v["wards"]),
              str(v["reach"])] + ([str(v.get("aura", "—"))] if aura else []) + [v["notes"] or "—"]
             for n, v in rd.SETTLEMENTS.items()]
-    return _table(["Tier", "Settlement"] + (["Sea"] if sea else []) + ["Tax", "Muster", "Build", "Wards", "Reach"] + (["Aura"] if aura else []) + ["Notes"], rows)
+    return _table(["Tier", "Settlement"] + (["Sea"] if sea else []) + ["Tax", "Cost", "Muster", "Build", "Wards", "Reach"] + (["Aura"] if aura else []) + ["Notes"], rows)
 
 def eras():
     rows = [[n, str(v["renown"]), str(v["armies"]), str(v["cities"]), str(v.get("max_settlements", "—")),
@@ -320,7 +324,8 @@ def armor():
 def seasons():
     ks = list(rd.SEASONS); y = getattr(rd, "AGE_YEAR_SEASON", ks[0])
     ks = ks[ks.index(y):] + ks[:ks.index(y)] if y in ks else ks      # cycle order, starting with the Season that turns the Year
-    rows = [[s, rd.SEASONS[s]["name"], rd.SEASONS[s]["effect"]] for s in ks]
+    fx = ((getattr(rd, "SEASONAL_ECONOMY", None) or {}).get("effects") or {})   # seasonal economy: its Season text
+    rows = [[s, rd.SEASONS[s]["name"], fx.get(s, rd.SEASONS[s]["effect"])] for s in ks]
     return _table(["Season", "Name", "Effect"], rows)
 
 def ages():
@@ -339,10 +344,24 @@ def shields():
     return _table(["Shield", "Tier", "Save Bonus", "Init", "Keywords"], rows)
 
 def infrastructure():
-    rows = [[n, v.get("tier", ""), str(v.get("upkeep", "")), str(v.get("build_time", "")),
+    wu = (getattr(rd, "SEASONAL_ECONOMY", None) or {}).get("infra_upkeep")   # seasonal economy: the Winter Upkeep
+    tc = getattr(rd, "INFRA_TIER_COST", {}) or {}
+    rows = [[n, v.get("tier", ""), (str(tc[v.get("tier")]) if v.get("tier") in tc else "—"), str(wu.get(n, 0) if wu else v.get("upkeep", "")), str(v.get("build_time", "")),
              v.get("requirement", ""), rd.leadin_wrap(v.get("empire_bonus", ""))]
             for n, v in rd.INFRASTRUCTURE.items()]
-    return _table(["Infrastructure", "Tier", getattr(rd, "UPKEEP_TERM", "Upkeep"), "Build Time", "Requirement", "Empire Bonus"], rows)
+    return _table(["Infrastructure", "Tier", "Cost", ("Winter " if wu else "") + getattr(rd, "UPKEEP_TERM", "Upkeep"), "Build Time", "Requirement", "Empire Bonus"], rows)
+
+def holding_costs():
+    """Build cost and Build Timer by the Standing a Holding requires (HOLDING_BUILD_COST, HOLDING_TIER_COST)."""
+    bc, tc = getattr(rd, "HOLDING_BUILD_COST", {}) or {}, getattr(rd, "HOLDING_TIER_COST", {}) or {}
+    rows = [[("Untested" if k is None else k), str(bc[k]), str(tc.get(k, (None, "—"))[1])] for k in bc]
+    return _table(["Standing required", "Cost", "Build Timer"], rows)
+
+def infra_tiers():
+    """Cost and Build Timer by Infrastructure tier (INFRA_TIER_COST; BUILD_TIMERS Infrastructure / Wonder)."""
+    tc, bt = getattr(rd, "INFRA_TIER_COST", {}) or {}, getattr(rd, "BUILD_TIMERS", {}) or {}
+    rows = [[t, str(c), str((bt.get("Infrastructure") or {}).get(t, bt.get("Wonder", "—") if t == "Wondrous" else "—"))] for t, c in tc.items()]
+    return _table(["Tier", "Cost", "Build Timer"], rows)
 
 _TAC_BASE = {"Hill": "Grassland", "Open Field": "Grassland", "Mire": "Wetlands", "Forest": "Forest",
              "Tundra": "Tundra", "Mountains": "Mountains", "Water": "Water"}
@@ -507,14 +526,16 @@ def tactic_matrix():
         if me.get("TH"): bits.append(f"Strike {me['TH']:+d}")
         if me.get("TS"): bits.append(f"Save {me['TS']:+d}")
         if me.get("no_combat"): bits.append("no combat")
+        if me.get("blunder"): bits.append(rd.BLUNDER)
         return " ".join(bits) or "—"
     return _table(["Your Tactic ↓  vs →"] + list(T), [[a] + [cell(a, b) for b in T] for a in T])
 
 def trade_rules():
     t = rd.TRADE_RULES
+    se = getattr(rd, "SEASONAL_ECONOMY", None) or {}
     return _table(["Rule", "Value"], [["Income per Craft", str(t["income_per_craft"])],
                                       ["Requirements", t["requirements"]],
-                                      ["No-trade Season", t["no_trade_season"]]])
+                                      ["Trade Season", se["trade_season"]] if se.get("trade_season") else ["No-trade Season", t["no_trade_season"]]])
 
 
 REGISTRY = {
@@ -526,7 +547,7 @@ REGISTRY = {
     "weapons": weapons, "armor": armor, "seasons": seasons, "ages": ages,
     "ranged": ranged, "shields": shields, "infrastructure": infrastructure,
     "terrain": terrain, "tactical_terrain": tactical_terrain,
-    "factions": factions, "timers": timers, "build_timers": build_timers, "siege_calculus": siege_calculus,
+    "factions": factions, "timers": timers, "build_timers": build_timers, "holding_costs": holding_costs, "infra_tiers": infra_tiers, "siege_calculus": siege_calculus,
     "bandit_cunning": bandit_cunning, "bandit_tactics": bandit_tactics,
     "bandit_armaments": bandit_armaments, "bandit_armaments_hardcore": bandit_armaments_hardcore, "bandits_by_era": bandits_by_era,
     "holdings": holdings, "tactic_matrix": tactic_matrix, "trade_rules": trade_rules,

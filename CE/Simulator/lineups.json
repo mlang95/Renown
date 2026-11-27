@@ -1,0 +1,25 @@
+{
+  "_about": "Culture lineups for sim_runner.js --lineups. groups: named culture lists (from AI_TEMPERAMENT war and AI_PROFILES domains, Nov 26 2026). lineups: sizes = player counts; seats = one group per seat, a group ending in * fills every remaining seat; \"any\" = every culture. Cultures in a game never repeat. Games per (lineup, size, map) come from --games.",
+  "groups": {
+    "any":      ["Trusteki", "Kraghs", "Ithiss", "Lenavorites", "Belvareth", "Vorghith", "Drakteni", "Prezish", "Shassolin", "Madekites", "Cailendroffs", "Sarkopekt", "Ossensteins", "Voldrastel", "Astravantheliad"],
+    "passive":  ["Trusteki", "Prezish", "Shassolin", "Madekites", "Ossensteins"],
+    "warlike":  ["Kraghs", "Drakteni", "Belvareth", "Vorghith", "Cailendroffs", "Sarkopekt"],
+    "cunning":  ["Ithiss", "Vorghith", "Prezish", "Shassolin", "Cailendroffs", "Sarkopekt", "Ossensteins", "Astravantheliad"],
+    "piety":    ["Lenavorites", "Belvareth", "Shassolin", "Madekites", "Cailendroffs", "Ossensteins", "Voldrastel", "Astravantheliad"],
+    "industry": ["Trusteki", "Drakteni", "Prezish", "Madekites", "Sarkopekt", "Ossensteins", "Voldrastel", "Astravantheliad"],
+    "prowess":  ["Kraghs", "Belvareth", "Vorghith", "Drakteni", "Cailendroffs", "Sarkopekt", "Voldrastel", "Astravantheliad"],
+    "pure":     ["Trusteki", "Kraghs", "Ithiss", "Lenavorites"]
+  },
+  "lineups": {
+    "mixed":             { "sizes": [3, 4, 5, 6], "seats": ["any*"] },
+    "all_passive":       { "sizes": [4, 5],       "seats": ["passive*"] },
+    "one_war_rest_passive": { "sizes": [4, 6],    "seats": ["warlike", "passive*"] },
+    "one_passive_rest_war": { "sizes": [4, 6],    "seats": ["passive", "warlike*"] },
+    "all_warlike":       { "sizes": [4, 6],       "seats": ["warlike*"] },
+    "all_cunning":       { "sizes": [4, 6],       "seats": ["cunning*"] },
+    "all_piety":         { "sizes": [4, 6],       "seats": ["piety*"] },
+    "all_industry":      { "sizes": [4, 6],       "seats": ["industry*"] },
+    "all_prowess":       { "sizes": [4, 6],       "seats": ["prowess*"] },
+    "pure_four":         { "sizes": [4],          "seats": ["pure*"] }
+  }
+}

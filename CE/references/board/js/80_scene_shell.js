@@ -351,7 +351,9 @@ function renderSetup(){const el=document.getElementById("setupPanel");if(!el)ret
       (g&&x.town&&(!x.ham||x.oc<need)&&canAct(x.p)?' <button data-setup-auto="'+x.p.id+'" title="Hamlet toward the middle of the map, Outlaw Country behind the capital">auto-place \u25b8</button>':'')).join('<br>')],
     ["Starting Holdings",P.every(p=>!withBoard(p.board,setupHoldFlags).length),P.map(p=>dot(p)+esc(p.name)+' '+setupHoldHTML(p)).join('<br>')],
     ["Wild Outlaw Country",wildDone(),(()=>{const n=Object.keys(wildZones()).length,c=wildCount();
-      return '<label><input type="checkbox" data-setup-hardcore="1"'+(hardcore()?' checked':'')+(canHost()?'':' disabled')+'> Hardcore</label> · '+n+(c!=null?'/'+c:'')+' zones'+
+      return '<label><input type="checkbox" data-setup-hardcore="1"'+(hardcore()?' checked':'')+(canHost()?'':' disabled')+'> Hardcore</label> · '+
+        n+(c!=null?'/'+c:'')+' zones'+
+        '<br>'+BAN_OPT_LBL.filter(([k])=>k in (BAN.options||{})).map(([k,l])=>'<label><input type="checkbox" data-setup-banopt="'+k+'"'+(banOpt(k)?' checked':'')+(canHost()?'':' disabled')+'> '+l+'</label>').join(' · ')+
       (canHost()&&g?(wildDone()?' <button data-setup-wild="redo">redo</button>':' <button data-setup-wild="1">place \u25b8</button>'):'');})()],
     ["Start of Turn 1",P.every(checkedIn),P.map(p=>canAct(p)&&(HOTSEAT||sameP(p,meP()))?checkinHTML(p):dot(p)+esc(p.name)+' '+ok(checkedIn(p))).join('<br>')]];
   // stepper: one step open at a time (the first not done, unless you stepped elsewhere); the panel closes once Turn 1 begins
@@ -378,7 +380,7 @@ function checkinHTML(p){const ci=PT(p).checkin,fd=ci?ci.fx||[]:checkinFD(p).map(
 DO.checkin=el=>{const p=pOf(el);if(!p||!canAct(p)||!setupOn()||checkedIn(p))return;const rows=checkinFD(p);
   rows.forEach(r=>{if(r.side==="faith")addFaith(r.q.board,r.n);else gainDoubt(r.q.board,r.n);});
   PT(p).checkin={turn:tTurn(),fx:rows.map(checkinTxt)};PT(p).checkin.fx.forEach(x=>noteAdd(p,"Start of Turn 1: "+x));save();render();};
-// Starting Holdings picker: the capital takes RC.SETUP_CAPITAL_PICKS eligible Raw Materials, the Hamlet RC.SETUP_HAMLET_PICKS of RC.SETUP_HAMLET_HOLDINGS
+// Starting Holdings picker: the capital takes RC.SETUP_CAPITAL_PICKS eligible Raw Materials, the Hamlet RC.SETUP_HAMLET_PICKS (setupHamletOpts)
 function setupHoldHTML(p){const ed=canAct(p)&&(HOTSEAT||sameP(p,meP()));
   return withBoard(p.board,()=>{const cap=capitalSett(),ham=S.settlements.find(s=>s.tier==="Hamlet"),fl=setupHoldFlags().length;
     const slot=(s,k,n,opts,ph)=>{if(!s||!n)return '';const got=S.placed.filter(q=>q.setup&&q.sid===s.id);
@@ -386,7 +388,7 @@ function setupHoldHTML(p){const ed=canAct(p)&&(HOTSEAT||sameP(p,meP()));
         (ed&&got.length<n?' <select data-setup-hold="'+k+'" data-who="'+p.id+'"><option value="">— '+ph+' —</option>'+opts.filter(x=>canPlace(x,s.id).ok).map(x=>'<option>'+esc(x)+'</option>').join('')+'</select>':
           (got.length?'':' —'));};
     return [slot(cap,"cap",+RC.SETUP_CAPITAL_PICKS||0,cap?NAMES.filter(n=>setupRawOK(n,cap.id)):[],"Raw Material"),
-      slot(ham,"ham",+RC.SETUP_HAMLET_PICKS||0,RC.SETUP_HAMLET_HOLDINGS||[],(RC.SETUP_HAMLET_HOLDINGS||[]).join(" / "))].filter(Boolean).join(' · ')+
+      slot(ham,"ham",+RC.SETUP_HAMLET_PICKS||0,setupHamletOpts(ham),setupHamletLbl())].filter(Boolean).join(' · ')+
       (fl?' <span class="su-fl">⚑'+fl+'</span>':'');});}
 document.addEventListener("change",e=>{const el=e.target.closest&&e.target.closest("[data-setup-hold]");if(!el||!el.value)return;const p=pOf(el);
   if(!p||!canAct(p)||!setupOn())return;const n=el.value;
@@ -395,15 +397,19 @@ document.addEventListener("change",e=>{const el=e.target.closest&&e.target.close
 document.addEventListener("click",e=>{const b=e.target.closest("[data-setup-rm]");if(!b)return;const p=pOf(b);if(!p||!canAct(p)||!setupOn())return;
   const id=+b.dataset.setupRm;withBoard(p.board,()=>{S.placed=S.placed.filter(q=>!(q.id===id&&q.setup));});save();render();});
 let SETUP_STEP=null;
+const BAN_OPT_LBL=[["outlaw_grows","Outlaw Country grows"],["outlaw_clearable","Outlaw Country clears"],["era_standing","Bandit Standing by Era"],
+  ["spring_spawn","Spring spawns camps"],["spring_mechanics","Bandit Mechanics in Spring"],["bandit_armies","Bandit Armies at "+(BAN.armyThreshold||25)]];
 document.addEventListener("click",e=>{const b=e.target.closest("[data-setup-go]");if(!b)return;SETUP_STEP=+b.dataset.setupGo;renderSetup();});
 document.addEventListener("click",e=>{const au=e.target.closest("[data-setup-auto]");if(au){const p=pById(au.dataset.setupAuto);if(!p||!canAct(p))return;
     const why=autoDeploy(p);flash(why?p.name+": "+why:p.name+": Hamlet and Outlaw Country placed");save();render();return;}
+  const bo=e.target.closest("[data-setup-banopt]");if(bo){const k=bo.dataset.setupBanopt;if(!canHost()||!setupOn()){bo.checked=banOpt(k);flash("Host only, during Setup");return;}
+    D.banditOpts=Object.assign({},D.banditOpts,{[k]:bo.checked});flash(((BAN_OPT_LBL.find(x=>x[0]===k)||[])[1]||k)+" "+(bo.checked?"on":"off"));save();render();return;}
   const hc=e.target.closest("[data-setup-hardcore]");if(hc){if(!canHost()||!setupOn()){hc.checked=hardcore();flash("Host only, during Setup");return;}
     D.hardcore=hc.checked;const n=mapState().wildSeeded?rescatterWild():null;
     flash("Hardcore "+(D.hardcore?"on":"off")+(n!=null?" · "+n+" Wild Outlaw Country zone"+(n===1?"":"s")+" placed":""));save();render();return;}
   const w=e.target.closest("[data-setup-wild]");if(w){if(!canHost()){flash("Host only");return;}const n=w.dataset.setupWild==="redo"?rescatterWild():placeWildOutlaw();flash(n?n+" Wild Outlaw Country zone"+(n>1?"s":"")+" placed":"no room for Wild Outlaw Country");save();render();return;}
   const b=e.target.closest("[data-setup-begin]");if(!b)return;if(!canHost()){flash("Host only");return;}if(!wildDone()){placeWildOutlaw();save();}
-  D.players.forEach(p=>(p.board.settlements||[]).forEach(s=>nameSett(p,s)));save();tSetPhase(tPhase());});
+  setupCamps();D.players.forEach(p=>(p.board.settlements||[]).forEach(s=>nameSett(p,s)));const sp=seasonStart();save();tSetPhase(sp||tPhase());});
 function renderTurnStrip(){const el=document.getElementById("turnStrip");if(!el)return;
   const ph=tPhase(),hp=hostP(),hc=canHost(),nx=tNext(ph);
   const me=meP(),unseated=me&&!seated().some(p=>sameP(p,me)),steps=(DATA.phaseSteps||{})[ph]||[];

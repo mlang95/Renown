@@ -256,9 +256,11 @@ def build(out_path):
     # 14) win conditions / Edicts
     if hasattr(rd, "EDICTS"):
         lines.append("how to win | " + wlink("Edicts", "edicts-ref.html") +
-                     ": whichever player has accomplished the most Edicts before the last "
-                     "Alliance standing condition is met wins. Completing an Edict raises the "
-                     "Renown tracker by 1; any Edict may be completed multiple times. Edicts: " +
+                     ": when the last Alliance standing condition is met, the last turn ends, or the players "
+                     "choose to stop, each Alliance that existed at the end of the game adds up its members' Edicts (a Vassal counts with its Suzerain; a player in no "
+                     "Alliance counts alone) and the side with the most wins, every player on it sharing the "
+                     "victory. Completing an Edict raises the "
+                     "Renown tracker by 1. " + rd.EDICT_UNIQUE_RULE + " Edicts: " +
                      "; ".join(f"{n} ({ed.get('requirement','')})" for n, ed in rd.EDICTS.items()))
     lines.append("win | See 'how to win'.")
     lines.append("victory | See 'how to win' / 'edicts'.")

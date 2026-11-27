@@ -1391,6 +1391,10 @@ function loadoutFields(obj,u,opts){opts=opts||{};const lo=document.createElement
   fixWeaponNotes(obj);
   field("Main","weapon",EQ.weapons,u.wTiers,(name,it)=>reqMet(it,u)&&weaponUnlockMet(name,u)&&lanceOnlyOK(name,u,opts.army),()=>fixWeaponNotes(obj));
   lo.appendChild(secondaryField(obj,u));
+  if((u.mods||[]).some(m=>m.tok==="Advanced Ranger")){const ri={None:{tier:null}};   // Advanced Ranger (Archery Butts): a second Ranged Weapon
+    Object.keys(EQ.ranged).forEach(n=>{if(!(EQ.ranged[n].tags||[]).includes("One-Shot"))ri[n]=EQ.ranged[n];});
+    field("Second Ranged","ranged2",ri,new Set(EQ.tiers),name=>name==="None"||(u.rangedUnl.has(name)&&reqMet(EQ.ranged[name],u)));}
+  else if(obj.ranged2&&obj.ranged2!=="None")obj.ranged2="None";
   if(!(u.mods||[]).some(m=>m.tok==="Guige Strap")&&obj.weapon2h)obj.weapon2h="None";
   field("Armor","armor",EQ.armors,new Set(EQ.tiers),name=>u.armors.has(name)||name==="Cloth");
   const shieldItems={};Object.keys(EQ.shields).forEach(k=>shieldItems[k==="null"?"None":k]=EQ.shields[k]);
@@ -1432,7 +1436,7 @@ function renderArmy(){
   const list=document.getElementById("armyList"); list.innerHTML="";
   S.armies.forEach(a=>list.appendChild(armyCard(a,u)));
   {const gc=garrisonCard(u);if(gc)list.appendChild(gc);}
-  const tot=S.armies.reduce((s,a)=>s+armyUpkeep(a),0);
+  const tot=S.armies.reduce((s,a)=>s+armyUpkeep(a,S),0);
   document.getElementById("armyTotal").textContent=fmt(-tot);
   document.getElementById("c-army").textContent=S.armies.length?("· "+S.armies.length):"";
 }
@@ -1452,7 +1456,7 @@ function armyCard(a,u){
   {const ms=moraleStanding(a),mp=moralePO(a);mor.textContent="morale "+effMorale(a)+"+"+(a.fatigue||ms||mp?(" ("+moraleBase(a)+"+"+(a.fatigue?" +"+((BT.fatigueMorale??2)*a.fatigue):"")+(mp?" +"+mp.n+" "+mp.src:"")+(ms?" −"+ms.n+" "+ms.src:"")+")"):"");}top.appendChild(mor);
   {const pb=playerOfBoard(S);if(pb&&typeof mapLinkEl==="function")top.appendChild(mapLinkEl(pb,"army",a));}
   const upL=document.createElement("span");upL.className="note";upL.textContent=SUPPLY().toLowerCase();top.appendChild(upL);
-  const up=document.createElement("b");up.textContent=fmt(-armyUpkeep(a));up.title=a.retinue+" Army cost";top.appendChild(up);
+  const up=document.createElement("b");up.textContent=fmt(-armyUpkeep(a));{const iy=armyImportSupply(a,S);up.title=a.retinue+" Army cost"+(iy?" (Import "+SUPPLY()+" +"+iy.toLocaleString()+" included)":"");}top.appendChild(up);
   const rm=document.createElement("button");rm.className="rm";rm.textContent="✕";
   rm.onclick=()=>{S.armies=S.armies.filter(x=>x!==a);save();render();};top.appendChild(rm);
   card.appendChild(top);
@@ -1482,15 +1486,15 @@ function armyCard(a,u){
   if(!a.open) return card;
 
   // loadout selects
-  const lo=loadoutFields(a,u,{army:true,onRetinue:()=>{const rt=EQ.retinues[a.retinue];if(rt)a.endurance=rt.endurance;},bastard:true});
+  const lo=loadoutFields(a,u,{army:true,onRetinue:()=>{const rt=EQ.retinues[a.retinue];if(rt)a.endurance=rt.endurance;const d=retinueSwapCharge(S,a);if(d)flash("Muster: paid "+d.toLocaleString()+" for the costlier Retinue");},bastard:true});
   card.appendChild(lo);
-  const gf=facGearFlags(a).concat(g2h(a)&&((EQ.weapons[a.weapon]||{tags:["2H"]}).tags||[]).includes("2H")||g2h(a)&&(!a.shield||a.shield==="None")?["Guige Strap: the 2H Weapon is carried beside a 1H Weapon and Shield"]:[]);if(gf.length){const fb=document.createElement("div");fb.className="flagbox";fb.style.marginTop="4px";fb.textContent="⚑ "+gf.join(" · ");card.appendChild(fb);}
+  const gf=facGearFlags(a).concat(a.ranged2&&a.ranged2!=="None"&&((a.weapon&&a.weapon!=="Farm Tools")||!((EQ.ranged[a.ranged]||{}).tags||[]).includes("One-Shot"))?["Advanced Ranger: the second Ranged Weapon goes with a One-Shot Ranged Weapon and no Melee Weapon"]:[]).concat(g2h(a)&&((EQ.weapons[a.weapon]||{tags:["2H"]}).tags||[]).includes("2H")||g2h(a)&&(!a.shield||a.shield==="None")?["Guige Strap: the 2H Weapon is carried beside a 1H Weapon and Shield"]:[]);if(gf.length){const fb=document.createElement("div");fb.className="flagbox";fb.style.marginTop="4px";fb.textContent="⚑ "+gf.join(" · ");card.appendChild(fb);}
 
   card.appendChild(armyStats(a,u));
 
   // clickable loadout chips
   const loch=document.createElement("div");loch.className="lochips";
-  [["Retinue","retinue",a.retinue],["Main","weapon",a.weapon],["Secondary","weapon",a.weapon2h],["Secondary","ranged",a.ranged],
+  [["Retinue","retinue",a.retinue],["Main","weapon",a.weapon],["Secondary","weapon",a.weapon2h],["Secondary","ranged",a.ranged],["Second Ranged","ranged",a.ranged2],
    ["Armor","armor",a.armor],["Shield","shield",a.shield]].forEach(([lbl,kind,val])=>{
     if(!val||val==="None")return;
     const c=document.createElement("span");c.className="lochip";c.dataset.kind=kind;c.dataset.item=val;
@@ -1540,7 +1544,38 @@ function lanceOnlyOK(name,u,army){return !army||!u.set.has("Lance only")||name==
 function weaponUnlockMet(name,u){return !WEAPON_GATED.has(name)||(u.weaponsUnl&&u.weaponsUnl.has(name));}
 // morale characteristic = retinue Shaking + 2 per Fatigue token; >=11 = instant rout
 function moraleBase(a){const rt=EQ.retinues[a.retinue];return rt?rt.shaking:0;}
-function armyUpkeep(a){const rt=EQ.retinues[a.retinue]||{};return +rt.cost||0;}   // per Army: its Retinue type's cost
+// "Import <X> Supply +Y" (Nov 23 2026; Holding tokens "import:<Y>:<token>" beside X's unlock tokens): the current board's imports,
+// and every unlock token it has from a non-import source (Holding innate text)
+function importRules(){const imp=[],home=new Set();
+  Object.keys(PC).forEach(n=>{if(!((PC[n]||0)>0))return;const L=(ARMYSRC[n]||{}).innate||[],mine=new Set();
+    L.forEach(t=>{if(t.startsWith("import:")){const i=t.indexOf(":",7);imp.push({y:+t.slice(7,i)||0,tok:t.slice(i+1),n});mine.add(t.slice(i+1));}});
+    L.forEach(t=>{if(!t.startsWith("import:")&&!mine.has(t))home.add(t);});});
+  return {imp,home};}
+// what an Army's kit relies on, one group per piece (any token in a group unlocks it): its Retinue; each weapon's tier (or the named
+// "Unlocks X"); its armour's and Shield's tier. Crude gear and Cloth need nothing.
+function armyKitToks(a){const out=[["retinue:"+a.retinue]],W=EQ.weapons||{},RG=EQ.ranged||{},AR=EQ.armors||{},SH=EQ.shields||{},hi=t=>t&&t!=="Crude";
+  [a.weapon,a.weapon2h].forEach(n=>{const it=W[n];if(it&&hi(it.tier))out.push(["tier:"+it.tier,"anytier:"+n]);});
+  [a.ranged,a.ranged2].forEach(n=>{const it=RG[n];if(it&&hi(it.tier))out.push(["tier:"+it.tier,"anytier:"+n]);});
+  {const it=AR[a.armor];if(it&&hi(it.tier))out.push(["armor:"+it.tier]);}
+  {const it=a.shield&&a.shield!=="None"?SH[a.shield]:null;if(it&&hi(it.tier))out.push(["shield:"+it.tier]);}
+  return out;}
+// an Army's import Supply: the highest Y among the imports its kit uses; nothing for a piece it also has from a non-import source.
+// b = the owner's board (found from the Army when left out; none for Bandits)
+function armyImportSupply(a,b){if(!a)return 0;b=b||(D.players||[]).map(p=>p.board).find(bb=>(bb.armies||[]).includes(a));if(!b)return 0;
+  const f=()=>{const {imp,home}=importRules();if(!imp.length)return 0;let y=0;
+    armyKitToks(a).forEach(g=>{if(g.some(t=>home.has(t)))return;imp.forEach(x=>{if(g.includes(x.tok)&&x.y>y)y=x.y;});});return y;};
+  return withBoard(b,f);}   // always recount: PC can be stale for the current board outside withBoard
+function armyUpkeep(a,b){const rt=EQ.retinues[a.retinue]||{};return (+rt.cost||0)+armyImportSupply(a,b);}   // per Army: its Retinue type's cost + its import Supply
+// an Army's worth: its Retinue type's Supply plus every "Supply +X" its owner has (reductions don't count) — what Spoils of War Extort
+function armySupplyGross(b,a){return armyUpkeep(a,b)+(b?(+(boardMetrics(b)||{}).supplyPlus||0):0);}
+// Muster (Nov 22 2026): raising an Army pays its Supply (Retinue type + every "Supply +X") up front; Reinforcing costs nothing.
+// Changing the Retinue type while the Muster Timer runs pays the difference when the new type costs more (no refund).
+// seasonal economy: Muster pays the "muster" value instead (plus import Supply and every Supply +X)
+function musterSupply(b,a){const E=seasonEcon();if(!E||!E.muster)return armySupplyGross(b,a);
+  return (+E.muster[a.retinue]||0)+armyImportSupply(a,b)+(b?(+(boardMetrics(b)||{}).supplyPlus||0):0);}
+function raiseCost(b,ret){return musterSupply(b,{retinue:ret});}
+function retinueSwapCharge(b,a){if(!b||!a||!(a.muster&&a.muster.n>0))return 0;const g=musterSupply(b,a),paid=+a.paidSupply||0;
+  if(g<=paid)return 0;tGold(b,-(g-paid),"Muster: "+(a.label||("Army "+a.id))+" → "+a.retinue+" (difference)");a.paidSupply=g;return g-paid;}
 // Faction "Armies' Morale can't be modified beyond N+" (The Undying Flame): Morale is capped, so it never reaches the Rout value
 function moraleCap(a){const b=(D.players||[]).map(p=>p.board).find(bb=>(bb.armies||[]).includes(a));const f=b&&FAC[b.faction||""];
   const m=f&&hitOf("F:"+b.faction,"morale_cap");return m?+m[1]:null;}
@@ -1595,25 +1630,31 @@ function holdsActive(b,name){return withBoard(b,()=>(PC[name]||0)>0);}
 // other players (not this board's owner) without an active <name>
 function playersWithout(name){const me=playerOfBoard(S);if(!me)return 0;const nm=String(name).replace(/\.$/,"").trim();
   return D.players.filter(q=>!sameP(q,me)&&!holdsActive(q.board,nm)).length;}
+// Seasonal economy Winter values (DATA.seasonEcon: holding_upkeep {Holding, Monument}, infra_upkeep {name}, supply {Retinue});
+// null data = d10 board. A Holding pays Winter Upkeep when it pays any Upkeep now (active, not Natural, not faction / free).
+function winterHoldUp(q){const W=(DATA.seasonEcon||{}).holding_upkeep||{};if(!(pursuitUpkeep(q)>0))return 0;return +W[(R[q.name]||{}).type==="Monument"?"Monument":"Holding"]||0;}
+function winterInfraUp(n){return +(((DATA.seasonEcon||{}).infra_upkeep||{})[n])||0;}
+function winterSupply(ret){return +(((DATA.seasonEcon||{}).supply||{})[ret])||0;}
 function calcMetrics(have,earned,tc){
-  let gold=0,reduce=0,dues=0,craft=0,infl=0,faith=0,doubt=0,scale=0,infraUp=0,extort=0,extTrig=0;
+  let supplyPlus=0,gold=0,reduce=0,dues=0,craft=0,infl=0,faith=0,doubt=0,scale=0,infraUp=0,extort=0,extTrig=0;
   const seasonAdd={Spring:0,Summer:0,Fall:0,Winter:0};
   const phaseCount={};
   const naturalCount=Object.keys(PC).filter(n=>NATURAL.has(n)).reduce((a,n)=>a+PC[n],0)
     +(SIMPLE?S.placed.filter(p=>p.fac&&pActive(p)&&!NATURAL.has(p.name)).length:0);   // SIMPLE: faction pursuits are Natural
+  const hamS=new Set((S.settlements||[]).filter(s=>s.tier==="Hamlet").map(s=>String(s.id))),hamletCount=S.placed.filter(p=>pActive(p)&&!p.fac&&hamS.has(String(p.sid))).length;   // Manor House
   const inflSrc=[];
   function eat(atoms,active,q,src){
     atoms.forEach(a=>{
       const ph=a.season?"season":(PHASE[a.cat]||"other");phaseCount[ph]=(phaseCount[ph]||0)+q;
       if(!active)return;
-      if(a.scale){const cnt=a.scale.of==="natural"?naturalCount:(tc[cap(a.scale.of)]||0);scale+=a.scale.per*cnt*q;return;}
+      if(a.scale){const cnt=a.scale.of==="natural"?naturalCount:a.scale.of==="hamlet"?hamletCount:(tc[cap(a.scale.of)]||0);scale+=a.scale.per*cnt*q;return;}
       if(a.cat==="extort"){if(a.val&&(a.every||/^Extort\s*\d+\.?$/i.test((a.text||"").trim())))extort+=a.val*q;   // bare "Extort N" (or "twice") = every Empire Phase
         else if(a.val&&a.without)extort+=a.val*q*playersWithout(a.without);                                        // "Extort N per player without X"
         else extTrig+=q;return;}
       if(!a.flat)return;
       if(a.season){seasonAdd[a.season]+=a.val*q;return;}
       if(a.cat==="gold")gold+=a.val*q;
-      else if(a.cat==="upkeep")reduce+=(-a.val)*q;
+      else if(a.cat==="upkeep"){reduce+=(-a.val)*q;if(a.val>0)supplyPlus+=a.val*q;}   // "Supply +X" also counts toward Spoils of War (supplyPlus)
       else if(a.cat==="dues")dues+=(-a.val)*q;            // "Dues -X": Holding / Infrastructure costs only
       else if(a.cat==="craft")craft+=a.val*q;else if(a.cat==="influence"){infl+=a.val*q;if(src)inflSrc.push([src,a.val*q]);}
       else if(a.cat==="faith")faith+=a.val*q;else if(a.cat==="doubt")doubt+=a.val*q;
@@ -1624,8 +1665,9 @@ function calcMetrics(have,earned,tc){
   itm();
   // Infrastructure / Wonders pay upkeep only while active (not building, Damaged or under repair)
   const freeT=noUpkeepTiers();   // "No Upkeep on <Tier> Infrastructure" (Masonry / Trade Guild / College of Engineering)
-  Object.keys(S.infra).forEach(n=>{const on=infraOn(n);eat(INFRA[n].atoms,on,1,n);if(on&&!S.facInfra.includes(n)&&!freeT[INFRA[n].tier])infraUp+=INFRA[n].upkeep;});
-  Object.keys(S.wonders).forEach(n=>{const on=infraOn(n);eat(WON[n].atoms,on,1,n);if(on)infraUp+=WON[n].upkeep;});
+  let winterInfra=0;
+  Object.keys(S.infra).forEach(n=>{const on=infraOn(n);eat(INFRA[n].atoms,on,1,n);if(on&&!S.facInfra.includes(n)&&!freeT[INFRA[n].tier]){infraUp+=INFRA[n].upkeep;winterInfra+=winterInfraUp(n);}});
+  Object.keys(S.wonders).forEach(n=>{const on=infraOn(n);eat(WON[n].atoms,on,1,n);if(on){infraUp+=WON[n].upkeep;winterInfra+=winterInfraUp(n);}});
   {const me=playerOfBoard(S);if(me)S.placed.forEach(q=>{if(!pActive(q)||!settBesieged(me,q.sid))return;
      ((R[q.name]||{}).innate||[]).forEach(a=>{if(a.cat==="craft"&&a.flat&&!a.season)craft-=a.val;});});}   // besieged: no Craft X
   {const tb=facTypeBonus(S),me=playerOfBoard(S);if(tb)S.placed.forEach(q=>{if(q.fac||!pActive(q)||!tb.has(q.name))return;
@@ -1640,31 +1682,34 @@ function calcMetrics(have,earned,tc){
      srcMatch(q.board,"partner_craft").forEach(x=>{craft+=+x.m[1];});});
    cpg.forEach(v=>{scale+=v*craft;});
    srcMatch(S,"gold_per_treasury").forEach(x=>{if(+x.m[2]>0)scale+=Math.floor(Math.max(0,+S.treasury||0)/+x.m[2])*+x.m[1];});   // Esteemed Bank: per N in the Treasury
-   if(me&&mapState().grid){const prov=provinceOf(me),bt=srcMatch(S,"army_free_province").length,bo=srcMatch(S,"army_upkeep_outside"),
-       lh=srcMatch(S,"army_upkeep_home");
-     let outside=false;S.armies.forEach(a=>{const k=armyHex(me,a);if(!k)return;const c=armyUpkeep(a);
-       if(prov.has(k)){if(bt)reduce+=c;}else outside=true;});
-     if(outside)bo.forEach(x=>{reduce+=+x.m[1];});                                    // once, while an Army is not in Province
-     danegeldRows(me).forEach(x=>{extort+=x.amt;});   // Danegeld: upkeep still owed here; the at-war controller pays it (Extort, Empire Phase)
-     if(lh.length&&S.armies.some(a=>{const k=armyHex(me,a);return k&&(S.settlements||[]).some(s=>settHex(me,s)===k);}))lh.forEach(x=>{reduce+=+x.m[1];});}}
+   if(me&&mapState().grid)danegeldRows(me).forEach(x=>{extort+=x.amt;});}   // Danegeld: upkeep still owed here; the at-war controller pays it (Extort, Empire Phase)
   // Standing "Upkeep -N" (High Quartermaster), earned or via Studium Generale
   dbActive(S).forEach(x=>{const m=String(x.text).match(new RegExp(SUPPLY()+"\\s*[−-]\\s*([\\d,]+)","i"));if(m)reduce+=+m[1].replace(/,/g,"");});
-  const pursUp=S.placed.reduce((a,p)=>a+pursuitUpkeep(p),0);
-  const armyGross=S.armies.reduce((s,a)=>s+armyUpkeep(a),0);
-  const netArmy=Math.max(0,armyGross-reduce);
-  const unusedReduce=Math.max(0,reduce-armyGross);
+  const pursUp=S.placed.reduce((a,p)=>a+pursuitUpkeep(p),0),winterHold=DATA.seasonEcon?S.placed.reduce((a,p)=>a+winterHoldUp(p),0):0;
+  // Army Supply, per Army (Nov 22 2026): each Army pays its Retinue type's Supply, plus every "Supply +X", minus every "Supply -X"
+  // (reduce: the flat ones, applying to every Army), never below 0 for that Army; the conditional ones only for the Armies that meet them —
+  // "Armies do not pay Supply while in your Province" / "Supply -X while not in Province" / "Supply -X while an Army is within Range 0 of a
+  // Settlement you Control" (in one of your Settlements)
+  let armyGross=0,netArmy=0,unusedReduce=0,winterArmy=0,winterArmyGross=0;   // winter*: the seasonal economy's Winter Supply (its own values)
+  {const me=playerOfBoard(S),onMap=!!(me&&mapState().grid),prov=onMap?provinceOf(me):new Set(),free=srcMatch(S,"army_free_province").length,
+     out=srcMatch(S,"army_upkeep_outside").reduce((t,x)=>t+(+x.m[1]||0),0),home=srcMatch(S,"army_upkeep_home").reduce((t,x)=>t+(+x.m[1]||0),0);
+   S.armies.forEach(a=>{const c=armyUpkeep(a,S),wc=winterSupply(a.retinue)+(DATA.seasonEcon?armyImportSupply(a,S):0),k=onMap?armyHex(me,a):null;armyGross+=c;winterArmyGross+=wc;
+     if(k&&free&&prov.has(k))return;                                                   // pays nothing inside the Province
+     let cut=reduce;if(k&&out&&!prov.has(k))cut+=out;if(k&&home&&(S.settlements||[]).some(s=>settHex(me,s)===k))cut+=home;
+     netArmy+=Math.max(0,c-cut);winterArmy+=Math.max(0,wc-cut);if(cut>c)unusedReduce+=cut-c;});}
   const duesCut=Math.max(0,Math.min(dues,infraUp+pursUp));   // never below 0
+  const winterDues=Math.max(0,Math.min(dues,winterHold+winterInfra)),winterUp=winterHold+winterInfra-winterDues;   // seasonal: Upkeep -X once against the Winter bill
   const baseNet=gold+scale-infraUp-pursUp+duesCut-netArmy;
-  return {duesCut,gold,reduce,craft,infl,inflSrc,faith,doubt,scale,infraUp,pursUp,armyGross,netArmy,unusedReduce,baseNet,seasonAdd,phaseCount,extort,extTrig};
+  return {supplyPlus,duesCut,gold,reduce,craft,infl,inflSrc,faith,doubt,scale,infraUp,pursUp,up:infraUp+pursUp-duesCut,winterHold,winterInfra,winterDues,winterUp,winterArmyGross,armyGross,netArmy,winterArmy,unusedReduce,baseNet,seasonAdd,phaseCount,extort,extTrig};
 }
 function computeTotals(have,earned,tc){
   const m=calcMetrics(have,earned,tc);
   set("t_gold",fmt(m.gold));set("t_scale",fmt(m.scale));set("t_upkeep",fmt(-m.infraUp));set("t_pupkeep",fmt(-m.pursUp));
-  set("t_reduce",m.reduce?("pool "+fmt(m.reduce)+(m.unusedReduce?(" · "+fmt(-m.unusedReduce)+" unused"):"")):"0");
+  set("t_reduce",m.reduce?((m.reduce>0?"−":"+")+fmt(Math.abs(m.reduce))+" per Army"+(m.unusedReduce?(" · "+fmt(-m.unusedReduce)+" unused"):"")):"0");
   set("t_army",fmt(-m.netArmy));set("t_craft",fmt(m.craft));
   set("t_ext",fmt(m.extort)+(m.extTrig?" · "+m.extTrig+" triggered":""));
   set("t_trade",fmt(m.craft*DATA.tradePerCraft)+" g");set("t_infl",fmt(m.infl));set("t_po",fmt(m.faith-m.doubt+poModTotal(S)));
-  const cs0=curSeason(),sa0=((m.seasonAdd||{})[cs0]||0)+seasonDblGold(S,cs0),wt=winterTax(S),tx0=cs0==="Winter"?wt.total:0,tr0=tradeIncome(S,cs0),net0=m.baseNet+sa0+tx0+tr0.total;
+  const cs0=curSeason(),sa0=((m.seasonAdd||{})[cs0]||0)+seasonDblGold(S,cs0),wt=winterTax(S),tx0=cs0==="Winter"?wt.total:0,tr0=tradeIncome(S,cs0),net0=seasonBase(m,cs0)+sa0+tx0+tr0.total;
   const ng=document.getElementById("netgold");ng.textContent=fmt(net0);
   ng.className="n "+(net0<0?"neg":net0>0?"pos":"");
   treasLive();{const tp=document.getElementById("treasPT");if(tp)tp.textContent=fmt(net0)+" / turn";}
@@ -1675,7 +1720,7 @@ function computeTotals(have,earned,tc){
     tr0.total?"trade "+fmt(tr0.total)+" ("+tr0.lines.join(", ")+"; Host "+(hostP()?hostP().name:"?")+")":""].filter(Boolean).join(" · ");
   const sg=document.getElementById("seasons");sg.innerHTML="";
   const cse=curSeason();
-  SEASONS.forEach(s=>{const v=m.baseNet+m.seasonAdd[s]+seasonDblGold(S,s)+(s==="Winter"?wt.total:0)+tradeIncome(S,s).total;const c=document.createElement("div");c.className="scell"+(s===cse?" cur":"");
+  SEASONS.forEach(s=>{const v=seasonBase(m,s)+m.seasonAdd[s]+seasonDblGold(S,s)+(s==="Winter"?wt.total:0)+tradeIncome(S,s).total;const c=document.createElement("div");c.className="scell"+(s===cse?" cur":"");
     c.title=s+": "+fmt(v)+" gold";c.innerHTML='<div class="sn">'+s+'</div><div class="sv" style="color:'+(v<0?cvar("--upkeep"):v>m.baseNet?cvar("--income"):cvar("--ink"))+'">'+fmtK(v)+'</div>';sg.appendChild(c);});
   const leg=document.getElementById("legend");leg.innerHTML="";
   Object.keys(PHASE_LABEL).forEach(ph=>{const li=document.createElement("div");li.className="li";
@@ -1699,7 +1744,7 @@ function winterTax(b){const sets=b.settlements||[],pm=poTaxMod(b.po||0,b),mod=pm
   const occT=occupyTaxOnly(b),outside=[];
   sets.forEach(s=>{const t=settUnbuilt(s)?0:((((DATA.settlements||{})[s.tier]||{}).tax_income)||0);if(!t)return;
     if(occT&&!settInside(b,s)){outside.push(s.name||s.tier);return;}
-    if(pl&&dest[pl.id+":"+s.id]){destab+=t+Math.max(-t,mod);return;}base+=t;adj+=Math.max(-t,mod);});
+    if(pl&&dest[pl.id+":"+s.id]&&skimLive(dest[pl.id+":"+s.id])){destab+=t+Math.max(-t,mod);return;}base+=t;adj+=Math.max(-t,mod);});
   const dbl=taxDouble(b),k=dbl.length?2:1;
   return {base,mod,adj,src:pm.src.concat(dbl.map(n=>n+" ×2")).concat(outside.length?[(b.faction||"Occupy")+": not inside "+outside.join(", ")]:[]),destab,dbl,outside,total:(base+adj)*k};}
 // faction "to collect taxes … end your turn inside it" (The Squatters' Crown): a Settlement pays tax only with one of your Armies inside
@@ -1710,16 +1755,19 @@ function settTax(b,s){if(settUnbuilt(s))return 0;const t=(((DATA.settlements||{}
 // only on turns when one of the two is the Host; both need active Dirt Roads (or a Can Trade effect); none in TRADE_RULES.no_trade_season (Spring).
 function tradeIncome(b,season){const sea=season||curSeason(),out=tradeRaw(b,sea),me=D.players.find(p=>p.board===b);if(!me)return out;
   {const ex=srcMatch(b,"trade_extra").reduce((a,x)=>a+(+x.m[1]),0);
-    if(ex&&sameP(hostP(),me)&&!(DATA.noTradeSeason&&sea===DATA.noTradeSeason)&&hasRoad(me.id)){const g=ex*(DATA.tradePerCraft||100)*(boardMetrics(b).craft||0);
+    const E=seasonEcon(),hostNow=E?sea===E.trade_season:(sameP(hostP(),me)&&!(DATA.noTradeSeason&&sea===DATA.noTradeSeason));   // seasonal: as though Host, in trade_season
+    if(ex&&hostNow&&hasRoad(me.id)){const g=ex*(DATA.tradePerCraft||100)*(boardMetrics(b).craft||0);
       if(g){out.total+=g;out.lines.push("+"+ex+" partners (Host) +"+g);}}}
   {const m=srcMatch(b,"trade_mult")[0];if(m&&out.total){const k=m.m[1].toLowerCase()==="thrice"?3:2,add=out.total*(k-1);out.total+=add;out.lines.push(m.n+" ×"+k+" +"+add);}}
-  const icp=((D.bandit||{}).ic||{})[me.id];if(icp&&out.total&&sameP(hostP(),me)){out.lines.push("Intercept Caravan ("+(icp.by!=null?pname(icp.by):"bandits")+") −"+out.total);out.intercepted=out.total;out.total=0;}
+  const icp=((D.bandit||{}).ic||{})[me.id];if(icp&&out.total&&(seasonEcon()?sea===seasonEcon().trade_season:sameP(hostP(),me))){out.lines.push("Intercept Caravan ("+(icp.by!=null?pname(icp.by):"bandits")+") −"+out.total);out.intercepted=out.total;out.total=0;}
   if(isVassal(me.id)&&out.total){const h=out.total/2;out.total-=h;out.lines.push("½ to Suzerain "+pname(diplo().suzerain[String(me.id)])+" −"+h);}
   vassalsOf(me.id).forEach(v=>{const h=tradeRaw(v.board,sea).total/2;if(h){out.total+=h;out.lines.push("½ of Vassal "+v.name+" +"+h);}});
   return out;}
-function tradeRaw(b,season){const sea=season||curSeason(),out={total:0,lines:[]};
-  if(DATA.noTradeSeason&&sea===DATA.noTradeSeason)return out;
-  const me=D.players.find(p=>p.board===b),h=hostP();if(!me||!h)return out;
+// Seasonal economy: only in trade_season, no Host; each Agreement pays as though each partner were the Host once
+// (income_per_craft x your Craft + income_per_craft x theirs).
+function tradeRaw(b,season){const sea=season||curSeason(),out={total:0,lines:[]},E=seasonEcon();
+  if(E?sea!==E.trade_season:(DATA.noTradeSeason&&sea===DATA.noTradeSeason))return out;
+  const me=D.players.find(p=>p.board===b),h=hostP();if(!me||(!h&&!E))return out;
   const rate=DATA.tradePerCraft||100;
   // "No player may trade unless they first hold a Trade Agreement with you, or are At War with you" (Heart of Trade)
   const gates=D.players.filter(g=>facHit(g.board,"trade_gate")),
@@ -1727,8 +1775,8 @@ function tradeRaw(b,season){const sea=season||curSeason(),out={total:0,lines:[]}
     gateOK=p=>gates.every(g=>gateFor(p,g));
   if(!gateOK(me)){const miss=gates.filter(g=>!gateFor(me,g));out.lines.push("no trade: no Trade Agreement with "+miss.map(g=>g.name+" ("+g.board.faction+")").join(", "));return out;}
   D.players.forEach(q=>{if(sameP(q,me))return;const x=effPair(me.id,q.id);if(x.household||!x.trade||x.war)return;if(!gateOK(q))return;
-    if(!(sameP(h,me)||sameP(h,q)))return;if(!hasRoad(me.id)||!hasRoad(q.id))return;
-    const g=rate*(boardMetrics(h.board).craft||0);out.total+=g;out.lines.push(q.name+" "+(g>=0?"+":"")+g);});
+    if(!E&&!(sameP(h,me)||sameP(h,q)))return;if(!hasRoad(me.id)||!hasRoad(q.id))return;
+    const g=E?Math.round(rate*((boardMetrics(me.board).craft||0)+(boardMetrics(q.board).craft||0))):rate*(boardMetrics(h.board).craft||0);out.total+=g;out.lines.push(q.name+" "+(g>=0?"+":"")+g);});
   return out;}
 // income / costs by source for any board, this Season (Ledger, HUD Gold popover, player table): rows [label, gold]
 function goldBreak(b,season){return withBoard(b,()=>{const have=new Set(Object.keys(PC)),ce=computeEarned(have),m=calcMetrics(have,ce.earned,ce.tc),sea=season||curSeason();
@@ -1737,12 +1785,17 @@ function goldBreak(b,season){return withBoard(b,()=>{const have=new Set(Object.k
   Object.keys(S.infra||{}).filter(infraOn).forEach(n=>{const g=gAt(INFRA[n].atoms,1);if(g){inc.push([n,g]);it+=g;}});
   Object.keys(S.wonders||{}).filter(infraOn).forEach(n=>{const g=gAt(WON[n].atoms,1);if(g){inc.push([n,g]);it+=g;}});
   if(m.gold-it)inc.push(["Other",m.gold-it]);if(m.scale)inc.push(["Scaling gold",m.scale]);
+  const E=seasonEcon();if(E){const k=sea===E.holding_season?1:0;inc.forEach(r=>{r[1]*=k;});for(let i=inc.length-1;i>=0;i--)if(!inc[i][1])inc.splice(i,1);}   // seasonal: Holding gold only in its Season
   const sa=((m.seasonAdd||{})[sea]||0)+seasonDblGold(S,sea),tx=sea==="Winter"?winterTax(S).total:0,tr=tradeIncome(S,sea).total;
   if(sa)inc.push([sea,sa]);if(tx)inc.push(["Winter tax",tx]);if(tr)inc.push(["Trade",tr]);
   const nh=S.placed.filter(q=>pursuitUpkeep(q)>0).length,ni=Object.keys(S.infra||{}).concat(Object.keys(S.wonders||{})).filter(infraOn).length;
   if(m.pursUp)cost.push(["Holdings ×"+nh,-m.pursUp]);if(m.infraUp)cost.push(["Infrastructure & Wonders ×"+ni,-m.infraUp]);
-  if(m.armyGross)cost.push(["Armies ×"+S.armies.length,-m.armyGross]);if(m.duesCut)cost.push([UPKEEP()+" −X",m.duesCut]);if(m.armyGross&&m.reduce)cost.push([SUPPLY()+" −X",Math.min(m.reduce,m.armyGross)]);
-  return {inc,cost,sea,net:m.baseNet+sa+tx+tr};});}
+  if(m.armyGross)cost.push(["Armies ×"+S.armies.length,-m.armyGross]);if(m.duesCut)cost.push([UPKEEP()+" −X",m.duesCut]);if(m.armyGross&&m.armyGross!==m.netArmy)cost.push([SUPPLY()+" ±X",m.armyGross-m.netArmy]);
+  if(E){cost.length=0;   // seasonal: every bill in bill_season, at its Winter values
+    if(sea===E.bill_season){if(m.winterHold)cost.push(["Holdings ×"+nh+" (Winter)",-m.winterHold]);if(m.winterInfra)cost.push(["Infrastructure & Wonders ×"+ni+" (Winter)",-m.winterInfra]);
+      if(m.winterDues)cost.push([UPKEEP()+" −X",m.winterDues]);
+      if(m.winterArmyGross)cost.push(["Armies ×"+S.armies.length+" (Winter)",-m.winterArmyGross]);if(m.winterArmyGross!==m.winterArmy)cost.push([SUPPLY()+" ±X",m.winterArmyGross-m.winterArmy]);}}
+  return {inc,cost,sea,net:seasonBase(m,sea)+sa+tx+tr};});}
 const gbV=v=>(v>0?"+":v<0?"\u2212":"")+Math.abs(v).toLocaleString();
 // Treasury figure in the Ledger header + the Gold log (also after typing / ± buttons, which don't re-render)
 function treasLive(){const ts=document.getElementById("treasS");if(ts){const tv=+S.treasury||0;ts.textContent=tv.toLocaleString();ts.className="n"+(tv<0?" neg":"");}renderGlog();}
@@ -1762,7 +1815,22 @@ function goldBreakHTML(g){const row=([k,v])=>'<div class="kv"><span class="k">'+
     '<div class="kv tot"><span class="k">Net</span><span class="val '+(g.net<0?"neg":"pos")+'">'+gbV(g.net)+'</span></div>';}
 function goldBreakTxt(g){return ["Gold "+g.sea+": net "+gbV(g.net)].concat(g.inc.map(([k,v])=>"  "+k+" "+gbV(v))).concat(g.cost.map(([k,v])=>"  "+k+" "+gbV(v))).join("\n");}
 function seasonNet(b,season){const m=boardMetrics(b),sea=season||curSeason(),sa=((m.seasonAdd||{})[sea]||0)+seasonDblGold(b,sea),tx=sea==="Winter"?winterTax(b).total:0,tr=tradeIncome(b,sea).total;
-  return {net:m.net+sa+tx+tr,base:m.net,seasonal:sa,tax:tx,trade:tr,m};}
+  const bs=seasonBase(m,sea);return {net:bs+sa+tx+tr,base:bs,seasonal:sa,tax:tx,trade:tr,m};}
+// ---- Seasonal economy (renown_data_d10.py SEASONAL_ECONOMY; DATA.seasonEcon): always on when the data has it. Without it (an older
+// data file), every function below passes straight through to the per-turn economy.
+function seasonEcon(){return DATA.seasonEcon||null;}   // Nov 27 2026: the seasonal economy is the only economy (no Setup toggle)
+// this Season's Yields & expenditures (metrics from calcMetrics / boardMetrics). Per-turn: the net every turn. Seasonal: Holding,
+// Infrastructure and Wonder gold (+X and scaling, as written) in holding_season; the Winter values in bill_season (Holding /
+// Infrastructure / Wonder Upkeep less Upkeep -X once, and each Army's Winter Supply less its Supply -X); nothing otherwise.
+function seasonBase(m,sea){const E=seasonEcon();if(!E)return m.baseNet!=null?m.baseNet:m.net;
+  return (sea===E.holding_season?(m.gold||0)+(m.scale||0):0)-(sea===E.bill_season?(m.winterUp||0)+(m.winterArmy||0):0);}
+// a year's Yields & expenditures per turn (the AI's books: what pieces cost or earn on average, not this Season's swing)
+function yearBase(b){if(!seasonEcon())return seasonNet(b).base;const m=boardMetrics(b);return SEAS_ORDER.reduce((t,s)=>t+seasonBase(m,s),0)/(SEAS_ORDER.length||1);}
+// Setup → turn 1: the seasonal economy's start_season, and its start_phase (Works / Diplomacy names accepted); returns the phase to open on, or null
+function seasonStart(){const E=seasonEcon();if(!E)return null;if(E.start_season&&SEAS[E.start_season])D.season=E.start_season;
+  const ph=String(E.start_phase||"").toLowerCase(),map={works:"council",diplomacy:"envoy"};return E.start_phase?(map[ph]||ph):null;}
+// Season text: the seasonal economy's wording while it is on
+function seaFx(s){const E=seasonEcon();return (E&&(E.effects||{})[s])||((SEAS[s]||{}).effect)||"";}
 // metrics for any board (used by dashboards)
 // direct gold income from active Husbandry Holdings (SEASONS: "<Type> Income is doubled")
 function husbandryGoldFor(b,sea){const t=SEASON_DBL_TYPE(sea);if(!t)return 0;return withBoard(b,()=>{let g=0;const earned=SIMPLE?{}:computeEarned(new Set(Object.keys(PC))).earned;
@@ -1780,7 +1848,7 @@ function SEASON_DBL_TYPE(sea){const m=/^(\w[\w ]*?) Income is doubled/i.exec(((S
 function boardMetrics(b){
   return withBoard(b,()=>{const have=new Set(Object.keys(PC));const {earned,tc}=computeEarned(have);
     const m=calcMetrics(have,earned,tc);
-    return {net:m.baseNet,gold:m.gold,craft:m.craft,infl:m.infl,inflSrc:m.inflSrc,po:m.faith-m.doubt,faith:m.faith,doubt:m.doubt,netArmy:m.netArmy,seasonAdd:m.seasonAdd};});
+    return {net:m.baseNet,scale:m.scale,up:m.up,winterUp:m.winterUp,winterArmy:m.winterArmy,gold:m.gold,craft:m.craft,infl:m.infl,inflSrc:m.inflSrc,po:m.faith-m.doubt,faith:m.faith,doubt:m.doubt,netArmy:m.netArmy,armyGross:m.armyGross,supplyPlus:m.supplyPlus,seasonAdd:m.seasonAdd};});
 }
 
 // ---- Public Order tracker ----

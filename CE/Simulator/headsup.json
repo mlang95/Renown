@@ -1,0 +1,997 @@
+{
+ "_about": "Heads-up round-robin (Nov 27 2026): every pair of cultures in a 2-player game. groups c_<culture> hold one culture each; seat order is shuffled per game by sim_runner.",
+ "groups": {
+  "c_Trusteki": [
+   "Trusteki"
+  ],
+  "c_Kraghs": [
+   "Kraghs"
+  ],
+  "c_Ithiss": [
+   "Ithiss"
+  ],
+  "c_Lenavorites": [
+   "Lenavorites"
+  ],
+  "c_Belvareth": [
+   "Belvareth"
+  ],
+  "c_Vorghith": [
+   "Vorghith"
+  ],
+  "c_Drakteni": [
+   "Drakteni"
+  ],
+  "c_Prezish": [
+   "Prezish"
+  ],
+  "c_Shassolin": [
+   "Shassolin"
+  ],
+  "c_Madekites": [
+   "Madekites"
+  ],
+  "c_Cailendroffs": [
+   "Cailendroffs"
+  ],
+  "c_Sarkopekt": [
+   "Sarkopekt"
+  ],
+  "c_Ossensteins": [
+   "Ossensteins"
+  ],
+  "c_Voldrastel": [
+   "Voldrastel"
+  ],
+  "c_Astravantheliad": [
+   "Astravantheliad"
+  ]
+ },
+ "lineups": {
+  "Trusteki_v_Kraghs": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Kraghs"
+   ]
+  },
+  "Trusteki_v_Ithiss": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Ithiss"
+   ]
+  },
+  "Trusteki_v_Lenavorites": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Lenavorites"
+   ]
+  },
+  "Trusteki_v_Belvareth": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Belvareth"
+   ]
+  },
+  "Trusteki_v_Vorghith": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Vorghith"
+   ]
+  },
+  "Trusteki_v_Drakteni": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Drakteni"
+   ]
+  },
+  "Trusteki_v_Prezish": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Prezish"
+   ]
+  },
+  "Trusteki_v_Shassolin": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Shassolin"
+   ]
+  },
+  "Trusteki_v_Madekites": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Madekites"
+   ]
+  },
+  "Trusteki_v_Cailendroffs": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Cailendroffs"
+   ]
+  },
+  "Trusteki_v_Sarkopekt": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Sarkopekt"
+   ]
+  },
+  "Trusteki_v_Ossensteins": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Ossensteins"
+   ]
+  },
+  "Trusteki_v_Voldrastel": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Voldrastel"
+   ]
+  },
+  "Trusteki_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Trusteki",
+    "c_Astravantheliad"
+   ]
+  },
+  "Kraghs_v_Ithiss": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Kraghs",
+    "c_Ithiss"
+   ]
+  },
+  "Kraghs_v_Lenavorites": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Kraghs",
+    "c_Lenavorites"
+   ]
+  },
+  "Kraghs_v_Belvareth": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Kraghs",
+    "c_Belvareth"
+   ]
+  },
+  "Kraghs_v_Vorghith": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Kraghs",
+    "c_Vorghith"
+   ]
+  },
+  "Kraghs_v_Drakteni": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Kraghs",
+    "c_Drakteni"
+   ]
+  },
+  "Kraghs_v_Prezish": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Kraghs",
+    "c_Prezish"
+   ]
+  },
+  "Kraghs_v_Shassolin": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Kraghs",
+    "c_Shassolin"
+   ]
+  },
+  "Kraghs_v_Madekites": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Kraghs",
+    "c_Madekites"
+   ]
+  },
+  "Kraghs_v_Cailendroffs": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Kraghs",
+    "c_Cailendroffs"
+   ]
+  },
+  "Kraghs_v_Sarkopekt": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Kraghs",
+    "c_Sarkopekt"
+   ]
+  },
+  "Kraghs_v_Ossensteins": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Kraghs",
+    "c_Ossensteins"
+   ]
+  },
+  "Kraghs_v_Voldrastel": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Kraghs",
+    "c_Voldrastel"
+   ]
+  },
+  "Kraghs_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Kraghs",
+    "c_Astravantheliad"
+   ]
+  },
+  "Ithiss_v_Lenavorites": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ithiss",
+    "c_Lenavorites"
+   ]
+  },
+  "Ithiss_v_Belvareth": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ithiss",
+    "c_Belvareth"
+   ]
+  },
+  "Ithiss_v_Vorghith": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ithiss",
+    "c_Vorghith"
+   ]
+  },
+  "Ithiss_v_Drakteni": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ithiss",
+    "c_Drakteni"
+   ]
+  },
+  "Ithiss_v_Prezish": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ithiss",
+    "c_Prezish"
+   ]
+  },
+  "Ithiss_v_Shassolin": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ithiss",
+    "c_Shassolin"
+   ]
+  },
+  "Ithiss_v_Madekites": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ithiss",
+    "c_Madekites"
+   ]
+  },
+  "Ithiss_v_Cailendroffs": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ithiss",
+    "c_Cailendroffs"
+   ]
+  },
+  "Ithiss_v_Sarkopekt": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ithiss",
+    "c_Sarkopekt"
+   ]
+  },
+  "Ithiss_v_Ossensteins": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ithiss",
+    "c_Ossensteins"
+   ]
+  },
+  "Ithiss_v_Voldrastel": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ithiss",
+    "c_Voldrastel"
+   ]
+  },
+  "Ithiss_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ithiss",
+    "c_Astravantheliad"
+   ]
+  },
+  "Lenavorites_v_Belvareth": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Lenavorites",
+    "c_Belvareth"
+   ]
+  },
+  "Lenavorites_v_Vorghith": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Lenavorites",
+    "c_Vorghith"
+   ]
+  },
+  "Lenavorites_v_Drakteni": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Lenavorites",
+    "c_Drakteni"
+   ]
+  },
+  "Lenavorites_v_Prezish": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Lenavorites",
+    "c_Prezish"
+   ]
+  },
+  "Lenavorites_v_Shassolin": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Lenavorites",
+    "c_Shassolin"
+   ]
+  },
+  "Lenavorites_v_Madekites": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Lenavorites",
+    "c_Madekites"
+   ]
+  },
+  "Lenavorites_v_Cailendroffs": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Lenavorites",
+    "c_Cailendroffs"
+   ]
+  },
+  "Lenavorites_v_Sarkopekt": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Lenavorites",
+    "c_Sarkopekt"
+   ]
+  },
+  "Lenavorites_v_Ossensteins": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Lenavorites",
+    "c_Ossensteins"
+   ]
+  },
+  "Lenavorites_v_Voldrastel": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Lenavorites",
+    "c_Voldrastel"
+   ]
+  },
+  "Lenavorites_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Lenavorites",
+    "c_Astravantheliad"
+   ]
+  },
+  "Belvareth_v_Vorghith": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Belvareth",
+    "c_Vorghith"
+   ]
+  },
+  "Belvareth_v_Drakteni": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Belvareth",
+    "c_Drakteni"
+   ]
+  },
+  "Belvareth_v_Prezish": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Belvareth",
+    "c_Prezish"
+   ]
+  },
+  "Belvareth_v_Shassolin": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Belvareth",
+    "c_Shassolin"
+   ]
+  },
+  "Belvareth_v_Madekites": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Belvareth",
+    "c_Madekites"
+   ]
+  },
+  "Belvareth_v_Cailendroffs": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Belvareth",
+    "c_Cailendroffs"
+   ]
+  },
+  "Belvareth_v_Sarkopekt": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Belvareth",
+    "c_Sarkopekt"
+   ]
+  },
+  "Belvareth_v_Ossensteins": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Belvareth",
+    "c_Ossensteins"
+   ]
+  },
+  "Belvareth_v_Voldrastel": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Belvareth",
+    "c_Voldrastel"
+   ]
+  },
+  "Belvareth_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Belvareth",
+    "c_Astravantheliad"
+   ]
+  },
+  "Vorghith_v_Drakteni": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Vorghith",
+    "c_Drakteni"
+   ]
+  },
+  "Vorghith_v_Prezish": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Vorghith",
+    "c_Prezish"
+   ]
+  },
+  "Vorghith_v_Shassolin": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Vorghith",
+    "c_Shassolin"
+   ]
+  },
+  "Vorghith_v_Madekites": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Vorghith",
+    "c_Madekites"
+   ]
+  },
+  "Vorghith_v_Cailendroffs": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Vorghith",
+    "c_Cailendroffs"
+   ]
+  },
+  "Vorghith_v_Sarkopekt": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Vorghith",
+    "c_Sarkopekt"
+   ]
+  },
+  "Vorghith_v_Ossensteins": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Vorghith",
+    "c_Ossensteins"
+   ]
+  },
+  "Vorghith_v_Voldrastel": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Vorghith",
+    "c_Voldrastel"
+   ]
+  },
+  "Vorghith_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Vorghith",
+    "c_Astravantheliad"
+   ]
+  },
+  "Drakteni_v_Prezish": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Drakteni",
+    "c_Prezish"
+   ]
+  },
+  "Drakteni_v_Shassolin": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Drakteni",
+    "c_Shassolin"
+   ]
+  },
+  "Drakteni_v_Madekites": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Drakteni",
+    "c_Madekites"
+   ]
+  },
+  "Drakteni_v_Cailendroffs": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Drakteni",
+    "c_Cailendroffs"
+   ]
+  },
+  "Drakteni_v_Sarkopekt": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Drakteni",
+    "c_Sarkopekt"
+   ]
+  },
+  "Drakteni_v_Ossensteins": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Drakteni",
+    "c_Ossensteins"
+   ]
+  },
+  "Drakteni_v_Voldrastel": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Drakteni",
+    "c_Voldrastel"
+   ]
+  },
+  "Drakteni_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Drakteni",
+    "c_Astravantheliad"
+   ]
+  },
+  "Prezish_v_Shassolin": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Prezish",
+    "c_Shassolin"
+   ]
+  },
+  "Prezish_v_Madekites": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Prezish",
+    "c_Madekites"
+   ]
+  },
+  "Prezish_v_Cailendroffs": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Prezish",
+    "c_Cailendroffs"
+   ]
+  },
+  "Prezish_v_Sarkopekt": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Prezish",
+    "c_Sarkopekt"
+   ]
+  },
+  "Prezish_v_Ossensteins": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Prezish",
+    "c_Ossensteins"
+   ]
+  },
+  "Prezish_v_Voldrastel": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Prezish",
+    "c_Voldrastel"
+   ]
+  },
+  "Prezish_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Prezish",
+    "c_Astravantheliad"
+   ]
+  },
+  "Shassolin_v_Madekites": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Shassolin",
+    "c_Madekites"
+   ]
+  },
+  "Shassolin_v_Cailendroffs": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Shassolin",
+    "c_Cailendroffs"
+   ]
+  },
+  "Shassolin_v_Sarkopekt": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Shassolin",
+    "c_Sarkopekt"
+   ]
+  },
+  "Shassolin_v_Ossensteins": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Shassolin",
+    "c_Ossensteins"
+   ]
+  },
+  "Shassolin_v_Voldrastel": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Shassolin",
+    "c_Voldrastel"
+   ]
+  },
+  "Shassolin_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Shassolin",
+    "c_Astravantheliad"
+   ]
+  },
+  "Madekites_v_Cailendroffs": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Madekites",
+    "c_Cailendroffs"
+   ]
+  },
+  "Madekites_v_Sarkopekt": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Madekites",
+    "c_Sarkopekt"
+   ]
+  },
+  "Madekites_v_Ossensteins": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Madekites",
+    "c_Ossensteins"
+   ]
+  },
+  "Madekites_v_Voldrastel": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Madekites",
+    "c_Voldrastel"
+   ]
+  },
+  "Madekites_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Madekites",
+    "c_Astravantheliad"
+   ]
+  },
+  "Cailendroffs_v_Sarkopekt": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Cailendroffs",
+    "c_Sarkopekt"
+   ]
+  },
+  "Cailendroffs_v_Ossensteins": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Cailendroffs",
+    "c_Ossensteins"
+   ]
+  },
+  "Cailendroffs_v_Voldrastel": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Cailendroffs",
+    "c_Voldrastel"
+   ]
+  },
+  "Cailendroffs_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Cailendroffs",
+    "c_Astravantheliad"
+   ]
+  },
+  "Sarkopekt_v_Ossensteins": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Sarkopekt",
+    "c_Ossensteins"
+   ]
+  },
+  "Sarkopekt_v_Voldrastel": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Sarkopekt",
+    "c_Voldrastel"
+   ]
+  },
+  "Sarkopekt_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Sarkopekt",
+    "c_Astravantheliad"
+   ]
+  },
+  "Ossensteins_v_Voldrastel": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ossensteins",
+    "c_Voldrastel"
+   ]
+  },
+  "Ossensteins_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Ossensteins",
+    "c_Astravantheliad"
+   ]
+  },
+  "Voldrastel_v_Astravantheliad": {
+   "sizes": [
+    2
+   ],
+   "seats": [
+    "c_Voldrastel",
+    "c_Astravantheliad"
+   ]
+  }
+ }
+}

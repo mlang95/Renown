@@ -31,7 +31,7 @@ row and stand the art on it). Nothing is truncated silently: oversize art fails 
 """
 import argparse, json, os, sys
 
-SPRITE_VERSION = "0.9.7"
+SPRITE_VERSION = "0.9.9"
 
 KEYS = {
     "k": "outline", "w": "plaster wall", "t": "stone", "u": "dark stone", "r": "roof",
@@ -510,7 +510,8 @@ SOLDIER = ["....m",
            ".k.kb",
            ".k.kB"]
 
-# Drill Yard (was Coliseum art): keep tower with a pennant, curtain wall with an arcade, a rank of spearmen drilling
+# Drill Yard (was Coliseum art; spare since Coliseum prints as Coliseum — re-key to "holding:Drill Yard" if that display
+# name returns): keep tower with a pennant, curtain wall with an arcade, a rank of spearmen drilling
 c = cv32()
 flag(c, 5, 0, "c", 4)
 cren(c, 0, 3, 9)
@@ -526,7 +527,34 @@ for x0 in (10, 15, 20, 25):
 hline(c, 9, 29, 22, "T")
 for x0 in (11, 17, 23):
     put(c, SOLDIER, x0, 21)
-SPRITES["holding:Drill Yard"] = fin32(c)
+SPRITES["alt:Drill Yard"] = fin32(c)
+
+# Coliseum (Rising Prowess): an oval arena — the far stands packed with a crowd above the near wall, a dressed-stone
+# arcade with a timber gallery on top, red and blue banners on the rim, a portcullised gate
+c = cv32()
+for y, x0, x1 in ((9, 6, 25), (10, 3, 28), (11, 1, 30), (12, 0, 31), (13, 0, 31), (14, 0, 31)):   # far stands
+    for x in range(x0, x1 + 1):
+        if x in (x0, x1) or y == 9:
+            c[y][x] = "k"
+        elif y % 2:
+            c[y][x] = "Z" if x > 26 else "s"
+        else:
+            c[y][x] = "cyalsh"[(x * 7 + y) % 6] if (x + y) % 3 else "s"
+for x0, col in ((6, "c"), (15, "a"), (25, "c")):
+    flag(c, x0, 3, col, 7)
+for y in range(15, 31):                                # near wall: timber gallery over a stone arcade
+    for x in range(0, 32):
+        c[y][x] = "k" if x in (0, 31) else ("b" if y < 19 else ("T" if x >= 29 else "t"))
+hline(c, 0, 31, 15, "k")
+for x in range(2, 30, 3):
+    put(c, ["kk", "dd", "dd"], x, 16)
+hline(c, 0, 31, 19, "K")
+for x0 in (2, 7, 21, 26):
+    put(c, [".kk.", "kddk", "kddk", "kddk", "kddk"], x0, 22)
+courses(c, 1, 21, 28, 29)
+put(c, ["..kkkk..", ".kddddk.", "kmdmdmdk", "kmdmdmdk", "kmkmkmkk", "kmdmdmdk", "kmdmdmdk", "kmdmdmdk", "kmdmdmdk"],
+    12, 22)
+SPRITES["holding:Coliseum"] = fin32(c)
 
 # Conditioning Field: beam on two posts, two bound straw pells hanging through it, stool and bucket
 c = cv32()
@@ -750,7 +778,6 @@ for y in range(7, 22):
 for y in range(8, 21, 3):                                                                      # lacing
     c[y][21] = c[y][30] = "y"
 SPRITES["holding:Sail Loft"] = fin32(c)
-
 
 # ---------------------------------------------------------------- kit: buildings
 def house(c, x, y, w, h, wall="w", roof="r", timber=True, door=None, wins=(), chimney=None):
@@ -1071,7 +1098,7 @@ put(c, ["...kkkkkkk...",
 put(c, ["kkkkkkkk", "keeeeeEk", "kbbbbbBk", "kbbbbbBk", "kkkkkkkk"], 24, 26)
 SPRITES["holding:Forge"] = fin32(c)
 
-# List Yard: roped sparring ring on stakes, two duellists each with a pair of blades, rack of matched swords
+# List Yard (spare since it prints as Festival & Games): roped sparring ring on stakes, two duellists each with a pair of blades, rack of matched swords
 c = cv32()
 put(c, ["..k...k...k..", ".kmk.kmk.kmk.", ".kmk.kmk.kmk.", ".kmk.kmk.kmk.", ".kmk.kmk.kmk.",
         ".kmk.kmk.kmk.", "kkykkkykkkykk", ".kbk.kbk.kbk.", "kkkkkkkkkkkkk", "kb.........bk",
@@ -1084,6 +1111,37 @@ DUEL = ["m.....m", "m..k..m", "k.khk.k", ".kkakk.", "..kaAk.", "..kaAk.", "..kkk
 put(c, DUEL, 2, 21)
 put(c, [r.translate(str.maketrans("aA", "cC")) for r in DUEL], 9, 21)
 SPRITES["holding:List Yard"] = fin32(c)
+
+# Festival & Games (key: List Yard; the tournament branch): a maypole crowned with a garland and its ribbons pegged
+# out, bunting strung to a post, a raised plank stage with a striped skirt where two duellists fight Florentine (a
+# pair of blades each)
+c = cv32()
+for x0, x1, col in ((6, 0, "c"), (6, 3, "a"), (8, 11, "a"), (8, 14, "c")):      # ribbons pegged out
+    line(c, x0, 6, x1, 30, col)
+for y in range(4, 31):                                               # maypole, ribbon-wound
+    c[y][6], c[y][7] = ("y", "c") if y % 4 < 2 else ("c", "y")
+    c[y][5] = c[y][8] = "k"
+put(c, [".kkkkk.", "klylylk", ".kkkkk."], 3, 2)                       # garland crown
+vline(c, 30, 6, 21, "b")                                             # bunting post
+for x in range(9, 30):                                               # sagging line with pennants
+    y = 5 + round(4 * (1 - ((x - 19.5) / 10.5) ** 2))
+    c[y][x] = "k"
+    if x % 3 == 0:
+        col = "cay"[(x // 3) % 3]
+        c[y + 1][x] = col
+        c[y + 1][x + 1] = SHADE[col]
+        c[y + 2][x] = col
+for y in range(22, 31):                                              # stage
+    for x in range(15, 32):
+        if y in (22, 24):
+            c[y][x] = "k"
+        elif y == 23:
+            c[y][x] = "b" if x < 30 else "B"
+        else:
+            c[y][x] = "k" if x in (15, 31) or y == 30 else ("c" if (x // 2) % 2 else "s")
+put(c, DUEL, 16, 13)
+put(c, [r.translate(str.maketrans("aA", "cC")) for r in DUEL], 23, 13)
+SPRITES["holding:Festival & Games"] = fin32(c)
 
 # Court Armoury: stone hall, royal hangings, crest with crossed blades over the arched door, tall windows
 c = cv32()
@@ -1297,6 +1355,67 @@ for y in range(28, 31):
     for x in (1, 11, 21, 29):
         c[y][x] = "k"
 SPRITES["holding:Shipyard"] = fin32(c)
+
+# Marine Barracks (key: Ropewalk; Rising Prowess): half-timber barracks under red tile with a red banner on the ridge,
+# painted round shields hung between the timbers, a ship's boat drawn up on the water beside it, oars shipped upright
+c = cv32()
+roof(c, 10, 4, 10)
+flag(c, 10, 0, "c", 4)
+wall(c, 0, 14, 21, 17, "w")
+for xx in (7, 14):
+    vline(c, xx, 15, 29, "b")
+hline(c, 1, 19, 21, "b")
+for x0, col in ((1, "c"), (8, "a"), (15, "c")):
+    put(c, [".kkk.", "k" + col + col + SHADE[col] + "k", "k" + col + "y" + SHADE[col] + "k",
+            "k" + SHADE[col] * 3 + "k", ".kkk."], x0, 15)
+win4(c, 2, 23)
+win4(c, 15, 23)
+door4(c, 9, 23, 8)
+water(c, 27, 21, 31)
+for x in (24, 28):                                                   # two oars stood upright, blades up
+    put(c, [".k.", "kbk", "kbk", "kBk", ".k."], x - 1, 12)
+    vline(c, x, 17, 24, "b")
+put(c, ["k..........k",
+        "kbkkkkkkkkbk",
+        "kbbbbbbbbbBk",
+        ".kbbybbybBk.",
+        "..kkkkkkkk.."], 20, 23)
+SPRITES["holding:Marine Barracks"] = fin32(c)
+
+# Galley Slips (key: Sail Loft; Established Prowess): a covered slip between dressed-stone piers under red tile, a
+# galley on the ways inside with its oars run in, the iron ram and stem out over the water
+c = cv32()
+for i in range(5):                                   # long tiled roof, hipped at the ends
+    for x in range(4 - i, 22 + i):
+        c[8 + i][x] = "k" if x in (4 - i, 21 + i) or i == 0 else ("R" if x > 18 + i or (i % 2 == 0 and x % 2) else "r")
+hline(c, 0, 25, 13, "K")
+flag(c, 12, 2, "c", 6)
+for y in range(14, 31):                              # dark open slip under the roof
+    for x in range(1, 25):
+        c[y][x] = "d"
+for x0 in (0, 21):                                   # dressed-stone piers
+    box(c, x0, 14, 4, 17, "t")
+    for y in range(16, 30, 3):
+        c[y][x0 + 2] = "T"
+water(c, 27, 25, 31)
+put(c, ["k" * 26, "kbBbBbBbBbBbBbBbBbBbBbBbBk"], 0, 26)   # the ways
+for x in (3, 9, 15, 21):                               # cradle
+    put(c, ["kbk", "kBk"], x, 24)
+put(c, ["..kk",
+        ".kbk",
+        "kbbk",
+        "kbk.",
+        "kbk.",
+        "kbkkkkkkkkkkkkkkkkkkkkkk",
+        "kbbbbbbbbbbbbbbbbbbbbbbBk",
+        "kbkbbkbbkbbkbbkbbkbbkbbBk",
+        ".kbbbbbbbbbbbbbbbbbbbbBBkkkk",
+        "..kkkkkkkkkkkkkkkkkkkkkkkmMk",
+        "........................kkk."], 2, 15)
+put(c, ["kk", "kbk", ".kbk", "..kb"], 25, 15)          # stem post curving up
+for x in range(5, 25, 3):                              # oars run in, blades on the ways
+    c[23][x] = "b"
+SPRITES["holding:Galley Slips"] = fin32(c)
 
 # Courtyard: seen from the front and above — a U of arcaded ranges under red tile round a paved court (joints run
 # back to a point over the far range), the side ranges' front ends square the outline, a fountain in the middle so
@@ -2989,6 +3108,9 @@ SPRITES["feet:Fishmongery"] = strip([".kk.....", "kmMk....", "kbBkeeee", "kkkkee
 SPRITES["feet:Furnace"] = strip(["..tt....", ".tuUt...", "tuuyUt..", "kkkkkkkk"],
                                 ["......", "......", "mmmmmm", "kbkbkb"],
                                 ["....tt..", "...tuUt.", "..tuyuUt", "kkkkkkkk"])
+# Arable Land strip: unused and kept on purpose. --check reports "feet:Arable Land: not a Raw Material" — ignore it.
+# The data defines "Arable Land" twice in NODES: the later live g_husbandry Holding replaces the deprecated g_raw one
+# (working as intended), so the deprecated one never reaches DEPRECATED_NODES and this strip has no Raw Material.
 SPRITES["feet:Arable Land"] = strip(["y.y.y...", "yyyYY...", "bybYB...", "BBBBBbyb"],
                                     ["..", "..", "bB", "yB"],
                                     ["...y.y.y", "...yyYYY", "...bybYB", "ybBBBBBB"])
@@ -3337,6 +3459,52 @@ put(c, ["kkkkkkkk.................kkkkkk",
         "....kkkkkkkkkkkkkkkkkkkkkkkkk..."], 14, 31)
 water(c, 38, 22, 47)                                                            # waterline across both hulls
 SPRITES["monument:Fleet Anchorage"] = fin32(c)
+
+# Merchant Armoury (key: Fleet Anchorage; Prowess + Industry — Drakteni, whose craft is conquest): a long stone arms
+# warehouse on the quay under red tile, a smoking forge chimney, a hoist dormer lowering a crate, an arcade racked with
+# polearms with the house's shield hung among them, a corsair galley under a dark lateen alongside
+c = cv48()
+water(c, 39)
+put(c, [".s.", "s..", ".s.", "kkk"] + ["kUk"] * 8, 3, 3)            # forge chimney
+for i in range(8):                                                   # long hipped roof
+    for x in range(7 - i, 24 + i):
+        c[12 + i][x] = "k" if x in (7 - i, 23 + i) or i == 0 else ("R" if x > 20 + i or (i % 2 == 0 and x % 2) else "r")
+box(c, 19, 12, 11, 8, "t")                                           # hoist dormer
+gable(c, 24, 6, 6)
+put(c, [".kkkkk.", "kdddddk", "kdddddk", "kdddddk", "kdddddk"], 21, 13)
+hline(c, 24, 33, 11, "b")
+c[10][33] = c[12][33] = "k"
+for y in range(20, 37):                                              # the warehouse wall
+    for x in range(0, 31):
+        c[y][x] = "k" if x in (0, 30) or y == 36 else ("T" if x >= 28 else "t")
+hline(c, 0, 30, 20, "K")
+courses(c, 1, 22, 27, 35)
+hline(c, 1, 29, 27, "T")
+for x0 in (2, 8, 14):
+    win4(c, x0, 22)
+for x0 in (2, 9, 16):                                                # arcade, racked polearms and a shield
+    put(c, ["..kkk..", ".kdddk.", "kdddddk", "kmdmdmk", "kbdbdbk", "kbdbdbk", "kbdbdbk", "kbdbdbk"], x0, 28)
+put(c, [".kkk.", "kcyCk", "kcCCk", ".kCk."], 18, 31)
+put(c, ["kk..", "kddk", "kddk", "kddk", "kddk", "kddk", "kddk", "kddk"], 24, 29)            # door
+put(c, ["k" * 48, "k" + "".join("T" if x % 6 == 3 else "t" for x in range(46)) + "k", "k" * 48], 0, 37)   # quay
+vline(c, 33, 13, 22, "m")                                            # the crate on the hoist rope, over the quay
+put(c, CRATE7, 30, 23)
+put(c, BARREL8, 30, 29)
+vline(c, 42, 6, 32, "k")                                             # corsair galley: mast, dark lateen
+for y in range(8, 27):
+    w = (y - 7) // 2
+    for x in range(42 - w, 43):
+        c[y][x] = "k" if x == 42 - w or y == 26 else ("c" if y in (17, 18) else ("U" if x > 39 else "u"))
+line(c, 35, 27, 47, 5, "b")
+put(c, ["kk", "kcC", "kcc"], 42, 3)
+put(c, ["k.........kk",
+        "kbkkkkkkkkbk",
+        "kbbbbbbbbbBk",
+        "kbkbkbkbkbBk",
+        ".kbbbbbbbBk.",
+        "..kkkkkkkk.."], 36, 33)
+water(c, 40, 36, 47)
+SPRITES["monument:Merchant Armoury"] = fin32(c)
 
 
 # ================================================================ BATCH: nurseries, brewhouse, works & arms (2026-11)
@@ -4534,8 +4702,9 @@ SPRITES["inf:Aqueducts"] = art(["kkkkkkkkkkkk",
 
 # ================================================================ BATCH 12: map pieces, retinues, markers (24)
 # Retinues share one body (head rows 3-9, torso 10-16, legs 17-22, feet on the ground row) so they read as a set;
-# rank shows in kit: Levy (wool hood, spear) < Man-at-Arms (kettle helm, mail, kite shield, mace) < Sergeant (sallet,
-# riveted brigandine, halberd) ; Oathsworn (great helm, pale surcoat, the oath-sword, lance). Lit from the upper left.
+# rank shows in kit, keyed by id, named as printed: Levies (Levy: wool hood, spear) < Warriors (Man-at-Arms: nasal
+# helm, quilted coat, round shield, axe) < Marines (kettle hat, mail collar, buckler, boathook) < Men-at-Arms (Sergeant:
+# sallet, riveted brigandine, halberd) < Oathsworn (Knight Templar: great helm, pale surcoat, the oath-sword, lance). Lit from the upper left.
 # 'p' = owner colour and 'P' its shade, both swapped per player; 'j' = skin in shade.
 SPRITES["army:Levy"] = art([
     "................k.......",
@@ -4563,30 +4732,58 @@ SPRITES["army:Levy"] = art([
     "...kkkkk.kkkkk..k.......",
 ])
 
+# Warriors (key: Man-at-Arms): nasal helm, quilted coat in the owner's colour, round shield, bearded axe
 SPRITES["army:Man-at-Arms"] = art([
     "........................",
-    "......kkkkkk............",
-    ".....kmmmmmMk...........",
-    "...kkkkkkkkkkkk.........",
-    ".....kmhhhhMk.....kmk...",
-    ".....kmhkhkjk....kmmMk..",
-    ".....kmhhhhjk.....kMk...",
-    ".....kMmjjjMk.....kbk...",
-    "....kkmmmmmmkk...kbk....",
-    "..kkkmmmmmmmMMk.kbk.....",
-    ".kpppkmmmmmmMMkkhk......",
-    "kppyPkmmmmmmMMkkk.......",
-    "kppyPkmmmmmMMMk.........",
-    "kyyyYkmmmmmMMMk.........",
-    "kppyPkbbbbbBBBk.........",
-    "kppyPkmmmmmMMMk.........",
-    ".kpyPkmmmmMMMMk.........",
-    "..kPk.kmmMkkMMk.........",
-    "...k..kmMk.kmMk.........",
-    "......kmMk.kmMk.........",
-    "......kMMk.kMMk.........",
-    ".....kkddk.kddkk........",
-    ".....kkkkk.kkkkk........",
+    "...............kkk......",
+    "..............kmmMk.....",
+    ".......kk.....kmMMk.....",
+    "......kmMk....kmMk......",
+    ".....kmmmMk....kbk......",
+    "....kmmmmmMk...kbk......",
+    "....kkkkmkkk...kbk......",
+    "....khkhmhkj...kbk......",
+    "....khhhmhjk...kbk......",
+    ".kkk.kjjjjk...kbk.......",
+    "kpqpkkppppkk..kbk.......",
+    "kqpppkpPpPpPkkhk........",
+    "kppyPkppppppPkkk........",
+    "kppPPkpPpPpPPk..........",
+    "kpPPPkbbbbbBBk..........",
+    ".kPPkkppppppPk..........",
+    "..kk.kpPpkPpPk..........",
+    ".....kbBk.kbBk..........",
+    ".....kBbk.kBbk..........",
+    ".....kbBk.kbBk..........",
+    "....kkddk.kddkk.........",
+    "....kkkkk.kkkkk.........",
+])
+
+# Marines: brimmed kettle hat, mail collar, owner-colour jack, a buckler, a boathook with its iron gaff, coiled rope
+SPRITES["army:Marines"] = art([
+    "..............kk........",
+    ".............kmMk.......",
+    "..............kmk.......",
+    "...............bk.......",
+    "......kkkk.....b........",
+    ".....kmmmMk....b........",
+    "...kkkkkkkkkk..b........",
+    ".....khhhhjk...b........",
+    ".....khkhkjk...b........",
+    ".....kjhhjjk...b........",
+    "....kkmmmmMkk..b........",
+    "...kpppppppPk..b........",
+    "..kpkpppppPkPk.b........",
+    "..kpkpppppPkPkkh........",
+    ".kmmkbbbbbBkkk.b........",
+    "kmyMkkppppPk...b........",
+    ".kMk.kpppPPk...b........",
+    "..k..kpPkPPk...b........",
+    ".....kbBk.kbBk.b........",
+    ".....kbBk.kbBk.b........",
+    ".....kbBk.kbBk.b........",
+    "....kkddk.kddkkB........",
+    "....kkkkk.kkkkkk........",
 ])
 
 SPRITES["army:Sergeant"] = art([
@@ -4642,8 +4839,37 @@ SPRITES["army:Knight Templar"] = art([
     "...kkkkk.kkkkk...k......",
 ])
 
-for _k, _dx in (("army:Levy", 6), ("army:Man-at-Arms", 5), ("army:Sergeant", 6), ("army:Knight Templar", 6)):
+for _k, _dx in (("army:Levy", 6), ("army:Man-at-Arms", 6), ("army:Marines", 6), ("army:Sergeant", 6),
+                ("army:Knight Templar", 6)):
     SPRITES[_k] = rank2(SPRITES[_k], _dx)          # each retinue stands as a unit: a second rank behind the first
+
+# first Man-at-Arms (kettle helm, mail, kite shield, mace): drawn when the id printed as Man-at-Arms; spare since it
+# prints as Warriors (flat, no second rank)
+SPRITES["alt:army Man-at-Arms kettle helm"] = art([
+    "........................",
+    "......kkkkkk............",
+    ".....kmmmmmMk...........",
+    "...kkkkkkkkkkkk.........",
+    ".....kmhhhhMk.....kmk...",
+    ".....kmhkhkjk....kmmMk..",
+    ".....kmhhhhjk.....kMk...",
+    ".....kMmjjjMk.....kbk...",
+    "....kkmmmmmmkk...kbk....",
+    "..kkkmmmmmmmMMk.kbk.....",
+    ".kpppkmmmmmmMMkkhk......",
+    "kppyPkmmmmmmMMkkk.......",
+    "kppyPkmmmmmMMMk.........",
+    "kyyyYkmmmmmMMMk.........",
+    "kppyPkbbbbbBBBk.........",
+    "kppyPkmmmmmMMMk.........",
+    ".kpyPkmmmmMMMMk.........",
+    "..kPk.kmmMkkMMk.........",
+    "...k..kmMk.kmMk.........",
+    "......kmMk.kmMk.........",
+    "......kMMk.kMMk.........",
+    ".....kkddk.kddkk........",
+    ".....kkkkk.kkkkk........",
+])
 
 # bandit army: a hooded leader under a skull banner, a ruffian with a raised club behind (no owner colour)
 SPRITES["map:bandit_army"] = art([
@@ -5339,6 +5565,26 @@ SPRITES["eq:Poleaxe"] = [   # long diamond spike, crescent head on a 2-px haft, 
     "....kyYk..kusk....",
     "....kbBk..ksk.....",
     "....kbBk...k......",
+]
+SPRITES["eq:Claymore"] = [   # long two-edged blade, iron quillons swept toward the point, long grip, wheel pommel
+    "................ks",
+    "...............kms",
+    "..............kmsk",
+    ".............kmsk.",
+    "............kmsk..",
+    "...........kmsk...",
+    "....k.....kmsk....",
+    "...kyk...kmsk.....",
+    "...kmk..kmsk......",
+    "...kmk.kmsk.......",
+    "....kmkmsk........",
+    ".....kmkk.........",
+    "....kbkmkkk.......",
+    "...kbk.kmmyk......",
+    ".kkbk...kkk.......",
+    "kmyk..............",
+    "kmmk..............",
+    ".kk...............",
 ]
 SPRITES["eq:Hunting Bow"] = [   # original style: no outline
     "..................",
@@ -6863,8 +7109,11 @@ def sprite_key(name, ns):
         return "inf:" + name if "inf:" + name in SPRITES else None
     node = ns.get("NODES", {}).get(name)
     if node:
-        if node.get("type") == "Monument" and "monument:" + name in SPRITES:
-            return "monument:" + name
+        if node.get("type") == "Monument":
+            if shown and "monument:" + shown in SPRITES:         # art keyed by the printed name (Fleet Anchorage -> Merchant Armoury)
+                return "monument:" + shown
+            if "monument:" + name in SPRITES:
+                return "monument:" + name
         if shown and "holding:" + shown in SPRITES:            # art keyed by the printed name (id Coliseum, shown Drill Yard)
             return "holding:" + shown
         if "holding:" + name in SPRITES:

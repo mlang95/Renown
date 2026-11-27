@@ -7,15 +7,18 @@
    "mountain",
    "plains",
    "tundra",
-   "water"
+   "water",
+   "wetland"
   ],
   "shares": {
    "mountain": 0.3,
-   "tundra": 0.1
+   "tundra": 0.1,
+   "wetland": 0.05
   },
   "morphology": {
    "mountain": "scatter",
-   "tundra": "blob"
+   "tundra": "blob",
+   "wetland": "perimeter"
   },
   "buffers": [],
   "band": {},
@@ -55,8 +58,24 @@
   },
   "climate": "wastes",
   "notes": "Herding clans under a chief \u2014 the line Vogen reached in 1136 and got no further. Broken country rather than a wall: peaks stand alone or join in short ridges, occasionally two hexes thick. Every route exists and none is fast, so an army bleeds tempo everywhere instead of being stopped in one pass. No forest, so forestry is unavailable.",
+  "perimeter": {
+   "wetland": [
+    16,
+    [
+     10,
+     18
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     3
+    ]
+   ]
+  },
   "massif": {},
-  "perimeter": {},
   "core": {},
   "ridge": {}
  },

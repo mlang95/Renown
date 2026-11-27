@@ -676,6 +676,8 @@ def assign_default_playstyle(loadout):
     w_ap = _wstat("ap", 0)
     sh_init = SHIELDS[shield]["init"] if (shield and shield in SHIELDS) else 0
     base_init = w_init + sh_init
+    from dice_config import blunder_at as _blunder_at
+    _floor = _blunder_at()          # thresholds below sit on the data's scale (were 0 / 1 when Blunder was -2)
 
     # Keyword names come from the data constants (the old literals "One Shot" /
     # "Rend" no longer match anything the data emits).
@@ -739,7 +741,7 @@ def assign_default_playstyle(loadout):
     # NOTE: Gothic Plate no longer strips Steady (Immune Steady deprecated). A Steady weapon
     # keeps its init-floor in any armor, so steady_floor depends only on the weapon's tags.
     steady_floor = ("Steady" in w_tags)
-    init_fragile_heavy = is_heavy_armor and base_init <= 0 and not steady_floor and not has_shield
+    init_fragile_heavy = is_heavy_armor and base_init <= _floor + 2 and not steady_floor and not has_shield
     if init_fragile_heavy:
         return "Vanguard" if w_ap <= -4 else "Anchor"
 
@@ -778,7 +780,7 @@ def assign_default_playstyle(loadout):
         return "Aggressor"
 
     # ── 13. Fast/light melee → Skirmisher (positioning over committed fights). ──
-    if base_init >= 1 or weapon in ("Short Sword", "Arming Sword", "Spears", "Cudgel",
+    if base_init >= _floor + 3 or weapon in ("Short Sword", "Arming Sword", "Spears", "Cudgel",
                                      "Daggers", "Flail", "Pike"):
         return "Skirmisher"
 

@@ -16,7 +16,7 @@ import numpy as np
 import dice_config as _dc_dwr   # DW_REROLL_RIPOSTE (Dual Wield test switch)
 from dice_config import (FACES, FOCUSED_THR, ROUT_THR, CAP_THR, AUTO_PASS_FLOOR,
                          PARRY_BASE, RECOVER_BASE, DEADLY_AP, parse_bonuses)
-from dice_config import NO_FALL_BACK, clamp_init
+from dice_config import NO_FALL_BACK, clamp_init, init_limits, blunder_at
 import os as _os_pt
 # PANIC TIMING - same switch and default as batch_engine: "instant" is the rule (adopted Nov 10 2026) = the side struck
 # first takes its Panic check as soon as it has lost 5 or more, before it Strikes back; RENOWN_PANIC_TIMING=after
@@ -59,6 +59,8 @@ def _build_tactic_tables():
     b_TS = np.zeros((n, n), dtype=np.int8)
     end  = np.zeros((n, n), dtype=bool)
     no_combat = np.zeros((n, n), dtype=bool)
+    a_blunder = np.zeros((n, n), dtype=bool)   # Tactic pairing makes this side Blunder (TACTIC_PAIRS blunder=True)
+    b_blunder = np.zeros((n, n), dtype=bool)
     # For no_combat cells, whether endurance is still spent this skirmish.
     # Default True for safety; Scout/Scout and Ambush/Ambush set False.
     no_combat_endurance = np.zeros((n, n), dtype=bool)
@@ -71,6 +73,8 @@ def _build_tactic_tables():
             b_I[i, j]  = b_mods["I"]
             b_TH[i, j] = b_mods["TH"]
             b_TS[i, j] = b_mods["TS"]
+            a_blunder[i, j] = a_mods.get("blunder", False)
+            b_blunder[i, j] = b_mods.get("blunder", False)
             end[i, j]  = a_mods.get("end", False) or b_mods.get("end", False)
             no_combat[i, j] = a_mods.get("no_combat", False) or b_mods.get("no_combat", False)
             # endurance_loss only matters if no_combat fired. If EITHER side flagged
@@ -81,6 +85,7 @@ def _build_tactic_tables():
     return {
         "a_I": a_I, "a_TH": a_TH, "a_TS": a_TS,
         "b_I": b_I, "b_TH": b_TH, "b_TS": b_TS,
+        "a_blunder": a_blunder, "b_blunder": b_blunder,
         "end": end,
         "no_combat": no_combat,
         "no_combat_endurance": no_combat_endurance,
@@ -117,8 +122,10 @@ class StaticArmy:
             endurance_bonus += 1
         # NOTE: Royal Pavilion's Immune Strained no longer grants +1 endurance (reverted in v2).
         self.endurance_start = ret["endurance"] + endurance_bonus
-        # Ministry of Military Strategy innate: maximum initiative ceiling raised to 3 (default 2).
-        self.max_init = 3 if "MaxInit3" in ld.extra_tags else 2
+        # Ministry of Military Strategy innate: maximum initiative ceiling raised to the data's INITIATIVE_MAX_MINISTRY
+        # (tag id "MaxInit3" kept from when that was 3).
+        _lo, _cap, _cap_min = init_limits()
+        self.max_init = _cap_min if "MaxInit3" in ld.extra_tags else _cap
         self.shaking = ret["shaking"]
         self.unshakable = ret.get("unbreakable", False)  # break-immunity flag; named .unshakable for legacy
         # Abbey: "Shake +1" tag = +1 to the shaken die roll, i.e. -1 to the effective shake
@@ -221,6 +228,24 @@ class StaticArmy:
         else:
             ranged_profile = None
             ranged_is_one_shot = False
+        # Advanced Ranger (Archery Butts): `ranged` is a One-Shot weapon and ranged2 a second Ranged Weapon carried instead
+        # of a Melee Weapon. Skirmish 1 Equips the One-Shot weapon (or ranged2, Equip:first=melee); later Skirmishes ranged2.
+        _r2 = getattr(ld, "ranged2", None)
+        ranged2_profile = RANGED[_r2] if _r2 else None
+        _first_r2 = bool(_r2) and EQUIP_FIRST_MELEE in ld.extra_tags
+        rp_first = ranged2_profile if _first_r2 else ranged_profile
+        rp_normal = ranged2_profile if _r2 else ranged_profile
+        # 2H: "Cannot use a Shield." A shield is only EQUIPPED in a skirmish whose weapon profile isn't 2H;
+        # while a 2H weapon is equipped the shield gives nothing (treated like a destroyed shield that
+        # skirmish: no save bonus, Initiative, -1TBH or keywords) but it is not lost.
+        # Buckler School ("Buckler 2H"): a Buckler Shield stays Equipped while a 2H weapon is
+        _buck2h = ld.shield == "Buckler Shield" and "Buckler 2H" in ld.extra_tags
+        _2h = lambda prof: TWO_H in (prof.get("tags") or []) and not (_buck2h and DUAL_WIELD not in (prof.get("tags") or []))
+        # Skirmish Field ("Tower 2H Ranged"): a Tower Shield stays Equipped while a 2H ranged weapon is, and then
+        # only the Tactics in "Tower 2H Tactics: a|b" may be used.
+        _tow2h = ld.shield == "Tower Shield" and "Tower 2H Ranged" in ld.extra_tags
+        _tow_tac = next((str(t).split(": ", 1)[1].split("|") for t in ld.extra_tags
+                         if str(t).startswith("Tower 2H Tactics: ")), None) if _tow2h else None
 
         # Tiltyard mastery: only meaningful when has_tiltyard is True
         tiltyard_mastery = getattr(ld, 'tiltyard_mastery', True) and ld.has_tiltyard
@@ -239,7 +264,7 @@ class StaticArmy:
         # Whether this army's ATTACK is a ranged strike, per phase (drives the new parry rules:
         # ranged = -1 to defender Parry capped at 6+, and a parry vs ranged never ripostes).
         self.uses_ranged_first = (ld.ranged is not None) and not _first_melee
-        self.uses_ranged_normal = is_pure_ranged_multi or _normal_ranged
+        self.uses_ranged_normal = is_pure_ranged_multi or _normal_ranged or bool(_r2)
 
         # ── Weapon-imposed tactic restrictions ──────────────────────────────
         # A ranged profile may declare `tactics_allowed`; while that weapon is the
@@ -251,13 +276,15 @@ class StaticArmy:
         # Formation); either list applies while that weapon is the Equipped one (the 2H set of Guige Strap /
         # a 1H/2H weapon uses its own profile). The attribute keeps its old name; it is the Equipped
         # weapon's mask now, not only the ranged weapon's.
-        def _tmask(prof):
+        def _tmask(prof, tower=False):
             al = (prof or {}).get("tactics_allowed"); bn = (prof or {}).get("tactics_banned")
+            if tower and _tow_tac and TWO_H in ((prof or {}).get("tags") or []):
+                al = [t for t in (al or TACTICS) if t in _tow_tac]
             if not al and not bn:
                 return None
             return np.array([(not al or t in al) and not (bn and t in bn) for t in TACTICS], dtype=bool)
-        _m_first = _tmask(ranged_profile) if self.uses_ranged_first else _tmask(melee_first_prof)
-        _m_normal = _tmask(ranged_profile) if self.uses_ranged_normal else _tmask(melee_normal_prof)
+        _m_first = _tmask(rp_first, True) if self.uses_ranged_first else _tmask(melee_first_prof)
+        _m_normal = _tmask(rp_normal, True) if self.uses_ranged_normal else _tmask(melee_normal_prof)
         _ms = [m for m in (_m_first, _m_normal) if m is not None]
         # one mask per army (packed once); if the two phases' weapons both restrict, their intersection
         self.tactic_mask_ranged = np.logical_and.reduce(_ms) if _ms else None
@@ -271,17 +298,11 @@ class StaticArmy:
                                   and tiltyard_mastery)
 
         # First-skirmish stats
-        # 2H: "Cannot use a Shield." A shield is only EQUIPPED in a skirmish whose weapon profile isn't 2H;
-        # while a 2H weapon is equipped the shield gives nothing (treated like a destroyed shield that
-        # skirmish: no save bonus, Initiative, -1TBH or keywords) but it is not lost.
-        # Buckler School ("Buckler 2H"): a Buckler Shield stays Equipped while a 2H weapon is
-        _buck2h = ld.shield == "Buckler Shield" and "Buckler 2H" in ld.extra_tags
-        _2h = lambda prof: TWO_H in (prof.get("tags") or []) and not (_buck2h and DUAL_WIELD not in (prof.get("tags") or []))
         if self.uses_ranged_first:
-            self.ap_first = ranged_profile["ap"] + mw_bonus
-            self.init_first = ranged_profile["init"]
-            self.shield_off_first = bool(ld.shield) and _2h(ranged_profile)
-            self.tags_first = self._compute_tags(ranged_profile, None if self.shield_off_first else ld.shield, ld, has_both=has_real_melee, first=True, ranged=True)
+            self.ap_first = rp_first["ap"] + mw_bonus
+            self.init_first = rp_first["init"]
+            self.shield_off_first = bool(ld.shield) and _2h(rp_first) and not _tow2h
+            self.tags_first = self._compute_tags(rp_first, None if self.shield_off_first else ld.shield, ld, has_both=has_real_melee, first=True, ranged=True)
         else:
             self.ap_first = melee_first_prof["ap"] + mw_bonus
             self.init_first = melee_first_prof["init"]
@@ -291,10 +312,10 @@ class StaticArmy:
         # Normal-skirmish stats (skirmishes 2+)
         if self.uses_ranged_normal:
             # Multi-shot bow keeps firing (ranged-only army, or a Tiltyard army that declares Ranged)
-            self.ap_normal = ranged_profile["ap"] + mw_bonus
-            self.init_normal = ranged_profile["init"]
-            self.shield_off_normal = bool(ld.shield) and _2h(ranged_profile)
-            self.tags_normal = self._compute_tags(ranged_profile, None if self.shield_off_normal else ld.shield, ld, has_both=has_real_melee, first=False, ranged=True)
+            self.ap_normal = rp_normal["ap"] + mw_bonus
+            self.init_normal = rp_normal["init"]
+            self.shield_off_normal = bool(ld.shield) and _2h(rp_normal) and not _tow2h
+            self.tags_normal = self._compute_tags(rp_normal, None if self.shield_off_normal else ld.shield, ld, has_both=has_real_melee, first=False, ranged=True)
         else:
             # Standard: melee for S2+. This covers:
             #   - Melee-only: use melee weapon every skirmish
@@ -641,6 +662,8 @@ def _equip_opts(ld):
     no choice. Options: "ranged"; "melee" = the 1H/main melee weapon (with its Shield); "2h" = the 2H set
     (Guige Strap's weapon_2h, or a 1H/2H weapon's 2H profile while it carries a Shield). One-Shot ranged
     is an option in the first Skirmish only; a ranged-only army (no real melee) has no choice."""
+    if getattr(ld, "ranged2", None):                 # Advanced Ranger: "melee" here = the second Ranged Weapon
+        return ("ranged", "melee"), ("melee",)
     real = ld.weapon is not None and ld.weapon != "Farm Tools"
     if not real:
         return None
@@ -669,6 +692,8 @@ def _equip_kind(ld):
     o = _equip_opts(ld)
     if o is None:
         return None
+    if getattr(ld, "ranged2", None):
+        return "advanced"                            # Advanced Ranger: One-Shot or the second Ranged Weapon in Skirmish 1
     if ld.ranged:
         return "multi" if "ranged" in o[1] else "one"
     return "guige" if getattr(ld, "weapon_2h", None) else "profile"
@@ -880,6 +905,12 @@ def prune_unused_weapons(pool, report, share=PRUNE_SHARE, cheap_tier=PRUNE_CHEAP
                 why = "ranged unused"
             elif s < 1 - share and pricey(r["weapon"]):
                 why = "melee unused"
+        elif r["kind"] == "advanced":
+            # Advanced Ranger: "melee" = the second Ranged Weapon, always Equipped after Skirmish 1, so only the One-Shot
+            # weapon can go unused (the second weapon scores best in Skirmish 1 nearly every time)
+            s = _share(r, ("melee",), ("first",))
+            if s > share:
+                why = "One-Shot unused"
         elif r["kind"] == "guige":
             s = _share(r, ("2h",), ("first", "later"))
             if s > share and (pricey(r["weapon"]) or r.get("buckler_2h")):
@@ -1037,6 +1068,7 @@ def _best_response_table(tab, me_static, opp_static, me_first, opp_first):
 
     a_I, a_TH, b_I, b_TH = tab["a_I"], tab["a_TH"], tab["b_I"], tab["b_TH"]
     end = tab["end"]; no_combat = tab["no_combat"]
+    a_bl, b_bl = tab.get("a_blunder"), tab.get("b_blunder")   # Tactic-pairing Blunder (None: older tables)
 
     counter = np.zeros(n, dtype=np.int8)
     for opp_tac in range(n):
@@ -1060,8 +1092,8 @@ def _best_response_table(tab, me_static, opp_static, me_first, opp_first):
                                      me_static.max_init, np))
             op_init = int(clamp_init(np.int64(opp_base_init + _oi), opp_static.base_init_neg(opp_first) + min(_oi, 0),
                                      opp_static.max_init, np))
-            my_tripped = my_init <= -2
-            op_tripped = op_init <= -2
+            my_tripped = my_init <= blunder_at() or (a_bl is not None and bool(a_bl[my_tac, opp_tac]))
+            op_tripped = op_init <= blunder_at() or (b_bl is not None and bool(b_bl[my_tac, opp_tac]))
             # my expected kills on the opponent this skirmish.
             # Tripped (init <= -2) = BLUNDER: still fights, but to-hit clamped to 6+ best (not 0
             # kills). This matches the real combat loop (a_th_pre = max(.,6) when tripped), so the
@@ -1181,7 +1213,7 @@ def _roll_saves_vec(rng, n, save_target, n_strikes, shatter_strikes, atk_has_poi
         n_strikes_arr, deadly_arr, save_clip_arr, deadly_clip_arr, ap_arr,
         _cp._as_bool_arr(atk_has_poison, n), parry_mask, parry_thr_arr, regen_thr_arr,
         riposte_mask, rip5_arr, prr, parry_rolls2,
-        bool(PARRY_BEFORE_SAVE), bool(atk_has_halfsword), bool(_cp.DEADLY_NO_RECOVER), bool(_dc_dwr.DW_REROLL_RIPOSTE))
+        bool(PARRY_BEFORE_SAVE), bool(atk_has_halfsword), bool(_cp.DEADLY_NO_RECOVER), bool(_dc_dwr.DW_REROLL_RIPOSTE), int(_dc_dwr.DW_PARRY_FLOOR))
     if rec_out is not None:
         rec_out += recovered
     return casualties, ripostes
@@ -1458,6 +1490,7 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
         # Orient tab so "me"=B: swap the a_/b_ mod arrays and transpose so index is [b_tac, a_tac].
         tab_b = {"a_I": tab["b_I"].T, "a_TH": tab["b_TH"].T,
                  "b_I": tab["a_I"].T, "b_TH": tab["a_TH"].T,
+                 "a_blunder": tab["b_blunder"].T, "b_blunder": tab["a_blunder"].T,
                  "end": tab["end"].T, "no_combat": tab["no_combat"].T}
         b_counter_tbl = _best_response_table(tab_b, b_static, a_static, me_first=True, opp_first=True)
 
@@ -1769,7 +1802,7 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
         # they'd carried no shield at all.
         a_init_restore = np.where((a_shield_destroyed | _a_shoff), -a_static.shield_init, 0).astype(np.int64)
         b_init_restore = np.where((b_shield_destroyed | _b_shoff), -b_static.shield_init, 0).astype(np.int64)
-        # Init ceiling is per-unit (Ministry innate raises it to 3); floor is -2 (Blunder).
+        # Init ceiling is per-unit (Ministry innate raises it to INITIATIVE_MAX_MINISTRY); Blunder at INITIATIVE_MIN.
         a_init = clamp_init(a_base_init + a_I_mod + a_init_restore,
                             a_static.base_init_neg(first) + np.minimum(a_I_mod, 0) + a_init_restore, a_static.max_init, np)
         b_init = clamp_init(b_base_init + b_I_mod + b_init_restore,
@@ -1797,8 +1830,8 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
         # Skirmish); Immune Blunder (Sovereign Prowess, Colossus) negates both. Strike order is Initiative only.
         _a_tg = a_static.tags_first if first else a_static.tags_normal
         _b_tg = b_static.tags_first if first else b_static.tags_normal
-        a_tripped = ((a_init <= -2) | bool(first and "Blunder first" in _a_tg)) & proceed & (not ("Immune Blunder" in _a_tg))
-        b_tripped = ((b_init <= -2) | bool(first and "Blunder first" in _b_tg)) & proceed & (not ("Immune Blunder" in _b_tg))
+        a_tripped = ((a_init <= blunder_at()) | tab["a_blunder"][a_tac, b_tac] | bool(first and "Blunder first" in _a_tg)) & proceed & (not ("Immune Blunder" in _a_tg))
+        b_tripped = ((b_init <= blunder_at()) | tab["b_blunder"][a_tac, b_tac] | bool(first and "Blunder first" in _b_tg)) & proceed & (not ("Immune Blunder" in _b_tg))
         a_first_mask = (a_init > b_init) & proceed
         b_first_mask = (b_init > a_init) & proceed
         simul_mask = (a_init == b_init) & proceed

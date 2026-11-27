@@ -73,7 +73,7 @@
 <text x="383" y="223" font-size="8.2" fill="#2b2620">Episcopal Court</text>
 <rect x="374" y="64" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
 <rect x="374" y="64" width="5" height="24" fill="#9E2B25"/>
-<text x="383" y="79" font-size="8.2" fill="#2b2620">Drill Yard</text>
+<text x="383" y="79" font-size="8.2" fill="#2b2620">Coliseum</text>
 <rect x="374" y="100" width="118" height="24" rx="4" fill="#ffffff" stroke="#C6A024" stroke-width="1.4"/>
 <rect x="374" y="100" width="5" height="24" fill="#C6A024"/>
 <text x="383" y="115" font-size="8.2" fill="#2b2620">Jester's Court</text>
@@ -103,7 +103,7 @@
 <text x="727" y="223" font-size="8.2" fill="#2b2620">Execution Dock</text>
 <rect x="718" y="64" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
 <rect x="718" y="64" width="5" height="24" fill="#9E2B25"/>
-<text x="727" y="79" font-size="8.2" fill="#2b2620">List Yard</text>
+<text x="727" y="79" font-size="8.2" fill="#2b2620">Festival &amp; Games</text>
 <rect x="718" y="100" width="118" height="24" rx="4" fill="#ffffff" stroke="#C6A024" stroke-width="1.4"/>
 <rect x="718" y="100" width="5" height="24" fill="#C6A024"/>
 <text x="727" y="115" font-size="8.2" fill="#2b2620">Chancery</text>
@@ -203,7 +203,7 @@
 <text x="555" y="285" font-size="8.2" fill="#2b2620">Toll House</text>
 <rect x="718" y="306" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
 <rect x="718" y="306" width="5" height="24" fill="#9E2B25"/>
-<text x="727" y="321" font-size="8.2" fill="#2b2620">Levy Hall</text>
+<text x="727" y="321" font-size="8.2" fill="#2b2620">Levies Hall</text>
 <rect x="718" y="342" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
 <rect x="718" y="342" width="5" height="24" fill="#2E5A8C"/>
 <text x="727" y="357" font-size="8.2" fill="#2b2620">Gilded Foundry</text>

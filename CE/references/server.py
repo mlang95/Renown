@@ -69,7 +69,7 @@ Chat — kept out of shared state; recipients filtered here, never on the client
 import http.server, socketserver, json, os, sqlite3, urllib.parse, datetime, threading, hmac, re, hashlib, secrets, time
 
 HERE   = os.path.dirname(os.path.abspath(__file__))
-HTML   = os.path.join(HERE, "settlement_board.html")
+HTML   = os.environ.get("RENOWN_BOARD_HTML", os.path.join(HERE, "settlement_board.html"))   # another built board to serve instead
 DB     = os.environ.get("RENOWN_DB", os.path.join(HERE, "renown.db"))
 PORT   = int(os.environ.get("PORT", "8000"))
 TOKEN  = os.environ.get("RENOWN_TOKEN", "")

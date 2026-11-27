@@ -1,0 +1,8 @@
+{
+  "_about": "Build plans for sim_runner --plans. target: Holding put at the head of the seat's chain plan; lean: Domains ranked first; retinue: strongest Retinue the seat raises; fits: culture Domains the plan suits (any one) when plans are dealt by fit, [] = every culture. unique: at most one seat per game (single-owner Monument).",
+  "Natural":     {},
+  "Levy":        { "retinue": "Levy" },
+  "Man-at-Arms": { "target": "Coliseum", "retinue": "Man-at-Arms", "lean": ["Prowess"], "fits": ["Prowess", "Industry", "Cunning"] },
+  "Sergeant":    { "target": "War College", "retinue": "Sergeant", "lean": ["Prowess"], "fits": ["Prowess"] },
+  "Knight":      { "target": "Preceptory of the Knight's Templar", "retinue": "Knight Templar", "lean": ["Piety", "Prowess"], "fits": ["Piety", "Prowess"], "unique": true }
+}

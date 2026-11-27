@@ -18,13 +18,13 @@ function escDriver(){return !D.players.some(q=>!escIsAi(q)&&mine(q)&&!sameP(q,es
 const ESC_STEPS=[["Rising",RIS],["Established",EST],["Sovereign",SOV]];
 
 // ---- setup ----
-function escStartLoad(){const s=ESCD.start||{};return {retinue:s.retinue||"Levy",weapon:s.weapon||"Farm Tools",ranged:"None",armor:s.armor||"Cloth",shield:"None",weapon2h:"None"};}
+function escStartLoad(){const s=ESCD.start||{};return {retinue:s.retinue||"Levy",weapon:s.weapon||"Farm Tools",ranged:"None",ranged2:"None",armor:s.armor||"Cloth",shield:"None",weapon2h:"None"};}
 function escArmy(p){const b=p.board;b.armies=b.armies||[];let a=b.armies.find(x=>String(x.id)==="1");
   if(!a){a=Object.assign({id:1,label:p.name,count:ESCD.army_size,fatigue:0,open:true},escPB(p).load||escStartLoad());
     a.endurance=+((EQ.retinues[a.retinue]||{}).endurance)||0;b.armies=[a];}
   return a;}
 function escRefit(p){const a=escArmy(p),L=escPB(p).load||escStartLoad();
-  Object.assign(a,{retinue:L.retinue,weapon:L.weapon,weapon2h:L.weapon2h||"None",ranged:L.ranged||"None",armor:L.armor,shield:L.shield||"None",label:p.name,
+  Object.assign(a,{retinue:L.retinue,weapon:L.weapon,weapon2h:L.weapon2h||"None",ranged:L.ranged||"None",ranged2:L.ranged2||"None",armor:L.armor,shield:L.shield||"None",label:p.name,
     count:ESCD.army_size,fatigue:0,strained:false,blunder:false});
   if(L.b2h!=null)a.b2h=L.b2h;else delete a.b2h;
   a.endurance=+((EQ.retinues[a.retinue]||{}).endurance)||0;p.board.armies=[a];return a;}
@@ -92,16 +92,18 @@ function escGear(b){const u=escU(b),okT=(it,n)=>tierOK(it.tier,u.wTiers)||u.anyT
     armor:Object.keys(EQ.armors).filter(n=>n==="Cloth"||u.armors.has(n)),
     shield:["None"].concat(u.shields?Object.keys(EQ.shields).filter(k=>k!=="null"&&tierOK(EQ.shields[k].tier,unlockedShieldTiers(u))):[]),
     // Guige Strap: a second set beside the 1H weapon + Shield: a 2H weapon, or (Florentine) a 1H weapon to Dual Wield
+    ranged2:["None"].concat((u.mods||[]).some(m=>m.tok==="Advanced Ranger")?Object.keys(EQ.ranged).filter(n=>!(EQ.ranged[n].tags||[]).includes("One-Shot")&&u.rangedUnl.has(n)&&okT(EQ.ranged[n],n)&&reqMet(EQ.ranged[n],u)):[]),
     weapon2h:["None"].concat((u.mods||[]).some(m=>m.tok==="Guige Strap")?Object.keys(EQ.weapons).filter(n=>{const it=EQ.weapons[n],t=it.tags||[];
       return ((t.includes("2H")&&!EQ.prof2hOf[n])||((u.mods||[]).some(m=>m.tok==="Florentine")&&canDualWield(n)))&&okT(it,n)&&reqMet(it,u)&&weaponUnlockMet(n,u);}):[])};}
 function escFixLoad(b,L){const G=escGear(b),pick=(k,v,d)=>G[k].includes(v)?v:d;
   const o={retinue:pick("retinue",L.retinue,G.retinue[0]||"Levy"),weapon:pick("weapon",EQ.prof2hOf[L.weapon]||L.weapon,G.weapon[0]||"Farm Tools"),
     ranged:pick("ranged",L.ranged||"None","None"),armor:pick("armor",L.armor,"Cloth"),shield:pick("shield",L.shield||"None","None"),
-    weapon2h:pick("weapon2h",L.weapon2h||"None","None")};
+    weapon2h:pick("weapon2h",L.weapon2h||"None","None"),ranged2:pick("ranged2",L.ranged2||"None","None")};
   if(L.b2h!=null&&prof2h(o.weapon))o.b2h=!!L.b2h;fixWeaponNotes(o);
   // the second set needs a 1H weapon + Shield to sit beside; carrying it rules out a Ranged weapon
   if(((EQ.weapons[o.weapon]||{}).tags||[]).includes("2H")||o.shield==="None")o.weapon2h="None";
   if(o.weapon2h!=="None")o.ranged="None";
+  if((o.weapon&&o.weapon!=="Farm Tools")||!((EQ.ranged[o.ranged]||{}).tags||[]).includes("One-Shot"))o.ranged2="None";   // Advanced Ranger: One-Shot + second Ranged, no Melee
   return o;}
 
 // ---- phases ----
@@ -151,7 +153,7 @@ function escStep(){const E=D.esc;let ch=false;
 let ESC_POOL=null;
 function escPool(){if(ESC_POOL)return ESC_POOL;const H=ESCD.holdNames||[];
   const rows=(ESCD.pool||[]).map(r=>({name:r[0],retinue:r[1],weapon:EQ.prof2hOf[r[2]]||r[2],shield:r[3]||"None",armor:r[4],ranged:r[5]||"None",
-    hold:r[6].map(i=>H[i]),wr:r[7],weapon2h:r[8]&&EQ.weapons[r[8]]?r[8]:"None"})).filter(r=>EQ.retinues[r.retinue]&&EQ.weapons[r.weapon]&&EQ.armors[r.armor]&&
+    hold:r[6].map(i=>H[i]),wr:r[7],weapon2h:r[8]&&EQ.weapons[r[8]]?r[8]:"None",ranged2:r[9]&&EQ.ranged[r[9]]?r[9]:"None"})).filter(r=>EQ.retinues[r.retinue]&&EQ.weapons[r.weapon]&&EQ.armors[r.armor]&&
     (r.shield==="None"||EQ.shields[r.shield])&&(r.ranged==="None"||EQ.ranged[r.ranged]));
   const key=r=>ESCD.poolRated?(r.wr||0):r.hold.length;           // no tournament win rates: investment stands in
   rows.sort((a,b)=>key(a)-key(b));rows.forEach((r,i)=>{r.pct=rows.length>1?i/(rows.length-1):1;});
@@ -217,9 +219,9 @@ function escArch(p){const own=[...escOwn(p.board)],P=escPool();let best=null,bs=
   if(own.length)P.forEach(r=>{const S=new Set(r.hold),inter=own.filter(n=>S.has(n)).length,j=inter/Math.max(1,new Set(own.concat(r.hold)).size);
     if(j>bs||(j===bs&&(r.wr||0)>((best||{}).wr||0))){bs=j;best=r;}});
   const pv=ESCD.pivot||{},committed=own.length>=(pv.commit_holdings||4)&&best&&own.filter(n=>best.hold.includes(n)).length/own.length>=(pv.commit_overlap||0.5);
-  return {row:committed?best:null,committed,state:committed?{p,hold:best.hold,domains:escNeedDoms(best.hold),load:{retinue:best.retinue,weapon:best.weapon,weapon2h:best.weapon2h,ranged:best.ranged,armor:best.armor,shield:best.shield}}
+  return {row:committed?best:null,committed,state:committed?{p,hold:best.hold,domains:escNeedDoms(best.hold),load:{retinue:best.retinue,weapon:best.weapon,weapon2h:best.weapon2h,ranged:best.ranged,ranged2:best.ranged2,armor:best.armor,shield:best.shield}}
     :{p,load:escShownLoad(p)}};}
-function escRowState(p,r){return {p,hold:r.hold,domains:escNeedDoms(r.hold),load:{retinue:r.retinue,weapon:r.weapon,weapon2h:r.weapon2h,ranged:r.ranged,armor:r.armor,shield:r.shield}};}
+function escRowState(p,r){return {p,hold:r.hold,domains:escNeedDoms(r.hold),load:{retinue:r.retinue,weapon:r.weapon,weapon2h:r.weapon2h,ranged:r.ranged,ranged2:r.ranged2,armor:r.armor,shield:r.shield}};}
 function escAiRetarget(ai){const cfg=escAiCfg(),m=escAiMem(),pv=ESCD.pivot||{};if(!cfg||!cfg.pivot)return;
   const dyn=cfg.pivot==="dynamic";if(!dyn&&(m.pivots||0)>=(pv.max_pivots||1))return;
   const foe=escFoe(ai),arch=escArch(foe);if(!dyn&&!arch.committed)return;
@@ -274,7 +276,7 @@ function escBest(G,kind){return G[kind].slice().sort((a,b)=>escRank(kind,b)-escR
 function escAiLoad(ai){const cfg=escAiCfg()||{},m=escAiMem(),b=ai.board,G=escGear(b),tg=escRow(m.target);
   const has=(k,v)=>G[k].includes(v),pick=(k,v)=>v&&has(k,v)?v:null;
   const base={retinue:pick("retinue",tg&&tg.retinue)||escBest(G,"retinue"),armor:pick("armor",tg&&tg.armor)||escBest(G,"armor"),
-    weapon:pick("weapon",tg&&tg.weapon),shield:pick("shield",tg&&tg.shield),ranged:pick("ranged",tg&&tg.ranged),weapon2h:pick("weapon2h",tg&&tg.weapon2h)||"None"};
+    weapon:pick("weapon",tg&&tg.weapon),shield:pick("shield",tg&&tg.shield),ranged:pick("ranged",tg&&tg.ranged),weapon2h:pick("weapon2h",tg&&tg.weapon2h)||"None",ranged2:pick("ranged2",tg&&tg.ranged2)||"None"};
   if(!base.weapon){const is2=n=>((EQ.weapons[n]||{}).tags||[]).includes("2H"),want2=tg&&is2(tg.weapon),L=G.weapon.filter(n=>!want2||is2(n));
     base.weapon=(L.length?L:G.weapon).sort((a,b)=>escRank("weapon",b)-escRank("weapon",a))[0]||"Farm Tools";}
   if(base.shield==null)base.shield=((EQ.weapons[base.weapon]||{}).tags||[]).includes("2H")?"None":escBest(G,"shield");

@@ -47,6 +47,10 @@ set CULTURES=random
 set SEED=1
 set WILD_OUTLAW=1
 set HARDCORE=0
+REM BANDIT_OPTS : the Host's Bandit options at Setup, as key=0/1 pairs separated by commas; blank = the data's BANDIT_OPTIONS.
+REM           Keys: outlaw_grows, outlaw_clearable, era_standing, spring_spawn, spring_mechanics, bandit_armies
+REM           e.g. outlaw_grows=0,outlaw_clearable=0,era_standing=1
+set BANDIT_OPTS=
 
 REM ============================ RUN SETTINGS ==================================
 REM WORKERS : parallel games (one Node worker thread each, ~150 MB apiece).
@@ -59,20 +63,24 @@ set END_SCREENS=20
 set REBUILD=1
 REM ============================================================================
 
+set "DATA_FILE=renown_data_d10.py"
+set "BOARD_FILE=settlement_board.html"
+set "BOARD_ARG="
+if not "%BANDIT_OPTS%"=="" set "BOARD_ARG=%BOARD_ARG% --bandit-opts %BANDIT_OPTS%"
 if "%TAG%"=="" for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmm"') do set TAG=sim_%%i
 set OUT=%~dp0..\lab_out\sim\%TAG%
 
 if "%REBUILD%"=="1" (
-  echo Rebuilding the settlement board from renown_data_d10.py ...
+  echo Rebuilding the settlement board from %DATA_FILE% ...
   pushd "%~dp0..\references"
   set PYTHONPATH=%~dp0..
-  %PY_BUILD% gen_settlement_board.py --data ..\renown_data_d10.py --rules ..\RULES_push_simple.md --out settlement_board.html
+  %PY_BUILD% gen_settlement_board.py --data ..\%DATA_FILE% --rules ..\RULES_push_simple.md --out %BOARD_FILE%
   if errorlevel 1 ( popd & echo BOARD BUILD FAILED & pause & exit /b 1 )
   popd
   echo.
 )
 
-%NODE% sim_runner.js --players "%PLAYERS%" --maps "%MAPS%" --games %GAMES% --turns %TURNS% --workers %WORKERS% --seed %SEED% --age "%AGE%" --cultures "%CULTURES%" --stop-max-renown %STOP_MAX_RENOWN% --wild %WILD_OUTLAW% --hardcore %HARDCORE% --tag "%TAG%" --out "%OUT%"
+%NODE% sim_runner.js --players "%PLAYERS%" --maps "%MAPS%" --games %GAMES% --turns %TURNS% --workers %WORKERS% --seed %SEED% --age "%AGE%" --cultures "%CULTURES%" --stop-max-renown %STOP_MAX_RENOWN% --wild %WILD_OUTLAW% --hardcore %HARDCORE% %BOARD_ARG% --tag "%TAG%" --out "%OUT%"
 if errorlevel 1 ( echo SIMULATION FAILED & pause & exit /b 1 )
 
 echo.

@@ -1,0 +1,13 @@
+{
+  "tag": "TM_TM_plans",
+  "sims": [
+    "TM_plans"
+  ],
+  "bucket": 1,
+  "runs": 25,
+  "mode": "optimal",
+  "min_size": 5,
+  "dice": "d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src last_run d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst @ 2026-11-25T18:46:13+00:00",
+  "dice_source": "last_run d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst @ 2026-11-25T18:46:13+00:00",
+  "utc": "2026-11-26T01:21:54Z"
+}

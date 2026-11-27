@@ -3,6 +3,10 @@
 //   node sim_runner.js --players 3,4,5 --maps Default,"Bleak Highlands" --games 20 --turns 30 --workers 7 --tag test
 // Options (all optional): --players --maps (names, or "all") --games --turns --workers --seed --age (name | random)
 //   --cultures (random | list, cycled) --tag --out --board (built settlement_board.html) --stop-max-renown (0/1) --limit (debug: stop after N games)
+//   --lineups 1 | file.json [--lineup-set name,…] (fixed culture lineups from lineups.json, in place of --players / --cultures)
+//   --plans (all | Name,Name …: build plans from plans.json, one per seat) --plans-file --plan-deal (fit | random)
+//   --hard (none | all | rotate: one seat per game, seat = game number mod players | 0,2: those seats): seats that play the
+//     "hard" AI (PT(p).aiLevel = "hard"); --mirror 1: every game also runs from the same seed with no hard seat (cfg.pair links them)
 "use strict";
 const { Worker, isMainThread, parentPort, workerData } = require("worker_threads");
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -13,7 +17,7 @@ if (!isMainThread) {
   parentPort.on("message", async job => {
     if (job === "exit") process.exit(0);
     let res;
-    try { const w = newWorld(job.seed, workerData.board); res = await w.SIM.run(job.cfg); res = JSON.parse(JSON.stringify(res)); }
+    try { const w = newWorld(job.seed, workerData.board); res = await w.SIM.run(job.cfg); res.seed = job.seed; res = JSON.parse(JSON.stringify(res)); }
     catch (e) { res = { error: String(e && e.stack || e).split("\n").slice(0, 4).join(" | "), cfg: job.cfg }; }
     parentPort.postMessage({ id: job.id, res });
   });
@@ -30,6 +34,10 @@ function shuffle(L, rnd) { L = L.slice(); for (let i = L.length - 1; i > 0; i--)
 
 (async () => {
   const A = args(), { newWorld, CE } = require("./engine/load_board");
+  // --bandit-opts "outlaw_grows=0,era_standing=1": the Host's Bandit options (BANDIT_OPTIONS keys); unset = the data's defaults
+  // --bandit-growth N: Bandit Camps grow +N every turn in every Era (BANDIT_GROWTH_PER_ERA overridden for the run)
+  // --wild-spawn 0: Wild Outlaw Country zones spawn no Spring camp either (WILD_OUTLAW spring_spawn; their camps still grow)
+  const BOPTS = A["bandit-opts"] ? Object.fromEntries(String(A["bandit-opts"]).split(",").map(x => x.trim().split("=")).filter(x => x[0]).map(([k, v]) => [k, v !== "0"])) : undefined;
   const board = A.board || process.env.RENOWN_SIM_BOARD || path.join(CE, "references", "settlement_board.html");
   // read the menus (maps, cultures, ages) from the board itself
   const probe = newWorld(1, board), vm = require("vm");
@@ -46,12 +54,60 @@ function shuffle(L, rnd) { L = L.slice(); for (let i = L.length - 1; i > 0; i--)
   // ---- the job list: every (players, map) cell × games; cultures dealt from a reshuffled deck ----
   const rnd = mulberry(seed), jobs = [];let deck = [];
   const deal = n => { const pick = []; while (pick.length < n) { if (!deck.length) deck = shuffle(cultures, rnd); const c = deck.shift(); if (!pick.includes(c) || cultures.length < n) pick.push(c); } return pick; };
-  for (const n of players) for (const m of maps) for (let g = 0; g < games; g++) {
-    const id = jobs.length;
-    jobs.push({ id, seed: Math.floor(rnd() * 2 ** 31) + 1, cfg: { game: id, players: n, map: m, mapSeed: Math.floor(rnd() * 1e6), age: A.age || "random", cultures: deal(n), turns, stopAtMaxRenown: A["stop-max-renown"] === "1", wild: A.wild !== "0", hardcore: A.hardcore === "1" } });
+  // ---- build plans (--plans all | Name,Name … ; --plans-file plans.json; --plan-deal fit | random): one per seat, dealt from a
+  // reshuffled deck like the cultures. "fit" gives a seat a plan whose fits list shares a Domain with its culture (Natural / Levy
+  // fit every culture). No --plans: no plans, the board's AI unchanged.
+  let PLANS = null, planNames = [];
+  if (A.plans) {
+    const pf = A["plans-file"] || path.join(__dirname, "plans.json"), all = JSON.parse(fs.readFileSync(pf, "utf8"));
+    PLANS = Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith("_")).map(([k, v]) => [k, Object.assign({ name: k }, v)]));
+    planNames = A.plans === "all" ? Object.keys(PLANS) : String(A.plans).split(",").map(s => s.trim()).filter(s => PLANS[s]);
+    if (!planNames.length) { console.log("no known plans in --plans", A.plans, "(known:", Object.keys(PLANS).join(", ") + ")"); process.exit(1); }
+  }
+  const cultDoms = JSON.parse(vm.runInContext("JSON.stringify(Object.fromEntries(Object.entries(RC.AI_PROFILES||{}).map(([k,v])=>[k,v.domains||[]])))", probe));
+  let pdeck = [];
+  const dealPlans = cs => { if (!PLANS) return null; const out = [], fit = (A["plan-deal"] || "fit") === "fit";
+    for (const c of cs) {
+      const ok = n => { const P = PLANS[n]; if (P.unique && out.some(o => o && o.name === n)) return false;
+        return !fit || !(P.fits || []).length || (P.fits || []).some(d => (cultDoms[c] || []).includes(d)); };
+      if (!pdeck.length) pdeck = shuffle(planNames, rnd);
+      let i = pdeck.findIndex(ok);
+      if (i < 0) { const alt = shuffle(planNames, rnd).find(ok) || "Natural"; out.push(PLANS[alt] || { name: "Natural" }); continue; }
+      out.push(PLANS[pdeck.splice(i, 1)[0]]);
+    }
+    return out; };
+  const mkCfg = (id, n, m, cs, lineup) => ({ game: id, players: n, map: m, mapSeed: Math.floor(rnd() * 1e6), age: A.age || "random", cultures: cs, plans: dealPlans(cs), turns, stopAtMaxRenown: A["stop-max-renown"] === "1", wild: A.wild !== "0", hardcore: A.hardcore === "1", banditOpts: BOPTS, wildSpawn: A["wild-spawn"] === "0" ? false : undefined, banditGrowth: A["bandit-growth"] != null ? +A["bandit-growth"] : undefined, lineup: lineup || undefined });
+  // --lineups lineups.json [--lineup-set name,name]: instead of --players / --cultures, every lineup × its sizes × maps × --games,
+  // each seat dealt from its group (lineups.json), no culture twice in a game
+  let LU = null;
+  if (A.lineups) {
+    LU = JSON.parse(fs.readFileSync(A.lineups === "1" ? path.join(__dirname, "lineups.json") : A.lineups, "utf8"));
+    const want = A["lineup-set"] ? String(A["lineup-set"]).split(",").map(s => s.trim()) : Object.keys(LU.lineups);
+    const grp = g => { const L = (LU.groups[g] || []).filter(c => menu.cultures.includes(c)); if (!L.length) throw new Error("lineup group " + g + " has no known culture"); return L; };
+    const dealL = (seats, n) => { const pick = [];
+      for (let i = 0; i < n; i++) { const s = seats[Math.min(i, seats.length - 1)], g = String(s).replace(/\*$/, "");
+        if (i >= seats.length && !String(seats[seats.length - 1]).endsWith("*")) throw new Error("lineup has fewer seats than " + n);
+        const c = shuffle(grp(g).filter(x => !pick.includes(x)), rnd)[0]; if (!c) throw new Error("group " + g + " too small for " + n + " seats"); pick.push(c); }
+      return shuffle(pick, rnd); };   // seat order random (seat 0 is the Host)
+    for (const name of want) { const L = LU.lineups[name]; if (!L) { console.log("unknown lineup", name); process.exit(1); }
+      for (const n of L.sizes.filter(x => menu.sizes[x])) for (const m of maps) for (let g = 0; g < games; g++) {
+        const id = jobs.length, cs = dealL(L.seats, n); jobs.push({ id, seed: Math.floor(rnd() * 2 ** 31) + 1, cfg: mkCfg(id, n, m, cs, name) }); } }
+  } else for (const n of players) for (const m of maps) for (let g = 0; g < games; g++) {
+    const id = jobs.length, cs = deal(n);
+    jobs.push({ id, seed: Math.floor(rnd() * 2 ** 31) + 1, cfg: mkCfg(id, n, m, cs) });
   }
   if (+A.limit) jobs.length = Math.min(jobs.length, +A.limit);
-  fs.writeFileSync(path.join(out, "config.json"), JSON.stringify({ tag, wild: A.wild !== "0", hardcore: A.hardcore === "1", board, boardMtime: fs.statSync(board).mtimeMs, players, maps, games, turns, seed, workers, cultures, age: A.age || "random", jobs: jobs.length, started: new Date().toISOString() }, null, 2));
+  // hard seats (--hard) and mirrored baselines (--mirror 1): the same job seed with no hard seat, so a seat's result pairs up
+  const hardMode = String(A.hard || "none");
+  if (hardMode !== "none") {
+    jobs.forEach((j, k) => { const n = j.cfg.players;
+      j.cfg.hard = hardMode === "all" ? [...Array(n).keys()] : hardMode === "rotate" ? [k % n] : hardMode.split(",").map(Number).filter(x => x >= 0 && x < n); });
+    if (A.mirror === "1") { const base = jobs.length;
+      for (let k = 0; k < base; k++) { const j = jobs[k]; j.cfg.pair = k;
+        jobs.push({ id: base + k, seed: j.seed, cfg: Object.assign({}, j.cfg, { game: base + k, hard: [], pair: k, mirrorOf: j.cfg.hard }) }); } }
+  }
+  if (LU) players.splice(0, players.length, ...[...new Set(jobs.map(j => j.cfg.players))].sort((x, y) => x - y));   // --lineups: the sizes actually dealt
+  fs.writeFileSync(path.join(out, "config.json"), JSON.stringify({ tag, wild: A.wild !== "0", hardcore: A.hardcore === "1", banditOpts: BOPTS, wildSpawn: A["wild-spawn"] !== "0", banditGrowth: A["bandit-growth"] != null ? +A["bandit-growth"] : null, board, boardMtime: fs.statSync(board).mtimeMs, players, maps, games, turns, seed, workers, cultures, age: A.age || "random", hard: hardMode, mirror: A.mirror === "1", lineups: LU ? [...new Set(jobs.map(j => j.cfg.lineup))] : null, plans: PLANS ? planNames : null, planDeal: PLANS ? (A["plan-deal"] || "fit") : null, jobs: jobs.length, started: new Date().toISOString() }, null, 2));
   console.log(`${jobs.length} games · players ${players.join(",")} · ${maps.length} map(s) · ${turns} turns · ${workers} workers → ${out}`);
 
   const sink = fs.createWriteStream(path.join(out, "games.jsonl"));

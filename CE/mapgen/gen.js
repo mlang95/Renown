@@ -1600,6 +1600,31 @@ function setupFits(m, zone, town, R) {
   }
   return null;
 }
+function equalizeStarts(m, p) {
+  /* Equal starts (preset equal_starts): every start-zone Town hill has each of the
+     map type's palette terrains (Grassland aside) within a Town's Reach, so every
+     seat can root the same Raw Materials. A missing terrain becomes one Grassland
+     hex 3..R from the Town, extending a patch of it where there is one, toward the
+     board edge, clear of every start rosette and Settlement spot. Added hexes are
+     listed in m.equalized (not zoneNotes, which count as violations). */
+  const R = p.start_terrain_range || 4, want = (p.palette || []).filter(t => t !== 'plains');
+  const keep = new Set(), mark = (c) => { keep.add(key(c[0], c[1])); for (const n of m.nbrs(c)) keep.add(key(n.col, n.row)); };
+  for (const z of m.startZones || []) for (const t of z.towns || []) mark(t);
+  for (const st of m.settlements || []) for (const s of st) mark(s);
+  const ctr = [Math.floor((m.width - 1) / 2), Math.floor((m.height - 1) / 2)];
+  m.equalized = [];
+  for (const z of m.startZones || []) for (const t of z.towns || []) for (const T of want) {
+    if (m.within(t, R).some(h => h.terrain === T)) continue;
+    let best = null, bs = -Infinity;
+    for (const h of m.within(t, R)) {
+      const c = [h.col, h.row], d = dist(c, t);
+      if (d < 3 || h.terrain !== 'plains' || keep.has(key(c[0], c[1])) || m.nbrs(c).length !== 6) continue;
+      const s = 2 * m.nbrs(c).filter(n => n.terrain === T).length + 0.3 * dist(c, ctr) + 0.1 * d;
+      if (s > bs) { bs = s; best = h; }
+    }
+    if (best) { best.terrain = T; m.equalized.push({ seat: z.seat, town: t.slice(), terrain: T, at: [best.col, best.row] }); }
+  }
+}
 function placeStartZones(m, p, rng) {
   /* Strategy B, massaged to the terrain: each seat starts at its place on the
      ring; if its zone cannot hold START_TOWNS legal Town hills (sea,
@@ -1901,6 +1926,7 @@ function build(p, seed) {
   }
   ensureRegionMaterial(m, p);
   placeStartZones(m, p, rng);
+  if (p.equal_starts) equalizeStarts(m, p);   // per map type, off unless the preset sets it: other maps generate exactly as before
   carveHills(m, p, p.hill_sep === undefined ? HILL_SEP : p.hill_sep);
   markHills(m, p.hill_sep === undefined ? HILL_SEP : p.hill_sep,
             hillPins(m), zoneBlock(m.startZones));

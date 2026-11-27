@@ -1102,6 +1102,7 @@ if hasattr(rd,"TACTIC_MATRIX") and hasattr(rd,"TACTICS"):
         if c.get("TS"): parts.append(f"Save{c['TS']:+d}")
         if c.get("end"): parts.append("Battle ends")
         if c.get("no_combat"): parts.append("No combat")
+        if c.get("blunder"): parts.append(html.escape(str(getattr(rd, "BLUNDER", "Blunder"))))
         return ", ".join(parts) if parts else "—"
     tt=rd.TACTICS
     # header row: your tactic (rows) vs their tactic (cols); cell = YOUR modifier

@@ -33,11 +33,13 @@ from renown_data import (
     STEADY, STRAIN, TWO_H, UNBREAKABLE, UNSTOPPABLE, UNWIELDY,
     IMMUNE_DESTROY_SHIELD, IMMUNE_STRAIN, IMMUNE_UNWIELDY,
 )
-from dice_config import RECOVER_BASE, parse_bonuses
+from dice_config import RECOVER_BASE, parse_bonuses, blunder_at
 Loadout = namedtuple("Loadout",
-    "name retinue weapon shield armor ranged has_tiltyard size extra_tags upkeep_per_retinue playstyle tiltyard_mastery pursuits military_pursuit_count domain_count weapon_2h")
-Loadout.__new__.__defaults__ = (None, True, frozenset(), 0, 0, None)  # playstyle, tiltyard_mastery, pursuits, mpc, domain_count, weapon_2h
+    "name retinue weapon shield armor ranged has_tiltyard size extra_tags upkeep_per_retinue playstyle tiltyard_mastery pursuits military_pursuit_count domain_count weapon_2h ranged2")
+Loadout.__new__.__defaults__ = (None, True, frozenset(), 0, 0, None, None)  # playstyle, tiltyard_mastery, pursuits, mpc, domain_count, weapon_2h, ranged2
 # weapon_2h: Guige Strap's second weapon (a 2H melee weapon carried beside the 1H weapon + Shield; no ranged).
+# ranged2: Advanced Ranger's second Ranged Weapon (Archery Butts): `ranged` is a One-Shot weapon Equipped in the first
+#          Skirmish, ranged2 a multi-shot Ranged Weapon carried instead of a Melee Weapon and Equipped after it.
 # ==============================================================================
 # Tier ordering, abbreviations
 # ==============================================================================
@@ -78,12 +80,14 @@ RETINUE_TIER = {
     # NO tier floors or caps — gear access is gated by infrastructure pursuits, not retinue.
     "Levy": 0,
     "Man-at-Arms": 1,
+    "Marines": 1,          # Nov 24 2026: unlocked by Ropewalk (Marine Barracks); between Man-at-Arms and Sergeant by cost
     "Sergeant": 2,
     "Knight Templar": 2,
 }
 RETINUE_LABEL = {
     "Levy": "Lev",
     "Man-at-Arms": "MaA",
+    "Marines": "Mar",
     "Sergeant": "Sgt",
     "Knight Templar": "KT",
 }
@@ -159,7 +163,7 @@ _DOMAIN_TAGS = {PARRY, "Immune Blunder", "Immune Panic", "Shake +1", "confers:" 
 def _standing_letter(v):
     return "S" if v >= _SOV else ("E" if v >= _EST else ("R" if v >= _RIS else "N"))
 def _name(retinue, weapon, shield, armor, ranged, has_tiltyard, extra_tags, playstyle=None,
-          pursuits=None, weapon_2h=None):
+          pursuits=None, weapon_2h=None, ranged2=None):
     """Build a human-readable name for a loadout.
     Format: RET/WEAPON[+RANGED]/SHIELD/ARMOR (TY) [bracket] <playstyle>
     - Pure-ranged (no real melee weapon — None or the Farm Tools placeholder): the ranged weapon is
@@ -173,7 +177,7 @@ def _name(retinue, weapon, shield, armor, ranged, has_tiltyard, extra_tags, play
     parts = [RETINUE_LABEL[retinue]]
     pure_ranged = ranged and (weapon is None or weapon == "Farm Tools")
     if pure_ranged:
-        parts.append(_w_label(ranged))
+        parts.append(_w_label(ranged) + (f">{_w_label(ranged2)}" if ranged2 else ""))   # Advanced Ranger: One-Shot > second Ranged Weapon
     else:
         w_str = _w_label(weapon)
         if weapon_2h:
@@ -462,7 +466,7 @@ from collections import Counter as _Counter
 import renown_data as rd
 
 _SIM = rd.HOLDING_SIM
-_INFO_PREFIX = ("tier:", "armor:", "shield:", "weapon:", "retinue:", "anytier:", "ranged:")
+_INFO_PREFIX = ("tier:", "armor:", "shield:", "weapon:", "retinue:", "anytier:", "ranged:", "import:")   # import:<Y>:<token> = Import X Supply +Y (board prices it)
 _INFO_EXACT = {"ranged", "cavalry", "dual-equip", "Artillery Park", "Lance only"}   # gear gates read by the pool, not the engine   # "Florentine" both gates Dual Wield and reaches the engine
 _ENGINE_TOKEN = {"Righteous Fervour": "Resolute"}     # text keyword -> engine tag of the same rule
 _BONUS_TOKEN = _re.compile(r"^(\w+) \+(\d+)$")
@@ -726,7 +730,7 @@ def compute_effective_upkeep(loadout):
     return max(0, int(round(base - red)))
 
 
-def gear_requirements(weapon, shield, armor, ranged, two_of_same=False, toks=None, weapon_2h=None):
+def gear_requirements(weapon, shield, armor, ranged, two_of_same=False, toks=None, weapon_2h=None, ranged2=None):
     """Unlock tokens a gear choice needs (the text tokens of the Holdings that unlock it).
     toks: the build's tokens; an item a Holding unlocks by name ("Unlocks X", anytier:) needs no tier."""
     need = set()
@@ -736,6 +740,8 @@ def gear_requirements(weapon, shield, armor, ranged, two_of_same=False, toks=Non
         tiers.append(RANGED[ranged]["tier"])
     if weapon_2h in WEAPONS and not free(weapon_2h):
         tiers.append(WEAPONS[weapon_2h]["tier"])
+    if ranged2 and not free(ranged2):
+        tiers.append(RANGED[ranged2]["tier"])
     top = max(tiers, key=lambda t: TIER_IDX.get(t, 0)) if tiers else TIER_ORDER[0]
     if top != TIER_ORDER[0]:
         need.add("tier:" + top)
@@ -747,6 +753,8 @@ def gear_requirements(weapon, shield, armor, ranged, two_of_same=False, toks=Non
         need.add("armor:" + ARMORS[armor]["tier"])
     if ranged:
         need.add("ranged:" + ranged)
+    if ranged2:
+        need |= {"ranged:" + ranged2, rd.ADVANCED_RANGER}
     if (ranged and weapon not in (None, "Farm Tools")) or (ranged and ONE_SHOT in RANGED[ranged].get("tags", [])):
         need.add("dual-equip")
     if two_of_same:
@@ -800,6 +808,7 @@ def _load_loadouts_from_csv(csv_path):
             pursuits = frozenset(p.strip() for p in pursuits_str.split("|") if p.strip())
             upkeep = int(row.get("upkeep_per_retinue") or RETINUES[retinue]["cost"])
             w2 = row.get("weapon_2h", "") or None
+            r2 = row.get("ranged2", "") or None
             # gear-use tags (as the generator writes them now): Guige Strap only with a 2H weapon carried,
             # Florentine only while Dual Wielding, so an older pool file reads the same as a new one
             if not w2:
@@ -818,8 +827,23 @@ def _load_loadouts_from_csv(csv_path):
                 military_pursuit_count=mpc,
                 domain_count=dc,
                 weapon_2h=w2,
+                ranged2=r2,
             ))
     return pool
+def _tower_tactics_ok(ranged_name, tower_tactics):
+    """Skirmish Field's Tower Shield limits the Tactics while a 2H Ranged Weapon is Equipped; a ranged weapon with its own
+    Tactic list (Arquebus) keeps only the Tactics on both. False when that leaves nothing but Fall Back."""
+    al = RANGED.get(ranged_name, {}).get("tactics_allowed")
+    if not tower_tactics or not al:
+        return True
+    return bool((set(al) & set(tower_tactics)) - {"Fall Back"})
+
+
+def _true_2h_ranged(ranged_name):
+    """A ranged weapon with the 2H keyword (Hunting Bow, Longbow, Crossbow, Arquebus)."""
+    return ranged_name in RANGED and TWO_H in RANGED[ranged_name].get("tags", [])
+
+
 def _true_2h(weapon_name):
     """A Two-Handed weapon (not a Dual Wield one): Buckler School lets these carry a Buckler."""
     return TWO_H in WEAPONS.get(weapon_name, {}).get("tags", [])
@@ -867,15 +891,15 @@ def _undominated_shields(shields, tags):
 def _blunders(w_init, weapon, shield, tags):
     """True if this weapon + shield leaves the Army at the Blunder floor with no way off it.
     Initiative before Tactics = weapon + shield + Init bonuses in tags (Holdings; the caller adds the armour's
-    keywords, e.g. Full Plate Init -1). At -1 or better: fine. At -2: fine only
+    keywords, e.g. Full Plate Init -1). Above the Blunder threshold (INITIATIVE_MIN): fine. At it: fine only
     if a Tactic can still raise it, i.e. nothing it carries is Unwieldy (weapon, shield, Holding tags) or it has
-    Immune Unwieldy. Below -2: always floored."""
+    Immune Unwieldy. Below it: always floored."""
     if "Immune Blunder" in tags:                       # Sovereign Prowess: the floor can't trip it
         return False
     init = w_init + _shield_init(shield, tags) + parse_bonuses(tags)["Init"]
-    if init >= -1:
+    if init > blunder_at():
         return False
-    if init < -2:
+    if init < blunder_at():
         return True
     unwieldy = (UNWIELDY in WEAPONS.get(weapon, {}).get("tags", []) or UNWIELDY in SHIELDS[shield]["tags"]
                 or UNWIELDY in tags)
@@ -1027,7 +1051,15 @@ def archetype_pool(min_pursuit_cost=5, max_pursuit_cost=10, csv_path=None, max_m
                     continue
                 arms_options.append((w, None, True))
                 dual_wield_weapons.add(w)
-        for weapon, ranged, ty in arms_options:
+        # Advanced Ranger (Archery Butts): a One-Shot Ranged Weapon + a second (multi-shot) Ranged Weapon instead of a
+        # Melee Weapon; the One-Shot one in Skirmish 1, the other after (4th field = ranged2)
+        if rd.ADVANCED_RANGER in toks and has_ty:
+            arms_options += [(None, r1, True, r2) for r1 in rng_opts if ONE_SHOT in RANGED[r1]["tags"]
+                             for r2 in rng_opts if ONE_SHOT not in RANGED[r2]["tags"]]
+        _tow_tac = next((t.split(": ", 1)[1].split("|") for t in tags if str(t).startswith("Tower 2H Tactics: ")), None)
+        for _opt in arms_options:
+            weapon, ranged, ty = _opt[:3]
+            r2 = _opt[3] if len(_opt) > 3 else None
             is_two_of_same = (weapon in dual_wield_weapons and ranged is None and ty)
             SHIELD_LADDER = ["Heater Shield", "Tower Shield", "Kite Shield",
                              "Targe Shield", "Buckler Shield"]
@@ -1039,6 +1071,9 @@ def archetype_pool(min_pursuit_cost=5, max_pursuit_cost=10, csv_path=None, max_m
             if (weapon is not None and _true_2h(weapon) and not is_two_of_same and "Buckler 2H" in tags
                     and shield_satisfied("Buckler Shield", pursuits)):
                 shield_opts = ["Buckler Shield"]                  # Buckler School: the 2H weapon keeps a Buckler
+            elif weapon is None and ranged is not None and _true_2h_ranged(r2 or ranged) and "Tower 2H Ranged" in tags \
+                    and shield_satisfied("Tower Shield", pursuits) and _tower_tactics_ok(r2 or ranged, _tow_tac):
+                shield_opts = [None, "Tower Shield"]              # Skirmish Field: a ranged-only army may carry a Tower Shield
             elif weapon is None or is_2h(weapon) or is_two_of_same:
                 shield_opts = [None]
             else:
@@ -1056,6 +1091,11 @@ def archetype_pool(min_pursuit_cost=5, max_pursuit_cost=10, csv_path=None, max_m
                         continue
                     if not armor_satisfied(armor, pursuits) or not ranged_satisfied(ranged, pursuits):
                         continue
+                    if r2 is not None and not ranged_satisfied(r2, pursuits):
+                        continue
+                    if (shield == "Tower Shield" and "Tower 2H Ranged" in tags and _true_2h_ranged(r2 or ranged)
+                            and not _tower_tactics_ok(r2 or ranged, _tow_tac)):
+                        continue                                  # e.g. Arquebus: its Tactic list and the Tower Shield's leave only Fall Back
                     domain_count = sum(domain.values())
                     if domain_count > 30:
                         continue
@@ -1076,11 +1116,11 @@ def archetype_pool(min_pursuit_cost=5, max_pursuit_cost=10, csv_path=None, max_m
                         w_tags = sorted(build_tags - ({rd.GUIGE_STRAP} if not w2 else set())
                                         - ({rd.FLORENTINE} if not (is_two_of_same or guige_pair(w2)) else set()))
                         tags_tuple = tuple(w_tags)
-                        obs_key = (retinue_guess, weapon, shield, armor, ranged, ty, tags_tuple, w2)
+                        obs_key = (retinue_guess, weapon, shield, armor, ranged, ty, tags_tuple, w2, r2)
                         if obs_key in seen_keys and seen_keys[obs_key][0] <= len(pursuits):   # keep the cheapest by TI
                             continue
                         name = _name(retinue_guess, weapon, shield, armor, ranged, ty,
-                                     w_tags, playstyle=None, pursuits=pursuits, weapon_2h=w2)
+                                     w_tags, playstyle=None, pursuits=pursuits, weapon_2h=w2, ranged2=r2)
                         ld = Loadout(
                             name=name,
                             retinue=retinue_guess, weapon=weapon, shield=shield, armor=armor,
@@ -1093,6 +1133,7 @@ def archetype_pool(min_pursuit_cost=5, max_pursuit_cost=10, csv_path=None, max_m
                             military_pursuit_count=_ward_count(set(pursuits)),
                             domain_count=domain_count,
                             weapon_2h=w2,
+                            ranged2=r2,
                         )
                         ld = ld._replace(upkeep_per_retinue=compute_effective_upkeep(ld))
                         seen_keys[obs_key] = (len(pursuits), ld)
@@ -1311,6 +1352,14 @@ def validate_loadout(ld, check_tier_floors=False):
     P = set(ld.pursuits)
     w, sh, ar, rg = ld.weapon, ld.shield, ld.armor, ld.ranged
     w2 = getattr(ld, "weapon_2h", None)
+    r2 = getattr(ld, "ranged2", None)
+    if r2 is not None:                                      # Advanced Ranger
+        if rg is None or ONE_SHOT not in RANGED.get(rg, {}).get("tags", []):
+            v.append(f"Advanced Ranger: first weapon {rg} is not One-Shot")
+        if ONE_SHOT in RANGED.get(r2, {}).get("tags", []):
+            v.append(f"Advanced Ranger: second weapon {r2} is One-Shot")
+        if w not in (None, "Farm Tools"):
+            v.append(f"Advanced Ranger build carries melee {w}")
     if w2 is not None:                                      # Guige Strap
         if guige_pair(w2):                                  # Florentine: a Dual Wielded 1H pair
             if not can_florentine(w2):
@@ -1342,13 +1391,13 @@ def validate_loadout(ld, check_tier_floors=False):
     if w not in (None, "Farm Tools") and rg is not None and not ld.has_tiltyard:
         v.append(f"dual-equip ({w}+{rg}) without Tiltyard")
     toks = _tokens(P)
-    for t in sorted(gear_requirements(w if w in WEAPONS else None, sh, ar, rg, _is_dw_build, toks=_tokens(P), weapon_2h=w2)):
+    for t in sorted(gear_requirements(w if w in WEAPONS else None, sh, ar, rg, _is_dw_build, toks=_tokens(P), weapon_2h=w2, ranged2=r2)):
         if t not in toks:
             v.append(f"gear needs '{t}' — no Holding in the build grants it")
-    if rg is not None:
-        for req in RANGED.get(rg, {}).get("requires", []):
+    for _r in (rg, r2):
+        for req in RANGED.get(_r, {}).get("requires", []) if _r else []:
             if req not in P:
-                v.append(f"ranged {rg} requires {req}")
+                v.append(f"ranged {_r} requires {req}")
     for p in sorted(P):
         if p in _SIM and not _line_ok(p, P):
             v.append(f"Holding {p} has no complete Mastery Chain line")
@@ -1371,6 +1420,8 @@ def _gear_tags(ld):
         t |= set(WEAPONS[ld.weapon_2h].get("tags", []))
     if ld.ranged in RANGED:
         t |= set(RANGED[ld.ranged].get("tags", []))
+    if getattr(ld, "ranged2", None) in RANGED:
+        t |= set(RANGED[ld.ranged2].get("tags", []))
     if ld.shield in SHIELDS:
         t |= set(SHIELDS[ld.shield].get("tags", []))
     if ld.armor in ARMORS:
@@ -1381,6 +1432,8 @@ def _gear_tags(ld):
 def _token_used(tok, ld, need, gear):
     """Does this build use what this Holding token gives it?"""
     if tok.startswith(_INFO_PREFIX) or tok in _INFO_EXACT or _GEAR_LADDER.match(tok):
+        if tok.startswith("import:"):
+            return False                                   # the price marker of an Import; its unlock token counts on its own
         if tok.startswith("anytier:"):
             n = tok[8:].lower()
             return any(x and x.lower().rstrip("s") == n.rstrip("s") for x in (ld.weapon, ld.ranged))
@@ -1404,6 +1457,12 @@ def _token_used(tok, ld, need, gear):
         return sh is not None and SHIELDS[sh]["init"] < 0
     if tok == "Buckler 2H":
         return sh == "Buckler Shield" and _true_2h(ld.weapon)
+    if tok == "Tower 2H Ranged":
+        return sh == "Tower Shield" and (_true_2h_ranged(ld.ranged) or _true_2h_ranged(getattr(ld, "ranged2", None)))
+    if str(tok).startswith("Tower 2H Tactics: "):
+        return False                                   # a restriction, not a benefit
+    if tok == rd.ADVANCED_RANGER:
+        return getattr(ld, "ranged2", None) is not None
     if tok in ("Shield Wall", IMMUNE_DESTROY_SHIELD) or tok.startswith("Phalanx"):   # Phalanx only protects a Shield's Shielded
         return sh is not None
     if tok == IMMUNE_UNWIELDY:
@@ -1453,9 +1512,9 @@ def idle_holdings(ld):
     dw = DUAL_WIELD in set(ld.extra_tags or []) and ld.weapon is not None \
         and DUAL_WIELD not in WEAPONS.get(ld.weapon, {}).get("tags", [])
     need = gear_requirements(ld.weapon, ld.shield, ld.armor, ld.ranged, two_of_same=dw, toks=toks,
-                             weapon_2h=getattr(ld, "weapon_2h", None))
+                             weapon_2h=getattr(ld, "weapon_2h", None), ranged2=getattr(ld, "ranged2", None))
     need |= {"weapon:" + ld.weapon} if ld.weapon in STABLE_WEAPONS else set()
-    req = set(RANGED[ld.ranged].get("requires", [])) if ld.ranged in RANGED else set()
+    req = {q for _r in (ld.ranged, getattr(ld, "ranged2", None)) if _r in RANGED for q in RANGED[_r].get("requires", [])}
     gear = _gear_tags(ld)
     out = []
     for h in sorted(P):
@@ -1498,7 +1557,7 @@ def with_playstyle(loadout, playstyle):
     Useful for one-off comparisons."""
     new_name = _name(loadout.retinue, loadout.weapon, loadout.shield, loadout.armor,
                      loadout.ranged, loadout.has_tiltyard, loadout.extra_tags,
-                     playstyle=playstyle, pursuits=loadout.pursuits, weapon_2h=getattr(loadout, "weapon_2h", None))
+                     playstyle=playstyle, pursuits=loadout.pursuits, weapon_2h=getattr(loadout, "weapon_2h", None), ranged2=getattr(loadout, "ranged2", None))
     return loadout._replace(name=new_name, playstyle=playstyle)
 def kt_twins(pool):
     """For every KT loadout in `pool`, create a twin that's the SAME KT retinue & equipment
@@ -1531,7 +1590,7 @@ def kt_twins(pool):
             continue
         new_name = _name(ld.retinue, ld.weapon, ld.shield, ld.armor,
                          ld.ranged, ld.has_tiltyard, ld.extra_tags,
-                         playstyle=natural_ps, pursuits=ld.pursuits, weapon_2h=getattr(ld, "weapon_2h", None)) + " (NaturalPS)"
+                         playstyle=natural_ps, pursuits=ld.pursuits, weapon_2h=getattr(ld, "weapon_2h", None), ranged2=getattr(ld, "ranged2", None)) + " (NaturalPS)"
         twin = ld._replace(name=new_name, playstyle=natural_ps)
         twins.append(twin)
     return twins
@@ -1633,6 +1692,8 @@ def _gear_kw(ld):
         m |= set(WEAPONS[ld.weapon_2h].get("tags", []))
     if ld.ranged and ld.ranged in RANGED:
         r |= set(RANGED[ld.ranged].get("tags", []))
+    if getattr(ld, "ranged2", None) in RANGED:
+        r |= set(RANGED[ld.ranged2].get("tags", []))
     return m, r
 
 
@@ -1667,8 +1728,22 @@ def domain_points(domain):
     return int(sum(domain.values()))
 
 
+def domain_spend(domain, age_rising=True):
+    """Domain Points a build's Standings take to reach: every Domain starts at STANDING_THRESHOLDS['Untested'] (1).
+    age_rising: the Age's free Rising (Setup step 2) lands in the build's highest Domain - always possible in the
+    Age of Renown, where each player picks it. Compared with rd.DOMAIN_MAX (the most a player ever gains)."""
+    base = rd.STANDING_THRESHOLDS.get("Untested", 1)
+    v = [max(int(x), base) for x in domain.values()]
+    spend = sum(x - base for x in v)
+    if age_rising and v:
+        spend -= min(rd.STANDING_THRESHOLDS["Rising"] - base, max(v) - base)
+    return spend
+
+
 def _kit(ld):
     """How the build carries its main weapon: 'Dual Wield', its shield, or 'none'."""
+    if getattr(ld, "ranged2", None):
+        return "Advanced Ranger"                          # every second Ranged Weapon shares one share
     if getattr(ld, "weapon_2h", None):
         return "Guige"                                     # every 2H partner of this weapon shares one share
     return "Dual Wield" if DUAL_WIELD in (ld.extra_tags or ()) else (ld.shield or "none")
@@ -1714,6 +1789,7 @@ def holding_first_pool(ti_min=6, ti_max=16, per_cell=40, max_monuments=None, see
        balance=None samples each cell uniformly (gear shows up as often as the Holding sets produce it);
        balance="weapon" deals each cell's slots evenly across the weapons that cell can field;
        balance="weapon_kit" deals them across weapon x kit (each shield, Dual Wield, none).
+    Holding sets whose Standings need more than rd.DOMAIN_MAX Domain Points (domain_spend) are dropped first.
     Every build is checked with validate_loadout. TI is len(pursuits); military_pursuit_count holds the
     Wards the build occupies (its settlement footprint), reported only."""
     import random as _random
@@ -1724,8 +1800,12 @@ def holding_first_pool(ti_min=6, ti_max=16, per_cell=40, max_monuments=None, see
     for ld in raw:
         by_set[ld.pursuits].append(ld)
     out_cells = defaultdict(list)
-    dropped_strong = dropped_idle = 0
+    dropped_strong = dropped_idle = dropped_domain = 0
+    dmax = getattr(rd, "DOMAIN_MAX", None)
     for P, lds in by_set.items():
+        if dmax is not None and domain_spend(compute_pursuit_cost(P)[1]) > dmax:
+            dropped_domain += 1                           # needs more Domain Points than a player ever gains
+            continue
         prof = synergy_profile(P)
         scored = [(synergy_score(ld, prof), ld) for ld in lds]
         ok = [(s, ld) for (m, s), ld in scored if m]
@@ -1755,7 +1835,8 @@ def holding_first_pool(ti_min=6, ti_max=16, per_cell=40, max_monuments=None, see
             print(f"  sampled per cell balanced by {balance}")
         print(f"holding_first_pool: {len(by_set):,} Holding sets -> {len(out):,} builds "
               f"(dropped {dropped_strong:,} sets whose named weapon keywords no unlocked weapon carries; "
-              f"{dropped_idle:,} builds owning a Holding they don't use)")
+              f"{dropped_idle:,} builds owning a Holding they don't use; "
+              f"{dropped_domain:,} sets needing more than DOMAIN_MAX {dmax} Domain Points)")
         print("  per retinue:", dict(_C(b.retinue for b in out)))
         print("  per TI:", dict(sorted(_C(len(b.pursuits) for b in out).items())))
     return out
@@ -1773,10 +1854,11 @@ def pool_frame(pool):
             not (t.startswith(_INFO_PREFIX) or t in _INFO_EXACT) for t in _SIM[p]["tags"]) and p not in gear_holders)
         prof = synergy_profile(P)
         rows.append({"name": ld.name, "retinue": ld.retinue, "weapon": ld.weapon, "shield": ld.shield or "",
-                     "armor": ld.armor, "ranged": ld.ranged or "", "weapon_2h": ld.weapon_2h or "",
+                     "armor": ld.armor, "ranged": ld.ranged or "", "weapon_2h": ld.weapon_2h or "", "ranged2": getattr(ld, "ranged2", None) or "",
                      "tags": ",".join(sorted(ld.extra_tags)),
                      "pursuits": "|".join(sorted(P)), "total_investment": len(P),
-                     "domain_points": domain_points(domain), "ti_cost": len(P) + domain_points(domain),
+                     "domain_points": domain_points(domain), "domain_spend": domain_spend(domain),
+                     "ti_cost": len(P) + domain_points(domain),
                      "core": " + ".join(core) or "(none)",
                      "synergy": ",".join(sorted(prof["strong"])) or "",
                      "synergy_score": synergy_score(ld, prof)[1],

@@ -1,0 +1,29 @@
+ce_paths: data     = C:\Users\Matt\OneDrive\Desktop\Game\CE\renown_data_d10.py
+ce_paths: search order
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\shims
+    C:\Users\Matt\OneDrive\Desktop\Game\CE
+    C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+ce_paths: OUT_DIR = C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out
+
+=== Renown tournament — archery_split ===
+  d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -0/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults
+  output -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\archery_split
+
+  d10 + isolation checks passed.
+
+  sampled per cell balanced by weapon_kit
+holding_first_pool: 322,242 Holding sets -> 5,806 builds (dropped 23,185 sets whose named weapon keywords no unlocked weapon carries; 865,146 builds owning a Holding they don't use; 21,290 sets needing more than DOMAIN_MAX 21 Domain Points)
+  per retinue: {'Knight Templar': 1321, 'Levy': 1500, 'Man-at-Arms': 1500, 'Sergeant': 1485}
+  per TI: {8: 300, 9: 335, 10: 371, 11: 400, 12: 400, 13: 400, 14: 400, 15: 400, 16: 400, 17: 400, 18: 400, 19: 400, 20: 400, 21: 400, 22: 400}
+  Saved pool -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\archery_split\loadouts_hf_8_22_pc100_balk.parquet (+ .csv)
+  equipment fixed per build: 4056 builds with a choice {'multi': 2188, 'one': 1498, 'guige': 137, 'profile': 233}, panel 100, 320s
+Traceback (most recent call last):
+  File "C:\Users\Matt\OneDrive\Desktop\Game\CE\run_tournament_d10.py", line 138, in <module>
+    run_tournament.main()
+  File "C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\run_tournament.py", line 267, in main
+    pool, _equip_report = _vc.prune_unused_weapons(pool, _equip_report)
+  File "C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\vectorized_combat_d10.py", line 897, in prune_unused_weapons
+    elif s < 1 - share and pricey(r["weapon"]):
+  File "C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4\vectorized_combat_d10.py", line 889, in <lambda>
+    pricey = lambda w: order.index(WEAPONS[w]["tier"]) > cheap
+KeyError: None

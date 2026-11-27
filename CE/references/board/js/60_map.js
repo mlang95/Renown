@@ -2,7 +2,7 @@
 // ---- Map (on the Table): region generator (gen.js) + free placement + Outlaw Country + Bandits ----
 const MG=(typeof RenownGen!=="undefined")?RenownGen:null, MP=(typeof RenownPresets!=="undefined")?RenownPresets:{};
 const BAN=DATA.bandits||{};
-const BOARD_SIZE={2:[19,15],3:[23,18],4:[26,21],5:[29,24],6:[32,26],7:[35,28]};   // mirrors renown-maps.html
+const BOARD_SIZE={1:[19,15],2:[19,15],3:[23,18],4:[26,21],5:[29,24],6:[32,26],7:[35,28]};   // mirrors renown-maps.html
 // Climate palettes + terrain glyphs come from mapgen/hexstyle.py (RenownStyle, bundled with
 // gen.js) - the same source as renown-maps.html and the print board. Fallback if not bundled.
 const RS=(typeof RenownStyle!=="undefined")?RenownStyle:null;
@@ -139,14 +139,22 @@ function reachBonus(p){
     if(S.faction){const m=hitOf("F:"+S.faction,"reach_plus");if(m){b+=+m[1];src.push(S.faction+" +"+m[1]);}}
     return {b,src};});
 }
+// Nov 26 2026 (sim profile: ~70% of a 6-player game's time was here): the map is rebuilt only when a Settlement's hex, size, owner,
+// built state or Reach changes (REACH_C.key); the hexes within a radius come from per-(radius, column parity) offset lists, the
+// same hexDist test as before. Callers read the result and must not change it.
+let REACH_C={key:null,own:null,prov:{}};const REACH_OFF={};
+function reachOffsets(rad,par){const id=rad+"|"+par;if(REACH_OFF[id])return REACH_OFF[id];const c0=2*rad+2+par,r0=2*rad+2,L=[];
+  for(let dc=-rad;dc<=rad;dc++)for(let dr=-rad-1;dr<=rad+1;dr++)if(hexDist([c0,r0],[c0+dc,r0+dr])<=rad)L.push([dc,dr]);return REACH_OFF[id]=L;}
 function reachOwners(M,cols,rows){
-  const own={},RB={};
+  const L=[],RB={};
   Object.keys(M.cells).forEach(k=>{const cell=M.cells[k];if(cell.type==="Army")return;
     const st=DATA.settlements[cell.type],pl=cellPlayer(cell);if(!st||!pl)return;{const cs=cellSett(k).s;if(cs&&settUnbuilt(cs))return;}
-    const rb=RB[pl.id]||(RB[pl.id]=reachBonus(pl)),rad=(+st.reach||0)+rb.b,a=k.split(",").map(Number);
-    for(let c=Math.max(0,a[0]-rad);c<=Math.min(cols-1,a[0]+rad);c++)for(let r=Math.max(0,a[1]-rad-1);r<=Math.min(rows-1,a[1]+rad+1);r++)
-      if(hexDist(a,[c,r])<=rad)(own[c+","+r]=own[c+","+r]||new Set()).add(String(pl.id));});
-  return own;
+    const rb=RB[pl.id]||(RB[pl.id]=reachBonus(pl));L.push(k+"/"+((+st.reach||0)+rb.b)+"/"+pl.id);});
+  const key=cols+"x"+rows+"|"+L.join(";");if(REACH_C.key===key)return REACH_C.own;
+  const own={};
+  L.forEach(x=>{const [k,rs,pid]=x.split("/"),rad=+rs,a=k.split(",").map(Number);
+    reachOffsets(rad,a[0]&1).forEach(([dc,dr])=>{const c=a[0]+dc,r=a[1]+dr;if(c<0||r<0||c>=cols||r>=rows)return;(own[c+","+r]=own[c+","+r]||new Set()).add(pid);});});
+  REACH_C={key,own,prov:{}};return own;
 }
 // Holdings with a 'terrain' list need one of those terrains within the owner's Reach (nodes mode: map resources → pursuits);
 // an empty list is buildable anywhere and is not checked.
@@ -349,9 +357,9 @@ function settEcon(p,s){return withBoard(p.board,()=>{const have=new Set(Object.k
   const seas=F.net.filter(o=>o.grp==="Seasonal"&&o.label==="Gold in "+sea).reduce((t,o)=>t+o.val,0);
   const hUp=occ.reduce((t,q)=>t+pursuitUpkeep(q),0),tax=settTax(S,s),pl=playerOfBoard(S),dest=((D.bandit||{}).dest||{})[(pl?pl.id:"")+":"+s.id]||null;
   const mons=occ.filter(q=>(R[q.name]||{}).type==="Monument").map(q=>({name:q.name,on:pActive(q)}));
-  const gold=(a.gold||0)+seas,winter=sea==="Winter";
+  const gold=(a.gold||0)+seas,winter=sea==="Winter",SE=seasonEcon();
   return {gold:a.gold||0,seas,sea,hUp,upRed:a.upkeep||0,craft:a.craft||0,infl:a.influence||0,faith:a.faith||0,doubt:a.doubt||0,tax,dest,mons,occ:occ.length,
-    net:gold-hUp+(winter&&!dest?tax:0),pillageBase:gold};});}
+    net:(SE?(sea===SE.holding_season?(a.gold||0):0)+seas-(sea===SE.bill_season?occ.reduce((t,q)=>t+winterHoldUp(q),0):0):gold-hUp)+(winter&&!dest?tax:0),pillageBase:gold};});}
 // ---- Pillage (Prowess action): a.pillage={tp,sid}; Extort the Settlement's Holding income each Empire Phase (no Winter tax) ----
 // war, or a "May Pillage while not At War" Heritage against a non-allied player
 function pillageOK(p,q){const x=effPair(p.id,q.id);if(x.war)return true;return srcHas(p.board,"pillage_peace")&&!x.household&&!sameAlliance(String(p.id),String(q.id));}
@@ -362,16 +370,18 @@ function pillageCheck(p,a){const pl=a.pillage;if(!pl)return null;const q=pById(p
 function pillageTargets(p,a){const ak=armyHex(p,a);if(!ak)return [];const out=[];
   D.players.forEach(q=>{if(sameP(q,p)||!pillageOK(p,q))return;(q.board.settlements||[]).forEach(s=>{const sk=settHex(q,s);
     if(sk&&!siegeOn(q.id,s.id)&&hexDist(hk(ak),hk(sk))<=settReach(q,s))out.push({q,s});});});return out;}
-function runPillage(){const out=[],seen=new Set();D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{if(!a.pillage)return;
+// Seasonal economy: Pillage takes the Settlement's Holding income in pillage_season only (the Pillage holds otherwise)
+function pillageMult(){const E=seasonEcon();return E?(curSeason()===E.pillage_season?1:0):1;}
+function runPillage(){const out=[],seen=new Set(),pm=pillageMult();D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{if(!a.pillage)return;
   const q=pById(a.pillage.tp),s=q&&settById(q,a.pillage.sid),nm=s?(s.name||s.tier):"?",why=pillageCheck(p,a);
   if(why){out.push(p.name+": Pillage of "+nm+" ends — "+why);delete a.pillage;return;}
   const key=q.id+":"+s.id;if(seen.has(key))return;seen.add(key);                       // a Settlement may be Pillaged once per Empire Phase
-  const amt=Math.max(0,Math.floor(settEcon(q,s).pillageBase)),t=extortGold({b:q.board},{b:p.board},amt,"Pillage of "+nm);
+  if(!pm)return;const amt=Math.max(0,Math.floor(settEcon(q,s).pillageBase*pm)),t=extortGold({b:q.board},{b:p.board},amt,"Pillage of "+nm);
   out.push(p.name+" pillages "+nm+" ("+q.name+"): extort "+t.toLocaleString()+(t<amt?" (of "+amt.toLocaleString()+")":""));}));
   // Bandit Armies Pillaging (BANDIT_BEHAVIOR): the same Holding income of the Settlement, into the camp's Treasury
   const M=mapState();Object.keys(M.camps).forEach(k=>{const cp=M.camps[k];if(!cp.pillage)return;const q=pById(cp.pillage.tp),s=q&&settById(q,cp.pillage.sid),sk=s&&settHex(q,s);
     if(!sk||hexDist(hk(k),hk(sk))>1){delete cp.pillage;return;}const key=q.id+":"+s.id;if(seen.has(key))return;seen.add(key);
-    const nm=s.name||s.tier,amt=Math.max(0,Math.floor(settEcon(q,s).pillageBase)),t=extortGold({b:q.board},{camp:cp},amt,"Bandit Pillage of "+nm);
+    if(!pm)return;const nm=s.name||s.tier,amt=Math.max(0,Math.floor(settEcon(q,s).pillageBase*pm)),t=extortGold({b:q.board},{camp:cp},amt,"Bandit Pillage of "+nm);
     out.push("Bandits pillage "+nm+" ("+q.name+"): extort "+t.toLocaleString()+(t<amt?" (of "+amt.toLocaleString()+")":""));});
   return out;}
 // ---- Army states (Inspect rows + plate icons) ----
@@ -490,7 +500,7 @@ DO.mapact=el=>{const p=pById(el.dataset.who),act=el.dataset.act;if(!p)return;
   else if(act==="Improve")runImprove(ctx);else if(act==="Expand")runExpand(ctx);else if(act==="Repair")runRepair(ctx);else if(act==="Muster")runMuster(ctx);
   else if(act==="Settle"){runSettle(ctx);mtool="Village";PLACE_OPEN=true;}
   save();render();flash(log.join(" · ")||act);};
-function inspCamp(k){const cp=mapState().camps[k],thr=BAN.armyThreshold||25,army=cp.n>=thr,cv=banditDomain(cp.n),sb=domBand(cv),inf=STAND_INF[sb]||1,mod=+cp.cmod||0,own=terrOwners()[k];
+function inspCamp(k){const cp=mapState().camps[k],thr=BAN.armyThreshold||25,army=banArmyAt(cp.n),cv=banditDomain(cp.n),sb=domBand(cv),inf=STAND_INF[sb]||1,mod=+cp.cmod||0,own=terrOwners()[k];
   let h=inspHead(sprSVG(army?"map:bandit_army":campKey(cp),36,false),army?"Bandit Army":"Bandit Camp","@ "+k+" · Retinues "+cp.n+(army?"":" / "+thr+" to become an Army"),null);
   h+='<div class="ig">'+inspCell("TREASURY",(cp.gold||0).toLocaleString())+inspCell("PROWESS","+"+cv)+inspCell("CUNNING",cv)+inspCell(esc(SCORE.toUpperCase()),inf+mod)+'</div>';
   h+='<div class="ir"><span class="k">Cunning Standing</span><b>'+sb+'</b>'+(mod?'<span class="note">mod '+g$(mod)+'</span>':'')+'</div>';
@@ -504,11 +514,12 @@ function inspCamp(k){const cp=mapState().camps[k],thr=BAN.armyThreshold||25,army
   return h;}
 // adjacent targets for an Army on the map: at-war Armies (not in a Settlement), Bandit Camps / Armies, at-war Settlements not under Siege
 // — none while the Army stands within the Presence of another non-allied piece (Presence other than the target's own)
-function engageTargets(p,a){const k=armyHex(p,a);if(!k||armyInside(p,a))return [];const M=mapState(),out=[],AS=auraSources(p),ak=hk(k);
+function engageTargets(p,a){const k=armyHex(p,a);if(!k||armyHeld(p,a))return [];   // from inside a Settlement too (its hex is the Army's); not while Held (besieged: Sally Forth only)
+  const M=mapState(),out=[],AS=auraSources(p),ak=hk(k);
   hexNb(k).forEach(n=>{const c=M.cells[n];if(AS.some(o=>o.k!==n&&hexDist(hk(o.k),ak)<=o.r))return;
     if(c&&c.type==="Army"){const x=cellArmy(n);if(x.p&&x.a&&!sameP(x.p,p)&&effPair(p.id,x.p.id).war)out.push({kind:"battle",label:x.p.name+" · "+(x.a.label||("Army "+x.a.id)),B:{pid:String(x.p.id),aid:String(x.a.id)},seize:"A",src:"Battle action"});}
     else if(c){const cs=cellSett(n);if(cs.s&&!sameP(cs.p,p)&&effPair(p.id,cs.p.id).war&&!siegeOn(cs.p.id,cs.s.id))out.push({kind:"siege",label:cs.p.name+" · "+(cs.s.name||cs.s.tier),tp:cs.p.id,sid:cs.s.id});}
-    if(M.camps[n]&&!M.camps[n].out)out.push({kind:"battle",label:(M.camps[n].n>=(BAN.armyThreshold||25)?"Bandit Army":"Bandit Camp")+" @ "+n,B:{kind:"bandit",camp:n},seize:"",src:"vs Bandits"});});
+    if(M.camps[n]&&!M.camps[n].out)out.push({kind:"battle",label:(banArmyAt(M.camps[n].n)?"Bandit Army":"Bandit Camp")+" @ "+n,B:{kind:"bandit",camp:n},seize:"",src:"vs Bandits"});});
   return out;}
 function wireInsp(host){const P=host.querySelector("#inspPanel");if(!P)return;
   P.querySelectorAll("[data-insp-eng]").forEach(b=>b.onclick=()=>{const [pid,aid,i]=b.dataset.inspEng.split(":"),p=pById(pid),a=p&&(p.board.armies||[]).find(x=>String(x.id)===aid);
@@ -631,7 +642,7 @@ function mapLayers(M){
       let best=null;C.forEach(([x,y],i)=>{x=Math.max(1,Math.min(W-w-1,x));y=Math.max(1,Math.min(H-h-1,y));const b=[x-g,y-g,x+w+g,y+h+g],o=obs.reduce((t,q)=>t+ov(b,q),0);
         if(!best||o<best.o-1e-6)best={x,y,o,lead:i>=8};});obs.push([best.x,best.y,best.x+w,best.y+h]);return best;};
     Object.keys(M.cells).sort().forEach(k=>{const isA=M.cells[k].type==="Army";if(isA?M.showPlates===false:M.showSPlates===false)return;const [x,y]=XY(k);plates+=isA?mapPlate(k,x,y,R):settPlate(k,x,y,R);});PLATE_AT=null;}
-  Object.keys(M.camps).forEach(k=>{const cp=M.camps[k],[c,r]=k.split(",").map(Number),cx=R+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0),army=cp.n>=(BAN.armyThreshold||25);
+  Object.keys(M.camps).forEach(k=>{const cp=M.camps[k],[c,r]=k.split(",").map(Number),cx=R+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0),army=banArmyAt(cp.n);
     const ck=army?"map:bandit_army":campKey(cp);
     s+=pix&&SPR.S[ck]?mapSpr(ck,cx,cy,R,null,false)+'<text x="'+(cx+R*.8).toFixed(1)+'" y="'+(cy+R*.8).toFixed(1)+'" text-anchor="end" font-size="8" font-weight="700" fill="#f3d38a" stroke="#111" stroke-width=".4" pointer-events="none">'+cp.n+'</text>':
        '<rect x="'+(cx-R*.62).toFixed(1)+'" y="'+(cy-R*.5).toFixed(1)+'" width="'+(R*1.24).toFixed(1)+'" height="'+(R).toFixed(1)+'" fill="'+(army?"#5a0d0d":"#1b1b1b")+'" stroke="#e0b060" pointer-events="none"/>'+
@@ -651,7 +662,8 @@ function outlawReport(M){
       const b=sk.split(",").map(Number);if(BAN.outlawBuffer&&hexDist(a,b)<BAN.outlawBuffer)warn.push(k+" is within "+BAN.outlawBuffer+" of "+cell.type+" "+sk);});});
   return {by,warn};
 }
-function banditDomain(n){return Math.floor(n/5)*2;}
+function banditDomain(n){if(banOpt("era_standing")){const st=(BAN.eraStanding||{})[currentEra()];if(st)return +((BAN.standingThresh||{})[st])||0;}
+  return Math.floor(n/5)*2;}
 // camp sprite grows with the camp's Authority (Standing from its size, plus its modifier): map:camp, map:camp:2 .. :4
 function campKey(cp){const a=(STAND_INF[domBand(banditDomain(cp.n))]||1)+(+cp.cmod||0),t=Math.max(1,Math.min(4,a));
   return t>1&&SPR&&SPR.S["map:camp:"+t]?"map:camp:"+t:"map:camp";}
@@ -735,12 +747,16 @@ function zoneOwners(hexes,own){own=own||terrOwners();const ids=new Set();hexes.f
   let L=D.players.filter(q=>ids.has(String(q.id)));
   if(!L.length&&hexes.length&&hexes.every(k=>mapState().outlaw[k]===true)){const N=byDist(hexes[0],mapSetts(),false);if(N.length&&cellPlayer(N[0].cell))L=[cellPlayer(N[0].cell)];}
   return L;}
-// owners of the zone holding hex k (nearest Settlement's owner first)
-function outlawOwners(k){const z=zoneOf(k);if(!z)return [];const L=zoneOwners(outlawZones()[z]);if(L.length<2)return L;
+// Outlaw Country is per Territory (Nov 25 2026): each Outlaw Country Territory belongs to the players whose Province covers it
+// (a Deploy Territory in nobody's Province, placement in progress, to its nearest Settlement's owner); nearest Settlement's owner first
+function outlawOwners(k,own){const M=mapState();if(!M.outlaw[k])return [];own=own||terrOwners();const ids=own[k];
+  let L=D.players.filter(q=>ids&&ids.has(String(q.id)));
+  if(!L.length&&M.outlaw[k]===true){const N=byDist(k,mapSetts(),false);if(N.length&&cellPlayer(N[0].cell))L=[cellPlayer(N[0].cell)];}
+  if(L.length<2)return L;
   const N=byDist(k,mapSetts(),false).map(x=>cellPlayer(x.cell));return L.slice().sort((a,b)=>N.findIndex(q=>sameP(q,a))-N.findIndex(q=>sameP(q,b)));}
 function outlawOwner(k){return outlawOwners(k)[0]||null;}
 // a player's Outlaw Country: every Territory of every zone that is theirs
-function outlawOf(p){const Z=outlawZones(),own=terrOwners(),out=[];Object.values(Z).forEach(hx=>{if(zoneOwners(hx,own).some(q=>sameP(q,p)))out.push(...hx);});return out;}
+function outlawOf(p){const M=mapState(),own=terrOwners();return Object.keys(M.outlaw||{}).filter(k=>outlawOwners(k,own).some(q=>sameP(q,p)));}
 // a camp is Wild while it sits on a Wild Territory or was spawned in one (Bandit Armies keep the tag when they move)
 function campWild(k){const M=mapState(),cp=M.camps[k];return (cp&&cp.wild)||(isWild(k)?M.outlaw[k]:null);}
 // zones to place: "formula" = floor(players / per_players) + plus; "fill" = as many as the ranges allow (null = no fixed count)
@@ -825,7 +841,7 @@ function garrisonTargets(o){if(!srcHas(o.board,"garrison_battle"))return [];cons
   (o.board.settlements||[]).forEach(s=>{const sk=garrisonOf(o,s.id)&&settHex(o,s);if(!sk)return;const src=presHexes(sk).map(hk);if(!src.length)return;
     const near=k=>src.some(c=>hexDist(c,hk(k))<=PR),gn=(s.name||s.tier)+" Garrison";
     Object.keys(M.camps).forEach(n=>{const cp=M.camps[n];if(cp.out||!near(n))return;
-      out.push({v:"gb:"+s.id+":c:"+n,label:gn+" → "+(cp.home||cp.n>=(BAN.armyThreshold||25)?"Bandit Army":"Bandit Camp")+" @ "+n,A:{pid:String(o.id),aid:"g:"+s.id},B:{kind:"bandit",camp:n}});});
+      out.push({v:"gb:"+s.id+":c:"+n,label:gn+" → "+(cp.home||banArmyAt(cp.n)?"Bandit Army":"Bandit Camp")+" @ "+n,A:{pid:String(o.id),aid:"g:"+s.id},B:{kind:"bandit",camp:n}});});
     Object.keys(M.cells).forEach(n=>{const c=M.cells[n];if(!c||c.type!=="Army"||!near(n))return;const x=cellArmy(n);
       if(x.p&&x.a&&!sameP(x.p,o)&&effPair(o.id,x.p.id).war)out.push({v:"gb:"+s.id+":a:"+x.p.id+":"+x.a.id,label:gn+" → "+x.p.name+" · "+(x.a.label||("Army "+x.a.id)),A:{pid:String(o.id),aid:"g:"+s.id},B:{pid:String(x.p.id),aid:String(x.a.id)}});});});
   return out;}
@@ -874,19 +890,50 @@ function terrainBlock(p,k,kind){const g=mapState().grid;if(!g||!p)return "";cons
   if(h.t==="mountain"||terrBlocked(h.t)){if(tr.mtnGrass)return "";return "Mountains: impassable"+(kind==="army"?"":" — nothing can be placed there");}
   if(h.t==="water"){if(tr.shipyard||(tr.bridges&&provinceOf(p).has(k)))return "";return "Water: "+(kind==="army"?"no Army can stand there without a Shipyard":"nothing can be placed there");}
   return "";}
-function spawnCamp(p,n,why){const M=mapState(),free=outlawOf(p).filter(hexFree);if(!free.length)return null;
-  const k=free[Math.floor(Math.random()*free.length)];M.camps[k]={n,gold:+BAN.campGold||0};if(isWild(k))M.camps[k].wild=M.outlaw[k];armBandits(M.camps[k]);bLog("camp of "+n+" spawns @ "+k+" ("+why+")",k);return k;}
+// a camp on an open Territory of p's Outlaw Country; the owner places it, as far from their own Settlements as they can (ties at random)
+function spawnCamp(p,n,why){const free=outlawOf(p).filter(hexFree);if(!free.length)return null;
+  const mine=mapSetts().filter(x=>String(x.cell.player)===String(p.id)).map(x=>hk(x.k)),dmin=k=>mine.length?Math.min(...mine.map(a=>hexDist(a,hk(k)))):0;
+  const k=free.map(k=>({k,d:dmin(k),r:Math.random()})).sort((a,b)=>b.d-a.d||a.r-b.r)[0].k;return spawnCampAt(k,n,why);}
 function growCamps(keys,why){const M=mapState(),gr=(BAN.growth||{})[currentEra()]||0,cap=BAN.armyThreshold||25;
   keys=keys.filter(k=>M.camps[k]&&!M.camps[k].out&&!M.camps[k].home);   // a camp whose Army is out, and an Army away from home, don't grow
   keys.forEach(k=>{const cp=M.camps[k];if(!cp)return;const n0=cp.n;cp.n=Math.min(cap,cp.n+gr);
-    if(n0<cap&&cp.n>=cap){bLog("camp @ "+k+" reaches "+cap+" → Bandit Army",k);const ns=byDist(k,mapSetts(),false)[0],q=ns&&cellSett(ns.k);
+    if(n0<cap&&cp.n>=cap&&banOpt("bandit_armies")){bLog("camp @ "+k+" reaches "+cap+" → Bandit Army",k);const ns=byDist(k,mapSetts(),false)[0],q=ns&&cellSett(ns.k);
       chron("bandit_army",{near:q&&q.s?(q.s.name||q.s.tier)+(q.p?" ("+q.p.name+")":""):k});}});if(keys.length)bLog("grow +"+gr+" ×"+keys.length+(why?" ("+why+")":""));}
-function expandOutlaw(p){const M=mapState(),V=decodeGrid(M.grid),own=outlawOf(p),cand=new Set();
-  own.forEach(k=>{const a=hk(k);Object.keys(V.hex).forEach(q=>{if(!M.outlaw[q]&&hexFree(q)&&V.hex[q].t!=="water"&&hexDist(a,hk(q))===1)cand.add(q);});});
-  const L=[...cand];if(!L.length)return null;const k=L[Math.floor(Math.random()*L.length)];M.outlaw[k]=true;bLog(p.name+"'s Outlaw Country expands to "+k);return k;}
+// where a new Outlaw Country Territory may go for player p (Spring, Uprising): land that is free, not already Outlaw Country,
+// at least OUTLAW_BUFFER_RANGE from every Settlement, and either adjacent to p's Outlaw Country or exactly OUTLAW_BUFFER_RANGE
+// from p's capital
+function outlawSpotOk(k,V){const M=mapState(),h=V.hex[k],buf=+BAN.outlawBuffer||2;
+  return !!h&&h.t!=="water"&&h.t!=="mountain"&&!terrBlocked(h.t)&&!M.outlaw[k]&&hexFree(k)&&mapSetts().every(x=>hexDist(hk(x.k),hk(k))>=buf);}
+function capitalKey(p){const L=mapSetts().filter(x=>String(x.cell.player)===String(p.id));const c=L.find(x=>{const cs=cellSett(x.k);return cs.s&&cs.s.capital;})||L.find(x=>x.cell.type==="Town");return c?c.k:null;}
+function newOutlawSpots(p){const M=mapState();if(!M.grid)return [];const V=decodeGrid(M.grid),buf=+BAN.outlawBuffer||2,cand=new Set();
+  outlawOf(p).forEach(k=>hexNb(k).forEach(q=>{if(outlawSpotOk(q,V))cand.add(q);}));
+  const ck=capitalKey(p);if(ck){const a=hk(ck);Object.keys(V.hex).forEach(q=>{if(hexDist(a,hk(q))===buf&&outlawSpotOk(q,V))cand.add(q);});}
+  return [...cand];}
+// the owner places it: as far from their own Settlements as the rule allows (ties at random)
+function placeOutlaw(p,why){const L=newOutlawSpots(p);if(!L.length){bLog(p.name+": no room for a new Outlaw Country Territory ("+why+")");return null;}
+  const mine=mapSetts().filter(x=>String(x.cell.player)===String(p.id)).map(x=>hk(x.k)),dmin=k=>mine.length?Math.min(...mine.map(a=>hexDist(a,hk(k)))):0;
+  const k=L.map(k=>({k,d:dmin(k),r:Math.random()})).sort((a,b)=>b.d-a.d||a.r-b.r)[0].k;
+  mapState().outlaw[k]=true;bLog(p.name+" places a new Outlaw Country Territory @ "+k+" ("+why+")",k);return k;}
+// a camp in p's open Outlaw Country, else a new Territory with the camp on it (Uprising)
+function spawnOrPlace(p,n,why){let k=spawnCamp(p,n,why);if(k)return k;if(!banOpt("outlaw_grows")){bLog(p.name+": no open Outlaw Country ("+why+")");return null;}const t=placeOutlaw(p,why);if(!t)return null;return spawnCampAt(t,n,why);}
+// Bandit option spring_spawn off: camps start on the board instead — at the end of Setup, BANDIT_SETUP_CAMPS per player
+// (open Territories of their Outlaw Country) and per Wild zone. Once per game.
+function setupCamps(){const M=mapState();if(banOpt("spring_spawn")||M.setupCamps||!M.grid)return 0;M.setupCamps=true;const n=+BAN.setupCamps||0,c0=Object.keys(M.camps).length;
+  for(let i=0;i<n;i++){D.players.forEach(p=>spawnCamp(p,BAN.campStart||10,p.name+"'s Outlaw Country, Setup"));
+    Object.entries(wildZones()).forEach(([z,hx])=>{const free=hx.filter(k=>hexFree(k)&&!outlawOwners(k).length);
+      if(free.length)spawnCampAt(free[Math.floor(Math.random()*free.length)],BAN.campStart||10,"Wild Outlaw Country, Setup");});}
+  return Object.keys(M.camps).length-c0;}
+function spawnCampAt(k,n,why){const M=mapState();M.camps[k]={n,gold:campStartGold()};if(isWild(k))M.camps[k].wild=M.outlaw[k];armBandits(M.camps[k]);bLog("camp of "+n+" spawns @ "+k+" ("+why+")",k);return k;}
+// Foster Rebellion: the acting player places a new Outlaw Country Territory at least OUTLAW_BUFFER_RANGE from every Settlement,
+// with the camp on it. Placed for the actor: inside the target's Province, as near the target's capital as the rule allows
+// (Bandit Camps act on the nearest Settlements first); with no room there, the nearest legal Territory to it.
+function fosterSpot(q){const M=mapState();if(!M.grid)return null;const V=decodeGrid(M.grid),ck=capitalKey(q);if(!ck)return null;
+  const prov=provinceOf(q),a=hk(ck),L=Object.keys(V.hex).filter(k=>outlawSpotOk(k,V)).map(k=>({k,d:hexDist(a,hk(k)),in:prov.has(k)?0:1,r:Math.random()}));
+  L.sort((x,y)=>x.in-y.in||x.d-y.d||x.r-y.r);return L.length?L[0].k:null;}
 function immuneUprising(p){return withBoard(p.board,()=>Object.keys(PC).some(n=>!!hitOf("h:"+n,"immune_uprising")));}
 function banditTargetMods(p,action){if(!p)return {v:0,src:[]};const src=[];let v=0;
-  boardFx(p).forEach(f=>{if((f.k==="bandit")||(f.k==="defend"&&!f.players&&f.action&&f.action.toLowerCase()===action.toLowerCase())){v+=f.val*(f.q||1);src.push(f.src+" "+sgn(f.val*(f.q||1)));}});return {v,src};}
+  // "Authority -X on Cunning actions targeting you" (Chandlery): every Bandit action is a Cunning action
+  boardFx(p).forEach(f=>{if((f.k==="bandit")||(f.k==="defend"&&!f.players&&(f.action?f.action.toLowerCase()===action.toLowerCase():f.dom==="Cunning"))){v+=f.val*(f.q||1);src.push(f.src+" "+sgn(f.val*(f.q||1)));}});return {v,src};}
 function cunningAction(roll){const t=(BAN.cunningTable||[]).find(r=>roll>=r[0]&&roll<=r[1]);return t?t[2]:null;}
 function endorsedExtort(action){const m=String(((DATA.actions||{})[action]||{}).endorsed||"").match(/Extort\s*(\d+)/i);return m?+m[1]:0;}
 // players a Bandit Camp (or, armies=true, a Bandit Army) at k leaves alone: "Bandit Camps [and Armies] in your Outlaw
@@ -928,23 +975,40 @@ function banditAct(k){const M=mapState(),cp=M.camps[k],B=BST(),F=BAN.faces||10,r
     tGold(b,-t,"Extorted by Bandits ("+lbl+")");cp.gold=(cp.gold||0)+t;fx+=" · "+(oc==="Endorsed"?"Endorsed: ":"")+"Extort "+t+(more?" (incl. "+more+" more)":"");
     if(t){const own=terrOwners()[k];D.players.forEach(h=>{if(!own||!own.has(String(h.id)))return;srcMatch(h.board,"syndicate_camp_extort").forEach(y=>{const take=Math.min(Math.floor(t/2),Math.max(0,+cp.gold||0));if(take){cp.gold-=take;tGold(h.board,take,y.n+": half of Bandit Extort");fx+=" · "+h.name+" "+y.n+" takes "+take+" from camp";}});});}}
   rec.fx=[fx];bLog(head+": "+fx,k);}
+// Uprising (Nov 26 2026): triggers at the first Bandit Mechanics step that finds a player at PO_MIN; again only after a step finds
+// them above it (board.uprising = the turn it triggered, upArmed = found above since). Nov 27 2026: back at PO_MIN within UPRISING_CD
+// turns of it counts as staying there (re-arm cleared); its camps spawn at the next Spring's Bandit Mechanics (board.upDue; a Spring
+// trigger spawns at once). Was: every step at PO_MIN — camps → Local Unrest → stuck at the floor → more camps
+function uprisingCheck(){D.players.forEach(p=>{const B=p.board;if((B.po||0)>PO_MIN){if(B.uprising!=null)B.upArmed=1;return;}
+  if(B.uprising!=null){if(!B.upArmed)return;if(tTurn()-B.uprising<UPRISING_CD){delete B.upArmed;return;}}
+  if(immuneUprising(p)||poImmune(B))return;B.uprising=tTurn();delete B.upArmed;
+  const n=Math.max(1,poNum(PO_MIN))*(poDoubled()[(POB(PO_MIN)||[])[0]]?2:1);B.upDue={n:(+((B.upDue||{}).n)||0)+n,t:tTurn()};bLog(p.name+": Uprising — "+n+" Bandit Camp"+(n>1?"s":"")+" next Spring");});}
+// each camp goes on an open Territory of their Outlaw Country, else on a new Territory they place (Nov 25 2026: never grows instead)
+function uprisingSpawn(){D.players.forEach(p=>{const d=p.board.upDue;if(!d)return;delete p.board.upDue;const n=+d.n||0;
+  for(let i=0;i<n;i++){if(!spawnOrPlace(p,BAN.campStart||10,"Uprising "+(i+1)+"/"+n))break;}});}
 function runBanditMechanics(){const M=mapState(),B=BST(),sea=curSeason(),keys=Object.keys(M.camps),queued=B.foster.slice();
   const W=banWild();
-  if(sea==="Spring"){growCamps(keys.filter(k=>W.spring_growth!==false||!campWild(k)),"Spring");
-    // Spring: one camp in each Outlaw Country zone (a full zone's camps grow instead)
-    Object.entries(outlawZones()).forEach(([z,hx])=>{if(z[0]==="w"&&W.spring_spawn===false)return;const free=hx.filter(hexFree),ow=zoneOwners(hx),nm=ow.length?ow.map(q=>q.name).join(" / ")+"'s":"unclaimed";
-      if(free.length){const k=free[Math.floor(Math.random()*free.length)];M.camps[k]={n:BAN.campStart||5,gold:+BAN.campGold||0};if(isWild(k))M.camps[k].wild=M.outlaw[k];armBandits(M.camps[k]);bLog("camp of "+M.camps[k].n+" spawns @ "+k+" ("+nm+" Outlaw Country, Spring)",k);}
-      else{bLog(nm+" Outlaw Country ("+hx[0]+") is full");growCamps(hx.filter(k=>M.camps[k]),"no room to spawn");}});
-    return;}
-  growCamps(keys,"");
+  const spring=sea==="Spring",full=!spring||banOpt("spring_mechanics");
+  if(spring){if(!full)growCamps(keys.filter(k=>W.spring_growth!==false||!campWild(k)),"Spring");
+    // Spring (Nov 25 2026): each player gets one camp on an open Territory of their Outlaw Country; with none open, they place
+    // a new Outlaw Country Territory instead (its camp comes the Spring after). Bandit options: spring_spawn off = no Spring
+    // spawn; outlaw_grows off = no new Territory; spring_mechanics on = Spring then runs the full mechanics below.
+    if(banOpt("spring_spawn")){
+      D.players.forEach(p=>{if(spawnCamp(p,BAN.campStart||10,p.name+"'s Outlaw Country, Spring"))return;if(banOpt("outlaw_grows"))placeOutlaw(p,"Spring: no open Outlaw Country");});
+      // Wild Outlaw Country (no owner): one camp per Wild zone on an open Territory; cleared Wild Territories don't come back
+      if(W.spring_spawn!==false)Object.entries(wildZones()).forEach(([z,hx])=>{const free=hx.filter(k=>hexFree(k)&&!outlawOwners(k).length);
+        if(free.length)spawnCampAt(free[Math.floor(Math.random()*free.length)],BAN.campStart||10,"Wild Outlaw Country, Spring");});}
+    if(!full){uprisingCheck();uprisingSpawn();return;}}
+  growCamps(spring?keys.filter(k=>W.spring_growth!==false||!campWild(k)):keys,"");
   keys.forEach(k=>{const cp=M.camps[k];if(cp&&cp.n>=(BAN.cunningMin||10))banditAct(k);});
   B.foster=B.foster.filter(x=>!queued.includes(x));
   queued.forEach(x=>{const p=D.players.find(q=>String(q.id)===x.pid);if(!p)return;
-    const fn=+x.n||10;if(!spawnCamp(p,fn,"Foster Rebellion")){if(expandOutlaw(p))spawnCamp(p,fn,"Foster Rebellion");else bLog("Foster Rebellion: no room for "+p.name);}});
-  D.players.forEach(p=>{if((p.board.po||0)>PO_MIN||immuneUprising(p)||poImmune(p.board))return;const n=Math.max(1,poNum(PO_MIN))*(poDoubled()[(POB(PO_MIN)||[])[0]]?2:1);
-    for(let i=0;i<n;i++){if(!spawnCamp(p,BAN.campStart||5,"Uprising "+(i+1)+"/"+n)){
-      bLog(p.name+"'s Outlaw Country is full (Uprising)");const ks=Object.keys(M.camps).filter(k=>outlawOf(p).includes(k));   // grow once per camp that has no room
-      for(let j=i;j<n;j++)growCamps(ks,"Uprising, no room "+(j+1)+"/"+n);break;}}});
+    const fn=+x.n||10,t=banOpt("outlaw_grows")?fosterSpot(p):null;let k=null;
+    if(!banOpt("outlaw_grows")){k=spawnCamp(p,fn,"Foster Rebellion");if(!k)bLog("Foster Rebellion: no open Outlaw Country for "+p.name);}   // no new Territory: an open one of theirs
+    else if(t){M.outlaw[t]=true;bLog("Foster Rebellion: new Outlaw Country Territory @ "+t+" (near "+p.name+")",t);k=spawnCampAt(t,fn,"Foster Rebellion");}
+    else bLog("Foster Rebellion: no legal Territory near "+p.name);
+    if(k&&x.by)mapState().camps[k].by=x.by;});
+  uprisingCheck();if(spring)uprisingSpawn();
   banditMoves();}
 // ---- Bandit Army Move (BANDIT_BEHAVIOR "Army Behavior"), after the mechanics: Battle (a player Army in range) >
 // Pillage the richest player Settlement it can reach by a direct route (this Move, else March along that route toward it) >
@@ -983,7 +1047,7 @@ function moveBandit(k0,k1){const M=mapState(),cp=M.camps[k0];if(!cp||k0===k1)ret
   M.camps[k0]={n:0,gold:+cp.gold||0,out:uid};if(cp.wild)M.camps[k0].wild=cp.wild;
   bLog("camp @ "+k0+" sends out a Bandit Army of "+cp.n+" → "+k1,k1);}
 // the Army at k goes home: its Retinues and Treasury fold back into its camp, which re-musters from there.
-// (A camp whose Army is out can't be attacked — engageTargets skips it — and is destroyed with its Army.)
+// (A camp whose Army is out can't be attacked — engageTargets skips it; if its Army is destroyed, it stays and re-musters.)
 function banditReturn(k){const M=mapState(),a=M.camps[k];if(!a||!a.home)return;const h=M.camps[a.home],cap=BAN.armyThreshold||25;
   if(h&&h.out===a.uid){h.n=Math.min(cap,(+h.n||0)+(+a.n||0));h.gold=(+h.gold||0)+(+a.gold||0);delete h.out;delete M.camps[k];bLog("Bandit Army returns to its camp @ "+a.home+" ("+h.n+")",a.home);}
   else if(!h&&hexFree(a.home)){const c=Object.assign({},a);delete c.home;delete c.uid;delete c.sackTarget;M.camps[a.home]=c;delete M.camps[k];bLog("Bandit Army re-founds its camp @ "+a.home,a.home);}
@@ -992,7 +1056,7 @@ function banditReturn(k){const M=mapState(),a=M.camps[k];if(!a||!a.home)return;c
 function banditSiegeTimer(q,s){const keep=D.siege;D.siege={tp:q.id,sid:s.id,mode:"Lay Siege",army:armiesInside(q,s).length>0,att:0,def:0,by:null};
   let n=1;try{n=siegeCalc({att:null}).total;}finally{D.siege=keep;}return n;}
 // Bandit Armies on the map (camps at the Army threshold): the hexes, e.g. for Sabotage targets
-function banditArmyKeys(){const M=mapState(),thr=BAN.armyThreshold||25;return Object.keys(M.camps||{}).filter(k=>+M.camps[k].n>=thr);}
+function banditArmyKeys(){const M=mapState(),thr=BAN.armyThreshold||25;return Object.keys(M.camps||{}).filter(k=>banArmyAt(M.camps[k].n));}
 function banditMoves(){const M=mapState();if(!M.grid)return;
   banditArmyKeys().forEach(k0=>{const cp=M.camps[k0];if(!cp)return;
     if(cp.blocked){delete cp.blocked;delete cp.blockedT;bLog("Bandit Army @ "+k0+": its Move fails (Blocked) — Blocked removed",k0);return;}
@@ -1062,14 +1126,20 @@ function banditMoves(){const M=mapState();if(!M.grid)return;
     if(campWild(k0)&&banWild().march===false){bLog("Wild Bandit Army @ "+k0+": nothing in range — holds",k0);return;}
     // March toward that Settlement, or with none, the richest Settlement
     march(sg||rich(setts.slice()));});}
-// gold diverted by Destabilize / Intercept Caravan, measured before income and credited after
+// a Destabilize / Intercept Caravan still has someone to collect it: a player, or a Bandit Camp still on the map
+function skimLive(x){return !!x&&(x.by!=null||(x.camp!=null&&!!mapState().camps[x.camp]));}
+// gold diverted by Destabilize / Intercept Caravan, measured before income and credited after.
+// A Bandit Camp destroyed before it collects takes nothing: its Destabilize / Intercept Caravan lapses and the player keeps the gold.
 function banditSkims(){const B=BST(),out=[],w=curSeason()==="Winter";
+  Object.keys(B.dest).forEach(key=>{if(!skimLive(B.dest[key])){bLog("Destabilize lapses: its Bandit Camp @ "+B.dest[key].camp+" is gone");delete B.dest[key];}});
+  Object.keys(B.ic).forEach(key=>{if(!skimLive(B.ic[key])){bLog("Intercept Caravan lapses: its Bandit Camp @ "+B.ic[key].camp+" is gone");delete B.ic[key];}});
   if(w)Object.keys(B.dest).forEach(key=>{const [pid,sid]=key.split(":"),p=D.players.find(q=>String(q.id)===pid),s=p&&(p.board.settlements||[]).find(x=>String(x.id)===sid);
     out.push({kind:"dest",key,camp:B.dest[key].camp,by:B.dest[key].by,p,amt:(p&&s)?settTax(p.board,s):0,what:s?(s.name||s.tier)+" tax":"tax"});});
   // no Trade Income that turn → Extort INTERCEPT_EXTORT_PER_CRAFT × the target's Craft instead
-  const h=hostP();if(h&&B.ic[h.id]){const t=tradeRaw(h.board),pc=+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT)||0,cr=boardMetrics(h.board).craft||0;
+  const E=seasonEcon(),hp=hostP(),icT=E?(curSeason()===E.trade_season?D.players.filter(q=>B.ic[q.id]):[]):(hp&&B.ic[hp.id]?[hp]:[]);   // seasonal: every intercepted player, in trade_season
+  icT.forEach(h=>{const t=tradeRaw(h.board),pc=+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT)||0,cr=boardMetrics(h.board).craft||0;
     out.push(t.total||!pc?{kind:"ic",key:String(h.id),camp:B.ic[h.id].camp,by:B.ic[h.id].by,p:h,amt:t.total,what:"trade income"}
-      :{kind:"ic",ext:true,key:String(h.id),camp:B.ic[h.id].camp,by:B.ic[h.id].by,p:h,amt:pc*cr,what:"no trade income · Extort "+pc+" × Craft "+cr});}
+      :{kind:"ic",ext:true,key:String(h.id),camp:B.ic[h.id].camp,by:B.ic[h.id].by,p:h,amt:pc*cr,what:"no trade income · Extort "+pc+" × Craft "+cr});});
   return out;}
 // "Each Empire Phase, Extort the whole Treasury of every Bandit Camp within your Province" (Outlaw Rookery), in the
 // Extort step after Pillage and the diverted gold; a camp whose Army is out keeps its Treasury at home, so it counts
@@ -1170,9 +1240,9 @@ function mapToolsHTML(){const M=mapState(),g=M.grid;
 function banditPanelHTML(){const M=mapState(),era=currentEra(),camps=Object.keys(M.camps);
   let c='<details id="tBandits" style="margin-top:4px"'+(BPANEL_OPEN?' open':'')+'><summary class="note" style="cursor:pointer"><b>Camps ('+camps.length+')</b> · Era '+esc(era)+'</summary>'+
     '<div class="note">Era '+esc(era)+': grow +'+((BAN.growth||{})[era]||0)+'/turn · armed with '+esc(banEquip()[era]||'—')+
-    ' · camp starts at '+(BAN.campStart||'?')+', becomes an Army at '+(BAN.armyThreshold||'?')+'.</div>'+
+    ' · camp starts at '+(BAN.campStart||'?')+(banOpt("bandit_armies")?', becomes an Army at ':', capped at ')+(BAN.armyThreshold||'?')+'.</div>'+
     '<div style="margin:6px 0"><button id="bGrow">grow all camps</button> <button id="bSpawn">spawn at selected hex</button></div>';
-  camps.forEach(k=>{const cp=M.camps[k],army=cp.n>=(BAN.armyThreshold||25),dv=banditDomain(cp.n);
+  camps.forEach(k=>{const cp=M.camps[k],army=banArmyAt(cp.n),dv=banditDomain(cp.n);
     c+='<div style="border-top:1px solid var(--line);padding:5px 0"><b>'+(army?'Bandit Army':'Bandit Camp')+'</b> <span class="note">@ '+k+'</span>'+
       '<div class="dctrls" style="margin:3px 0 0 0"><span class="dctrl"><span class="note">retinues</span><button class="bcn" data-k="'+k+'" data-d="-1">−</button><span class="dcv">'+cp.n+'</span><button class="bcn" data-k="'+k+'" data-d="1">+</button></span>'+
       '<span class="note">treasury</span><input class="bct" data-k="'+k+'" type="number" step="100" value="'+(cp.gold||0)+'" style="width:80px"></div>'+
@@ -1234,7 +1304,7 @@ function mapCellClick(k){const M=mapState();MAPSEL=k;
     else if(mtool==="Outlaw Country"){if(M.outlaw[k])delete M.outlaw[k];
       else{const own=terrOwners(),nz=hexNb(k).map(q=>M.outlaw[q]).find(v=>typeof v==="string");   // joins a neighbouring Wild zone; outside every Province it starts one
         if(nz)M.outlaw[k]=nz;else if(own[k]&&own[k].size)M.outlaw[k]=true;else{let id=1;while(Object.values(M.outlaw).includes("w"+id))id++;M.outlaw[k]="w"+id;}}}
-    else if(mtool==="Bandit Camp"){const o=M.cells[k];if(o||M.wards[k]){flash((o?(o.type==="Army"?"an Army":o.type):"a Settlement Ward")+" stands there — Erase it first");return;}if(!M.camps[k])M.camps[k]={n:BAN.campStart||5,gold:+BAN.campGold||0};}
+    else if(mtool==="Bandit Camp"){const o=M.cells[k];if(o||M.wards[k]){flash((o?(o.type==="Army"?"an Army":o.type):"a Settlement Ward")+" stands there — Erase it first");return;}if(!M.camps[k])M.camps[k]={n:BAN.campStart||5,gold:campStartGold()};}
     else{if(M.wards[k]){flash("a Settlement Ward stands there — Erase it first");return;}
       if(M.camps[k]){flash("a Bandit Camp stands there — Erase it first");return;}
       {const o=M.cells[k];if(o){flash((o.type==="Army"?"an Army":o.type)+" stands there"+(o.type==="Army"?"":" ("+(cellPlayer(o)||{}).name+")")+" — Erase it first");return;}}
@@ -1273,7 +1343,7 @@ function wireMap(host){const M=mapState(),g=M.grid,era=currentEra(),$=id=>host.q
   if($("mClear"))$("mClear").onclick=()=>{if(confirm("Clear settlements, armies, Outlaw Country and camps? Terrain stays.")){M.cells={};M.outlaw={};M.camps={};save();render();}};
 
   if($("bGrow"))$("bGrow").onclick=()=>{const gr=(BAN.growth||{})[era]||0,cap=BAN.armyThreshold||25;Object.values(M.camps).forEach(cp=>{cp.n=Math.min(cap,cp.n+gr);});save();render();};
-  if($("bSpawn"))$("bSpawn").onclick=()=>{if(!MAPSEL){flash("click a hex first");return;}if(!M.camps[MAPSEL])M.camps[MAPSEL]={n:BAN.campStart||5,gold:+BAN.campGold||0};save();render();};
+  if($("bSpawn"))$("bSpawn").onclick=()=>{if(!MAPSEL){flash("click a hex first");return;}if(!M.camps[MAPSEL])M.camps[MAPSEL]={n:BAN.campStart||5,gold:campStartGold()};save();render();};
   host.querySelectorAll(".bcn").forEach(b=>b.onclick=()=>{const cp=M.camps[b.dataset.k];cp.n=Math.max(0,Math.min(BAN.armyThreshold||25,cp.n+(+b.dataset.d)));save();render();});
   host.querySelectorAll(".bct").forEach(i=>i.onchange=()=>{M.camps[i.dataset.k].gold=+i.value||0;save();});
   host.querySelectorAll(".bcx").forEach(b=>b.onclick=()=>{delete M.camps[b.dataset.k];save();render();});
