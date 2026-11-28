@@ -195,7 +195,7 @@ def front(c):
     y = chart(c, right_x, y, right_w, "Standing Combat Effects", ["Standing","Effect"], se_rows,
               colw=[right_w*0.42,right_w*0.58], fs=7.5); y -= 8
     cap_rows = [[f"Blunder (Init {_sgn(INIT_MIN)} or lower)",f"Your to-Strike is set to {CAP_THR}+, only a Focused Strike can succeed, before other negative modifiers."],
-                [f"Capped at {CAP_THR}+",f"Tempered keeps the Save at {CAP_THR}+ vs any AP. A Focused Save succeeds."],
+                [f"Capped at {CAP_THR}+",f"{rd.GUSSETED} keeps the Save at {CAP_THR}+ vs any AP. A Focused Save succeeds."],
                 [f"Pushes past {CAP_THR}+ \u2192 {FACES+1}+ (auto-miss)",f"Shield \u22121 to Strike (Kite/Tower/Heater) and enemy tactic to-Strike penalties apply AFTER the cap \u2014 they can raise the target to {FACES+1}+."],
                 ["Uncapped \u2192 Rout",f"Fatigue's \u2212{FATIGUE_MORALE} to Morale is NOT capped. At modified Morale {ROUT_THR}+ the army Routs."]]
     y = chart(c, right_x, y, right_w, f"The {CAP_THR}+ Ceiling", ["Rule","Effect"], cap_rows,
@@ -275,7 +275,7 @@ def keywords_block(c, x, y, full_w, gap, KW, floor):
                    key=lambda kv: kv[0].lower())
     def layout(scale):
         nfs, bfs, lh, gp = 7.0*scale, 6.6*scale, 7.5*scale, 8.5*scale
-        hs = [_kw_lines(c, cw, k, d, nfs, bfs)*lh + gp for k, d in items]
+        hs = [(_kw_lines(c, cw, k, d, nfs, bfs) - 1)*lh + gp for k, d in items]   # an item's last line sits on its baseline
         half = sum(hs)/2; acc = 0; split = len(hs)
         for i, h in enumerate(hs):                       # balanced break point
             if acc >= half and i > 0: split = i; break
@@ -288,12 +288,47 @@ def keywords_block(c, x, y, full_w, gap, KW, floor):
         if tallest <= avail: break
         scale -= 0.04
     (nfs, bfs, lh, gp), split, _ = layout(scale)
+    print(f"  combat sheet keywords: scale {scale:.2f}")
     yy = yk
     for i, (k, d) in enumerate(items):
         if i == split: yy = yk
         cx = xs[0] if i < split else xs[1]
         yy = _draw_keyword(c, cx, yy, cw, k, d, nfs, bfs, lh) - gp
     return yy
+
+def battle_box(c, x, y_bot, w):
+    """'When a Battle happens' strip along the bottom of the back: the rules' own words (rules_extract), so a
+    printed sheet carries the no-Battle-Phase timing. Returns the strip's top y."""
+    import rules_extract as RX
+    fs, lh = 7.0, 8.4
+    rows = [("Timing", RX.paragraph("The Turn", "Battles"))]
+    rows += [(n, b) for n, b in RX.steps("Beginning a Battle")]
+    if "Sally Forth" in rd.GLOSSARY:
+        rows.append(("Sally Forth", " ".join(str(rd.GLOSSARY["Sally Forth"]).split())))
+    rows = [(n, b[len(n) + 1:].strip() if b.startswith(n + " ") else b) for n, b in rows]
+    rows = [(n, b[:1].upper() + b[1:]) for n, b in rows]
+    lab_w = 74
+    wrapped = [(n, _wrap(c, b, SERIF, fs, w - lab_w - 4)) for n, b in rows]
+    h = 16 + sum(len(ls) * lh + 2 for _, ls in wrapped)
+    top = y_bot + h
+    _set(c, ACCENT); c.setFont(SERIF_B, 11); c.drawString(x, top, "When a Battle Happens")
+    yk = top - 6; _stroke(c, RULE); c.setLineWidth(0.6); c.line(x, yk, x + w, yk); yy = yk - 9
+    for n, ls in wrapped:
+        _set(c, INK); c.setFont(SERIF_B, fs); c.drawString(x, yy, n)
+        c.setFont(SERIF, fs)
+        for ln in ls:
+            c.drawString(x + lab_w, yy, ln); yy -= lh
+        yy -= 2
+    return top + 12
+
+def _wrap(c, text, font, fs, maxw):
+    words, out, cur = str(text).split(), [], ""
+    for wd in words:
+        t = (cur + " " + wd).strip()
+        if c.stringWidth(t, font, fs) <= maxw: cur = t
+        else: out.append(cur); cur = wd
+    if cur: out.append(cur)
+    return out
 
 def back(c):
     bg(c)
@@ -308,7 +343,7 @@ def back(c):
         m = {"Deadly":"Deadly","Unstoppable":"Unstopp","Cleave":"Cleave","Destroy Shield":"DShield",
              "Unwieldy":"Unwldy","Steady":"Stdy","2H":"2H","Nimble":"Nmb",
              "One Shot":"1Shot","Poison":"Poison","Negate Shielded":"¬Shielded","Negate Riposte":"¬Riposte",
-             "Negate Planishing":"¬Planishing","Dual Wield":"Dual", "Immune Destroy Shield" : "!DShield"}
+             rd.NEGATE_GUSSETED:"¬"+rd.GUSSETED,"Dual Wield":"Dual", "Immune Destroy Shield" : "!DShield"}
         return ", ".join(m.get(t, t) for t in tags) or "\u2014"
     wrows = [[rd.display(n), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(w["tier"])), w["ap"], f"{w['init']:+d}", kw_short(getattr(rd, "display_tags", lambda t, ranged=False: list(t or []))(w["tags"]))] for n, w in rd.WEAPONS.items()]
     yl = chart(c, lx, y_start, col_w, "Melee Weapons", ["Weapon","Tier","AP","Init","Keywords"], wrows,
@@ -329,13 +364,15 @@ def back(c):
                align=["l","l","num","num","l"])
     yr = terrain_chart(c, rx, yr-6, col_w, fs=7.2, rowh=11)
     KW = [rd.DEADLY, rd.CLEAVE, rd.DESTROY_SHIELD, rd.POISON, rd.UNSTOPPABLE,
-          rd.PARRY, rd.RIPOSTE, rd.FLORENTINE, rd.RECOVER, rd.SERRATED, rd.PLANISHING, rd.DEFLECT,
+          rd.PARRY, rd.RIPOSTE, rd.FLORENTINE, rd.RECOVER, rd.SERRATED, rd.GUSSETED, rd.DEFLECT,
           rd.NIMBLE, rd.DRILLED, rd.STEADY, rd.UNWIELDY, rd.BLUNDER, rd.ONE_SHOT,
           rd.IMMUNE_PANIC, rd.UNBREAKABLE, rd.FATIGUE_TOKEN, rd.MINUS_1_TBH, rd.TWO_H,
-          rd.NEGATE_UNSTOPPABLE, rd.NEGATE_TEMPERED, rd.MINUS_1_PARRY, rd.NEGATE_RIPOSTE]
+          rd.NEGATE_UNSTOPPABLE, rd.NEGATE_GUSSETED, rd.MINUS_1_PARRY, rd.NEGATE_RIPOSTE,
+          "Hook X", "Awkward", "Negate [keyword]"]
     # Keywords span the full page width in two columns, below both table columns,
     # so the (often long) list uses the lower-left whitespace instead of overflowing.
-    keywords_block(c, MARGIN, min(yl, yr) - 8, full_w, gap, KW, floor=MARGIN + 6)
+    bb_top = battle_box(c, MARGIN, MARGIN + 6, full_w)
+    keywords_block(c, MARGIN, min(yl, yr) - 8, full_w, gap, KW, floor=bb_top + 10)
     _footer(c, "Back"); c.showPage()
 
 def _footer(c, label):

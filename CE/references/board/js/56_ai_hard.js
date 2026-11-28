@@ -29,7 +29,7 @@ const AI_HARD_DEF={strat:1,horizon:40,stepTurns:1.5,decay:0.8,raceLose:0.25,race
   stdIndR:0.3,stdIndEa:0.2,stdIndS:0.3,stdCunCC:0.3,stdProR:0.2,stdProS:0.4,
   agenda:1,sack:1,fitMon:1,fitDom:1,offMon:1,sovFit:1,sovOff:1,leadSov:0,fitTurns:4,saintsGapFit:8,wealthStartFit:0.5,wealthStartOff:0.9,wonderFit:1.3,duress:1,duressW:1,duressFrom:-4,stdCunR:0.5,stdCunE:0.5,
   worth:0,worthMode:"max",worthFull:2500,worthHold:0.3,wInfl:2000,wBuild:1500,wSpeed:400,wRivalDoubt:400,
-  deficit:1,defW:0.6,defAdd:0.3,defWOff:0.4,defFrom:0,cunGold:1,cunGoldFull:4000,doubtHold:1,dhW:0.6};
+  deficit:0,defW:0.6,defAdd:0.3,defWOff:0.4,defFrom:0,cunGold:1,cunGoldFull:4000,doubtHold:1,dhW:0.6};
 // ---- agenda (the culture's play): its own Domains, its listed Monuments and the Edicts of its style — Industry: Wealth and
 // Wonders; Prowess: Vassalize (Capture a capital) and Imperium; Piety: Living Saints; Cunning: Duress.
 // Edicts off the agenda are still taken when they come cheap.
@@ -169,7 +169,7 @@ function aiHardWorth(p,n){const r=R[n]||{},b=p.board,C=aiHardCfg(),T=SEAS_ORDER.
   {const x=hitOf("h:"+n,"fd_others_without");if(x&&/doubt/i.test(x[2]))g+=+x[3]*T*C.wRivalDoubt*rivals.filter(q=>!holdsActive(q.board,String(x[1]).trim())).length;}
   return Math.round(g);}
 
-// 7 · Deficit (deficit): Destabilize takes one Settlement's tax at the next Winter, Intercept Caravan the Trade Income of the next
+// 7 · Deficit (deficit) — OFF since Nov 28 2026: the Deficit modifier was folded into Insolvent (Treasury, not the year's net): Destabilize takes one Settlement's tax at the next Winter, Intercept Caravan the Trade Income of the next
 //   trade Season; either can turn the target's year net negative at the Winter check (bill_season), which is Deficit: Doubt every
 //   Season, one more each Winter it lasts. Projected from the target's year so far plus every Season's net up to that Winter, as its
 //   board stands (gold already diverted is out of it). Without the seasonal economy: the next Empire Phase's net.

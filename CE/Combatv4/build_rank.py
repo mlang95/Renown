@@ -55,8 +55,14 @@ def _weapon_kw(weapon, ranged):
     return k
 
 
+def _kw(name, fallback):
+    try:
+        import renown_data as _rd
+        return getattr(_rd, name, fallback)
+    except Exception:
+        return fallback
 SIGNATURE_KW = ["Deadly", "Cleave", "Unstoppable", "Destroy Shield", "Negate Shielded", "Steady", "Unwieldy",
-                "One-Shot", "2H", "Awkward", "Crude"]
+                "One-Shot", "2H", _kw("NO_PARRY", "Awkward"), _kw("UNBALANCED", "Unbalanced")]   # keyword names from the data
 
 
 def builds(S, include_domain=True):
@@ -214,7 +220,7 @@ def _opp_features(R):
     for k in SIGNATURE_KW:
         f[f"weapon: {k}"] = kw.map(lambda s, k=k: k in s)
     tags = R["tags"].astype(str)
-    for t in ("Parry", "Riposte", "Poison", "Riveted", "Serrated", "Crit 8", "Immune Panic", "Drilled",
+    for t in ("Parry", "Riposte", "Poison", rd.GUSSETED, "Serrated", "Crit 8", "Immune Panic", "Drilled",
               "Nimble", "Outrider: every", "Immune Blunder", "Dual Wield", "Guige Strap"):
         f[f"has {t}"] = tags.str.contains(re.escape(t))
     f["Recover"] = tags.str.contains(r"Recover \d")

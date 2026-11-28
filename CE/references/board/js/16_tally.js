@@ -1,7 +1,7 @@
 // ===================== INTRIGUE & TALLY PHASES (RULES: Envoy Phase steps 3 and 5) =====================
 // Both run inside tSim as timed slots, like votes: a slot per player (Intrigue "IN:", Tally Supports "TS:", Endorsements "TE:",
 // retries "TR:"), each recorded in that player's turn record (tCur) and replayed on every render.
-// Intrigue (after Forum, before the first vote): starting player to Host, each uses all of their Intrigue effects, then Done.
+// Intrigue (after Forum, before the first vote): clockwise from the Host, each uses all of their Intrigue effects, then Done.
 // Tally (after every Envoy is voted): 5.1 Supports (Indomitable) · 5.2 players who vote in the Tally Phase (Whispering Undercroft)
 // cast every vote · 5.3 Endorsements (High Chancery) · 5.4 retries (Forgery Workshop), voted at once. Resolve waits for the end.
 function tallyVoter(p){return !!p&&srcHas(p.board,"tally_votes");}
@@ -120,11 +120,11 @@ DO.inWhisper=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,E=whisperEligibl
   PT(p).whisperUse={turn:tTurn(),envoy:E.id,done:false};PT(E.owner).whisperDeclare={turn:tTurn(),envoy:E.id,by:String(p.id)};rlCommit();};
 DO.inColossus=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,eid=el.dataset.env,E=R.plan.find(x=>x.id===eid&&sameP(x.owner,p));if(!E)return;
   const x=el.dataset.x==="0"?0:+selVal("inColX-"+tsId(eid))||0,c=tCurW(p);c.selfSup=c.selfSup||{};if(x>0)c.selfSup[eid]=x;else delete c.selfSup[eid];
-  if(x>0&&isSpring())flash("Spring — players don't spend Influence tokens");rlCommit();};
+  rlCommit();};
 DO.inDone=el=>{const t=inTurn(el);if(!t)return;tCurW(t.p).intrigue={ts:tnow()};rlCommit();};
 function tallyTurn(el,w){const p=pOf(el),R=tSim();return p&&R.waiting===w&&sameP(R.tallyWho,p)&&canAct(p)?{p,R}:null;}
 DO.tsSupport=el=>{const t=tallyTurn(el,"tally-support");if(!t)return;const k=tsId(t.p.id),eid=selVal("tsE-"+k),x=+selVal("tsX-"+k)||0;if(!t.R.tallyOpt.own.some(E=>E.id===eid)||x<=0)return;
-  tCurW(t.p).tallySup={envoy:eid,x,ts:tnow()};if(isSpring())flash("Spring — players don't spend Influence tokens");rlCommit();};
+  tCurW(t.p).tallySup={envoy:eid,x,ts:tnow()};rlCommit();};
 DO.tsPass=el=>{const t=tallyTurn(el,"tally-support");if(!t)return;tCurW(t.p).tallySup={ts:tnow()};rlCommit();};
 DO.teEndorse=el=>{const t=tallyTurn(el,"tally-endorse");if(!t)return;const eid=selVal("teE-"+tsId(t.p.id));if(!t.R.tallyOpt.own.some(E=>E.id===eid))return;
   tCurW(t.p).tallyEnd={envoy:eid,ts:tnow()};noteAdd(t.p,t.R.tallyOpt.src+": Endorsed "+envLabel(t.R.tallyOpt.own.find(E=>E.id===eid)));rlCommit();};

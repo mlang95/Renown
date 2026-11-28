@@ -6,7 +6,7 @@ import os as _os
 # renown_data_d10_legacy.py. SIMPLE stays defined (always True) because the build scripts read it.
 SIMPLE = True
 # build_all_CE.bat: set PHASES=1|0. On: no Council vote: the Council Phase is the Works Phase (each player performs the Era's
-# Industry actions, no Envoy); in Spring the Envoy Phase is the Diplomacy Phase (offers between players; no Envoys), the only one
+# Industry actions, no Envoy); in Spring the Diplomacy Phase (offers between players) replaces the Works Phase, the only one
 PHASE_REFORM = _os.environ.get("RENOWN_PHASES", "1") == "1"
 vS = "-S"
 VERSION = f"0.4.9.9.19-d10{vS}{PHASE_REFORM}"
@@ -89,7 +89,9 @@ UNBREAKABLE     = "Unbreakable"
 PARRY           = "Parry"
 RIPOSTE         = "Riposte"
 NO_PARRY        = "Awkward"
-CRUDE           = "Crude"    # weapon keyword: can never Parry; Immune Awkward doesn't remove it
+UNBALANCED      = "Unbalanced"   # keyword: can never Parry; Immune Awkward doesn't remove it (Nov 28 2026: was "Crude", which is also a tier).
+                                 # Badly made weapons can't take a blow; a tower shield is too big to swing into one. Board: DATA.rulesConst.UNBALANCED
+CRUDE           = UNBALANCED     # legacy constant name (the combat engines import it); the tier "Crude" is unrelated
 RECOVER         = "Recover"
 SERRATED        = "Serrated"
 SERRATED_MOD    = 2          # Serrated: cumulative penalty to the defender's Recover roll
@@ -97,21 +99,30 @@ ENDURING        = "Enduring"   # successfully Recovered Strikes don't count towa
 STRAIN          = "Strained"
 MINUS_1_TBH     = "Shielded"
 PONDEROUS       = "Ponderous"   # shield drawback: -1 to the bearer's own Strike roll
-PLANISHING      = "Gusseted"      # ward: to-Save never worse than CAP_THR+ (Armory). Displayed "Riveted" since Nov 7 2026 (was "Planishing" on Court Armoury); constant name kept so engines/tools follow
-SHIELD_WALL     = "Shield Wall"   # Pavisiers' Yard (Nov 8 2026): in Defensive Formation with a Shield Equipped, incoming AP -1
+GUSSETED        = "Gusseted"      # ward: a Focused Save succeeds regardless of AP (Gilded Foundry / Armory). The one name for it:
+                                  # rules, glossary, sheets, the board (DATA.rulesConst.GUSSETED) and the engines all read this constant
+PLANISHING      = GUSSETED        # legacy constant name (was "Planishing", then "Riveted"); the combat engines import it
+SHIELD_WALL     = "Shield Wall"   # engine token only (not shown to players): Pavisiers' Yard's Hardened 1 in Defensive Formation with a Shield Equipped
 GUIGE_STRAP     = "Guige Strap"   # Buckler School (Nov 9 2026): carry a 1H weapon + Shield and a 2H weapon, Equip one set each Skirmish; no Ranged Weapon. Nov 10: with Florentine the 2H set may be a Dual Wielded pair of another 1H weapon
 ADVANCED_RANGER = "Advanced Ranger"   # Archery Butts (Nov 21 2026): a One-Shot Ranged Weapon and a second Ranged Weapon instead of a Melee Weapon
 RANGER          = "Ranger"        # Training Grounds (Nov 12 2026): an Army may carry a Ranged Weapon as its secondary weapon, beside a Melee Weapon (engine token "dual-equip")
-FIRST_CHARGE    = "First Charge"   # Nov 10 2026: "First Charge X" (plain = 1): first Skirmish, CAVALRY_WEAPONS gain -X AP (engine: "First AP -X @<weapon>")
-WEDGE           = "Wedge"        # Nov 9 2026: first Skirmish, -1 to the defender's Parry roll vs that weapon's Strikes (engine: "First FoeParry +1 @<weapon>")
-FLUTED          = "Articulated"  # armor keyword (Gothic Plate): incoming AP reduced by 1, after Deadly; AP 0 unaffected; also Immune Strained. Was "Fluted" (renamed Nov 8 2026; constant name kept so engines follow)
+FIRST_CHARGE    = "First Charge"   # the old "First Charge X" (-X AP for Cavalry weapons), retired Nov 28 2026; the keyword of that name is now WEDGE
+CHARGE_TACTIC   = "Charge"         # the Tactic Cavalry Charge needs (engines find its index by this name; board: DATA.rulesConst)
+FIRST_CHARGE_AP = -1               # Cavalry Charge: the weapon's extra AP (engine token "Charge AP -1 @<weapon>"), Nov 28 2026
+FIRST_CHARGE_PARRY = 1             # Cavalry Charge: the defender's Parry penalty (engine token "Charge FoeParry +1 @<weapon>")
+WEDGE           = "Cavalry Charge" # Nov 28 2026: was Wedge, then First Charge. Every Skirmish the Army plays CHARGE_TACTIC: that weapon AP -1 more and
+                                   # -1 to the defender's Parry vs its Strikes (engine tokens "Charge AP -1 @<weapon>", "Charge FoeParry +1 @<weapon>"). Board: DATA.rulesConst.WEDGE
+HARDENED        = "Hardened"     # Nov 28 2026: the anti-AP keyword, one name (was Articulated on Gothic Plate + Shield Wall from Pavisiers' Yard).
+                                 # Hardened X: Strikes against the Army have AP reduced by X, toward 0, after Deadly; sources add up. Board: DATA.rulesConst
+FLUTED          = f"{HARDENED} 1"  # armor tag the engines read (Gothic Plate); legacy constant name (was "Fluted", then "Articulated")
+SHIELD_WALL_TEXT = f"{HARDENED} 1 in Defensive Formation with a Shield Equipped"   # Pavisiers' Yard's wording; the parser turns it into SHIELD_WALL
 # Keyword BUNDLES — display only. Items keep the separate tags (the engines read those); cards, tables, wiki and
 # the board show the bundle name where every part is present. A bundle counts as each keyword it lists.
 RANGED_KW       = "Ranged"
 BRACED          = "Braced"
 KEYWORD_BUNDLES = {
     RANGED_KW: {"parts": [DEADLY, UNSTOPPABLE, NO_PARRY], "ranged_only": True},   # Pike also has all three: melee stays unbundled
-    BRACED:    {"parts": [STEADY, UNWIELDY]},
+    # BRACED (Steady + Unwieldy) retired Nov 28 2026: items print Steady, Unwieldy
 }
 FATIGUE_TOKEN   = "Fatigue Token"
 CRUSADER        = "Righteous Fervour"
@@ -139,7 +150,8 @@ IMMUNE_STRAIN         = immune(STRAIN)
 # Negate family (offensive — cancel an enemy keyword) + atomic penalty/bundle terms
 NEGATE_UNSTOPPABLE = "Immune Unstoppable"
 
-NEGATE_TEMPERED    = f"Negate {PLANISHING}"   # RETIRED (Oct 19 2026): on no item; constant kept for engine imports
+NEGATE_GUSSETED    = f"Negate {GUSSETED}"   # Estoc (Nov 28 2026): Strikes ignore the defender's GUSSETED Save floor
+NEGATE_TEMPERED    = NEGATE_GUSSETED        # legacy constant name (the combat engines import it)
 NEGATE_RIPOSTE     = "Negate Riposte"           # attacker keyword: the defender cannot Riposte its Strikes. Every Ranged Strike has it; Holdings can grant it ("Gain Negate Riposte")
 NEGATE_SHIELDED    = negate(MINUS_1_TBH)   # RETIRED (Nov 7 2026): replaced by Hook X; on no item; engines still read it (ignores all Shielded)
 HOOK               = "Hook"                # Hook X: the attacker ignores up to X points of the defender's Shielded
@@ -161,14 +173,14 @@ PANIC_CASUALTY_THRESHOLD = 5  # take a Panic check if casualties this Skirmish r
 GLOSSARY = {
     STEADY:         "Initiative cannot be reduced by Tactics.",
     UNWIELDY:       "Initiative cannot be improved by Tactics.",
-    BRACED:         f"Initiative cannot be modified by Tactics. Counts as {STEADY} and {UNWIELDY}: Immune {UNWIELDY} leaves {STEADY}.",
     RANGED_KW:      f"Every Ranged Weapon counts as {DEADLY}, {UNSTOPPABLE}, {NO_PARRY} and {NEGATE_RIPOSTE}. Immune to one of them removes only that part.",
     TWO_H:          "Cannot use a Shield: while a 2H weapon is Equipped, your Shield gives nothing that Skirmish (no Save bonus, Initiative or keywords).",
     DEADLY:  (f"On a {PIVOTAL} Strike: that Strike has AP -{DEADLY_AP}, the defender can at best Parry it on a {PIVOTAL} roll, and it can't be {RECOVER}ed."
               if DEADLY_MODE == "set" else
-              f"On a {PIVOTAL} Strike: that Strike's AP is increased by {DEADLY_AP}, and the defender can at best Parry or {RECOVER} it on a {PIVOTAL} roll."),
+              f"On a {PIVOTAL} Strike: that Strike's AP is increased by {DEADLY_AP}, and the defender can at best Parry or {RECOVER} it on a {PIVOTAL} roll.")
+             + f" {DEADLY} +X: it also triggers on an Unmodified roll X lower than {PIVOTAL}, and so does {DESTROY_SHIELD}; written \"(Ranged Weapons)\" or \"(Melee Weapons)\", it applies only while that kind of weapon is Equipped.",
     UNSTOPPABLE:    f"-{UNSTOPPABLE_MOD} to the defender's Parry roll.",
-    CLEAVE:         f"On a {PIVOTAL} Strike: roll one extra Strike die at your modified to-Strike; a {PIVOTAL} extra die Strikes and rolls another.",
+    CLEAVE:         f"On a {PIVOTAL} Strike: roll one extra Strike die at your modified to-Strike; a {PIVOTAL} extra die Strikes and rolls another. {CLEAVE} +X: it also triggers on an Unmodified roll X lower than {PIVOTAL}.",
     POISON:         f"When the Defender receives a Strike and rolls a {PIVOTAL} Save, it fails; the resulting wound may only be {RECOVER}ed with a {PIVOTAL} {RECOVER}.",
     NIMBLE:         "Gain Initiative +1 in the first Skirmish of each Battle.",
     DRILLED:        "Does not lose Endurance in the first Skirmish of each Battle.",
@@ -179,27 +191,22 @@ GLOSSARY = {
     #DEFLECT:        "-1 to Parry and Negate Riposte against this weapon's Strikes. (All Ranged weapons have Deflect.)",
     #IMMUNE_PANIC:   "Automatically passes Panic checks.",
     #UNBREAKABLE:    "Immune Break: does not take Break checks while Fatigued.",
-    PARRY:          f"If your Army has gained {PARRY}, roll a D{FACES} to attempt to Parry a Strike before an Armor Save. On an {PARRY_BASE}+ (better with Parry +1), the Strike is Parried and has no further effect. A Parry that would need more than {CAP_THR}+ can't be made.",
-    RIPOSTE:        f"If your Army has gained {RIPOSTE} and rolls a Focused Parry against a Melee Weapon's Strike, you Riposte: your opponent immediately takes a Strike from your melee weapon. You can Riposte a Riposte.",
+    PARRY:          f"If your Army has gained {PARRY}, roll a D{FACES} to attempt to Parry a Strike before an Armor Save. On an {PARRY_BASE}+ (better with Parry +1), the Strike is Parried and has no further effect. A Parry that would need more than {CAP_THR}+ can't be made. {PARRY} +X: your Parry rolls succeed X lower; each source adds up.",
+    RIPOSTE:        f"If your Army has gained {RIPOSTE} and rolls a Focused Parry against a Melee Weapon's Strike, you Riposte: your opponent immediately takes a Strike from your melee weapon. You can Riposte a Riposte. {RIPOSTE} +X: you also Riposte on a successful Parry roll X lower than {PIVOTAL}.",
     NO_PARRY:       "While Equipped with this weapon during a Skirmish, you cannot Parry.",
     CRUDE:          f"While this weapon or shield is Equipped during a Skirmish, you cannot Parry, and so cannot Riposte. Immune {NO_PARRY} doesn't remove this.",
-    "Deadly +1":    f"Your {DEADLY} also triggers on an Unmodified roll one lower than {PIVOTAL} (9+), and so does {DESTROY_SHIELD}. Each +1 stacks. Written \"(Ranged Weapons)\" or \"(Melee Weapons)\", it applies only while that kind of weapon is Equipped.",
-    "Cleave +1":    f"Your {CLEAVE} also triggers on an Unmodified roll one lower than {PIVOTAL} (9+). Each +1 stacks.",
-    "Parry +1":     f"Your {PARRY} rolls succeed on one lower. Each +1 stacks.",
-    "Riposte +1":   f"You also {RIPOSTE} on a successful Parry roll one lower than {PIVOTAL} (9).",
     "Shield Initiative": "Shield Initiative penalty reduced by 1: your Shield's negative Initiative is 1 smaller (a Shield with no penalty gains nothing).",
     "Buckler with 2H": "Armies Equipped with a 2H Weapon may Equip a Buckler Shield, and it counts while the 2H Weapon is Equipped.",
     GUIGE_STRAP:    "Your Armies may carry a 2H Melee Weapon as well as a 1H Melee Weapon and Shield, and choose each Skirmish which to Equip: the 1H Weapon and Shield, or the 2H Weapon. With Florentine, that second set may instead be two of the same 1H Melee Weapon, Dual Wielded (it counts as the 2H Weapon). An Army carrying both may not carry a Ranged Weapon.",
-    SHIELD_WALL: "While this Army plays Defensive Formation with a Shield Equipped, Strikes against it have their AP reduced by 1.",
-    WEDGE:          f"In the first Skirmish of a Battle, -1 to the defender's Parry roll against Strikes from the weapon that gained it.",
-    "First Charge X": "In the first Skirmish of a Battle, Cavalry Spears and Lances gain -X AP. First Charge with no number is First Charge 1; each source adds up.",
+    WEDGE:          f"While your Army plays the {CHARGE_TACTIC} Tactic, the weapon that gained it has AP {FIRST_CHARGE_AP} more, and the defender's Parry roll against its Strikes is -{FIRST_CHARGE_PARRY}.",
+    # "First Charge X" retired Nov 28 2026 (granted by nothing; folded into WEDGE = Cavalry Charge). The FIRST_CHARGE parser stays for old text.
     "Hook X":       f"Your Strikes ignore up to X modifiers of the defender's {MINUS_1_TBH}.",
     "Phalanx X":    f"Strikes against your Army have their Hook reduced by X (to a minimum of 0). {PHALANX} with no number is {PHALANX} 1.",
     RECOVER:        f"If your Army has gained {RECOVER} and a to-Save roll fails, roll a D{FACES} & compare it to your Recover value: a result greater than or equal to your Recover value recovers the Retinue. Recovered Strikes still count toward the Panic check threshold.",
     ENDURING:       "Successfully Recovered Strikes don't count toward the Panic check threshold.",
     SERRATED:       f"A cumulative -{SERRATED_MOD} penalty to the defender's Recover roll.",
-    PLANISHING:     f"A {PIVOTAL} Save succeeds, regardless of AP.",
-    FLUTED:         f"Strikes against this Army have their AP reduced by 1. The Army is also {IMMUNE_STRAIN}.",
+    GUSSETED:       f"A {PIVOTAL} Save succeeds, regardless of AP.",
+    "Hardened X":   "Strikes against this Army have their AP reduced by X, toward 0 (an AP 0 Strike is unaffected), after Deadly. Each source adds up.",
     FATIGUE_TOKEN:  f"Each token worsens your Army's Morale by {FATIGUE_MORALE} (a 5+ becomes a {5 + FATIGUE_MORALE}+). If your modified Morale is ever {ROUT_THR}+, your Army Routs. Tokens stack.",
     MINUS_1_TBH:    f"A cumulative -1 penalty to the Strike roll (to a maximum of {CAP_THR}+). {MINUS_1_TBH} X is -X. Hook X ignores up to X of it.",
     #PONDEROUS:      f"A cumulative -1 penalty to your own Strike roll while this Shield is Equipped (to a maximum of {CAP_THR}+).",
@@ -224,8 +231,7 @@ GLOSSARY = {
     "Casualty":      "A Retinue removed from the Field — from an unsaved Strike or a failed Panic or Break check.",
     "Field":         "Your Retinues in play — front line (up to 10) plus reserve (up to 5). Casualties leave the field at once, lowering its count.",
     "Endurance":     "A side's stamina. Each side that fights loses 1 per Skirmish; at 0 it becomes Fatigued.",
-    "Fatigued":      f"A side at 0 Endurance. Each Skirmish its Field takes a Break check, then it gains a Fatigue Token.",
-    "Break check":   "The Morale check each Fatigued side's Field takes every Skirmish, just before it gains its Fatigue Token. It never triggers a Panic check.",
+    "Fatigued":      f"A side at 0 Endurance. Each Skirmish its Field takes a Break check (a Morale check that never triggers a Panic check), then it gains a Fatigue Token.",
     "Panic check":   f"The Morale check a side takes, at most once per Skirmish, once it has suffered {PANIC_CASUALTY_THRESHOLD} or more Casualties in that Skirmish. Immune Panic auto-passes.",
     "Morale":        f"How steady a Retinue is when tested (lower is steadier; see the Retinue table). Break and Panic checks roll it: a D{FACES} per Retinue in the Field, up to 5 dice, each must meet its modified value; failures are Casualties. If the modified value is ever {ROUT_THR}+, the Army Routs.",
     "Rout":          f"The Army breaks and leaves the Battle. Apply Casualties equal to the remaining Retinues. Whenever an Army's modified Morale value reaches {ROUT_THR}+, it Routs automatically.",
@@ -251,7 +257,7 @@ GLOSSARY = {
     "Influence":     "The political currency: spend it to Support or Oppose Envoys. You gain it each Empire Phase from your Era, Trade Partners, Alliances, war, Holdings and Infrastructure.",
     "Authority X":   "An automatic change to an Envoy's Authority from a Holding, Infrastructure or Faction, applied while it's sent and resolved (once the action and target are chosen, if it depends on them).",
     "Envoy":         "The currency of actions: send an Envoy to Perform an action during the Envoy Phase. Council Envoys act on the voted Domain; Personal Envoys are sent by Era progression.",
-    "Vote":          "On each Envoy, every player except the sender, in clockwise order from the starting player, must Support, Oppose, or Abstain. No talking during a vote.",
+    "Vote":          "On each Envoy, every player except the sender, in clockwise order from the Host, must Support, Oppose, or Abstain. No talking during a vote.",
     "Support X":     "Spend X Influence to increase an Envoy's Net Influence.",
     "Oppose X":      "Spend X Influence to decrease an Envoy's Net Influence.",
     "Abstain":       "Decline to spend Influence on a Vote.",
@@ -363,19 +369,20 @@ WEAPONS = {
     "Spears":         {"ap": -1, "init":  3, "tier": "Cast",    "tags": [UNWIELDY, DEADLY, NO_PARRY], 'note': 'At the beginning of each equipment step, you may choose the 1H or 2H profile. Cannot Florentine.'},
     "2HSpears":       {"ap": -2, "init":  3, "tier": "Cast",    "tags": [TWO_H, STEADY, DEADLY, NO_PARRY]},
     "Arming Sword":   {"ap": -2, "init":  2, "tier": "Wrought", "tags": [STEADY, "Parry +1"]},
-    "Flail":          {"ap": -3, "init":  1, "tier": "Wrought", "tags": [UNSTOPPABLE, CLEAVE, NO_PARRY]},
+    "Flail":          {"ap": -2, "init":  1, "tier": "Wrought", "tags": [UNWIELDY, UNSTOPPABLE, CLEAVE, NO_PARRY]},
     "Halberd":        {"ap": -2, "init":  3, "tier": "Wrought", "tags": [TWO_H, HOOK_1]},
     "Battle Axe":     {"ap": -4, "init":  1, "tier": "Wrought", "tags": [TWO_H, STEADY, UNSTOPPABLE, CLEAVE, HOOK_2]},
-    "Cavalry Spear":  {"ap": -1, "init":  3, "tier": "Wrought", "tags": [STEADY, UNWIELDY, UNSTOPPABLE, NO_PARRY], 'note': "Needs Stable; no Tower Shield or Florentine or Ranged Weapon; can't use the Defensive Formation Tactic.", 'tactics_banned': ["Defensive Formation"]},
-    "Pike":           {"ap": -4, "init":  4, "tier": "Forged",  "tags": [TWO_H, STEADY, UNWIELDY, DEADLY, UNSTOPPABLE, NO_PARRY]},
+    "Cavalry Spear":  {"ap": -2, "init":  3, "tier": "Wrought", "tags": [UNWIELDY, UNSTOPPABLE, NO_PARRY], 'note': "Needs Stable; no Tower Shield or Florentine or Ranged Weapon; can't use the Defensive Formation Tactic.", 'tactics_banned': ["Defensive Formation"]},   # Nov 28 2026: AP -2 -> -1 (First Charge adds AP -1 while Charging)
+    "Pike":           {"ap": -3, "init":  4, "tier": "Forged",  "tags": [TWO_H, UNWIELDY, DEADLY, UNSTOPPABLE, NO_PARRY]},   # Nov 28 2026: AP -4 -> -3
     "Morningstar":    {"ap": -3, "init":  1, "tier": "Forged",  "tags": [CLEAVE]},   # Nov 8 2026: Unwieldy dropped; Destroy Shield is thrown weapons only
     "Bastard Sword":  {"ap": -2, "init":  2, "tier": "Forged",  "tags": [STEADY, DEADLY, "Parry +1"], 'note': 'At the beginning of each equipment step, you may choose the 1H or 2H profile. Cannot Florentine.'},
     "2HBastard":      {"ap": -2, "init":  2, "tier": "Forged",  "tags": [TWO_H, UNSTOPPABLE, CLEAVE, "Parry +1"]},
     "War Hammer":     {"ap":-10, "init":  1, "tier": "Forged",  "tags": [TWO_H, STEADY, UNSTOPPABLE, HOOK_3]},   # Nov 8 2026: Destroy Shield is thrown weapons only
-    "Lance":          {"ap": -5, "init":  3, "tier": "Crafted", "tags": [STEADY, UNWIELDY, UNSTOPPABLE, NO_PARRY, DEADLY], 'note': "Needs Saddlery; no Tower Shield, Florentine, Ranged weapon; can't use the Defensive Formation Tactic.", 'tactics_banned': ["Defensive Formation"]},
-    "Estoc":          {"ap": -3, "init":  2, "tier": "Crafted", "tags": [STEADY, CLEAVE, UNSTOPPABLE, "Parry +1"]}, #Falchion
-    "Poleaxe":        {"ap": -4, "init":  2, "tier": "Crafted", "tags": [TWO_H, DEADLY, UNSTOPPABLE, HOOK_2]},   # Nov 8 2026: Destroy Shield is thrown weapons only
-    "Claymore":       {"ap": -3, "init":  2, "tier": "Crafted", "tags": [TWO_H, CLEAVE, UNSTOPPABLE, "Parry +2"]},   # Nov 8 2026: Destroy Shield is thrown weapons only
+    "Lance":          {"ap": -5, "init":  3, "tier": "Crafted", "tags": [STEADY, UNWIELDY, UNSTOPPABLE, NO_PARRY, DEADLY], 'note': "Needs Saddlery; no Tower Shield, Florentine, Ranged weapon; can't use the Defensive Formation Tactic.", 'tactics_banned': ["Defensive Formation"]},   # Nov 28 2026: AP -5 -> -4 (First Charge adds AP -1 while Charging)
+    "Falchion":       {"ap": -2, "init":  2, "tier": "Crafted", "tags": [STEADY, CLEAVE, "Parry +1"]},   # Nov 28 2026: was the "Estoc" id shown as Falchion; AP -3 -> -2, Unstoppable dropped
+    "Estoc":          {"ap": -3, "init":  2, "tier": "Crafted", "tags": [DEADLY, UNSTOPPABLE, "Parry +1", NEGATE_GUSSETED]},   # Nov 28 2026: new; Negate GUSSETED
+    "Poleaxe":        {"ap": -5, "init":  3, "tier": "Crafted", "tags": [TWO_H, DEADLY, UNSTOPPABLE, HOOK_2]},   # Nov 8 2026: Destroy Shield is thrown weapons only
+    "Claymore":       {"ap": -3, "init":  3, "tier": "Crafted", "tags": [TWO_H, CLEAVE, UNSTOPPABLE, "Parry +2"]},   # Nov 8 2026: Destroy Shield is thrown weapons only
 }
 # 1H / 2H profiles: an entry named "2H<Name>" is the 2H profile of the weapon named <Name> (or the one weapon
 # whose name starts with it: "2HBastard" → "Bastard Sword"). That weapon gets "profile_2h"; it is one item that
@@ -414,7 +421,7 @@ ARMORS = {
     "Leather":     {"save":  7, "tier": "Cast",    "tags": []},
     "Chainmail":   {"save":  6, "tier": "Wrought", "tags": []},
     "Full Plate":  {"save":  4, "tier": "Forged",  "tags": ["Init -1"]},   # Nov 9 2026: Initiative -1 every Skirmish (combat only)
-    "Gothic Plate":{"save":  4, "tier": "Crafted", "tags": [FLUTED]},   # Nov 9 2026: 3+, Articulated dropped (was Fluted AP -1 + Immune Strained)
+    "Gothic Plate":{"save":  4, "tier": "Crafted", "tags": [FLUTED, IMMUNE_STRAIN]},   # Nov 9 2026: 3+, Articulated dropped (was Fluted AP -1 + Immune Strained)
 }
 
 # ── Tier ladder ────────────────────────────────────────────────────────────
@@ -481,7 +488,7 @@ TACTIC_PAIRS = {
     # -- Charge -- Strike Hard: gain Initiative & Strike, risk Save
     ("Charge", "Charge"):                          (_m(TH=1)       , _m(TH=1)),
     ("Charge", "Fighting Formation"):              (_m(I=1, TH=1)  , _m(I=-1, TH=1)),
-    ("Charge", "Defensive Formation"):             (_m(TS=-1, I=1) , _m(TS=1, I=-1)),
+    ("Charge", "Defensive Formation"):             (_m(TS=-1, I=-1), _m(TS=2, I=1)),   # Nov 28 2026: Initiative flipped (the braced line meets the Charge first); defender Save +2
     ("Charge", "Fall Back"):                       (_m(I=1, TH=1)  , _m(I=-1, blunder=True)),   # Nov 24 2026: caught retreating — Fall Back Blunders
     # -- Fighting Formation -- Close Order: gain Strike, lose Initiative
     ("Fighting Formation", "Fighting Formation"):  (_m(I=-1, TH=1) , _m(I=-1, TH=1)),
@@ -849,14 +856,14 @@ NODES = {
         "group": "g_husbandry",
         "unlock": "Established Prowess",
         "natural": True,
-        "innate": "Speed +1; Cavalry Spears gain Wedge",
+        "innate": f"Speed +1; Cavalry Spears gain {WEDGE}",
         "efficient": ["Saddlery"],
         "monument": False},
     "Farriery": {
         "group": "g_husbandry",
         "unlock": "Established Prowess",
         "natural": True,
-        "innate": "Speed +1; Unlocks Cavalry Spears; Lances gain Wedge", #; Gain First Charge
+        "innate": f"Speed +1; Unlocks Cavalry Spears; Lances gain {WEDGE}",
         "efficient": ["Avenery"],
         "monument": False},
     "Marshal Tiltyard": {
@@ -983,7 +990,7 @@ NODES = {
     "Pavisiers' Yard": {
         "group": "g_arms",
         "unlock": "Established Industry",
-        "innate": "Unlocks Tower Shield; Unlocks Leather; gain Shield Wall",
+        "innate": f"Unlocks Tower Shield; Unlocks Leather; {SHIELD_WALL_TEXT}",
         "efficient": ["Buckler School"],
         "monument": False},
     #"Furnace": {
@@ -1033,7 +1040,7 @@ NODES = {
     "Gilded Foundry": {
         "group": "g_arms",
         "unlock": "Established Industry",
-        "innate": f"Supply -500; Gain {PLANISHING}; Unlocks Full Plate",
+        "innate": f"Supply -500; Gain {GUSSETED}; Unlocks Full Plate",
         "efficient": "Armory",
         "monument": False},
     "Smokehouse": {
@@ -1639,7 +1646,7 @@ NODES = {
         "group": "g_arms",
         "unlock": "Sovereign Industry",
         #"infrastructure_req": "Aqueducts",
-        "innate": "Unlocks Gothic Plate", #Supply -500; # Planishing moved to Armory as Riveted (Nov 7 2026); Gothic Plate carries Articulated
+        "innate": "Unlocks Gothic Plate", #Supply -500; # the ward (GUSSETED) moved to Armory (Nov 7 2026); Gothic Plate carries Articulated
         "efficient": "Gilded Foundry",
         "monument": True},
     "Serfdom": {
@@ -2948,13 +2955,12 @@ assert (min(PUBLIC_ORDER), max(PUBLIC_ORDER)) == (PO_MIN, PO_MAX), \
 # Innate Faith/Doubt sources (per turn, applied at the Public Order step).
 PO_MODIFIERS = {
     "faith": {
-        "Victory Rush":  "Your most recent Battle against another player was Won, while At War",
+        "Victory Rush":  "While At War, if you won your most recent Battle against another player",
         "Restored Order":  "Destroyed a Bandit Camp last turn",
     },
     "doubt": {
         "Local Unrest":    "Per active Bandit Camp in your Controlled Territory",
-        "Deficit":         "Per consecutive Winter with a negative year's Income (every Season's Yields & Expenditures since the last Winter, this one included); lasts each Season until a Winter without one",
-        "Bankruptcy":      "Per consecutive Upkeep step with negative Treasury",
+        "Insolvent":       "Per consecutive Empire Phase you're still Insolvent after Seasonal Yields",   # Nov 28 2026: replaces Deficit (yearly negative Income) and Bankruptcy
         "Border Tension":  "Per other player Army in your Uncontested Territory (not Alliance or NAP)",
         "Invasion":        "Additional per other player Army in your Uncontested Territory at War",
         "State of Alarm":  "If at War",
@@ -3000,10 +3006,29 @@ GLOSSARY["Standing Rank"] = (f"Untested {STANDING_RANK['Untested']}, Rising {STA
                              f"Authority equal to your Standing Rank there; on each Vote in that Domain you may Support or Oppose up to your Standing Rank (your Max Influence). "
                              f"Diplomacy uses the Era's rank.")
 
+# Bandit options: per-game choices the Host makes at Setup › Wild Outlaw Country (beside Hardcore). These are the
+# defaults the Setup boxes start at = the standard rules. Nov 27 2026: standard is now era_standing on, no Spring camps,
+# no Bandit Armies, Outlaw Country doesn't clear (the settings the sims have run on).
+BANDIT_OPTIONS = {
+    "outlaw_grows": True,       # new Outlaw Country Territories are placed (Spring with none open, Uprising, Foster Rebellion); off: a Province keeps its OUTLAW_COUNTRY_START
+    "outlaw_clearable": False,  # destroying a Bandit Camp clears its Outlaw Country Territory; off: the Territory stays Outlaw Country
+    "era_standing": True,       # a camp's Standing follows the Era (BANDIT_ERA_STANDING), not its size ("Bandit Domain Value")
+    "spring_spawn": False,      # Bandit Camps Spawn in Spring
+    "spring_mechanics": True,   # Spring runs the full Bandit Mechanics (Cunning actions, Uprisings, Bandit Army Moves); off: growth only. Nov 28 2026: on (Spring is a normal turn)
+    "bandit_armies": False,     # a camp at BANDIT_ARMY_THRESHOLD sends out a Bandit Army; off: it stays a camp, capped at BANDIT_ARMY_THRESHOLD
+}
 # Seasons (turn cycle of 4; Rest Phase advances Season +1).
+# Spring (Nov 28 2026): written in full here from PHASE_REFORM and BANDIT_OPTIONS (no later rewrite). The Diplomacy Phase
+# takes the Works Phase's place; the Envoy Phase runs as usual. Spring places camps only from an Uprising since last Spring
+# (spring_spawn on: every player's Spring camp too), after the Spring Bandit Mechanics grow the camps.
+_SPRING_NO = ("" if BANDIT_OPTIONS["spring_mechanics"] else "No Bandit Actions. ") + (
+    "The Diplomacy Phase replaces the Works Phase." if PHASE_REFORM
+    else "No Council Phase or Diplomacy Actions.")
+_SPRING_SPAWN = ("Bandit Camps Spawn." if BANDIT_OPTIONS["spring_spawn"]
+                 else "Bandit Camps from an Uprising since last Spring Spawn.")
 SEASONS = {
     "Winter": {"name": "Freezing",    "effect": "All Armies gain Speed -5; Siege Timers don't count down. Tax income collected."},
-    "Spring": {"name": "Planting",    "effect": "No Host, Bandit Actions, Trade Income, Council Phase, or Diplomacy Actions. Players don't gain or spend Influence tokens. Bandit Camps Spawn."},
+    "Spring": {"name": "Planting",    "effect": f"{_SPRING_NO} {_SPRING_SPAWN} Trade Income collected."},
     "Summer": {"name": "Campaigning", "effect": "All Armies gain Speed +5"},
     "Fall":   {"name": "Harvest",     "effect": "Income from Holdings in Hamlets is doubled."},
 }
@@ -3065,17 +3090,6 @@ HARDCORE_WILD_OUTLAW = {
     "spring_spawn": True,    # Spring: each Wild zone spawns a Bandit Camp (full zone -> its camps grow instead)
     "spring_growth": True,   # Spring: Wild camps also grow, like every other camp
     "march": True,           # a Wild Bandit Army Marches like every other Bandit Army
-}
-# Bandit options: per-game choices the Host makes at Setup › Wild Outlaw Country (beside Hardcore). These are the
-# defaults the Setup boxes start at = the standard rules. Nov 27 2026: standard is now era_standing on, no Spring camps,
-# no Bandit Armies, Outlaw Country doesn't clear (the settings the sims have run on).
-BANDIT_OPTIONS = {
-    "outlaw_grows": True,       # new Outlaw Country Territories are placed (Spring with none open, Uprising, Foster Rebellion); off: a Province keeps its OUTLAW_COUNTRY_START
-    "outlaw_clearable": False,  # destroying a Bandit Camp clears its Outlaw Country Territory; off: the Territory stays Outlaw Country
-    "era_standing": True,       # a camp's Standing follows the Era (BANDIT_ERA_STANDING), not its size ("Bandit Domain Value")
-    "spring_spawn": False,      # Bandit Camps Spawn in Spring
-    "spring_mechanics": False,  # Spring runs the full Bandit Mechanics (Cunning actions, Uprisings, Bandit Army Moves); off: growth only
-    "bandit_armies": False,     # a camp at BANDIT_ARMY_THRESHOLD sends out a Bandit Army; off: it stays a camp, capped at BANDIT_ARMY_THRESHOLD
 }
 # With spring_spawn off, Bandit Camps start on the board instead: at the end of Setup, each player places this many on open
 # Territories of their Outlaw Country, and each Wild zone gains this many.
@@ -3290,7 +3304,7 @@ GLOSSARY.update({
     "Within": "Range 0.",
     "Range X": "The amount of Territories you must move in order to get from your current position to the specific Territory.",
     "Reach X": "How far a Settlement controls, set by its tier: every Territory within Range X of it is in your Province.",
-	"Host": "The player holding the Host Card (there is no Host in Spring): runs the Empire Phase administration and breaks ties. The starting player is the player directly clockwise from the Host.",
+	"Host": "The player holding the Host token: goes first in every clockwise order, runs the Empire Phase administration and breaks ties. The token passes clockwise each Rest Phase.",
     "Targeting you": "An effect or action targeting you also targets what you own: your Settlements, Armies and Holdings.",
     "Perform": "When you Perform an action, immediately do the description of the action. Pay the action's normal Cost.",
     "Resolve": "Read an Envoy's Net Influence on the Envoy Resolution table and carry out the result.",
@@ -3770,7 +3784,8 @@ _action_costs()
 
 # phase order (currently only in RULES_reorganized)
 # PHASE_REFORM: the Works Phase performs COUNCIL_DOMAIN actions (no vote, no Envoy), Spring included (COUNCIL_DOMAIN_SPRING);
-# in Spring the Envoy Phase is the Diplomacy Phase (ENVOY_PHASE_SPRING), the only time Diplomacy actions happen.
+# in Spring the Diplomacy Phase replaces the Works Phase (COUNCIL_DOMAIN_SPRING), the only time Diplomacy actions happen;
+# the Envoy Phase runs as usual (ENVOY_PHASE_SPRING None).
 # FORUM_DOMAIN: a Diplomacy step in the Envoy Phase's Forum as well, FORUM_ACTIONS agreement(s); None = a plain Forum.
 COUNCIL_DOMAIN = "Industry" if PHASE_REFORM else None
 COUNCIL_DOMAIN_SPRING = "Diplomacy" if PHASE_REFORM else None  # Spring's Works Phase: the Diplomacy Phase instead (Nov 24 2026)
@@ -3855,7 +3870,7 @@ SIEGE_SOURCE_VALUES = {
 GLOSSARY.update({
     PIVOTAL:        f"An Unmodified {FOCUSED_THR}." if FOCUSED_THR == FACES else f"An Unmodified {FOCUSED_THR} or higher.",
     FATIGUE_TOKEN:  f"Each token worsens your Army's Morale by {FATIGUE_MORALE} (a 5+ becomes a {5 + FATIGUE_MORALE}+). If your modified Morale is ever {ROUT_THR}+, your Army Routs. Tokens stack.",
-    "Sally Forth":  "While a Settlement you control is besieged and you have an Army or Garrison inside it, you may Sally Forth: Battle in the Battle Phase without performing an action.",
+    "Sally Forth":  "At the end of the Start of the Empire Phase (step 2): while a Settlement you control is besieged and you have an Army or Garrison inside it, you may Sally Forth: Battle the besieger at once, without performing an action.",
     "Garrison":     ("An Army that exists within each of your Settlements while you have the Garrison Infrastructure, sized by that Settlement's Garrison value ("
                      + ", ".join(f"{t} {v['garrison']}" for t, v in SETTLEMENTS.items() if v.get("garrison")) + " Retinues). "
                      "Garrisons can't Perform actions or be targeted by actions, and may Sally Forth while their Settlement is under Siege. "
@@ -3925,7 +3940,6 @@ NAME_DISPLAY = {
     "Burgages":"Villein Hovels",
     "The Grand Exchange":"The Center of Commerce",
     #"Ballistarium": "Shock Arsenal",
-    "Estoc":"Falchion",
     "Ropewalk": "Marine Barracks",
     "Sail Loft": "Galley Slips",
     "Fleet Anchorage": "Merchant Armoury",
@@ -4051,8 +4065,8 @@ def display_text(s):
 # or a keyword / Standing name ("Ranger:", "Indomitable:"). Outputs print these labels bold; the data stays plain.
 # Two labels can chain ("Indomitable: Tally Phase: ..."). Timing labels and their meaning:
 TIMING_LABELS = {
-    "Empire Phase start":       "at the Start of the Empire Phase (step 1)",
-    "Each Empire Phase":        "every Empire Phase, with its remaining effects (step 9)",
+    "Empire Phase start":       "at the Start of the Empire Phase (step 2, after Timers)",
+    "Each Empire Phase":        "every Empire Phase, at its Start (step 2, after Timers)",
     "Once per Empire Phase":    "once, during the Empire Phase",
     "Intrigue Phase":           "during the Intrigue Phase",
     "Tally Phase":              "during the Tally Phase",
@@ -4301,7 +4315,7 @@ GLOSSARY.update({
                  "up to a Monument."),
     SHUTTER_TERM: (f"A Holding or Infrastructure set inactive while you're Insolvent because its {UPKEEP_TERM} went unpaid. "
                    f"It gives no effect and pays no {UPKEEP_TERM}, but its {UPKEEP_TERM} still counts toward what you owe. It's restored at "
-                   f"any Yields & Expenditures step where you can pay its {UPKEEP_TERM}. If it becomes Damaged, it's no longer {SHUTTER_TERM}."),
+                   f"any Seasonal Yields step where you can pay its {UPKEEP_TERM}. If it becomes Damaged, it's no longer {SHUTTER_TERM}."),
     "Speed X":         f"An Army's movement in Territories per Prowess action. Base Speed is {RETINUES['Levy']['speed']}.",
     "Pursuit":   (f"A building you Build into a Settlement Ward, or into its {CHAIN_TERM} parent's Ward. Its effect applies while it's active."),
     "Retinue":   "A single unit within an Army, represented by a single die roll for Strikes, Saves, etc.",
@@ -4940,11 +4954,11 @@ GLOSSARY.update({
     "Season":          f"{', '.join(SEASONS)}: one per turn, each with its own effect; the Rest Phase advances it.",
     "Empire Phase":    f"The first phase of the turn: Timers, Bandits, Influence and Envoys, income, {SUPPLY_TERM} and {UPKEEP_TERM}, then Public Order.",
     "Envoy Phase":     "Every player sends their Envoys; they are voted on, then resolved Domain by Domain.",
-    "Battle Phase":    "Battles and Sieges begun this turn resolve.",
     "Rest Phase":      "The end of the turn: discard unused Envoys and Influence, advance the Season, score Renown and a Domain Point, pass the Host.",
     "Treasury":        "The gold you Control.",
     "Insolvent":       (f"You couldn't cover a cost in full: pay what you can, disband Armies, then set buildings {SHUTTER_TERM}. "
-                        "Build Timers halt. It ends once your Treasury is above 0 and you can pay everything you owe."),
+                        "Build Timers halt. It ends once your Treasury is above 0 and you can pay everything you owe. "
+                        f"Doubt 1 each Empire Phase: {PO_MODIFIERS['doubt']['Insolvent'][0].lower()}{PO_MODIFIERS['doubt']['Insolvent'][1:]}."),
     "Bankrupt":        ("Insolvent with nothing left to cut: your Treasury goes negative by the debt. You can't spend gold (no actions with a "
                         "gold cost) or be Extorted, and Revenue pays the debt first. It ends when your Treasury reaches 0."),
     "Trade Agreement": "A Treaty that lets two players trade. While both can trade, each gets Trade Income each Spring.",
@@ -4966,18 +4980,19 @@ GLOSSARY.update({
 })
 
 GLOSSARY_CATEGORIES = [
-    ('Reading the Rules', ['Targeting you', 'Perform', 'Resolve', 'Cost / Pay', 'Unmodified roll', 'Modified roll', PIVOTAL]),
+    ('Reading the Rules', ['Targeting you', 'Perform', 'Resolve', 'Cost / Pay', 'Unmodified roll', 'Modified roll', PIVOTAL, 'Immune [keyword]', 'Negate [keyword]']),
     ('Turn & Phases', ['Host', 'Era', 'Season', 'Empire Phase', 'Council Phase', 'Envoy Phase', 'Intrigue Phase', 'Tally Phase',
-                       'Battle Phase', 'Rest Phase']),
+                       'Rest Phase']),
     ('Envoys & Voting', ['Influence', 'Authority X', 'Envoy', 'Personal Envoy', 'Council Envoy', 'Vote', 'Support X', 'Oppose X',
                          'Max Influence', 'Abstain', 'Net Influence', 'Condemned', 'Failed', 'Passed', 'Endorsed', EXPOSED + ' X']),
     ('Domains & Scoring', ['Renown', 'Domain', 'Domain Point', 'Standing', 'Standing Rank', 'Edict']),
     ('Actions', ['Muster', 'Build', 'Improve', 'Repair', 'Settle', 'Expand', 'Move', 'Diplomacy', 'Convert']),
     ('Treaties', ['Treaty', 'Alliance', 'Vassal', 'Suzerain']),
     ('War', ['At War', 'Lay Siege', 'Siege', 'Capture', 'Sack', 'Pillage', 'Sally Forth']),
-    ('Economy & Public Order', ['Treasury', SUPPLY_TERM, UPKEEP_TERM, 'Insolvent', 'Bankrupt', SHUTTER_TERM, 'Trade Agreement', 'Trade Partner',
-                                'Craft', 'Can Trade', 'Public Order', 'Faith X', 'Doubt X', 'Extort X', 'Recoup X', 'Tax Income', 'Wavering Devotion']
-                               + PO_GLOSS_TERMS),
+    # Nov 28 2026: split; the Public Order bands and modifiers (PO_GLOSS_TERMS) live in the Public Order tables, not the glossary lists
+    ('Public Order', ['Public Order', 'Faith X', 'Doubt X', 'Wavering Devotion']),
+    ('Treasury & Trade', ['Treasury', 'Tax Income', SUPPLY_TERM, UPKEEP_TERM, 'Insolvent', 'Bankrupt', SHUTTER_TERM, 'Extort X', 'Recoup X',
+                          'Trade Agreement', 'Trade Partner', 'Craft', 'Can Trade']),
     ('Settlements & Holdings', ['Settlement', 'Hamlet', 'Settlement Ward', 'Pursuit', 'Root', 'Natural', 'Monument', CHAIN_TERM,
                                 CHAIN_TERM + " X", 'Infrastructure', 'Wonder', 'Damaged']),
     ('Timers', list(TIMERS)),
@@ -4985,11 +5000,13 @@ GLOSSARY_CATEGORIES = [
     ('World', ['Bandit', 'Outlaw Country', 'Wild Outlaw Country']),
     ('Army States', ['Army', 'Retinue', 'Garrison', 'Speed X', 'Presence', 'Blocked', 'Strained']),
     ('Holding Keywords', list(HOLDING_KEYWORDS)),
-    ('Battle Structure', ['Battle', 'Skirmish', 'Attacker / Defender', 'Seize the Initiative', 'Tactic', 'Field', 'Casualty', 'Initiative', BLUNDER, 'Strike', 'to-Strike number', 'AP', 'Save', 'Endurance', 'Fatigued', FATIGUE_TOKEN, 'Morale', 'Break check', 'Panic check', 'Rout', 'Fall Back']),
-    ('Combat Keywords — Defense', [PARRY, 'Parry +1', RIPOSTE, 'Riposte +1', RECOVER, ENDURING, MINUS_1_TBH, 'Phalanx X', PLANISHING, FLUTED, SHIELD_WALL]),
-    ('Combat Keywords — Offense', [RANGED_KW, DEADLY, 'Deadly +1', CLEAVE, 'Cleave +1', POISON, DESTROY_SHIELD, UNSTOPPABLE, SERRATED, 'Hook X', WEDGE, 'First Charge X']),
-    ('Combat Keywords — Handling', ['Equipped', STEADY, UNWIELDY, BRACED, NIMBLE, DRILLED, TWO_H, RANGER, ADVANCED_RANGER, FLORENTINE, NO_PARRY, CRUDE, ONE_SHOT, SECOND_VOLLEY, PONDEROUS, 'Shield Initiative', 'Buckler with 2H', GUIGE_STRAP]),
-    ('Combat Keywords — Immune / Negate', ['Immune [keyword]', 'Negate [keyword]']),
+    ('Battle Structure', ['Battle', 'Skirmish', 'Attacker / Defender', 'Seize the Initiative', 'Tactic', 'Field', 'Casualty', 'Initiative', BLUNDER, 'Strike', 'to-Strike number', 'AP', 'Save', 'Endurance', 'Fatigued', FATIGUE_TOKEN, 'Morale', 'Panic check', 'Rout', 'Fall Back']),
+    # Nov 28 2026: the combat keywords split by where they come from. Equipment Keywords: printed on weapons, shields and armour.
+    # Loadout Unlocks: gained from Holdings — what an Army may carry, and the combat keywords only Holdings give.
+    ('Equipment Keywords', ['Equipped', STEADY, UNWIELDY, TWO_H, ONE_SHOT, RANGED_KW, DEADLY, CLEAVE, UNSTOPPABLE, DESTROY_SHIELD, 'Hook X',
+                            PARRY, NO_PARRY, CRUDE, MINUS_1_TBH, 'Hardened X']),   # PONDEROUS commented out Nov 28 2026: on no shield, no definition
+    ('Loadout Unlocks', [RANGER, ADVANCED_RANGER, FLORENTINE, SECOND_VOLLEY, GUIGE_STRAP, 'Buckler with 2H', 'Shield Initiative',
+                         RIPOSTE, RECOVER, ENDURING, 'Phalanx X', GUSSETED, POISON, SERRATED, WEDGE, NIMBLE, DRILLED]),
     ('Equipment Tiers', [k for k in map(str, GLOSSARY) if k.split()[0] in {display_tier(x) for x in TIERS} | set(globals().get("ITEM_TIER_DISPLAY", {}).values()) or k == "Ranged Weapons"]),
 ]
 
@@ -5031,7 +5048,7 @@ GLOSSARY_SEE = {
     'Skirmish': 'the-skirmish-steps', 'Seize the Initiative': 'seize', 'Tactic': 'tactic-matrix', 'Field': 'form-line',
     'Initiative': 'initiative', BLUNDER: 'initiative', 'Strike': 'strike', 'to-Strike number': 'strike',
     'Save': 'defend', 'Panic check': 'panic', 'Endurance': 'fatigue', 'Fatigued': 'fatigue', FATIGUE_TOKEN: 'fatigue',
-    'Break check': 'fatigue', 'Rout': 'end-skirmish',
+    'Rout': 'end-skirmish',
     'Era': 'game-structure', 'Season': 'seasons', 'Empire Phase': 'empire-phase', 'Envoy Phase': 'envoy-phase',
     'Rest Phase': 'rest-phase', 'Treasury': 'treasury-upkeep', 'Insolvent': 'insolvency-bankruptcy',
     'Bankrupt': 'insolvency-bankruptcy', 'Trade Agreement': 'who-can-trade', 'Trade Partner': 'who-can-trade',
@@ -5065,7 +5082,7 @@ def _ht_strip(s):
 # (Two-Handed, One-Shot, Dual Wield) stay on their items. A granted weapon keyword applies to whatever weapon
 # the Army has Equipped (Ranged included).
 _HT_GAIN_KW = (DEADLY, CLEAVE, POISON, DESTROY_SHIELD, UNSTOPPABLE, SERRATED, NEGATE_SHIELDED, NEGATE_RIPOSTE,
-               PARRY, RIPOSTE, ENDURING, PLANISHING, STEADY, NIMBLE, DRILLED, FLORENTINE)
+               PARRY, RIPOSTE, ENDURING, GUSSETED, STEADY, NIMBLE, DRILLED, FLORENTINE)
 
 def holding_combat_tags(text, sim=False):
     """Combat / unlock tokens a Holding's text grants (settlement board + combat sim).
@@ -5104,18 +5121,16 @@ def holding_combat_tags(text, sim=False):
             _w = next((w for w in WEAPONS if w.lower() in (_who.lower(), _who.lower().rstrip("s"))), None)
             out.append(f"First AP {_n} @{_w}" if _w else f"First AP {_n} @?{_who}")
     t = _re_disp.sub(_fs, "", t, flags=_I)
-    # Wedge granted to a named weapon ("Cavalry Spears gain Wedge") -> "First FoeParry +1 @Cavalry Spear"
+    # WEDGE (Cavalry Charge) granted to a named weapon ("Cavalry Spears gain Cavalry Charge") -> "Charge FoeParry +1 @Cavalry Spear"
+    # + "Charge AP -1 @Cavalry Spear"; the engines apply both in every Skirmish the Army plays CHARGE_TACTIC
     _wg = r"\b([A-Z][A-Za-z ]*?) gain " + WEDGE + r"\b"
     for _who in _re_disp.findall(_wg, t, _I):
         _who = _who.strip()
         _w = next((w for w in WEAPONS if w.lower() in (_who.lower(), _who.lower().rstrip("s"))), None)
-        out.append(f"First FoeParry +1 @{_w}" if _w else f"First FoeParry +1 @?{_who}")
+        out.append(f"Charge FoeParry +{FIRST_CHARGE_PARRY} @{_w}" if _w else f"Charge FoeParry +{FIRST_CHARGE_PARRY} @?{_who}")
+        out.append(f"Charge AP {FIRST_CHARGE_AP} @{_w}" if _w else f"Charge AP {FIRST_CHARGE_AP} @?{_who}")   # engines: every Skirmish, while Charging
     t = _re_disp.sub(_wg, "", t, flags=_I)
-    # First Charge X (plain "First Charge" = 1): first Skirmish, -X AP on each Cavalry weapon -> "First AP -X @<weapon>"
-    _fc = r"\b" + FIRST_CHARGE + r"(?:\s+(\d+))?\b"
-    for _x in _re_disp.findall(_fc, t, _I):
-        out += [f"First AP -{_x or 1} @{_w}" for _w in CAVALRY_WEAPONS]
-    t = _re_disp.sub(_fc, "", t, flags=_I)
+    # (the old "First Charge X" parser, -X AP on Cavalry weapons, is retired: its name is now WEDGE's)
     # unlocks
     # Named weapon unlocks (Nov 12 2026): "Unlocks X" = X outright, whatever its tier -> "anytier:X";
     # "Unlocks X with Y" = X once Holding Y is also built -> "anytier:X@Y". Ranged Weapons -> "ranged:X",
@@ -5164,7 +5179,7 @@ def holding_combat_tags(text, sim=False):
         if _re_disp.search(r"unlock", t[m.start():m.end() + 12], _I): out.append("tier:" + m.group(1).title())
     if _re_disp.search(r"(?<![A-Za-z] )unlocks?\s+Shields\b", t, _I): out.append("tier:Shields")
     # combat keywords
-    for pat, tok in ((r"\b" + PLANISHING + r"\b", PLANISHING), (r"\bSerrated\b", "Serrated"), (r"gain\s+Poison", "Poison"),
+    for pat, tok in ((r"\b" + GUSSETED + r"\b", GUSSETED), (r"\bSerrated\b", "Serrated"), (r"gain\s+Poison", "Poison"),
                      (r"gain\s+Riposte\b(?!\s*\+\d)", "Riposte"), (r"\bNimble\b", "Nimble"), (r"\bEnduring\b", "Enduring"),
                      (r"\bDrilled\b", "Drilled"), (r"(?<!Settlements gain )Immune Strained(?! during)", IMMUNE_STRAIN),
                      (r"\+1 to Strike", "Strike +1"), (r"\bgain\s+Immune Unwieldy", IMMUNE_UNWIELDY), (r"\bgain\s+Immune Awkward", "Immune Awkward"), (r"max initiative is increased to \d+", "MaxInit3"),
@@ -5194,7 +5209,7 @@ def holding_combat_tags(text, sim=False):
     m = _re_disp.search(r"May use Tower Shield with 2H Ranged Weapons Equipped; while doing so, may only use the (.+?) Tactics", t, _I)
     if m: out.append("Tower 2H Tactics: " + "|".join(x.strip() for x in _re_disp.split(r",|\bor\b", m.group(1)) if x.strip()))
     if _re_disp.search(r"\bGain\s+" + ADVANCED_RANGER + r"\b", t, _I): out.append(ADVANCED_RANGER)
-    if _re_disp.search(r"\bgain\s+" + SHIELD_WALL + r"\b", t, _I): out.append(SHIELD_WALL)
+    if _re_disp.search(_re_disp.escape(SHIELD_WALL_TEXT), t, _I): out.append(SHIELD_WALL)   # Hardened 1 in Defensive Formation with a Shield
     if _re_disp.search(r"\b" + GUIGE_STRAP + r"\b", t, _I): out.append(GUIGE_STRAP)
     if _re_disp.search(r"Shields gain Immune Destroy Shield", t, _I): out.append(IMMUNE_DESTROY_SHIELD)
     m = _re_disp.search(r"\bgain\s+" + PHALANX + r"\b(?:\s+(\d+))?", t, _I)   # "Armies gain Phalanx" = Phalanx 1
@@ -5325,7 +5340,7 @@ ESCALATION = {
 
 # ── PHASE_REFORM text (runs last, after GLOSSARY_SEE / NAME_DISPLAY) ──────────────────────────────────────────
 if PHASE_REFORM:
-    GLOSSARY["Council Phase"] = ("The phase after the Empire Phase: clockwise from the starting player, each player performs the Era's "
+    GLOSSARY["Council Phase"] = ("The phase after the Empire Phase: clockwise from the Host, each player performs the Era's "
                                  "Works actions (Industry), paying each cost. They aren't Envoys: no Influence or votes, and each one Passes.")
     NAME_DISPLAY["Council Phase"] = ALIASES["Council Phase"] = "Works Phase"
     _ALIAS_RE = _re_disp.compile(r"\b(" + "|".join(_re_disp.escape(k) for k in sorted(ALIASES, key=len, reverse=True)) + r")\b")   # include the rename
@@ -5333,19 +5348,17 @@ if PHASE_REFORM:
     # no Council Envoys: the Works Phase performs actions directly
     GLOSSARY.pop("Council Envoy", None); GLOSSARY_SEE.pop("Council Envoy", None)
     GLOSSARY_CATEGORIES = [(c, [t for t in L if t != "Council Envoy"]) for c, L in GLOSSARY_CATEGORIES]
-    GLOSSARY["Diplomacy Phase"] = ("Spring's Envoy Phase: no Envoys are sent; players make Diplomacy offers to one another. "
+    GLOSSARY["Diplomacy Phase"] = ("Replaces Spring's Works Phase: players make Diplomacy offers to one another. "
                                    "The only time Diplomacy actions happen.")
     GLOSSARY_SEE["Diplomacy Phase"] = "diplomacy-phase"
-    GLOSSARY_CATEGORIES = [(c, (lambda i: L[:i + 1] + ["Diplomacy Phase"] + L[i + 1:])(L.index("Envoy Phase")) if "Envoy Phase" in L else L) for c, L in GLOSSARY_CATEGORIES]
+    GLOSSARY_CATEGORIES = [(c, (lambda i: L[:i + 1] + ["Diplomacy Phase"] + L[i + 1:])(L.index("Council Phase")) if "Council Phase" in L else L) for c, L in GLOSSARY_CATEGORIES]   # beside the Works Phase it replaces
     # no Council vote and no Diplomacy Envoys
-    GLOSSARY["Envoy"] = "Your means of acting: declare a Domain and spend 1 Envoy, and if it passes, choose and Perform an action of that Domain. Personal Envoys come from your Era (none in Spring)."
+    GLOSSARY["Envoy"] = "Your means of acting: declare a Domain and spend 1 Envoy, and if it passes, choose and Perform an action of that Domain. Personal Envoys come from your Era."
     GLOSSARY["Host"] = GLOSSARY["Host"].replace("(Council vote, ", "(")
     GLOSSARY["Max Influence"] = GLOSSARY["Max Influence"].replace(" (the Era's rank on Diplomacy Envoys)", "")
     GLOSSARY["Standing Rank"] = GLOSSARY["Standing Rank"].replace(" Diplomacy uses the Era's rank.", "")
     GLOSSARY["Diplomacy"] = ("Sign Treaty, Negotiate and End Treaty: offers between players in the Diplomacy Phase "
-                             "(Spring's Envoy Phase, the only one each year), not sent as Envoys.")
-    SEASONS["Spring"]["effect"] = SEASONS["Spring"]["effect"].replace(
-        "Council Phase, or Diplomacy Actions.", "or Envoys: the Diplomacy Phase replaces the Envoy Phase, the only time Diplomacy actions happen.")
+                             "(in place of Spring's Works Phase, the only one each year), not sent as Envoys.")
     for _e in ERAS.values():
         _e["envoys"] = (f"{_e['council_actions_per_envoy']} Works action{'s' if _e['council_actions_per_envoy'] > 1 else ''}"
                         f" + {_e['personal_envoys']} Personal Envoy{'s' if _e['personal_envoys'] > 1 else ''}"
@@ -5399,7 +5412,7 @@ for _n in RETINUES:
 # Season text shown while the seasonal economy is on (the Speed / "Income … is doubled" wording the board reads stays in SEASONS)
 SEASONAL_ECONOMY["effects"] = {
     "Winter": SEASONS["Winter"]["effect"] + f" Pay the year's {UPKEEP_TERM} and each Army's {SUPPLY_TERM}.",
-    "Spring": SEASONS["Spring"]["effect"].replace("Trade Income, ", "") + " Trade Income collected.",
+    "Spring": SEASONS["Spring"]["effect"],   # written in full at SEASONS (Trade Income collected)
     "Summer": SEASONS["Summer"]["effect"] + ". Holding income collected.",
     "Fall": "Holdings in Hamlets pay their Holding income.",
 }

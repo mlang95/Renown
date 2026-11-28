@@ -1265,7 +1265,7 @@ function unlockedShieldTiers(u){ // Shields (Joinery) + tier: SIMPLE = "X armor 
 }
 
 function tierOK(tier,tiers){ return tier==null || tiers.has(tier); }
-function gloss(k){ return GLOSS[k]?(k+": "+GLOSS[k]):k; }
+function gloss(k){ const g=GLOSS[k]||GLOSS[String(k).replace(/ \+\d+$/,"")];return g?(k+": "+g):k; }   // "Parry +1" reads Parry's entry (it defines +X)
 
 // ---- inspector ----
 const TAG2SRC={};
@@ -1819,12 +1819,12 @@ function seasonNet(b,season){const m=boardMetrics(b),sea=season||curSeason(),sa=
 // ---- Seasonal economy (renown_data_d10.py SEASONAL_ECONOMY; DATA.seasonEcon): always on when the data has it. Without it (an older
 // data file), every function below passes straight through to the per-turn economy.
 function seasonEcon(){return DATA.seasonEcon||null;}   // Nov 27 2026: the seasonal economy is the only economy (no Setup toggle)
-// this Season's Yields & expenditures (metrics from calcMetrics / boardMetrics). Per-turn: the net every turn. Seasonal: Holding,
+// this Season's Seasonal Yields (metrics from calcMetrics / boardMetrics). Per-turn: the net every turn. Seasonal: Holding,
 // Infrastructure and Wonder gold (+X and scaling, as written) in holding_season; the Winter values in bill_season (Holding /
 // Infrastructure / Wonder Upkeep less Upkeep -X once, and each Army's Winter Supply less its Supply -X); nothing otherwise.
 function seasonBase(m,sea){const E=seasonEcon();if(!E)return m.baseNet!=null?m.baseNet:m.net;
   return (sea===E.holding_season?(m.gold||0)+(m.scale||0):0)-(sea===E.bill_season?(m.winterUp||0)+(m.winterArmy||0):0);}
-// a year's Yields & expenditures per turn (the AI's books: what pieces cost or earn on average, not this Season's swing)
+// a year's Seasonal Yields per turn (the AI's books: what pieces cost or earn on average, not this Season's swing)
 function yearBase(b){if(!seasonEcon())return seasonNet(b).base;const m=boardMetrics(b);return SEAS_ORDER.reduce((t,s)=>t+seasonBase(m,s),0)/(SEAS_ORDER.length||1);}
 // Setup → turn 1: the seasonal economy's start_season, and its start_phase (Works / Diplomacy names accepted); returns the phase to open on, or null
 function seasonStart(){const E=seasonEcon();if(!E)return null;if(E.start_season&&SEAS[E.start_season])D.season=E.start_season;

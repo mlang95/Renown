@@ -1,5 +1,8 @@
 // ---- Battle ----
 const BT=DATA.battle||{tactics:[],matrix:[]};
+const GUSS=(DATA.rulesConst||{}).GUSSETED,NEG_GUSS=(DATA.rulesConst||{}).NEGATE_GUSSETED;   // the ward and its Negate: one name, from the data (GUSSETED)
+const UNBAL=(DATA.rulesConst||{}).UNBALANCED,AWK=(DATA.rulesConst||{}).NO_PARRY;
+const HARD=(DATA.rulesConst||{}).HARDENED,HARD_AR=(DATA.rulesConst||{}).FLUTED;   // Hardened X (anti-AP): the name, and the armor tag (Gothic Plate) the board reads   // no-Parry keywords, named in the data (UNBALANCED: no immunity; NO_PARRY: Immune removes it)
 const TMX={};(BT.matrix||[]).forEach(([a,b,ma,mb])=>{TMX[a+"|"+b]=[ma,mb];});
 function newSide(){return {pid:null,aid:null,front:null,adj:{I:0,TH:0,TS:0,M:0,P:0,R:0},cas:0};}
 function battle(){D.battle=D.battle||{id:null,sk:1,round:0,dice:true,seize:"",A:newSide(),B:newSide(),rev:null,rolls:{},log:[],start:{}};return D.battle;}
@@ -66,7 +69,10 @@ function facCombat(b){const f=FAC[(b||{}).faction||""];if(!f)return [];const t=S
   return out;}
 // total weapon AP bonus from an army's Holding tokens ("AP -1" per Finery-style text); 0 for none
 // "First AP -X" (first Skirmish only; " @<weapon>" = only while that melee weapon is Equipped, e.g. First Charge), as Combatv4
-function apMod(u,rng,first,wn){return (u&&u.mods||[]).reduce((s,m)=>{const x=(rng?/^(?:Ranged )?AP ([+-]\d+)$/:/^AP ([+-]\d+)$/).exec(m.tok);if(x)return s+(+x[1]);
+// "Charge AP -X @<weapon>" (First Charge, data WEDGE): the same, only while that side plays the Charge Tactic (chg)
+function apMod(u,rng,first,wn,chg){return (u&&u.mods||[]).reduce((s,m)=>{const x=(rng?/^(?:Ranged )?AP ([+-]\d+)$/:/^AP ([+-]\d+)$/).exec(m.tok);if(x)return s+(+x[1]);
+  const c=chg&&!rng?/^Charge AP ([+-]\d+) @(.+)$/.exec(m.tok):null;   // Cavalry Charge: every Skirmish while Charging
+  if(c)return s+(c[2]===wn?+c[1]:0);
   const f=first?/^First AP ([+-]\d+)(?: @(.+))?$/.exec(m.tok):null;return s+(f&&(!f[2]||(!rng&&f[2]===wn))?+f[1]:0);},0);}
 function sideUnlocks(p){const u=sideUnlocks0(p);u.outEvery=u.mods.some(m=>m.tok==="Outrider: every");u.outFirst=u.mods.some(m=>m.tok==="Outrider: first");return u;}
 // Outrider reveal read from the Holding text ("Every Skirmish, you may force your opponent to reveal…" / "First Skirmish, …")
@@ -185,7 +191,7 @@ function sideCalc(X){
   const eqInfo=eqOptions(X),dualCarry=eqInfo.dual;                            // carrying both (no longer gives Unwieldy)
   const hasM=tok=>u.mods.some(m=>m.tok===tok);
   const eqTags=[].concat(wpn.tags||[],ar.tags||[],sh.tags||[],rt.tags||[],hasM("Always Unwieldy")||mire?["Unwieldy"]:[],hasM("Steady")?["Steady"]:[],
-        (ar.tags||[]).includes("Articulated")?["Immune Strained"]:[]);   // Articulated = Fluted + Immune Strained
+        (ar.tags||[]).includes(HARD_AR)?["Immune Strained"]:[]);   // Gothic Plate: Hardened 1 + Immune Strained (both printed on it)
   const unw=eqTags.includes("Unwieldy")&&(hasM("No Immune Unwieldy")||!hasM("Immune Unwieldy")),stdy=eqTags.includes("Steady")&&!mire;   // Mire: Immune Steady
   let tmI=tm.I||0,tmNote="";
   if(unw&&tmI>0){tmNote="Unwieldy: ignores the Tactic's +"+tmI+" Initiative";tmI=0;}
@@ -232,23 +238,24 @@ function sideCalc(X){
   const worsen=eShEff+((sh.tags||[]).includes("Ponderous")?1:0)+(mt.has("Immune Tactic TH")?0:Math.max(-tacTH,0));
   let pre=Math.min((rt.to_hit||0)-improve,CAP);if(blunder)pre=Math.max(pre,CAP);
   let toStrike=Math.min(pre+worsen-sd.adj.TH,CAP);
-  // Save: Riveted (Armory ward; was Planishing): AP can't push the save past CAP+
-  // (normal or Deadly) unless the attacker has Negate Riveted. Deadly strikes save at +DEADLY_AP.
+  // Save: the ward (data GUSSETED, via DATA.rulesConst): AP can't push the save past CAP+
+  // (normal or Deadly) unless the attacker's weapon has NEGATE_GUSSETED. Deadly strikes save at +DEADLY_AP.
   const FACES_=BT.faces||10,FOC=BT.focusedThr||10,DAP=BT.deadlyAp??5;
-  const planTok=["Gusseted","Riveted","GF Armor"].find(t=>mt.has(t)),plan=!!planTok;   // Gusseted (Gilded Foundry; data PLANISHING) · older names kept
+  const planTok=[GUSS,"GF Armor"].find(t=>t&&mt.has(t)),plan=!!planTok;   // GF Armor: the combat lab's Gilded Foundry token
   const eTags=new Set([].concat(ewpn.tags||[]));
-  const planOn=plan&&!eTags.has("Negate Riveted")&&!eTags.has("Negate Tempered");
-  const eUap=sideUnlocks(sideArmy(o).p),sk1AP=(B.sk||1)===1,eApMod=apMod(eUap,!!(eqO&&eqO.mode==="ranged"),sk1AP,eo?eqWName(eo,eqO):""),
-        eApModM=apMod(eUap,false,sk1AP,eo?eqWName(eo,{mode:eqO.mode==="ranged"?"melee":eqO.mode}):""),apOwn=apMod(u,eqX.mode==="ranged",sk1AP,eqWName(a,eqX));                     // "AP -N" (Finery: Weapons gain -1AP): more negative = more AP
+  const planOn=plan&&!eTags.has(NEG_GUSS);
+  const eUap=sideUnlocks(sideArmy(o).p),sk1AP=(B.sk||1)===1,chgO=!!rev&&(O==="A"?rev.A:rev.B)===(DATA.rulesConst||{}).CHARGE_TACTIC,chgX=!!rev&&(X==="A"?rev.A:rev.B)===(DATA.rulesConst||{}).CHARGE_TACTIC,
+        eApMod=apMod(eUap,!!(eqO&&eqO.mode==="ranged"),sk1AP,eo?eqWName(eo,eqO):"",chgO),
+        eApModM=apMod(eUap,false,sk1AP,eo?eqWName(eo,{mode:eqO.mode==="ranged"?"melee":eqO.mode}):"",chgO),apOwn=apMod(u,eqX.mode==="ranged",sk1AP,eqWName(a,eqX),chgX);                     // "AP -N" (Finery: Weapons gain -1AP): more negative = more AP
   // Fluted (armor): incoming AP reduced by 1 toward 0 (Ranged and Riposte too), applied after Deadly; AP 0 unaffected.
-  const flutN=((ar.tags||[]).includes("Articulated")?1:0)+(swall?1:0),flut=flutN>0,flAP=ap=>flutN?Math.min(ap+flutN,0):ap;   // Articulated (was Fluted) + Shield Wall
+  const flutN=((ar.tags||[]).includes(HARD_AR)?1:0)+(swall?1:0),flut=flutN>0,flAP=ap=>flutN?Math.min(ap+flutN,0):ap;   // Hardened: Gothic Plate (HARD_AR) + Pavisiers' Yard in Defensive Formation
   const saveNoFl=(ar.save||0)-((ewpn.ap||0)+eApMod)-(sh.save_bonus||0)-(tm.TS||0)-sd.adj.TS+mireS;
   const saveRaw=(ar.save||0)-flAP((ewpn.ap||0)+eApMod)-(sh.save_bonus||0)-(tm.TS||0)-sd.adj.TS+mireS;
   const save=planOn?Math.min(saveRaw,CAP):Math.min(saveRaw,FACES_+1);   // FACES+1 = auto-fail
   // Deadly: "set" (Version D) = the Strike HAS AP −DAP (Fluted −1 of it), no Recover; "additional" = +DAP on top of the weapon
   const dSet=BT.deadlyMode==="set";
   const deadlyRaw=Math.min(dSet?(ar.save||0)+DAP-flutN-(sh.save_bonus||0)-(tm.TS||0)-sd.adj.TS+mireS:saveNoFl+DAP-flutN,FACES_+1),deadlySave=planOn?Math.min(deadlyRaw,CAP):deadlyRaw;
-  const saveVs=wp=>{const tg=new Set([].concat(wp.tags||[])),po=plan&&!tg.has("Negate Riveted")&&!tg.has("Negate Tempered"),
+  const saveVs=wp=>{const tg=new Set([].concat(wp.tags||[])),po=plan&&!tg.has(NEG_GUSS),
     raw=(ar.save||0)-flAP((wp.ap||0)+eApModM)-(sh.save_bonus||0)-(tm.TS||0)-sd.adj.TS+mireS;return po?Math.min(raw,CAP):Math.min(raw,FACES_+1);};
   const saveMelee=saveVs(ewm);                                  // vs a Riposte (always the riposting side's melee weapon)
   // own strike profile (Focused procs)
@@ -277,7 +284,7 @@ function sideCalc(X){
   {const mp=moralePO(a);if(mp)trig.push(mp.src+" (Public Order) Morale −"+mp.n+": Morale value +"+mp.n);}
   if(maxI>INIT_MAX)trig.push("Init ceiling +"+maxI);
   if(plan)trig.push(planOn?planTok+": save capped "+CAP+"+"+(saveRaw>CAP||deadlyRaw>CAP?" (was "+saveRaw+"+ / Deadly "+deadlyRaw+"+)":""):planTok+" negated by enemy weapon");
-  if(flut)trig.push(((ar.tags||[]).includes("Articulated")?"Articulated":"")+(swall?((ar.tags||[]).includes("Articulated")?" + ":"")+"Shield Wall":"")+": enemy AP reduced by "+flutN);
+  if(flut)trig.push(HARD+" "+flutN+": enemy AP reduced by "+flutN+" ("+[(ar.tags||[]).includes(HARD_AR)?(a.armor||"armor"):"",swall?"Defensive Formation with a Shield":""].filter(Boolean).join(" + ")+")");
   if(hasDeadly)trig.push(BT.deadlyMode==="set"?"Deadly: strikes on "+critFloor+"+ are AP −"+DAP+", Parried only on "+((ewpn.tags||[]).includes("Dual Wield")?(FOC-1)+"+ (their Florentine)":FOC)+", can't be Recovered":"Deadly: strikes on "+critFloor+"+ save at +"+DAP);
   if(hasCleave)trig.push("Cleave: strikes on "+critFloor+"+ roll an extra die");
   if(hasDestroy)trig.push("Destroy Shield: any "+critFloor+"+ strike destroys the enemy shield");
@@ -285,13 +292,14 @@ function sideCalc(X){
   // ---- Parry / Riposte / Recover (defending against O's Strikes) — same model as Combatv4 build_parry_thr / build_regen_thr ----
   const eSd=o,eU=sideUnlocks(sideArmy(eSd).p),eTok=new Set(eU.mods.map(m=>m.tok)),eW=new Set([].concat(ewpn.tags||[])),eRanged=!!(eo&&eo.ranged&&eo.ranged!=="None"&&eqO&&eqO.mode==="ranged");   // Negate Riposte only while their Ranged weapon is Equipped
   const sfx=standingFxOf(sideDomains(sd,p)),gainParry=sfx.find(x=>/Gain Parry/i.test(x.text));
-  const crudeSh=(sh.tags||[]).includes("Crude"),crude=wTags.has("Crude")||crudeSh,awkward=crude||(mt.has("Awkward")&&!mt.has("Immune Awkward")),canParry=(!!gainParry||mt.has("Parry"))&&!awkward;       // Awkward: no Parry, so no Riposte · Crude: same, and Immune Awkward doesn't help
-  // Parry +1 from Holdings and from the Equipped weapon's own tag (Arming Sword, Bastard Sword, Estoc, Claymore); they stack, as Combatv4
+  const crudeSh=(sh.tags||[]).includes(UNBAL),crude=wTags.has(UNBAL)||crudeSh,awkward=crude||(mt.has(AWK)&&!mt.has("Immune "+AWK)),canParry=(!!gainParry||mt.has("Parry"))&&!awkward;       // NO_PARRY: no Parry, so no Riposte · UNBALANCED: same, and its Immune doesn't help
+  // Parry +1 from Holdings and from the Equipped weapon's own tag (Arming Sword, Bastard Sword, Falchion, Claymore); they stack, as Combatv4
   const parryPlus=u.mods.filter(m=>m.tok==="Parry +1").length+(wpn.tags||[]).filter(t=>t==="Parry +1").length,IPM=BT.improvedParryMod??1,UM=BT.unstoppableMod??2;
   const eUnstop=eW.has("Unstoppable")||eTok.has("Unstoppable"),adjP=+(sd.adj.P||0),adjR=+(sd.adj.R||0),fatN=a.fatigue||0;
   const eWm=new Set([].concat(ewm.tags||[]));
-  // Wedge ("First FoeParry +1 @Lance"): our Parry is worse against Strikes from that weapon, first Skirmish only (an unscoped / non-First FoeParry token always)
-  const foeP=wn=>eo?eU.mods.reduce((s,m)=>{const x=/^(First )?FoeParry \+(\d+)(?: @(.+))?$/.exec(m.tok);return s+(x&&(!x[1]||(B.sk||1)===1)&&(!x[3]||x[3]===wn)?+x[2]:0);},0):0;
+  // First Charge ("First FoeParry +1 @Lance"): our Parry is worse against Strikes from that weapon, first Skirmish only and only while the enemy plays
+  // the Charge Tactic (DATA.rulesConst.CHARGE_TACTIC); an unscoped / non-First FoeParry token always applies
+  const foeP=wn=>eo?eU.mods.reduce((s,m)=>{const x=/^(First |Charge )?FoeParry \+(\d+)(?: @(.+))?$/.exec(m.tok),chg=!!rev&&(O==="A"?rev.A:rev.B)===(DATA.rulesConst||{}).CHARGE_TACTIC;return s+(x&&(!x[1]||(x[1]==="Charge "?chg:((B.sk||1)===1&&chg)))&&(!x[3]||x[3]===wn)?+x[2]:0);},0):0;   // Cavalry Charge ("Charge FoeParry"): every Skirmish while Charging
   const eWedge=foeP(eo?eqWName(eo,eqO):""),eWedgeM=foeP(eo?eqWName(eo,{mode:eqO.mode==="ranged"?"melee":eqO.mode}):"");
   // no cap: a Parry that would need more than FACES+ can't be made (glossary Parry; Combatv4 since Nov 9 2026)
   const parryThr=(BT.parryBase||8)-parryPlus*IPM+(eUnstop?UM:0)+eWedge-adjP;                 // Fatigue no longer affects Parry
@@ -310,8 +318,8 @@ function sideCalc(X){
   if(recs.length){const rv=Math.min(...recs)-recPlus,base=Math.min(CAP,rv+serrN*SM);
     recThr=Math.min(CAP,base-adjR);                                                  // Fatigue no longer affects Recover
     recNote="Recover "+rv+"+"+(recPlus?" (base "+Math.min(...recs)+" −"+recPlus+")":"")+(serrN?" · Serrated +"+serrN*SM:"")+(enduring?" · Enduring: Recovered Strikes don't count for Panic":"");}
-  if(canParry)trig.push("Parry "+tgtTxt(pThr)+(parryPlus?" (Improved −"+parryPlus*IPM+")":"")+(eUnstop?" · enemy Unstoppable +"+UM:"")+(eWedge?" · enemy Wedge +"+eWedge:"")+(dualW?" · Dual Wield: never worse than "+dwFloor+"+, Deadly too":"")+(riposte?" · Riposte on "+(ripP?(FOC-1)+"+":FOC):""));
-  else if(awkward)trig.push("No Parry: "+(crudeSh&&!wTags.has("Crude")?a.shield:eqWName(a,eqX))+" is "+(crude?"Crude":"Awkward"));
+  if(canParry)trig.push("Parry "+tgtTxt(pThr)+(parryPlus?" (Improved −"+parryPlus*IPM+")":"")+(eUnstop?" · enemy Unstoppable +"+UM:"")+(eWedge?" · enemy "+(DATA.rulesConst||{}).WEDGE+" +"+eWedge:"")+(dualW?" · Dual Wield: never worse than "+dwFloor+"+, Deadly too":"")+(riposte?" · Riposte on "+(ripP?(FOC-1)+"+":FOC):""));
+  else if(awkward)trig.push("No Parry: "+(crudeSh&&!wTags.has(UNBAL)?a.shield:eqWName(a,eqX))+" is "+(crude?UNBAL:AWK));
   else trig.push("No Parry (needs "+(Object.keys(BT.standingFx||{}).find(k=>/Gain Parry/i.test(BT.standingFx[k]))||"Parry").replace("|"," ").split(" ").reverse().join(" ")+")");
   if(poisoned||poisonedMelee)trig.push("Enemy Poison: a "+FOC+" Save fails; Recover it only on "+FOC+(poisoned?"":" (melee only)"));
   if(recNote)trig.push(recNote);
@@ -336,7 +344,7 @@ function sideCalc(X){
   if(blunder)strikeParts.push(["Blunder: no better than "+CAP+"+",0]);
   if(pre+worsen-sd.adj.TH>CAP)strikeParts.push(["no worse than "+CAP+"+",0]);
   const eAP=(ewpn.ap||0)+eApMod,saveParts=[[(a.armor||"Cloth")+" base",ar.save||0]];
-  if(eAP)saveParts.push(["their "+(eWName||"weapon")+" (AP "+String(eAP).replace("-","−")+")",-eAP]);if(flut&&eAP<0)saveParts.push([(a.armor||"armor")+" (Articulated)",-1]);if(sh.save_bonus)saveParts.push([a.shield,-sh.save_bonus]);
+  if(eAP)saveParts.push(["their "+(eWName||"weapon")+" (AP "+String(eAP).replace("-","−")+")",-eAP]);if(flut&&eAP<0)saveParts.push([HARD+" "+flutN,-Math.min(flutN,-eAP)]);if(sh.save_bonus)saveParts.push([a.shield,-sh.save_bonus]);
   if(tm.TS)saveParts.push(["Tactic",-tm.TS]);if(mireS)saveParts.push(["Mire",mireS]);if(sd.adj.TS)saveParts.push(["Duke adjust",-sd.adj.TS]);
   if(planOn&&saveRaw>CAP)saveParts.push([planTok+": no worse than "+CAP+"+",0]);
   return {dualW,ripP,drilled:mt.has("Drilled"),immunePanic:mt.has("Immune Panic")||stImmPanic||(typeof escOn==="function"&&escOn()&&escBoon(p,"immune_panic")),eqX,shOff,enduring,canParry,parryThr:pThr,parryThrMelee:pThrMelee,parryThrD,riposte,riposteMelee,saveMelee,poisoned,poisonedMelee,recThr,serrN,p,a,rt,I,rawI,tmNote,initParts,strainI,strainBy:a.strained?"":tundra?"Tundra":siegeStrains(p,a)?"Besieged":oStrain&&!immuneStrainIn(p,a)?"enemy "+oStrain.t+" "+oStrain.d:"",tmEff:Object.assign({},tm,{I:tmI,TH:mt.has("Immune Tactic TH")&&tacTH<0?0:tacTH}),tmBlk:[tmNote,mt.has("Immune Tactic TH")&&tacTH<0?"Immune Tactic TH: Tactic "+tacTH+" ignored":""].filter(Boolean),blunder,toStrike,save,saveRaw,deadlySave,planOn,critFloor,hasDeadly,hasCleave,hasDestroy,shDest,trig,apOwn,morale,front,field,reserve:Math.max(0,field-front),camp:Math.max(0,(a.count||0)-field),skCas,tags,tm,seize,cell:!!cell,outrider:(u.outEvery||(u.outFirst&&B.sk===1)),outEvery:u.outEvery,
@@ -423,8 +431,8 @@ function datasheetHTML(X,c,pl){
   h+='<div class="ds-stats">'+
     st("Init",sg(c.I),INIT_LIMIT_TXT+(c.tmNote?" · "+c.tmNote:""),c.rawI!==c.I?"raw "+sg(c.rawI):c.tmNote?c.tmNote.split(":")[0]:"")+
     st("Strike",tgt(c.toStrike),"",c.toStrike>F?"auto-fail":c.blunder?"Blunder":"",c.blunder||c.toStrike>F)+
-    st("Save",tgt(c.save),"armor − enemy AP − shield − TS"+(c.planOn?" · Riveted cap":""),c.save>F?"auto-fail":c.planOn&&c.saveRaw>c.save?"capped":"",c.save>F)+
-    (oc&&oc.hasDeadly?st("vs Deadly",tgt(c.deadlySave),(BT.deadlyMode==="set"?"Deadly strikes: AP −"+(BT.deadlyAp??10):"Deadly strikes: save +"+(BT.deadlyAp??5))+(c.planOn?", Riveted cap":""),c.deadlySave>F?"auto-fail":"",c.deadlySave>F):"")+
+    st("Save",tgt(c.save),"armor − enemy AP − shield − TS"+(c.planOn?" · "+GUSS+" cap":""),c.save>F?"auto-fail":c.planOn&&c.saveRaw>c.save?"capped":"",c.save>F)+
+    (oc&&oc.hasDeadly?st("vs Deadly",tgt(c.deadlySave),(BT.deadlyMode==="set"?"Deadly strikes: AP −"+(BT.deadlyAp??10):"Deadly strikes: save +"+(BT.deadlyAp??5))+(c.planOn?", "+GUSS+" cap":""),c.deadlySave>F?"auto-fail":"",c.deadlySave>F):"")+
     st("Parry",c.canParry?tgt(c.parryThr):"—",c.canParry?"vs enemy Strikes; Deadly: "+(c.parryThrD>F?"can't":c.parryThrD<(BT.focusedThr||10)?c.parryThrD+"+":(BT.focusedThr||10)+" only")+"; vs Riposte "+tgtTxt(c.parryThrMelee):"no Parry",c.canParry&&c.parryThr>F?"can't":"",c.canParry&&c.parryThr>F)+
     st("Recover",c.recThr!=null?c.recThr+"+":"—","after a failed Save; Deadly: "+(BT.deadlyMode==="set"?"can't be Recovered":(BT.focusedThr||10)+" only"))+
     st("Morale",c.morale+"+","",c.morale>=11?"Rout":"",c.morale>=11)+
@@ -1161,7 +1169,7 @@ function bumpRenown(d){D.renown=Math.max(1,Math.min(+RC.RENOWN_MAX||30,(D.renown
 // Edicts the board can see are checked when they trigger and held as pending; the Rest Phase adds them (+1 Renown each) and announces them.
 // Each player completes each Edict once; a "unique" Edict (Imperium) once per game, for the first player.
 // Sovereign Standing / Monument / Wonder: noted the moment one is held (every save); with EDICT_UNIQUE, a Domain / Monument /
-// Wonder another player completed it with doesn't count. Wealth and Imperium: their timers advance at Yields & Expenditures;
+// Wonder another player completed it with doesn't count. Wealth and Imperium: their timers advance at the Extort step's Edict check;
 // Living Saints: at the Public Order step — otherwise the timer is removed; at its length the Edict is pending.
 // Duress: its own timers (below). Vassalize: on a capital's Capture (70_rules.js vassalizeBy). Last Alliance Standing stays manual.
 function edictCond(name,b){const e=EDICTS[name]||{};
@@ -1193,7 +1201,7 @@ function edictClosed(b,name){if(edictPer(name))return false;const u=!!(EDICTS[na
   return edictDone(b,name)||(u&&(edictSpent(name,"")||(D.players||[]).some(q=>q.board&&q.board!==b&&((q.board.edictLog||{})[name]||[]).length>0)));}
 // spent Edicts (Nov 26 2026): two or more players completed the same one in the same turn — no one scores it, it can't be scored later
 function edictSpent(name,lab){return !!((TB().edictSpent||{})[name+"|"+(lab||"")]);}
-// timed Edict step (called from empEconomy for Wealth and Imperium, empPO for Living Saints)
+// timed Edict step (called from empEdicts (Extort step) for Wealth and Imperium, empPO for Living Saints)
 function edictTick(b,name){if(!EDICTS[name])return;b.edictTimers=b.edictTimers||{};
   if(edictClosed(b,name)){b.edictTimers[name]=0;return;}
   const tl=edictTimerLen(EDICTS[name]),c=edictCond(name,b);if(!tl||c==null)return;

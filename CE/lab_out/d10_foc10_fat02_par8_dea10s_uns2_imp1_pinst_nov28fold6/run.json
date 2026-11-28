@@ -1,0 +1,20 @@
+{
+  "pool_csv": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\lab_out\\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst_nov28fold6\\loadouts_hf_5_22_pc100_balk.csv",
+  "pool_kind": "holding_first",
+  "per_cell": 100,
+  "balance": "weapon_kit",
+  "ti_min": 5,
+  "ti_max": 22,
+  "runs": 25,
+  "modes": [
+    "optimal"
+  ],
+  "folded": {
+    "from": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\lab_out\\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst_nov28fold5",
+    "date": "2026-11-28",
+    "refought_builds": 187,
+    "refought_rows": 2465976,
+    "changes": "Cavalry Charge (was First Charge): AP -1 and defender Parry -1 in every Skirmish the Army Charges; Cavalry Spear AP -2; Lance AP -5",
+    "note": "tactic_matrix_optimal.csv is the morning (pre-fold) file"
+  }
+}

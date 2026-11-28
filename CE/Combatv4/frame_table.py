@@ -23,7 +23,7 @@ import build_rank as BR
 # builds with no melee weapon = "Ranged Only".
 FRAME_OF_WEAPON = {
     "Short Sword": "Sword & Board", "Arming Sword": "Sword & Board", "Bastard Sword": "Sword & Board",
-    "Estoc": "Sword & Board",
+    "Estoc": "Sword & Board", "Falchion": "Sword & Board",
     "2HBastard": "Shock Troops", "Battle Axe": "Shock Troops",
     "Flail": "Crowd Control", "Morningstar": "Crowd Control",
     "Bill Hook": "Polearms", "Halberd": "Polearms", "Poleaxe": "Polearms",

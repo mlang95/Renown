@@ -5526,7 +5526,7 @@ SPRITES["eq:Estoc"] = [   # swept guard
     "..................",
     "..................",
 ]
-SPRITES["eq:Falchion"] = [   # art for the printed name (Estoc shown as Falchion): broad single-edged blade, clipped point
+SPRITES["eq:Falchion"] = [   # broad single-edged blade, clipped point
     "..................",
     "................k.",
     "...............ksk",
@@ -7157,7 +7157,7 @@ SCENE_STYLE = {"fade": 0.08, "sil": 0.35, "halo": 1, "lift": 8, "head": 10}
 
 # eq: art drawn for a printed name rather than an id (NAME_DISPLAY maps the id to it). When the id is shown under that
 # name, board_sprites() gives the id this art; when it isn't, the art stays in the file unused.
-EQ_SHOWN_ART = {"Falchion"}
+EQ_SHOWN_ART = set()   # Falchion became its own id Nov 28 2026 (eq:Falchion art); eq:Estoc is the new Estoc
 
 
 def eq_key(name, ns):

@@ -51,16 +51,15 @@ function influenceRows(b){const rows=influenceRowsBase(b),p=playerOfBoard(b),T=+
   if(sz){const t=take(b);if(t)rows.push({k:"Suzerain "+pname(sz)+" takes",cnt:1,val:-t});}
   vassalsOf(p.id).forEach(v=>{const t=take(v.board);if(t)rows.push({k:"Vassal "+v.name,cnt:1,val:t});});
   return rows;}
-function influenceTotal(b){return isSpring()?0:Math.max(0,influenceRows(b).reduce((a,r)=>a+r.val,0));}   // Nothing below zero
+function influenceTotal(b){return Math.max(0,influenceRows(b).reduce((a,r)=>a+r.val,0));}   // Nothing below zero
 // ---- Public Order modifiers (PO_MODIFIERS; 1 per instance) ----
 const POM=DATA.poModifiers||{faith:{},doubt:{}};
-// next: project the consecutive counters (Deficit, Bankruptcy) to the next Empire Phase's Yields & Expenditures step (next Season's net)
+// next: project the consecutive counter (Insolvent) to the next Empire Phase's Seasonal Yields step (next Season's net)
 function poModRows(b,next){b.poMods=b.poMods||{};const p=playerOfBoard(b),pid=p?String(p.id):null,rows=[];
   const nx=next?Math.round(seasonNet(b,nextSeason()).net||0):0;
-  const SE=seasonEcon(),defNext=()=>!SE?(nx<0?(+b.deficit||0)+1:0):nextSeason()!==SE.bill_season?(+b.deficit||0):((+b.yearNet||0)+nx<0?(+b.deficit||0)+1:0);   // seasonal: changes only in Winter
-  const auto={"Deficit":()=>next?defNext():(+b.deficit||0),"State of Alarm":()=>playerAtWar(pid)&&!(p&&fxOf(p,"ignoreWar").length)&&!anyMatch(b,"immune_state_of_alarm").length?1:0,
+  const auto={"State of Alarm":()=>playerAtWar(pid)&&!(p&&fxOf(p,"ignoreWar").length)&&!anyMatch(b,"immune_state_of_alarm").length?1:0,
     "War Weariness":()=>srcHas(b,"immune_war_weariness")||!playerAtWar(pid)?0:(+b.lossStreak||0),"Victory Rush":()=>b.lastBattle==="won"&&playerAtWar(pid)?1:0,
-    "Bankruptcy":()=>next?((+b.treasury||0)+nx<0?(+b.insolv||0)+1:0):(+b.insolv||0),"Mounting Panic":()=>p&&!srcHas(b,"immune_mounting_panic")?besiegedCount(p):0,
+    "Insolvent":()=>next?((+b.treasury||0)+nx<0||b.insolvent?(+b.insolv||0)+1:0):(+b.insolv||0),"Mounting Panic":()=>p&&!srcHas(b,"immune_mounting_panic")?besiegedCount(p):0,
     "Local Unrest":()=>p?unrestCamps(p).length:0,
     "Border Tension":()=>p?intrudersOf(p).filter(x=>!x.ally).length:0,"Invasion":()=>p&&!srcHas(b,"immune_invasion")?intrudersOf(p).filter(x=>x.war).length:0};
   ["faith","doubt"].forEach(side=>Object.keys(POM[side]||{}).forEach(k=>{const a=auto[k];
@@ -93,7 +92,7 @@ function totTipSimple(k){if(k==="t_gold")return "Unconditional gold (+X) from yo
 function totTip(k){let t=((SIMPLE&&totTipSimple(k))||TOT_TIPS[k]||"").replace(/\{UPKEEP\}/g,UPKEEP()).replace(/\{SUPPLY\}/g,SUPPLY());
   if(t==="PU_TEXT"){const bt=(PUP.byType||{});t="Fixed by Pursuit type: "+Object.keys(bt).filter(x=>x!=="Other").map(x=>x+" "+bt[x]).join(", ")+", all others "+(bt.Other??PUP.def??0)+". None for faction pieces or Pursuits still building.";}
   if(t==="CRAFT")t=GLOSS["Craft"]||"Craft +X from your active pieces.";
-  if(t==="EXTORT")t=(GLOSS["Extort X"]||"Take X from the stated source.")+" Flat Extort from your active pieces is summed here; conditional ones are counted as triggered. Not included in net gold \u2014 the gold comes from the stated source when it resolves (Empire Phase, Yields & Expenditures).";
+  if(t==="EXTORT")t=(GLOSS["Extort X"]||"Take X from the stated source.")+" Flat Extort from your active pieces is summed here; conditional ones are counted as triggered. Not included in net gold \u2014 the gold comes from the stated source when it resolves (Empire Phase, Extort step).";
   return t;}
 // ---- Empire Phase Faith/Doubt: DOMAIN_BOARD standings (cumulative) + active pieces ----
 // self:  "<Name>: Faith|Doubt +N each Empire Phase"
@@ -169,7 +168,7 @@ function renderMiniStand(){const box=document.getElementById("miniStand");if(!bo
   box.querySelectorAll("[data-dset]").forEach(c=>c.onclick=()=>{const [d,v]=c.dataset.dset.split("|");S.domains=S.domains||{};
     const old=+(S.domains[d]||0);S.domains[d]=old===+v?Math.max(0,+v-1):+v;armStanding(playerOfBoard(S),d,old,S.domains[d]);save();render();});}
 function renderInfluence(){renderDP();const box=document.getElementById("inflBox");if(!box)return;const tot=influenceTotal(S);
-  box.innerHTML='<div style="display:flex;align-items:center;gap:8px"><b>Influence / turn</b><span style="margin-left:auto;font-size:15px">'+(tot>0?'+':'')+tot+'</span></div>'+(isSpring()?'<div class="note">Spring: no Influence gained</div>':'')+
+  box.innerHTML='<div style="display:flex;align-items:center;gap:8px"><b>Influence / turn</b><span style="margin-left:auto;font-size:15px">'+(tot>0?'+':'')+tot+'</span></div>'+
     '<div class="note">Breakdown, Envoys and modifiers: <a href="#" data-goto="table">Table ▸</a></div>';}
 let PO_ACTIVE_ONLY=true;try{PO_ACTIVE_ONLY=localStorage.getItem("renown_po_active")!=="0";}catch(e){}
 function renderPOMods(){const box=document.getElementById("poMods");if(!box)return;const rows=poModRows(S),tot=poModTotal(S),m=boardMetrics(S);

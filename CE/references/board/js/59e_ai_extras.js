@@ -125,14 +125,14 @@ function aiIntrigue(p,R){const t=tTurn(),pt=PT(p),c=tCurW(p),plan=R.plan||[],riv
   {if(srcMatch(p.board,"whisper_declare").length&&!(pt.whisperUse&&pt.whisperUse.turn===t)){const el=new Set(whisperEligibleEnvoys(R).map(E=>E.id)),E=riv.find(E=>el.has(E.id));
     if(E){pt.whisperUse={turn:t,envoy:E.id,done:false};PT(E.owner).whisperDeclare={turn:t,envoy:E.id,by:String(p.id)};aiNote(p,"Whispering Undercroft: "+envLabel(E)+" must declare");}}}
   // Colossus: put part of this turn's unspent Influence on the seat's own Envoys (the Domain the effect names, if any)
-  {const h=srcMatch(p.board,"colossus_self")[0];if(h&&!isSpring()){const dom=DOMAINS.includes(h.m[2])?h.m[2]:null,room=Math.floor(Math.max(0,(R.pool[p.id]||0)-(R.spent[p.id]||0))*(+aiFxCfg().colossusShare||0.5));
+  {const h=srcMatch(p.board,"colossus_self")[0];if(h){const dom=DOMAINS.includes(h.m[2])?h.m[2]:null,room=Math.floor(Math.max(0,(R.pool[p.id]||0)-(R.spent[p.id]||0))*(+aiFxCfg().colossusShare||0.5));
     let left=room;c.selfSup=c.selfSup||{};plan.filter(E=>sameP(E.owner,p)&&!E.council&&(!dom||E.dom===dom)).forEach(E=>{if(left<=0)return;const x=Math.min(left,voteCap(p,E.dom,false));if(x>0){c.selfSup[E.id]=x;left-=x;}});
     if(room>left)aiNote(p,h.n+": Support "+(room-left)+" on own Envoys");}}}
 // The simulator marks AI seats auto (PT.auto), so the board skips their Intrigue / Tally slots at once (runSlot: no record → auto) and
 // R.waiting never names them. tSim replays every slot from the records each call, so a record made later still counts (rec.ts <=
 // deadline): an AI seat records its Intrigue choices once the Envoys are declared, its Tally Support / Endorse once the votes are in,
 // and a Forgery retry once its Cunning Envoy has Failed. On a live board (no PT.auto) the R.waiting branches below answer the slot.
-function aiEnvoyPre(p,R){const c=tCurW(p),st=R.stage||"",ok=["intrigue","vote","tally","resolve"].includes(st);let ch=false;if(R.ph!=="envoy"||!ok||isSpring())return false;
+function aiEnvoyPre(p,R){const c=tCurW(p),st=R.stage||"",ok=["intrigue","vote","tally","resolve"].includes(st);let ch=false;if(R.ph!=="envoy"||!ok)return false;
   if(!c.intrigue&&intrigueKinds(p).length){try{aiIntrigue(p,R);}catch(e){console.warn("ai intrigue",e);}c.intrigue={ts:tnow()};ch=true;}
   if(st==="tally"||st==="resolve"){const main=(R.plan||[]).filter(E=>!E.retry);
     {const o=tallySupportOf(p);if(o&&!c.tallySup){const own=main.filter(E=>sameP(E.owner,p)&&!E.council&&!E.fixed&&E.dom.toLowerCase()===o.dom.toLowerCase());

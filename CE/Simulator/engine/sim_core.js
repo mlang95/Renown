@@ -272,10 +272,16 @@ var SIM = (function () {
     // casualties from the head counts (the board applies Strike casualties itself, not through applyCas)
     for (const X of ["A", "B"]) { const a = sideArmy(B[X]).a; cas[X] = Math.max(cas[X], start[X] - (a ? +a.count || 0 : 0)); }
     const side = X => { const sd = B[X]; return sd.kind === "bandit" ? { bandit: sd.camp } : { pid: sd.pid, aid: sd.aid }; };
-    const rec = { t: CUR_T, src: o.src || "", A: side("A"), B: side("B"), startA: start.A, startB: start.B, casA: cas.A, casB: cas.B, skirmishes: tac.length, end: end || "limit", win, tactics: tac, first };
+    const rec = { t: CUR_T, ph: tPhase(), src: o.src || "", A: side("A"), B: side("B"), startA: start.A, startB: start.B, casA: cas.A, casB: cas.B, skirmishes: tac.length, end: end || "limit", win, tactics: tac, first };
     // a player's Siege Battle: winning it leads to Capture (RULES › Siege Timer); losing breaks the Siege (Bandit Sieges: endBattle)
     const sgT = o.kind === "siege" && o.A && o.A.pid != null ? realmTimers().findIndex(t => t.kind === "siege" && String(t.by) === String(o.A.pid) && String(t.aid) === String(o.A.aid)) : -1;
     endBattle(win);
+    // Sally Forth won by the defender: the besieging Army lost (Fell Back, Routed or was wiped out), so its Siege is broken
+    if (o.kind === "sally" && win === "A") { const T = realmTimers(), M = mapState(), uid = o.B.kind === "bandit" && M.camps[o.B.camp] ? M.camps[o.B.camp].uid : null;
+      for (let i = T.length - 1; i >= 0; i--) { const t = T[i]; if (t.kind !== "siege" || String(t.tp) !== String(o.A.pid)) continue;
+        if (uid != null ? t.bandit === uid : String(t.by) === String(o.B.pid) && String(t.aid) === String(o.B.aid)) T.splice(i, 1); }
+      REC.events.push({ t: CUR_T, kind: "sally_won", a: +o.A.pid, by: uid != null ? "bandits" : +o.B.pid }); }
+    if (o.kind === "sally") REC.events.push({ t: CUR_T, kind: "sally", a: +o.A.pid, win });
     if (sgT >= 0) { const T = realmTimers(), t = T[sgT];
       if (t && win === "A") siegeWon(sgT, t);
       else if (t) T.splice(sgT, 1); }
@@ -321,7 +327,8 @@ var SIM = (function () {
     for (let i = 0; i < 80; i++) {
       const R = tSim(); if (autoRes()) tApply(R);
       const ch = aiTick();
-      if (ph === "battle") { await battles(); }
+      await battles();   // no Battle Phase: Battles (and Sieges due) resolve as soon as their action or Timer does
+      if (typeof aiFollowPending === "function" && aiFollowPending()) await battles();   // Baggage Train: the same Army goes again after its Battle
       const R2 = tSim();
       if (ph !== "council" && ph !== "envoy") { if (!ch) break; continue; }
       if (R2.done) { if (autoRes()) tApply(R2); if (!aiTick()) break; continue; }

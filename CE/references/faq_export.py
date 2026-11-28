@@ -61,11 +61,12 @@ def build(out_path):
 
     # 2) a few high-value rules people will ask about, pulled from data
     tr = dict(rd.TRADE_RULES) if hasattr(rd, "TRADE_RULES") else {}
+    _se = getattr(rd, "SEASONAL_ECONOMY", None) or {}
     if tr:
         lines.append("trade | " + wlink("Trade rules", "rules-trade-income.html") +
                      f": for each active Trade Agreement, both players gain "
-                     f"{tr.get('income_per_craft')} x the Host's Craft X. "
-                     f"No trade in {tr.get('no_trade_season','Spring')}. "
+                     f"{tr.get('income_per_craft')} gold for each Craft the two of them have (your Craft + your partner's), "
+                     f"once a year in {_se.get('trade_season', '?')}. "
                      f"Tax only in {tr.get('tax_season','Winter')}. "
                      f"Requirements: {tr.get('requirements','')}.")
     lines.append("scope | Each Holding and Infrastructure has a Scope: Settlement (one per Settlement — Raw Materials), "
@@ -194,12 +195,12 @@ def build(out_path):
     # 9) seasons
     for n, se in (rd.SEASONS.items() if hasattr(rd, "SEASONS") else []):
         nm = se.get("name", "")
-        lines.append(entry(n, wlink(n, "seasons-ref.html") +
-                     f" Season ({nm}). {se.get('effect','')}"))
+        fx = ((getattr(rd, "SEASONAL_ECONOMY", None) or {}).get("effects") or {}).get(n, se.get("effect", ""))
+        lines.append(entry(n, wlink(n, "seasons-ref.html") + f" Season ({nm}). {fx}"))
     if hasattr(rd, "SEASONS"):
         lines.append("seasons | " + wlink("Seasons", "seasons-ref.html") + ": " +
                      ", ".join(rd.SEASONS.keys()) +
-                     ". Each applies a global effect (e.g. Winter = tax + Speed -1).")
+                     ". Each applies a global effect.")
 	# ── TERRAIN (data-driven from rd.TERRAIN) ──
     if hasattr(rd, "TERRAIN"):
         for n, t in rd.TERRAIN.items():
@@ -267,28 +268,27 @@ def build(out_path):
 
     # 15) procedural orientation entries
     lines.append("how to trade | " + wlink("Trade", "rules-trade-income.html") +
-                 ": have active Dirt Road Infrastructure and sign a Trade Agreement (Sign Treaty). "
-                 f"Per agreement, both players gain {tr.get('income_per_craft', 100)} x the Host's Craft X. "
-                 "After signing, the player who did not perform Sign Treaty gets income the next time "
-                 "they're Host; afterwards both get it each turn either is Host. "
-                 f"No trade in {tr.get('no_trade_season','Spring')}.")
+                 f": {tr.get('requirements', '')}; sign it with a Sign Treaty in the Diplomacy Phase. "
+                 f"Per agreement, both players gain {tr.get('income_per_craft', 100)} gold for each Craft the two of them have, "
+                 f"in the Seasonal Yields step of each {_se.get('trade_season', '?')}. One signed in the Diplomacy Phase "
+                 f"first pays the next {_se.get('trade_season', '?')}.")
     lines.append("turn structure | " + wlink("The Turn", "rules-the-turn.html") +
-                 ": five phases, then pass the Host. 1) Empire Phase: Start of the Empire Phase effects (incl. Domain Standing effects), "
-                 "apply the Season, increment timers, resolve Bandit Mechanics, gain Influence & "
-                 "Envoys, collect income, pay upkeep. "
+                 ": four phases, then pass the Host. 1) Empire Phase: Timers, Start of the Empire Phase effects "
+                 "(incl. Domain Standing effects, the Season, Endurance), Bandit Mechanics, Seasonal Yields, Extort, "
+                 "Influence & Envoys, Public Order. "
                  + ("2) Works Phase: each player performs the Era's Works actions (Industry), paying each "
                     "cost; no Envoy or vote, each action Passes. 3) Envoy Phase: Domain Envoys (Prowess -> "
                     "Cunning -> Piety -> Industry); in Spring, the Diplomacy Phase instead (no Envoys, only "
-                    "Diplomacy offers). 4) Battle " if getattr(rd, "PHASE_REFORM", False) else
+                    "Diplomacy offers). " if getattr(rd, "PHASE_REFORM", False) else
                     "2) Council Phase: Council vote on a Domain; "
                     "each player performs one action of that Domain. 3) Envoy Phase: Diplomacy Envoys "
-                    "first, then Domain Envoys (Prowess -> Cunning -> Piety -> Industry). 4) Battle ") +
-                 "Phase: Skirmishes, Sieges, and Battles resolve. 5) Rest Phase: cleanup, change "
-                 "Season, score Renown, spend one Domain Point, pass the Host.")
+                    "first, then Domain Envoys (Prowess -> Cunning -> Piety -> Industry). ") +
+                 "4) Rest Phase: cleanup, change Season, score Renown, spend one Domain Point, pass the Host. "
+                 "Battles resolve the moment their action or Timer does.")
     lines.append("turn order | See 'turn structure'.")
-    _mv = rd.ACTIONS.get("Move", {}).get("effect", "") if hasattr(rd, "ACTIONS") else ""
-    lines.append("how to attack | " + wlink("Battle Phase", "rules-battle-phase.html") +
-                 (f": Move action (Prowess): {_mv} " if _mv else ": ") +
+    _mv = rd.ACTIONS.get("Battle", {}).get("effect", "") if hasattr(rd, "ACTIONS") else ""
+    lines.append("how to attack | " + wlink("Battles", "rules-battles.html") +
+                 (f": Battle action (Prowess): {_mv} " if _mv else ": ") +
                  "A Battle is fought as a series of Skirmishes until one side is wiped out, "
                  "Routs, or successfully Falls Back.")
     lines.append("combat | See 'how to attack'.")

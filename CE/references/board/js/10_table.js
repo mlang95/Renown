@@ -14,7 +14,7 @@ function razeHoldings(q){const out=[];if(srcHas(q.board,"immune_raze"))return ou
     if(c[0]&&c[0].bt>0&&!(c[0].dmg>0))out.push({k:"bh",x:c[0]});const t=c.find(x=>!(x.bt>0)&&!(x.dmg>0));if(t)out.push({k:"h",x:t});}));
   return out;}
 function razeTimerPlus(){const m=/increase that Build Timer by (\d+)/i.exec(String(((DATA.actions||{}).Raze||{}).effect||""));return m?+m[1]:2;}
-const T_PH=["empire","council","envoy","battle","rest"];
+const T_PH=["empire","council","envoy","rest"];   // Nov 27 2026: no Battle Phase — a Battle resolves when its action or Timer does
 // PHASE_REFORM: phase 2 is the Works Phase (each player performs the Era's Industry actions — run as Council Envoys that take no
 // votes and always Pass, shown as Works actions); in Spring the Envoy Phase is the Diplomacy Phase (no Envoys, offers between players)
 const RFM=!!(DATA.rulesConst||{}).PHASE_REFORM,C_TAG=RFM?"Works":"Council";
@@ -51,7 +51,7 @@ function tSeats(){const v=+TB().seats;if(v)return Math.max(v,seatFloor());let hi
 function tTimer(){const v=TB().timer;return v===undefined?20:Math.max(0,+v||0);}
 function tTurn(){return +TB().turn||1;}
 function tBegun(){return tTurn()>1||!!TB().begun;}   // set when the Host begins Turn 1's first phase
-function tPhase(){const t=TB();if(T_PH.includes(t.phase))return t.phase;
+function tPhase(){const t=TB();if(t.phase==="battle")return "rest";if(T_PH.includes(t.phase))return t.phase;
   const sp=String(DATA.startPhase||"Council").toLowerCase();return T_PH.includes(sp)?sp:"council";}
 function PT(p){const b=p.board;b.tbl=b.tbl||{};b.tbl.mods=b.tbl.mods||{};return b.tbl;}
 function tCur(p){const x=PT(p);return (x.cur&&x.cur.turn===tTurn())?x.cur:{turn:tTurn(),votes:{}};}
@@ -66,15 +66,15 @@ function seatMap(){const n=tSeats(),m={};
     .sort((a,b)=>(a.x.seatTs||0)-(b.x.seatTs||0)||String(a.p.id).localeCompare(String(b.p.id)))
     .forEach(o=>{if(!m[o.x.seat])m[o.x.seat]=o.p;});return m;}
 function seated(){const m=seatMap();return Object.keys(m).map(Number).sort((a,b)=>a-b).map(i=>m[i]);}
-function isSpring(){return curSeason()==="Spring";}   // SEASONS.Spring: no Host or Influence gain; PHASE_REFORM: the Envoy Phase is the year's only Diplomacy Phase
+function isSpring(){return curSeason()==="Spring";}   // Nov 28 2026: Spring gains and spends Influence like any Season; PHASE_REFORM: the Envoy Phase is the year's only Diplomacy Phase
 // the Council Phase's Domain now: PHASE_REFORM fixes it (RC.COUNCIL_DOMAIN_SPRING in Spring), else null = voted; councilOff: no phase this turn
 function councilDomNow(){return isSpring()?(RC.COUNCIL_DOMAIN_SPRING||null):(RC.COUNCIL_DOMAIN||null);}
 function councilOff(){return isSpring()&&!RC.COUNCIL_DOMAIN_SPRING;}
 function hostP(){const s=seated();return s.find(p=>String(p.id)===String(TB().host))||s[0]||null;}
-// "You always vote last, after the Host" (Whispering Undercroft): holders move behind the Host, keeping their relative order
+// "You always vote last" (Whispering Undercroft): holders move to the end of the order, keeping their relative order
 // players who vote in the Tally Phase (Whispering Undercroft) go last on an Envoy voted then (a Forgery Workshop retry)
 function voteOrd(ord){const last=ord.filter(p=>fxOf(p,"voteLast").length||tallyVoter(p));return last.length?ord.filter(p=>!last.includes(p)).concat(last):ord;}
-function tOrder(){const s=seated();if(!s.length)return [];const i=s.indexOf(hostP());return s.slice(i+1).concat(s.slice(0,i+1));}
+function tOrder(){const s=seated();if(!s.length)return [];const i=Math.max(0,s.indexOf(hostP()));return s.slice(i).concat(s.slice(0,i));}   // the Host goes first
 function canHost(){const h=hostP();if(h&&!HOTSEAT&&!ADMIN&&aiOn(h)&&lockOn())return !!myClaimP();   // an AI Host: any seated human may press its buttons
   return HOTSEAT||ADMIN||(!h&&(!lockOn()||!!myClaimP()))||(!!h&&(lockOn()?mine(h):sameP(meP(),h)));}
 function seatsLocked(){if(ADMIN)return false;const ph=tPhase();return (ph==="council"||ph==="envoy")&&!!TB().phaseTs;}
@@ -138,7 +138,7 @@ function fxLabel(f){const v=f.val*(f.q||1);
   if(f.k==="failPass")return "Your Failed "+(f.dom?f.dom+" ":"")+"Envoys pass instead (not Condemned)";
   if(f.k==="condFail")return "Your Condemned "+(f.dom?f.dom+" ":"")+"Envoys Fail instead";
   if(f.k==="noEndorse")return f.dom+" actions targeting you can't be Endorsed";
-  if(f.k==="voteLast")return "You vote last (after the Host)";
+  if(f.k==="voteLast")return "You vote last";
   if(f.k==="capAs")return "Your "+f.dom+" Standing rank sets your Max Influence on "+f.for+" Envoys";
   if(f.k==="domAs")return "Your "+f.dom+" Standing sets the innate "+SCORE+" of your "+((f.for||"All")==="All"?"Domain":f.for)+" Envoys";
   if(f.k==="instead")return (f.notFrom?"non-"+f.from:f.from)+" Envoy "+f.outs.join(" / ")+": may perform a "+f.to+" action instead"+(f.once?" (once per "+(f.once==="turn"?"turn":T_PHL[f.once]||f.once)+")":"");
@@ -779,7 +779,7 @@ function tEndTurn(){{const g=grantDP(),ow=dpOwed();
   // Rest Phase 4: Domain Points were granted when the Rest Phase opened (grantDP); End turn is held above until they're spent
   stepSeason(1);                                                                // new turn's Season: its Empire Phase income applies below
   if(RC.AGE_YEAR_SEASON&&curSeason()===RC.AGE_YEAR_SEASON)D.yearsGone=(+D.yearsGone||0)+1;   // AGE_YEAR_SEASON: the Year advances
-  if(curSeason()!=="Spring"&&ord.length>1){t.host=String(ord[0].id);t.hostSet=true;}   // Host passes clockwise (not into Spring) — before income, so trade follows the new Host
+  if(ord.length>1){t.host=String(ord[1].id);t.hostSet=true;}   // Rest Phase 4: the Host token passes clockwise (every turn, Spring included)
   {const R0=tSim();D.players.forEach(p=>{if(fxOf(p,"carry").length)PT(p).carry={turn:tTurn()+1,n:Math.max(0,(R0.pool[p.id]||inflPool(p))-(R0.spent[p.id]||0))};});}
   const ended=tTurn();{const sm=summaryLines(ended);t.hist=t.hist||{};t.hist[ended]=Object.assign(t.hist[ended]||{},{sum:sm});}t.turn=ended+1;t.phase="empire";t.phaseTs=0;t.skip={};t.councilTie=null;   // next turn begins: its Empire Phase
   if(boardEndOn()){const E=empirePhase();
@@ -876,10 +876,11 @@ function chronTick(){if(!CHR||!D.players)return;let n;try{n=chronSnap();}catch(e
   if(o.era&&n.era!==o.era)chron("era",{era:n.era});}
 function chronDate(e){return (e.s||"")+(e.y!=null?", Year "+e.y:"")+" · Turn "+e.t;}
 function empireChecklistHTML(){const sea=curSeason(),auto=boardEndOn();
-  const L=[["Start of the Empire Phase effects, incl. Domain Standing effects","reference#refStanding","Standings"],["Apply the Season: "+sea+(seaFx(sea)?" — "+seaFx(sea):""),"reference#refSeasons","Reference"],
-    ["Timers tick, finished builds resolve","board:board","Board"],["Host resolves Bandits","table#tBanditBox","Bandits"],
-    ["Gain Influence & Envoys","",""],sea==="Winter"?["Winter: tax income","board:summary","Totals"]:null,
-    ["Yields & expenditures","board:summary","Totals"],["Extort (\u201cper player without\u201d is automatic at End turn)","",""],["Public Order (Faith − Doubt)","board:summary","Totals"],["Armies regain Endurance","board:board","Board"],["Remaining Each Empire Phase effects","",""]].filter(Boolean);
+  const L=[["Timers tick, finished builds resolve","board:board","Board"],
+    ["Start of the Empire Phase and Each Empire Phase effects, incl. Domain Standing effects","reference#refStanding","Standings"],["Apply the Season: "+sea+(seaFx(sea)?" — "+seaFx(sea):""),"reference#refSeasons","Reference"],["Armies regain Endurance","board:board","Board"],
+    ["Host resolves Bandits","table#tBanditBox","Bandits"],
+    [sea==="Winter"?"Seasonal Yields: tax income, then the Winter bill":"Seasonal Yields","board:summary","Totals"],["Extort (\u201cper player without\u201d is automatic at End turn), then Edict check","",""],
+    ["Gain Influence & Envoys","",""],["Public Order (Faith − Doubt)","board:summary","Totals"]].filter(Boolean);
   return '<div class="tb-check">'+L.map(x=>'<div>'+esc(x[0])+(x[1]?' <a href="#" data-goto="'+x[1]+'">'+x[2]+' ▸</a>':' <span class="note">(this panel)</span>')+'</div>').join("")+
     '</div>';}
 // which tree charts are open (per device); the whole section's state too

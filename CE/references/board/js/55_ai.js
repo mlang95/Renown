@@ -512,9 +512,26 @@ function aiMove(p){const df=aiDefend(p);if(df.msg)return df.msg;
   return "no Army can reach a target";}
 
 // Baggage Train (follow_move): once per turn, after one of its Prowess actions, the Army that just moved may act again
-function aiFollowMove(p){const hit=srcMatch(p.board,"follow_move")[0],pt=PT(p);if(!hit||pt.followMoveT===tTurn())return;
-  const last=(p.board.armies||[]).filter(a=>a.movedT===tTurn()).sort((x,y)=>(+y.movedN||0)-(+x.movedN||0))[0];if(!last||!aiMovable(p).includes(last))return;
+function aiFollowMove(p,afterBattle){const hit=srcMatch(p.board,"follow_move")[0],pt=PT(p);if(!hit||pt.followMoveT===tTurn())return;
+  const last=(p.board.armies||[]).filter(a=>a.movedT===tTurn()).sort((x,y)=>(+y.movedN||0)-(+x.movedN||0))[0];if(!last)return;
+  // its Battle is fought first (Battles resolve with their action): the same Army goes again only once that Battle is over
+  if(!afterBattle&&bq().some(o=>["A","B"].some(X=>o[X]&&String(o[X].pid)===String(p.id)&&String(o[X].aid)===String(last.id)))){pt.followPend=tTurn();return;}
+  if(!aiMovable(p).includes(last))return;
   pt.followMoveT=tTurn();const keep=aiMovable;let r="";aiMovable=function(q){const L=keep(q);return sameP(q,p)?L.filter(a=>a===last):L;};try{r=aiMove(p);}finally{aiMovable=keep;}aiNote(p,hit.n+" (same Army again): "+aiMoveAct(r)+" · "+r);}
+// Baggage Train follow-ups held for a Battle: run once no Battle is queued (the sim calls this after fighting); returns how many ran
+function aiFollowPending(){if(bq().length)return 0;let n=0;D.players.forEach(p=>{const pt=PT(p);if(pt.followPend==null)return;const due=pt.followPend===tTurn();delete pt.followPend;
+  if(due&&aiOn(p)){aiFollowMove(p,true);n++;}});return n;}
+// Sally Forth (Empire Phase step 2, after Endurance; Host first, then clockwise): an AI with an Army inside a besieged Settlement breaks
+// out when that Army is likely to beat the besieger. Sieges at 0 resolve in step 1 (their own Battle), so only running Timers count.
+const AI_SALLY_WIN=0.6;
+function aiSallies(log){const M=mapState();tOrder().filter(aiOn).forEach(q=>realmTimers().filter(t=>t.kind==="siege"&&String(t.tp)===String(q.id)&&+t.n>0).forEach(t=>{
+  const st=settById(q,t.sid),def=st&&armiesInside(q,st).find(x=>sameP(x.p,q)&&(+x.a.count||0)>0);if(!def)return;
+  let att=null;if(t.bandit){const ck=Object.keys(M.camps||{}).find(k=>M.camps[k].uid===t.bandit);att=ck?{kind:"bandit",camp:ck}:null;}
+  else if(t.by!=null&&t.aid!=null){const bp=pById(t.by);if(!bp||srcHas(bp.board,"no_sally_forth"))return;att={pid:String(t.by),aid:String(t.aid)};}
+  const o=att&&sideArmy(att).a;if(!o||!(+o.count>0))return;
+  if(aiWinChance(def.a,o)<AI_SALLY_WIN)return;
+  bqAdd({kind:"sally",A:{pid:String(q.id),aid:String(def.a.id)},B:att,seize:"",src:"Sally Forth"});
+  const msg=q.name+": Sally Forth from "+(st.name||st.tier)+" vs "+(t.bandit?"Bandits":pById(t.by).name);if(log)log.push(msg);aiNote(q,msg);}));}
 // a fallback Muster: Reinforce (or hurry) an under-strength Army within a Settlement's Muster range — never one out of range,
 // whose Muster Timer could never count down (Muster limit 0)
 function aiFallbackMuster(p){const a=(p.board.armies||[]).find(a=>(+a.count||0)>0&&!aiFull(a)&&musterLimit(p,a).lim>0);

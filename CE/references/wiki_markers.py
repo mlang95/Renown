@@ -167,7 +167,7 @@ def _t_edicts():
 
 def _t_seasons():
     return _htable(["Season", "Name", "Effect"],
-                   [[k, v.get("name", ""), v.get("effect", "")] for k, v in rd.SEASONS.items()])
+                   [[k, v.get("name", ""), ((getattr(rd,"SEASONAL_ECONOMY",None) or {}).get("effects") or {}).get(k, v.get("effect", ""))] for k, v in rd.SEASONS.items()])
 
 def _t_eras():
     items = sorted(rd.ERAS.items(), key=lambda kv: kv[1].get("renown", 0))
