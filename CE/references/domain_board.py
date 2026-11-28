@@ -216,7 +216,11 @@ def renown_track(c, x, y, w):
         c.setStrokeColor(_c("#3a3a42")); c.setLineWidth(1.4)
         c.line(mx, y - 24, mx, y + 2)
         c.setFont(SERIF_B, 8); c.setFillColor(_c(ERA_COL[i]))
-        c.drawString(mx + 2, y - 33, f"{nm} ({rv})")
+        lab = f"{nm} ({rv})"
+        if mx + 2 + c.stringWidth(lab, SERIF_B, 8) > x + w:      # last threshold sits on the right edge
+            c.drawRightString(mx - 2, y - 33, lab)
+        else:
+            c.drawString(mx + 2, y - 33, lab)
 
 def draw_table(c, x, ytop, w, headers, rows, colw, title, head_col, fs=7, hfs=8):
     c.setFont(SERIF_B, 11); c.setFillColor(INK); c.drawString(x, ytop, title)
@@ -263,7 +267,7 @@ def _seasons_strip(c, x, y, w):
         c.drawString(cx + 8, y - 10, f"{nm} \u2014 {s.get('name','')}")
         c.setFont(SERIF, 6.0); c.setFillColor(HexColor("#3a3a42"))
         ty = y - 22
-        for ln in wrap(c, s.get("effect", ""), SERIF, 5.8, cw - 14):
+        for ln in wrap(c, ((getattr(rd,"SEASONAL_ECONOMY",None) or {}).get("effects") or {}).get(nm, s.get("effect", "")), SERIF, 5.8, cw - 14):
             c.drawString(cx + 8, ty, ln); ty -= 6.6
     return y - h
 
@@ -304,22 +308,22 @@ def build(out):
     def_colw = [56, (def_w - 56)/3, (def_w - 56)/3, (def_w - 56)/3]
     ybot = draw_def_table(c, x, y, def_w, def_colw, def_data, fs=6.0)
 
-    era_rows = [[nm, str(e["renown"]), str(e["armies"]), str(e["cities"]),
-                 str(e.get("max_settlements", "")), str(e["influence_per_turn"]),
-                 str(e.get("unlocks", "") or "\u2014")]
-                for nm, e in rd.ERAS.items()]
+    # one Era table (Eras across, like the Renown track): Standing values, Envoys and unlocks together
     ex = x + def_w + 20; ew = w - def_w - 20
-    era_colw = [46, 30, 30, 26, 40, 26, ew - 198]
-    era_bot = draw_table(c, ex, y, ew, ["Era", "Renown", "Armies", "Cities", "Max Set", "Infl", "Unlocks"],
-                         era_rows, era_colw, "Era Standing", "#5a4f72", fs=7, hfs=7)
-
-    # Envoys & Diplomacy as a table, under Era Standing
-    det_rows = [[nm, str(e.get("envoys", "") or "").strip(),
-                 f"+{e.get('innate_diplomacy_influence', 0)}"] for nm, e in rd.ERAS.items()]
-    det_colw = [64, ew - 64 - 52, 52]
-    # Envoys & Diplomacy table (no Seasons in the right column)
-    draw_table(c, ex, era_bot - 14, ew, ["Era", "Envoys", "Diplo Authority"],
-               det_rows, det_colw, "Envoys & Diplomacy", "#5a4f72", fs=6.6, hfs=7)
+    eras = list(rd.ERAS.items())
+    era_rows = [
+        ["Renown"] + [str(e["renown"]) for _, e in eras],
+        ["Armies"] + [str(e["armies"]) for _, e in eras],
+        ["Cities"] + [str(e["cities"]) for _, e in eras],
+        ["Max Settlements"] + [str(e.get("max_settlements", "")) for _, e in eras],
+        ["Influence / turn"] + [str(e["influence_per_turn"]) for _, e in eras],
+        ["Diplo Authority"] + [f"+{e.get('innate_diplomacy_influence', 0)}" for _, e in eras],
+        ["Envoys"] + [str(e.get("envoys", "") or "").strip() for _, e in eras],
+        ["Unlocks"] + [str(e.get("unlocks", "") or "—") for _, e in eras],
+    ]
+    lab_w = 66
+    era_colw = [lab_w] + [(ew - lab_w) / len(eras)] * len(eras)
+    draw_table(c, ex, y, ew, ["Era"] + [nm for nm, _ in eras], era_rows, era_colw, "Eras", "#5a4f72", fs=6.6, hfs=7)
 
     # infrastructure tracker, then Seasons strip beneath it (full width)
     import io                                               # tallest tier column decides the start: Seasons keep their room

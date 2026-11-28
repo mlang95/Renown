@@ -81,7 +81,7 @@ set RENOWN_PHASES=%PHASES%
 
 REM EDICT_UNIQUE : 1 = each Domain / Monument / Wonder counts toward an Edict once per game (first player only),
 REM          0 = once per player. Read by renown_data via the RENOWN_EDICT_UNIQUE environment variable.
-set EDICT_UNIQUE=0
+set EDICT_UNIQUE=1
 set RENOWN_EDICT_UNIQUE=%EDICT_UNIQUE%
 
 REM LAB_DIR is tagged by variant so trials stay side-by-side.
@@ -343,6 +343,8 @@ if not exist "%CE_ROOT%\ask-the-bot" mkdir "%CE_ROOT%\ask-the-bot"
 if exist "faq_export.py"            %PY% faq_export.py "%CE_ROOT%\ask-the-bot\renown_faq.txt"
 echo   Host sheet...
 if exist "host_sheet.py"            %PY% host_sheet.py "%OUT_DIR%\host_sheet.pdf"
+echo   Table aids (turn aid, envoy flow, year, session 0 setup, ledger)...
+if exist "table_aids.py"            %PY% table_aids.py "%OUT_DIR%\table_aids.pdf"
 popd
 
 REM ============================================================================

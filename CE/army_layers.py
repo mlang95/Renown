@@ -9,7 +9,7 @@ Parts are authored as bare material (no outline); part() adds the black outline,
 where they overlap earlier ones. Template keys used only in bodies (the armour layer replaces them):
     '1' torso   '2' arm   '3' leg
 Every other key is a sprites.py palette key ('p' / 'P' = owner colour, swapped per player).
-Art follows what players read (NAME_DISPLAY): Estoc is drawn as a Falchion, Javelin as Throwing Axes,
+Art follows what players read (NAME_DISPLAY): Javelin as Throwing Axes,
 Pilum as Throwing Spears; labels on the sheet use the display names too.
 
     python army_layers.py --sheet army_layers_sheet.png
@@ -258,7 +258,7 @@ WEAPONS = {
         "....sm....", "....sM....", "....bB....", "....pP....", "....bB....", "....pP....", "....bB....", "...ppPP...",
         "...bbBB...", "...ppPP...", "...bbBB...", "..pppPPP..", "..bbbBBB..", "..pppPPP..", ".smmmmmmM.", "smmmmmmmMM",
         "MMMMMMMMMM", "....bB....", "....bB....", "....bB....", "....bB....", "....bB....", "....pP...."], 4, 19),
-    "Estoc": ([                      # drawn as a Falchion (NAME_DISPLAY)
+    "Falchion": ([                   # Falchion (own id since Nov 28 2026; was Estoc shown as Falchion)
         "......ss..", ".....smMM.", "...smmmmM.", "...smmmmM.", "...smmmmM.", "...smmmmM.", "...smmmmM.", "...smmmmM.",
         "...smmmM..", "...smmM...", "...smmM...", "...smmM...", "...smmM...", "...smmM...", ".mmmmmmmm.", "....bB....",
         "....bB....", "....bB....", "...yyYY..."], 4, 16),
@@ -470,7 +470,7 @@ def compose(armour="Cloth", weapon="Arming Sword", shield=None, back=None, flore
 
 # ---------------------------------------------------------------- contact sheet (PNG)
 def _display():
-    """NAME_DISPLAY from the data: labels say what players read (Estoc -> Falchion, Man-at-Arms -> Warriors)."""
+    """NAME_DISPLAY from the data: labels say what players read (Man-at-Arms -> Warriors)."""
     try:
         import renown_data_d10 as rd
         return lambda n: rd.NAME_DISPLAY.get(n, n)

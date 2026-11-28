@@ -855,7 +855,7 @@ def _shield_init(shield, tags):
     return i + 1 if (i < 0 and "Shield Init +1" in tags) else i
 
 
-_SHIELD_DRAWBACKS = {UNWIELDY, getattr(rd, "CRUDE", "Crude"), getattr(rd, "PONDEROUS", "Ponderous")}
+_SHIELD_DRAWBACKS = {UNWIELDY, rd.UNBALANCED, getattr(rd, "PONDEROUS", "Ponderous")}
 _SHIELD_PERKS = {IMMUNE_DESTROY_SHIELD, STEADY}
 
 
@@ -1720,7 +1720,7 @@ def synergy_score(ld, prof=None):
 
 
 NO_PARRY_KW = getattr(rd, "NO_PARRY", "Awkward")
-CRUDE_KW = getattr(rd, "CRUDE", "Crude")
+CRUDE_KW = rd.UNBALANCED   # the no-Parry-ever keyword (data UNBALANCED)
 
 
 def domain_points(domain):

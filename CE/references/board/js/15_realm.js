@@ -241,8 +241,7 @@ function realmTableHTML(R){const sm=seatMap(),n=tSeats(),me=meP(),hp=hostP(),sp=
     const cls=["rt-row"];if(sameP(p,cw))cls.push("act");if(sameP(p,me))cls.push("me");
     rows+='<tr class="'+cls.join(" ")+'" data-do="spectate" data-who="'+p.id+'"><td class="num">'+(i+1)+'</td>'+
       '<td class="rt-p" data-hov="'+p.id+'">'+tName(p)+
-        (sameP(p,hp)?' <span class="tb-b h" title="'+(isSpring()?'Host token — no Host in Spring':'Host')+'">'+(isSpring()?'Host token':'♔ Host')+'</span>':'')+
-        (sameP(p,sp)?' <span class="tb-b s" title="Starting player">1st</span>':'')+(sameP(p,me)?' <span class="tb-b">you</span>':'')+
+        (sameP(p,hp)?' <span class="tb-b h" title="Host — goes first">♔ Host</span>':'')+(sameP(p,me)?' <span class="tb-b">you</span>':'')+
         ((!sl&&sameP(p,me))||ADMIN?' <button data-do="stand" data-who="'+p.id+'" class="tb-mini">stand</button>':'')+
         (aiOn(p)||!lockOn()||ADMIN?' <select class="tb-b" title="who plays this seat ('+esc(p.board.culture||"no culture")+')" data-do="ailevel" data-who="'+p.id+'"'+((!lockOn()||ADMIN)?'':' disabled')+'>'+[["","Player"],["ai","AI"],["hard","Hard AI"]].map(([v,l])=>'<option value="'+v+'"'+((aiOn(p)?(PT(p).aiLevel==="hard"?"hard":"ai"):"")===v?' selected':'')+'>'+l+'</option>').join("")+'</select>':'')+'</td>'+
       '<td class="num"'+tl("gold")+'>'+fmtG(h.gold)+' <span class="'+(h.net<0?"neg":"pos")+'">'+sg(h.net)+'</span></td>'+
@@ -288,7 +287,7 @@ function miniCardHTML(p){const b=p.board,S_=b.settlements||[],cul=b.culture||"";
 function phaseCardHTML(R){
   const t=TB(),ph=tPhase(),me=meP(),hp=hostP(),cw=R.cur?R.cur.who:null,E=R.curEnvoy,hc=canHost();
   let h='<div class="tot tb-phase rl-phase"><div class="note">Turn '+tTurn()+' · '+esc(curSeason())+' · '+esc(currentEra())+'</div><h2>'+T_PHL[ph]+'</h2>'+
-    '<div class="tb-hostline'+(hp&&sameP(hp,me)?' me':'')+'">'+(isSpring()?'Spring — no Host':hp?(sameP(hp,me)?'♔ You are the Host':'♔ Host: '+tName(hp)):'No Host seated')+'</div>';
+    '<div class="tb-hostline'+(hp&&sameP(hp,me)?' me':'')+'">'+(hp?(sameP(hp,me)?'♔ You are the Host':'♔ Host: '+tName(hp)):'No Host seated')+'</div>';
   if(R.waiting==="seat")h+='<div class="note">Take a seat to begin.</div>';
   else if(R.waiting==="start")h+='<div class="note">Waiting for the Host to begin.</div>';
   else if(R.waiting==="diplomacy")h+='<div>Diplomacy — '+dsWho().filter(dsDone).length+'/'+dsWho().length+' done</div>';
@@ -304,7 +303,7 @@ function phaseCardHTML(R){
   else if(R.done&&(ph==="council"||ph==="envoy")&&t.phaseTs)h+='<div class="pos">'+(R.spring?'Diplomacy done.':ph==="council"&&RFM?'Works actions ready.':'All Envoys resolved.')+'</div>';
   if(R.councilDom&&!RFM)h+='<div class="note">Council Domain: <b>'+R.councilDom+'</b>'+(R.tieBy?' — tie ('+R.tieBy.cands.join(" / ")+') broken by the Host’s vote ('+esc(R.tieBy.who.name)+')':'')+'</div>';
   if(ph==="council"&&councilOff())h+='<div>Spring — no Council Phase.</div>';
-  if(ph==="rest")h+='<div class="note">Unused Envoys & Influence are discarded · Season +1 · gain Renown · spend a Domain Point · Host passes clockwise (not in Spring).</div>'+
+  if(ph==="rest")h+='<div class="note">Unused Envoys & Influence are discarded · Season +1 · gain Renown · spend a Domain Point · Host passes clockwise.</div>'+
     '<div class="sea-next" style="--sea:'+seaLook(nextSeason()).c+'"><span class="sea-g">'+seaLook(nextSeason()).g+'</span><span>Next turn: '+seaLine(nextSeason())+'</span></div>'+
     (dpOwed().length?'<div>Domain Points to spend: <b>'+dpOwed().map(p=>esc(p.name)+' '+p.board.dp).join(', ')+'</b></div>':'<div class="pos">Domain Points spent.</div>');
   if(hc){const nx=tNext(ph),vt=(ph==="council"&&!councilOff())||ph==="envoy";
@@ -415,8 +414,8 @@ function dockHTML(R){
   if(ph==="envoy"&&ADMIN)h+=inflCardHTML(qp);   // manual Influence / Envoy adjusts and modifiers: the Duke only
   // 8. Empire Phase: checklist, every Extort this player collects / pays / triggers
   if(ph==="empire"){h+=empireSummaryHTML(qp);h+=empireHoldingHTML(qp);h+=dockCard("Empire Phase",empireChecklistHTML());h+=extortCardHTML(qp);}
-  // 9. Battle Phase: Battles and Sieges to resolve
-  if(ph==="battle"){const Q=bq(),sg=realmTimers().filter(x=>x.kind==="siege");
+  // 9. Battles and Sieges to resolve: any phase (a Battle resolves when its action or Timer does)
+  if(bq().length){const Q=bq(),sg=realmTimers().filter(x=>x.kind==="siege");
     h+=dockCard("Battles & Sieges",(Q.length?Q.map(o=>'<div class="tb-row">'+stIcon(o.kind==="sally"?"besieged":o.kind==="siege"?"sieging":"battle",14)+' <span style="flex:1">'+esc(bqSideName(o.A))+' <span class="note">vs</span> '+esc(bqSideName(o.B))+'</span>'+
         (mods().battle?'<button data-do="battleopen" data-q="'+o.id+'">open ▸</button>':'')+'</div>').join(""):'<div class="note">No Battles queued.</div>')+
       (sg.length?'<div class="note" style="margin-top:4px">'+sg.map(x=>esc((x.label||"Siege")+" · "+x.n)).join("<br>")+'</div>':'')+
@@ -493,7 +492,7 @@ DO.declinv=el=>{const c=tCurW(pOf(el));c.decl=c.decl||{n:{}};c.decl.inv=c.decl.i
 DO.declock=el=>{const c=tCurW(pOf(el));c.decl=c.decl||{n:{}};c.decl.lock=tnow();rlCommit();};
 DO.declunlock=el=>{const c=tCurW(pOf(el));if(c.decl)delete c.decl.lock;rlCommit();};
 DO.vote=el=>{const p=pOf(el),E=tSim().curEnvoy;if(!E)return;const x=el.dataset.a==="A"?0:+(document.getElementById("tbAmt")||{}).value||1;tCurW(p).votes[E.id]={a:el.dataset.a,x,ts:tnow()};
-  if(x>0&&isSpring())flash("Spring — players don't spend Influence tokens");rlCommit();};   // SEASONS.Spring: flag, not a lock
+  rlCommit();};
 DO.pv=el=>{const c=tCurW(pOf(el)),id=el.dataset.env,a=el.dataset.a,old=c.votes[id];if(!a)delete c.votes[id];else c.votes[id]={a,x:a==="A"?0:Math.max(1,+(old&&old.x)||1),ts:tnow()};rlCommit();};
 DO.pvx=el=>{const p=pOf(el),c=tCurW(p),v=c.votes[el.dataset.env];if(!v||v.a==="A")return;
   const E2=tPlan(tPhase(),tOrder(),tSim().councilDom).find(x=>x.id===el.dataset.env),capv=E2?voteCap(p,E2.dom||"Prowess",E2.council):99;

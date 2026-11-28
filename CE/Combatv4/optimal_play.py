@@ -56,6 +56,8 @@ def _side(P, RP, skl, me, opp_P):
     s["to_hit"] = g("to_hit"); s["armor"] = g("armor_save"); s["max_init"] = g("max_init")
     s["size"] = g("size_start"); s["parry_bonus"] = g("parry_bonus")
     s["strike_bonus"] = g("strike_bonus_first" if skl == "first" and "strike_bonus_first" in P else "strike_bonus")
+    s["charge_ap"] = g("charge_ap") if "charge_ap" in P else np.zeros_like(g(f"ap_{skl}"))   # Cavalry Charge AP (every Skirmish while Charging)
+    s["charge_parry"] = g("charge_parry") if "charge_parry" in P else np.zeros_like(g(f"ap_{skl}"))   # Cavalry Charge Parry penalty
     s["ap"] = g(f"ap_{skl}"); s["ap_melee"] = g(f"ap_melee_{skl}"); s["unstop_melee"] = g(f"unstop_melee_{skl}")
     s["shield_off"] = g(f"shield_off_{skl}")
     s["shield_bonus"] = np.where(s["shield_off"], 0, g("shield_bonus_start"))
@@ -162,9 +164,16 @@ def payoff(Pa, Pb, RP, skl, a_bi, b_bi, tab, front_cap, reserve_cap):
     _dfa = (np.arange(N_TAC) == _DF_IDX)
     A_fl = np.asarray(A["fluted"]).astype(np.int64)[:, None, None] + (np.asarray(A["swall"])[:, None, None] & _dfa[None, :, None])
     B_fl = np.asarray(B["fluted"]).astype(np.int64)[:, None, None] + (np.asarray(B["swall"])[:, None, None] & _dfa[None, None, :])
+    # First Charge: the attacker's first-Skirmish FoeParry counts only in the cells where it plays Charge
+    _cha = (np.arange(N_TAC) == _CHARGE_IDX)
+    A_fp = np.asarray(A["foe_parry"])[:, None, None] * (_cha[None, :, None] if first else 1) + np.asarray(A["charge_parry"])[:, None, None] * _cha[None, :, None]
+    B_fp = np.asarray(B["foe_parry"])[:, None, None] * (_cha[None, None, :] if first else 1) + np.asarray(B["charge_parry"])[:, None, None] * _cha[None, None, :]
+    # ... and its AP (charge_ap), in the same cells
+    x = lambda v: np.asarray(v)[:, None, None]
+    A_ap = x(A["ap"]) + np.asarray(A["charge_ap"])[:, None, None] * _cha[None, :, None]   # Cavalry Charge: every Skirmish
+    B_ap = x(B["ap"]) + np.asarray(B["charge_ap"])[:, None, None] * _cha[None, None, :]
     no_combat = tab["no_combat"][T, T][None]
     aBl = tab["a_blunder"][T, T][None]; bBl = tab["b_blunder"][T, T][None]   # Tactic-pairing Blunder
-    x = lambda v: np.asarray(v)[:, None, None]
     # Initiative (Steady: negative Tactic mods -> 0; Unwieldy: positive -> 0)
     aIm = np.where(x(A["steady"]) & (aI < 0), 0, aI); aIm = np.where(x(A["unw_active"]) & (aIm > 0), 0, aIm)
     bIm = np.where(x(B["steady"]) & (bI < 0), 0, bI); bIm = np.where(x(B["unw_active"]) & (bIm > 0), 0, bIm)
@@ -186,14 +195,14 @@ def payoff(Pa, Pb, RP, skl, a_bi, b_bi, tab, front_cap, reserve_cap):
     b_str, b_df = _strike_dice(b_tt, B)
     # saves: defender armour - attacker AP - defender shield - defender's Tactic TS
     # (Fluted defender: incoming AP -1 toward 0; Deadly gets the after-Deadly shift)
-    b_sv = x(B["armor"]) - _cp.fluted_ap(x(A["ap"]), B_fl) - x(B["shield_bonus"]) - bTS
-    a_sv = x(A["armor"]) - _cp.fluted_ap(x(B["ap"]), A_fl) - x(A["shield_bonus"]) - aTS
+    b_sv = x(B["armor"]) - _cp.fluted_ap(A_ap, B_fl) - x(B["shield_bonus"]) - bTS
+    a_sv = x(A["armor"]) - _cp.fluted_ap(B_ap, A_fl) - x(A["shield_bonus"]) - aTS
     b_cas_ps, b_rip_ps = _cas_per_strike({k: x(v) for k, v in B.items()}, A, b_sv, a_df, x(A["unstop"]), x(A["ranged"]),
                                          x(A["deflect_tag"]), x(A["poison"]), x(A["negtemp"]),
-                                         _cp.deadly_shift(x(A["ap"]), B_fl), x(A["negrip"]), x(A["foe_parry"]))
+                                         _cp.deadly_shift(A_ap, B_fl), x(A["negrip"]), A_fp)
     a_cas_ps, a_rip_ps = _cas_per_strike({k: x(v) for k, v in A.items()}, B, a_sv, b_df, x(B["unstop"]), x(B["ranged"]),
                                          x(B["deflect_tag"]), x(B["poison"]), x(B["negtemp"]),
-                                         _cp.deadly_shift(x(B["ap"]), A_fl), x(B["negrip"]), x(B["foe_parry"]))
+                                         _cp.deadly_shift(B_ap, A_fl), x(B["negrip"]), B_fp)
     # Riposte: a clean Strike from the riposter's melee weapon back onto the striker
     a_rip_sv = x(A["armor"]) - _cp.fluted_ap(x(B["ap_melee"]), A_fl) - x(A["shield_bonus"]) - aTS
     b_rip_sv = x(B["armor"]) - _cp.fluted_ap(x(A["ap_melee"]), B_fl) - x(B["shield_bonus"]) - bTS
@@ -334,6 +343,8 @@ def outrider_answer(pre, a_seizes, first, n_runs, revealed_side):
 # ── single-pairing inspection ──────────────────────────────────────────────────────────────────────
 TACTICS6 = ["Scout", "Ambush", "Flank", "Charge", "Fighting Formation", "Defensive Formation"]
 _DF_IDX = TACTICS6.index("Defensive Formation")   # Pavisiers' Yard Save +1
+import renown_data as _rd_tac
+_CHARGE_IDX = TACTICS6.index(_rd_tac.CHARGE_TACTIC)   # First Charge (data WEDGE): only while the attacker plays this Tactic
 
 
 def explain(la, lb, a_seizes=True, show=True):

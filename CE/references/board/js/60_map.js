@@ -528,7 +528,8 @@ function wireInsp(host){const P=host.querySelector("#inspPanel");if(!P)return;
       if(mods().battle){D.view="battle";flash("Siege calculator filled: "+t.label);}else flash("Siege calculator is in the Battle tab (modules ▸ Battle tab)");save();render();return;}
     bqStart({kind:"battle",A:{pid:String(p.id),aid:String(a.id)},B:t.B,seize:t.seize,src:t.src});});
   P.querySelectorAll("[data-insp-sf]").forEach(b=>b.onclick=()=>{const o=JSON.parse(b.dataset.inspSf),besieger=o.kind==="sally"&&o.B&&pById(o.B.pid);
-    if(besieger&&srcHas(besieger.board,"no_sally_forth")){flash(besieger.name+"'s "+srcMatch(besieger.board,"no_sally_forth")[0].n+" prevents Sally Forth");return;}bqStart(o);});
+    if(besieger&&srcHas(besieger.board,"no_sally_forth")){flash(besieger.name+"'s "+srcMatch(besieger.board,"no_sally_forth")[0].n+" prevents Sally Forth");return;}
+    if(o.kind==="sally"&&tPhase()!=="empire")flash("⚑ Sally Forth is announced at the Start of the Empire Phase (step 2, after Endurance)");bqStart(o);});
   P.querySelectorAll("[data-insp-rename]").forEach(b=>b.onclick=()=>{const [pid,sid]=b.dataset.inspRename.split(":"),q=pById(pid),st=q&&settById(q,sid);if(!st)return;
     const nm=genPlaceName(nameCulture(q.board));if(nm){st.name=nm;save();render();}});
   P.querySelectorAll("[data-insp-name]").forEach(inp=>inp.onchange=()=>{const [pid,sid]=inp.dataset.inspName.split(":"),q=pById(pid),st=q&&settById(q,sid);

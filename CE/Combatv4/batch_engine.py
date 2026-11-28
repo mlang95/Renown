@@ -30,6 +30,8 @@ import dice_config as _dc_dwr   # DW_REROLL_RIPOSTE (Dual Wield test switch)
 import renown_combat
 from renown_combat import TACTICS
 _DF_IDX = TACTICS.index("Defensive Formation")   # Pavisiers' Yard Save +1
+import renown_data as _rd_tac
+_CHARGE_IDX = TACTICS.index(_rd_tac.CHARGE_TACTIC)   # First Charge (data WEDGE): only while the attacker plays this Tactic
 import vectorized_combat as vc
 import os as _os
 _RENOWN_TRAJ = _os.environ.get('RENOWN_TRAJ')=='1'
@@ -123,6 +125,8 @@ def pack_side(loadouts, is_attacker):
     P["ap_first"]    = np.array([a.ap_first for a in armies], dtype=np.int64)
     P["parry_bonus"] = np.array([a.parry_bonus for a in armies], dtype=np.int64)
     P["foe_parry_first"] = np.array([a.foe_parry_first for a in armies], dtype=np.int64)
+    P["charge_ap"] = np.array([a.charge_ap for a in armies], dtype=np.int64)   # Cavalry Charge AP (every Skirmish while Charging)
+    P["charge_parry"] = np.array([getattr(a, "charge_parry", 0) for a in armies], dtype=np.int64)   # Cavalry Charge: defender Parry penalty while Charging
     P["foe_parry_normal"] = np.array([a.foe_parry_normal for a in armies], dtype=np.int64)
     P["strike_bonus"] = np.array([a.strike_bonus for a in armies], dtype=np.int64)
     P["strike_bonus_first"] = np.array([a.strike_bonus_first for a in armies], dtype=np.int64)   # skirmish 1
@@ -929,6 +933,8 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
         # Deadly strikes get the after-Deadly correction via *_dshift.
         a_flut = tile(Pa["fluted"]).astype(np.int64) + a_sw_on.astype(np.int64)
         b_flut = tile(Pb["fluted"]).astype(np.int64) + b_sw_on.astype(np.int64)
+        # Cavalry Charge: its AP counts in every Skirmish that side plays the Charge Tactic
+        a_ap = a_ap + np.where(a_tac == _CHARGE_IDX, tile(Pa["charge_ap"]), 0); b_ap = b_ap + np.where(b_tac == _CHARGE_IDX, tile(Pb["charge_ap"]), 0)
         b_ap_vs_a = _cp.fluted_ap(b_ap, a_flut)
         a_ap_vs_b = _cp.fluted_ap(a_ap, b_flut)
         a_dshift = _cp.deadly_shift(a_ap, b_flut)   # A's Deadly strikes on B (mode-aware)
@@ -980,6 +986,9 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
         a_parry_bonus = tile(Pa["parry_bonus"])
         a_foe_parry = tile(Pa["foe_parry_first" if first else "foe_parry_normal"])
         b_foe_parry = tile(Pb["foe_parry_first" if first else "foe_parry_normal"])
+        if first:   # First Charge: only while that side plays the Charge Tactic
+            a_foe_parry = np.where(a_tac == _CHARGE_IDX, a_foe_parry, 0); b_foe_parry = np.where(b_tac == _CHARGE_IDX, b_foe_parry, 0)
+        a_foe_parry = a_foe_parry + np.where(a_tac == _CHARGE_IDX, tile(Pa["charge_parry"]), 0); b_foe_parry = b_foe_parry + np.where(b_tac == _CHARGE_IDX, tile(Pb["charge_parry"]), 0)   # Cavalry Charge, every Skirmish
         b_parry_bonus = tile(Pb["parry_bonus"])
         a_destroys = a_destroys & a_fights
         b_cas, b_rip = _roll_saves_batch(rng, N, b_sv, a_strk, a_sh, a_poison, b_parry_eff, b_regen_eff, b_reroll,

@@ -43,6 +43,8 @@ from renown_data_d10 import (
 
 import combat_primitives as _cp  # early: StaticArmy uses shielded_value
 _DF_IDX = TACTICS.index("Defensive Formation")
+import renown_data as _rd_tac
+_CHARGE_IDX = TACTICS.index(_rd_tac.CHARGE_TACTIC)   # First Charge (data WEDGE) only works while the attacker plays this Tactic
 
 # ===== Precomputed tactic tables (built lazily on first use) =====
 
@@ -373,6 +375,12 @@ class StaticArmy:
         self.ap_normal   += _b["AP"]
         self.ap_melee_first  += _bm1["AP"]   # Riposte: the Equipped melee weapon
         self.ap_melee_normal += _bm["AP"]
+        # First Charge (data WEDGE): "Charge AP -1 @Lance" adds AP in Skirmish 1 only while this army plays the Charge Tactic
+        # and that melee weapon is the Equipped one (applied per run once the Tactics are known; see _CHARGE_IDX)
+        _wb = str(ld.weapon or "").split(" [")[0]
+        self.charge_ap = 0 if self.uses_ranged_first else sum(int(_m.group(1)) for _m in (re.match(r"^Charge AP ([+-]\d+) @(.+)$", str(_t)) for _t in ld.extra_tags) if _m and _m.group(2) == _wb)
+        # Cavalry Charge: "Charge FoeParry +1 @Lance" = the defender Parries that weapon's Strikes 1 worse, every Skirmish this army plays Charge
+        self.charge_parry = 0 if self.uses_ranged_first else sum(int(_m.group(1)) for _m in (re.match(r"^Charge FoeParry \+(\d+) @(.+)$", str(_t)) for _t in ld.extra_tags) if _m and _m.group(2) == _wb)
 
 
 
@@ -1928,6 +1936,8 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
         # are reduced by 1 (toward 0). Applied to the weapon AP itself, so Deadly's +5 in
         # the saves kernel stacks on the ABF-adjusted target, per the ruling.
         # Fluted (defender's armor): incoming AP -1 toward 0 (Ranged included); Deadly handled by *_dshift.
+        # Cavalry Charge: its AP counts in every Skirmish that side plays the Charge Tactic
+        a_ap = a_ap + np.where(a_tac == _CHARGE_IDX, a_static.charge_ap, 0); b_ap = b_ap + np.where(b_tac == _CHARGE_IDX, b_static.charge_ap, 0)
         b_ap_vs_a = _cp.fluted_ap(b_ap, a_flut)
         a_ap_vs_b = _cp.fluted_ap(a_ap, b_flut)
         a_dshift = _cp.deadly_shift(a_ap, b_flut)   # A's Deadly strikes on B (mode-aware)
@@ -1984,7 +1994,7 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
             atk_has_deflect=(DEFLECT in a_tags),
             atk_has_halfsword=(HALFSWORD in a_tags),
             atk_ignores_tempered=(NEGATE_TEMPERED in a_tags), atk_negate_riposte=(NEGATE_RIPOSTE in a_tags),
-            atk_parry_pen=(a_static.foe_parry_first if first else a_static.foe_parry_normal),
+            atk_parry_pen=(np.where(a_tac == _CHARGE_IDX, a_static.foe_parry_first, 0) if first else a_static.foe_parry_normal) + np.where(a_tac == _CHARGE_IDX, a_static.charge_parry, 0),
         
             def_fat=b_fat, def_planishing=b_static.planishing, def_crit5=("Crit 5" in b_tags), rec_out=_b_rec_main,
             def_dual_wield=(DUAL_WIELD in b_tags), def_deadly_shift=a_dshift, def_riposte_plus=("Riposte +1" in b_tags))
@@ -2068,7 +2078,7 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
             atk_has_deflect=(DEFLECT in b_tags),
             atk_has_halfsword=(HALFSWORD in b_tags),
             atk_ignores_tempered=(NEGATE_TEMPERED in b_tags), atk_negate_riposte=(NEGATE_RIPOSTE in b_tags),
-            atk_parry_pen=(b_static.foe_parry_first if first else b_static.foe_parry_normal),
+            atk_parry_pen=(np.where(b_tac == _CHARGE_IDX, b_static.foe_parry_first, 0) if first else b_static.foe_parry_normal) + np.where(b_tac == _CHARGE_IDX, b_static.charge_parry, 0),
         
             def_fat=a_fat, def_planishing=a_static.planishing, def_crit5=("Crit 5" in a_tags), rec_out=_a_rec_main,
             def_dual_wield=(DUAL_WIELD in a_tags), def_deadly_shift=b_dshift, def_riposte_plus=("Riposte +1" in a_tags))
@@ -2128,7 +2138,7 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
                 atk_has_deflect=(DEFLECT in a_tags),
                 atk_has_halfsword=(HALFSWORD in a_tags),
                 atk_ignores_tempered=(NEGATE_TEMPERED in a_tags), atk_negate_riposte=(NEGATE_RIPOSTE in a_tags),
-            atk_parry_pen=(a_static.foe_parry_first if first else a_static.foe_parry_normal),
+            atk_parry_pen=(np.where(a_tac == _CHARGE_IDX, a_static.foe_parry_first, 0) if first else a_static.foe_parry_normal) + np.where(a_tac == _CHARGE_IDX, a_static.charge_parry, 0),
             
             def_fat=b_fat, def_planishing=b_static.planishing, def_crit5=("Crit 5" in b_tags), rec_out=_nb_rec,
             def_dual_wield=(DUAL_WIELD in b_tags), def_deadly_shift=a_dshift, def_riposte_plus=("Riposte +1" in b_tags))

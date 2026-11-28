@@ -70,7 +70,7 @@ GOLD_RE   = re.compile(r"^(?:Gold\s+)?([+-]?)\s?(\d{2,})(?:\s*gold)?$", re.I)   
 COMBAT_KW = ["unlock", "tier", "armor", "shield", "weapon", "ranged", "cavalry",
     "serrated", "poison", "parry", "riposte", "recover", "endurance", "immune",
     "nimble", "drilled", "zealous", "man-at-arms", "sergeant", "knight", "muster",
-    "reach", "strike", "tactic", "panic", "deadly", "cleave", "dual", "planishing", "riveted",
+    "reach", "strike", "tactic", "panic", "deadly", "cleave", "dual",   # + the ward name (GUSSETED), added once the data loads
     "seize the initiative", "arquebus", "shake", "enduring", "sally", "siege",
     "blunder", "garrison"]
 ENVOY_KW = ["envoy", "oppose", "support", "vote", "council", "condemn", "endorse",
@@ -788,7 +788,7 @@ def check_rules(ns, rules_path):
     except Exception as e:
         rows.append(("rule anchors", "—", f"check failed: {e}", "MISMATCH"))
     # board plumbing: phase rule sections the board reads by heading
-    for h in ("Empire Phase", council_heading(ns), "Envoy Phase", "Battle Phase", "Rest Phase",
+    for h in ("Empire Phase", council_heading(ns), "Envoy Phase", "Rest Phase",
               "The Skirmish Steps", "Beginning a Battle", "Ending a Battle") + (("Diplomacy Phase",) if ns.get("ENVOY_PHASE_SPRING") or ns.get("COUNCIL_DOMAIN_SPRING") == "Diplomacy" else ()):
         if not re.search(r"^#+\s*" + re.escape(h) + r"\s*$", txt, re.M):
             rows.append(("heading '" + h + "'", "board reads", "missing", "MISMATCH"))
@@ -926,7 +926,8 @@ RULES_CONSTS = ("PHASES", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPL
                 "SETUP_CAPITAL_PICKS", "TWO_PLAYER_NO_ALLIANCES", "ALLIANCE_MAX_MEMBERS", "TWO_PLAYER_NO_VOTES", "TWO_PLAYER_SUZERAIN_WINS", "SETUP_HAMLET_PICKS", "SETUP_HAMLET_STARTER", "HAMLET_NATURAL_ROOTS", "HAMLET_REPEATABLE", "AGE_YEAR_ROLL_MEAN", "AGE_YEAR_ROLL_SD",
                 "AI_DOMAIN_POINTS", "AI_PRIORITIES", "AI_FAITH_AVOID", "AI_DIPLOMACY", "AI_PROFILES",
                 "AI_STYLE", "AI_MUSTER", "AI_ARCHETYPE", "AI_PO_GOLD", "AI_TEMPERAMENT",
-                "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS")
+                "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
+                "GUSSETED", "NEGATE_GUSSETED", "UNBALANCED", "NO_PARRY", "WEDGE", "CHARGE_TACTIC", "HARDENED", "FLUTED")
 
 def effects_report(ns, records, infra, wonders, out_md):
     """ENVOY_WINDOW_REVIEW.md: every clause that names Envoys, its timing window and Personal / Council predicate
@@ -1074,6 +1075,7 @@ def main():
     if not os.path.exists(a.data):
         sys.exit(f"data file not found: {a.data}")
     ns = load(a.data)
+    if ns.get("GUSSETED"): COMBAT_KW.append(str(ns["GUSSETED"]).lower())   # the ward's name, from the data
     if "renown_data" not in sys.modules:          # the rules passes (rule_numbers.conditionals, wiki_markers) `import renown_data`:
         import types as _ty; _m = _ty.ModuleType("renown_data"); _m.__dict__.update(ns); sys.modules["renown_data"] = _m   # hand them --data
     if a.check_rules:
@@ -1122,11 +1124,11 @@ def main():
                  for k, v in ns.get("ACTIONS", {}).items()},
         phaseRules={k: rules_section(rules_path, h, ns) for k, h in
                     (("empire", "Empire Phase"), ("council", council_heading(ns)), ("envoy", "Envoy Phase"),
-                     ("battle", "Battle Phase"), ("rest", "Rest Phase"))
+                     ("rest", "Rest Phase"))
                     + ((("diplomacy", "Diplomacy Phase"),) if ns.get("ENVOY_PHASE_SPRING") or ns.get("COUNCIL_DOMAIN_SPRING") == "Diplomacy" else ())},   # Spring's Diplomacy Phase
         phaseSteps={k: phase_steps(rules_section(rules_path, h, ns)) for k, h in
                     (("empire", "Empire Phase"), ("council", council_heading(ns)), ("envoy", "Envoy Phase"),
-                     ("battle", "Battle Phase"), ("rest", "Rest Phase"))},
+                     ("rest", "Rest Phase"))},
         rulesConst={k: ns.get(k) for k in RULES_CONSTS if k in ns},
         ages=[{"name": n, "rising": a.get("rising"), "years": list(a.get("years", (0, 0)))}
               for n, a in ns.get("AGES", {}).items()],

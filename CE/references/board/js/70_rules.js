@@ -212,7 +212,7 @@ function danegeldRows(me){if(!me||!mapState().grid||!srcHas(me.board,"danegeld")
     const from=id!=null?pById(id):null,amt=armyUpkeep(a);if(from&&amt)rows.push({from,amt,army:a});});
   return rows;}
 // "Extort N per player without X" on active pieces → the players without X pay (auto, Empire Phase)
-// ---- Loans ("Once per Empire Phase, you may loan money to another player at N per M/turn interest (minimum K); on Default: Perform Demand Tribute") ----
+// ---- Loans ("Once per Empire Phase, you may loan money to another player at N per M/turn interest (minimum K); on Default: you may Declare War on them") ----
 // Empire Phase only. A lender offers a loan, or a player requests one from a lender (the lender lends or declines). Interest is paid
 // automatically each Empire Phase (runLoans); from the Empire Phase after a loan is made, the borrower may repay any part of it in steps of LOAN_STEP.
 const LOAN_STEP=100;
@@ -237,7 +237,7 @@ function loansHTML(qp){if(tPhase()!=="empire")return "";
   const inReq=RQ.filter(r=>String(r.from)===String(k)),outReq=RQ.filter(r=>String(r.to)===String(k));
   const lenders=D.players.filter(q=>!sameP(q,qp)&&loanOK(q,qp)),act=canAct(qp);let b="";
   if(t){const tp=D.players.filter(q=>loanOK(qp,q));
-    b+='<div class="note">'+esc(t.src)+': '+t.per+' per '+t.of+'/turn interest (min '+t.min+') · on Default: Perform '+esc(t.def)+'</div>';
+    b+='<div class="note">'+esc(t.src)+': '+t.per+' per '+t.of+'/turn interest (min '+t.min+') · on Default: '+esc(t.def)+'</div>';
     if(srcHas(qp.board,"loan_once")&&lentThisTurn(qp))b+='<div class="flagbox">⚑ '+esc(t.src)+': once per Empire Phase — already lent this Empire Phase</div>';
     if(act)b+=tp.length?'<div class="tb-row"><span class="note">Lend to</span><select id="lnTo-'+k+'">'+tp.map(q=>'<option value="'+q.id+'">'+esc(q.name)+'</option>').join("")+'</select>'+
         loanAmtIn("lnAmt-"+k)+'<button data-do="lend" data-who="'+k+'">lend</button></div>':'<div class="note">'+(t.any?'No other players':'No Trade Partners')+' to lend to.</div>';

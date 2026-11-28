@@ -183,17 +183,13 @@ function boardOwnerName(b){const p=(D.players||[]).find(q=>q.board===b);return p
 // across every board so realm-wide steps (Siege / Muster / Sack / Capture timers, Bandits, Extort) fall in sequence.
 function empTimers(b){b.turn=(b.turn||0)+1;return tickTimers(b);}                        // Build, Repair
 function empEconomy(b){const sn=seasonNet(b),net=Math.round(sn.net||0),g0=b.treasury||0;
-  if(b.autoNet){const sea=curSeason(),part=[["Yields & expenditures",Math.round(sn.base||0)],[sea+" (Season)",Math.round(sn.seasonal||0)],["Winter tax",Math.round(sn.tax||0)],["Trade",Math.round(sn.trade||0)]];
+  if(b.autoNet){const sea=curSeason(),part=[["Seasonal Yields",Math.round(sn.base||0)],[sea+" (Season)",Math.round(sn.seasonal||0)],["Winter tax",Math.round(sn.tax||0)],["Trade",Math.round(sn.trade||0)]];
     part[0][1]+=net-part.reduce((t,x)=>t+x[1],0);part.forEach(([k,v])=>tGold(b,v,k));}   // Winter tax, income, trade, upkeep (if auto-apply is on)
-  b.insolv=(b.treasury||0)<0?(+b.insolv||0)+1:0;                              // "Bankruptcy" Doubt: consecutive Upkeep with negative Treasury
-  {const E=seasonEcon();                                                        // "Deficit" Doubt: consecutive Upkeep with negative Income
-   if(!E)b.deficit=net<0?(+b.deficit||0)+1:0;
-   else{b.yearNet=(+b.yearNet||0)+net;                                          // seasonal: checked each Winter on the year's net (every Season since the
-     if(curSeason()===E.bill_season){b.deficit=b.yearNet<0?(+b.deficit||0)+1:0;b.yearNet=0;}}}   // last Winter, this one included); lasts until a Winter without one
   insolvent(b);
-  edictTick(b,"Wealth");                                                        // check the Treasury for the Wealth Edict
-  edictTick(b,"Imperium");                                                      // check Uncontested Territories for the Imperium Edict
+  b.insolv=b.insolvent?(+b.insolv||0)+1:0;   // "Insolvent" Doubt (PO_MODIFIERS): consecutive Empire Phases still Insolvent after Seasonal Yields
   return {sn,net,g0};}
+// Extort step, after every Extort effect: check the Treasury for the Wealth Edict and Uncontested Territories for the Imperium Edict
+function empEdicts(b){edictTick(b,"Wealth");edictTick(b,"Imperium");}
 function empPO(b,done){const m=boardMetrics(b),p0=b.po||0,fd=m.po||0,pm=poModTotal(b);let dpo=fd+pm;
   epRows(b).filter(r=>r.auto&&r.n>0).forEach(r=>done.push(r.k+": "+r.side[0].toUpperCase()+r.side.slice(1)+" +"+r.n+(r.desc?" ("+r.desc+")":"")));
   // each Doubt source is one instance; it draws on the same per-turn first-Doubt slots as Doubt from actions (gainDoubt)
@@ -228,7 +224,7 @@ function endRow(b,done,ec,po,ar){return {turn:b.turn,net:ec.net,tax:ec.sn.tax,se
   g0:ec.g0,g1:b.treasury||0,fd:po.fd,pm:po.pm,p0:po.p0,p1:b.po,done,regained:ar.regained,regain:EQ.endurance_regain,cleared:ar.cleared};}
 // one board on its own (board view "End turn")
 function boardEndTurn(b){const done=empTimers(b);{const p=playerOfBoard(b);if(p)musterTick(p).forEach(x=>done.push(x));}
-  const ec=empEconomy(b),po=empPO(b,done),ar=empArmies(b);return endRow(b,done,ec,po,ar);}
+  const ar=empArmies(b),ec=empEconomy(b);empEdicts(b);const po=empPO(b,done);return endRow(b,done,ec,po,ar);}
 // realm timers of the given types count down (Siege Timers don't in Winter)
 // one realm-timer step: Siege Timers skip Winter (unless the besieger counts down in Winter) and count down twice for a siege_double besieger
 function stepRealmTimer(x,w){if(x.type==="Siege Timer"){if(w&&!siegeWinterOK(x))return;const n0=+x.n||0;if(x.n>0)x.n=Math.max(0,x.n-(siegeDoubleOK(x)?2:1));siegeFatigue(x,n0-(+x.n||0));return;}if(x.n>0)x.n--;}
@@ -246,30 +242,31 @@ function expireBlocksTimed(){const M=mapState(),out=[];Object.keys(M.cells).forE
   D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{if(a.blocked&&a.blockedT!=null&&tTurn()-a.blockedT>=2){delete a.blocked;delete a.blockedT;out.push(p.name+" · "+(a.label||("Army "+a.id))+": Blocked (Sabotage) ends");}}));
   Object.keys(M.camps||{}).forEach(k=>{const cp=M.camps[k];if(cp.blocked&&cp.blockedT!=null&&tTurn()-cp.blockedT>=2){delete cp.blocked;delete cp.blockedT;out.push("Bandit Army @ "+k+": Blocked (Sabotage) ends");}});return out;}
 function empirePhase(){const P=D.players,done={},log=[];P.forEach(p=>done[p.id]=[]);expireBlocks().forEach(x=>log.push(x));
-  // 1-2. Standing effects are live; the Season was set in the Rest Phase.
-  // 3. Timers, in order: Build, Repair (boards) · Truce, Siege (realm) · Muster (Armies) · Sack, Capture (realm) · any other realm timer
+  // 1. Timers, in order: Build, Repair (boards) · Truce, Siege (realm) · Muster (Armies) · Sack, Capture (realm) · any other realm timer
   P.forEach(p=>empTimers(p.board).forEach(x=>done[p.id].push(x)));wonderRace(done,log);tickRealm(["Build Timer","Repair Timer"]);
   tickRealm(["Truce Timer","Siege Timer"]);
   P.forEach(p=>musterTick(p).forEach(x=>done[p.id].push(x)));tickRealm(["Muster Timer"]);
   tickRealm(["Sack Timer","Capture Timer"]);
   tickRealm(Object.keys(TMR).filter(k=>!TIMER_ORDER.includes(k)));
-  // 4. resolve timers that reached 0
+  // ... then resolve timers that reached 0
   resolveRealm().forEach(x=>log.push(x));
-  // 5. Host resolves Bandit Mechanics (diverted gold is measured before income, credited after)
+  // 2. Start: Standing effects are live; the Season was set in the Rest Phase; Endurance, then Strained clears (Sack keeps its Army Strained)
+  const ar={};P.forEach(p=>ar[p.id]=empArmies(p.board));sackLocks();
+  if(typeof aiSallies==="function")aiSallies(log);   // ... then Sally Forth (AI seats decide; people use the map's Sally Forth button)
+  // 3. Host resolves Bandit Mechanics (diverted gold is measured before income, credited after)
   if(banditAuto()){BST()._t=tTurn();runBanditMechanics();}
   const skims=banditSkims();   // Destabilize (bandit or player) / Intercept Caravan settle every Empire Phase, auto or not
-  // 6. Influence & Envoys: computed live from the new Era / Season
-  // 7-8. Winter tax, income & upkeep (trade inside)
+  // 4. Seasonal Yields: this Season's income; in Winter, tax then the Winter bill (trade inside)
   const ec={};P.forEach(p=>ec[p.id]=empEconomy(p.board));
   // "Whenever a player who isn't your Trade Partner receives Trade Income, they gain Doubt +N" (Corsair Haven)
   P.forEach(h=>srcMatch(h.board,"trade_doubt").forEach(x=>P.forEach(q=>{if(sameP(q,h)||effPair(h.id,q.id).trade||!(Math.round(ec[q.id].sn.trade||0)>0))return;
     const g=gainDoubt(q.board,+x.m[1],undefined,[{pid:String(h.id),kind:srcKind(x.n)}]);log.push(q.name+": Doubt +"+x.m[1]+" ("+x.n+" · "+h.name+")"+(g<+x.m[1]?" — "+(+x.m[1]-g)+" reduced (first Doubt)":""));})));
-  // 9. Extort (one effect resolving = one Extort: Black Market / Extort bonuses fire once per effect, when the step closes)
+  // 5. Extort (one effect resolving = one Extort: Black Market / Extort bonuses fire once per effect, when the step closes)
   extortGroup(()=>{runAutoExtort().forEach(x=>log.push(x));runLoans().forEach(x=>log.push(x));runPillage().forEach(x=>log.push(x));if(skims.length)creditSkims(skims).forEach(x=>log.push(x));provinceCampExtort().forEach(x=>log.push(x));});delete BST()._t;
-  // 10. innate Public Order modifiers (first Doubt reductions)
+  P.forEach(p=>empEdicts(p.board));   // ... then the Edict check
+  // 6. Influence & Envoys: computed live from the new Era / Season
+  // 7. innate Public Order modifiers (first Doubt reductions)
   const po={};P.forEach(p=>po[p.id]=empPO(p.board,done[p.id]));
-  // 11. Endurance; Strained clears (Sack keeps its Army Strained)
-  const ar={};P.forEach(p=>ar[p.id]=empArmies(p.board));sackLocks();
   return {rows:P.map(p=>Object.assign({pid:String(p.id),name:p.name,color:p.color},endRow(p.board,done[p.id],ec[p.id],po[p.id],ar[p.id]))),log};}
 // Build Timers halt while Insolvent
 function tickTimers(b){const done=[],pl=playerOfBoard(b),bs=sid=>!!pl&&settBesieged(pl,sid),halt=insolvent(b);

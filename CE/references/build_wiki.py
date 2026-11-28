@@ -398,7 +398,7 @@ WIKI_ORDER = [
         ("Diplomacy Actions", "Actions \u00b7 resolved 1st"), ("Diplomacy & Treaties", "Actions \u00b7 Diplomacy"),
         ("Prowess Actions", "Actions \u00b7 resolved 2nd"), ("Cunning Actions", "Actions \u00b7 resolved 3rd"),
         ("Piety Actions", "Actions \u00b7 resolved 4th"), ("Industry Actions", "Actions \u00b7 resolved 5th"),
-        ("Battle Phase", "Battle Phase"), ("Siege Warfare", "Battle Phase")]),
+        ("Battles", "Battles"), ("Siege Warfare", "Battles")]),
     ("rules-ref", "Rules \u00b7 Reference", [
         ("Melee Weapons", "Equipment"), ("Ranged Weapons", "Equipment"), ("Shields", "Equipment"),
         ("Armor", "Equipment"), "Factions", "Index"]),
@@ -431,7 +431,7 @@ _SECTION_ALIASES = {
     "Public Order": "Public Order",
     "Treasury Management": "Treasury Management", "Insolvency": "Treasury Management", "Bankruptcy": "Treasury Management",
     "Seasons": "Seasons", "Siege Warfare": "Siege Warfare", "Siege": "Siege Warfare",
-    "Battle Phase": "Battle Phase", "Council Phase": "Council Phase", "Envoy Phase": "Envoy Phase",
+    "Battles": "Battles", "Battle": "Battles", "Council Phase": "Council Phase", "Envoy Phase": "Envoy Phase",
     "Works Phase": "Works Phase", "Diplomacy Phase": "Diplomacy Phase",   # PHASE_REFORM (linked only when the section exists)
     "Trade & Income Rules": "Trade & Income Rules", "Settlements": "Settlements", "Settlement": "Settlements",
     "Infrastructure": "Infrastructure", "Treaties & Alliances": "Treaties & Alliances",
@@ -741,9 +741,7 @@ PHASES = [
      ["rules-envoy-phase.html", "rules-the-turn.html"], ["Envoy", "Influence", "Endorsed", "Condemned", "Diplomacy Phase"]) if getattr(rd, "PHASE_REFORM", False) else
     ("3 · Envoy Phase", "Diplomacy Envoys first, then Domain Envoys. Send → Vote → Net Influence → Resolve.",
      ["rules-envoy-phase.html"], ["Envoy", "Influence", "Endorsed", "Condemned", "Diplomacy"]),
-    ("4 · Battle Phase", "Skirmishes, Sieges, and Battles resolve. Roll off for Initiative; fight in Skirmishes.",
-     ["rules-battle-phase.html","rules-siege-warfare.html"], ["Skirmish", "Initiative", "Battle", "Siege"]),
-    ("5 · Rest Phase", "Cleanup → Season +1 → score Renown → spend 1 Domain Point → pass the Host.",
+    ("4 · Rest Phase", "Cleanup → Season +1 → score Renown → spend 1 Domain Point → pass the Host. (Battles resolve the moment their action or Timer does: see Battles.)",
      ["rules-seasons.html","seasons-ref.html"], ["Season", "Renown", "Domain Point", "Edict"]),
 ]
 
@@ -1021,7 +1019,7 @@ if hasattr(rd, "DOMAIN_BOARD"):
 # Seasons
 if hasattr(rd, "SEASONS"):
     u="seasons-ref.html"
-    rows=[[k, v.get("name",""), v.get("effect","")] for k,v in rd.SEASONS.items()]
+    rows=[[k, v.get("name",""), ((getattr(rd,"SEASONAL_ECONOMY",None) or {}).get("effects") or {}).get(k, v.get("effect",""))] for k,v in rd.SEASONS.items()]
     body="<h1>Seasons</h1><p>A four-turn cycle; the Rest Phase advances the Season.</p>"+_grid(["Season","Name","Effect"], rows, u)
     open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Seasons",body,u))
     search_index.append({"title":"Seasons","url":u,"text":"seasons winter spring summer fall"})
@@ -1218,7 +1216,7 @@ search_index.append({"title":"Escalation Combat Pursuits","url":u,"text":"escala
 
 # Combat Keywords (the keyword subset of glossary)
 u="keywords-ref.html"
-KW=[rd.STEADY,rd.UNWIELDY,rd.TWO_H,rd.DEADLY,rd.UNSTOPPABLE,rd.CLEAVE,rd.POISON,rd.NIMBLE,rd.DRILLED,rd.DESTROY_SHIELD,rd.BLUNDER,rd.ONE_SHOT,rd.DEFLECT,rd.IMMUNE_PANIC,rd.UNBREAKABLE,rd.PARRY,rd.RIPOSTE,rd.RECOVER,rd.SERRATED,rd.PLANISHING,rd.FATIGUE_TOKEN,rd.MINUS_1_TBH,rd.NEGATE_UNSTOPPABLE,rd.NEGATE_TEMPERED,rd.MINUS_1_PARRY,rd.NEGATE_RIPOSTE]
+KW=[rd.STEADY,rd.UNWIELDY,rd.TWO_H,rd.DEADLY,rd.UNSTOPPABLE,rd.CLEAVE,rd.POISON,rd.NIMBLE,rd.DRILLED,rd.DESTROY_SHIELD,rd.BLUNDER,rd.ONE_SHOT,rd.DEFLECT,rd.IMMUNE_PANIC,rd.UNBREAKABLE,rd.PARRY,rd.RIPOSTE,rd.RECOVER,rd.SERRATED,rd.GUSSETED,rd.FATIGUE_TOKEN,rd.MINUS_1_TBH,rd.NEGATE_UNSTOPPABLE,rd.NEGATE_GUSSETED,rd.MINUS_1_PARRY,rd.NEGATE_RIPOSTE]
 kw=["<h1>Combat Keywords</h1><dl class='gloss'>"]
 for k in KW:
     if k in rd.GLOSSARY:

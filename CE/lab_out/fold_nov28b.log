@@ -1,0 +1,19 @@
+pool 7080 | re-fought builds 390 (changed 322, new Estoc 68) | pairs 4,915,708
+reusing C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst_nov28fold\_delta.parquet
+battles done 0s
+  merge 0/4903
+  merge 500/4903
+  merge 1000/4903
+  merge 1500/4903
+  merge 2000/4903
+  merge 2500/4903
+  merge 3000/4903
+  merge 3500/4903
+  merge 4000/4903
+  merge 4500/4903
+Traceback (most recent call last):
+  File "C:/Users/Matt/AppData/Local/Temp/claude/de104240f25e6e61/c2763200-2fa8-48af-9ffa-e0c6da8631d1/scratchpad/fold_weapons.py", line 131, in <module>
+    main()
+  File "C:/Users/Matt/AppData/Local/Temp/claude/de104240f25e6e61/c2763200-2fa8-48af-9ffa-e0c6da8631d1/scratchpad/fold_weapons.py", line 109, in main
+    out.close(); os.remove(tmp)
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\lab_out\\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst_nov28fold\\_delta.parquet'
