@@ -290,6 +290,18 @@
         "RENOWN_GAMES": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\references\\games_seasons"
       },
       "port": 8770
+    },
+    {
+      "name": "board-static-ref",
+      "runtimeExecutable": "C:/Users/Matt/anaconda3/envs/kotr/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8790",
+        "--directory",
+        "C:/Users/Matt/OneDrive/Desktop/Game/CE/references"
+      ],
+      "port": 8790
     }
   ]
 }

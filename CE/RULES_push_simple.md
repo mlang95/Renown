@@ -112,11 +112,11 @@ A few conventions make every rule in this book read the same way:
 
 Each turn runs through four phases in order, then passes the Host and repeats:
 
-1. **Empire Phase**{{IDX:Empire Phase}} — Timers, Start of the Empire Phase (its effects, the Season, Endurance), Bandit Mechanics, Seasonal Yields (in Winter, tax then the year's {{VAL:SUPPLY_TERM}} and {{VAL:UPKEEP_TERM}}), Extort, Influence & Envoys, Public Order.
-{{IF:PHASE_REFORM}}2. **Works Phase**{{IDX:Works Phase}} — each player performs the Era's Works actions (Industry), paying each cost. In Spring, the **Diplomacy Phase**{{IDX:Diplomacy Phase}} replaces it: Diplomacy offers between players.
+1. **Empire Phase**{{IDX:Empire Phase}} — Timers, Empire Phase start, the Season (its effect, income and Extorts; in Winter, tax then the year's {{VAL:SUPPLY_TERM}} and {{VAL:UPKEEP_TERM}}), Bandit Mechanics, Influence & Envoys, Public Order.
+{{IF:PHASE_REFORM}}2. **Season's phase** — each Season has its own: in Spring the **Diplomacy Phase**{{IDX:Diplomacy Phase}} (Diplomacy offers between players); in Summer the **Muster Phase**{{IDX:Muster Phase}} (each player performs {{VAL:MUSTER_PHASE_ACTIONS}} Muster action); in Fall the **Works Phase**{{IDX:Works Phase}} (each player performs the Era's Works actions, Industry). Winter has none: its Empire Phase pays the year's bill.
 3. **Envoy Phase**{{IDX:Envoy Phase}} — send all Envoys, a Forum,{{ELSE}}2. **Council Phase**{{IDX:Council Phase}} — a Council vote on a Domain; each player then performs one action of that Domain.
 3. **Envoy Phase**{{IDX:Envoy Phase}} — send all Envoys, a Forum,{{ENDIF}} the Intrigue Phase, vote on every Envoy, the Tally Phase, then resolve them all ({{IF:!PHASE_REFORM}}Diplomacy → {{ENDIF}}Prowess → Cunning → Piety → Industry).
-4. **Rest Phase**{{IDX:Rest Phase}} — cleanup, advance the Season, score Renown, spend one Domain Point, pass the Host.
+4. **Rest Phase**{{IDX:Rest Phase}} — cleanup, Armies recover Endurance, Sally Forth, advance the Season, score Renown, spend one Domain Point, pass the Host.
 
 **Battles** have no phase of their own: a Battle resolves the moment the action or Timer that causes it resolves. When the order makes no difference, the players may agree to fight the turn's Battles after every Envoy has resolved.
 
@@ -133,16 +133,19 @@ Many actions set a Timer to a number of turns. Each Empire Phase, every active T
 ### Empire Phase
 
 1. **Timers** — count down every active Timer by 1 (Build, Repair, Truce, Siege, Muster, Sack, Capture, in that order), then resolve each Timer that reached 0.
-2. **Start of the Empire Phase** — resolve every effect that happens at the Start of the Empire Phase or Each Empire Phase, including Domain Standing effects (see Domain Standings); apply this turn's Season effect; then every Army without **Strained** gains +{{VAL:ENDURANCE_REGAIN}} Endurance, and Strained is removed from all Armies; then each player with a besieged Settlement may **Sally Forth** (Host first, then clockwise), each Sally Forth Battling at once. *(An Army can immediately regain these effects after losing them, if applicable.)*
-3. **Bandit Mechanics** (the Host resolves) — grow Bandit Camps by the Era; {{IF:BANDIT_OPTIONS.bandit_armies}}any camp at {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues sends out a Bandit Army; {{ENDIF}}Bandit Camps perform Cunning actions; {{IF:BANDIT_OPTIONS.bandit_armies}}Bandit Armies perform Move actions; {{ENDIF}}spawn new Bandit Camps (from Foster Rebellion or an Uprising). {{IF:!BANDIT_OPTIONS.spring_mechanics}}In Spring, Bandit Mechanics only grows Bandit Camps{{IF:BANDIT_OPTIONS.spring_spawn}}, spawns the Spring camps{{ENDIF}} and spawns Uprising camps.{{ENDIF}}
-4. **Seasonal Yields** — each Season has its own income, and every bill is paid in Winter (see Treasury & Upkeep): in {{VAL:SEASONAL_ECONOMY.trade_season}}, Trade Income from each Trade Agreement; in {{VAL:SEASONAL_ECONOMY.holding_season}}, Holding income from your Holdings, Infrastructure and Wonders; in Fall, the Holding income of your Holdings in Hamlets; in Winter, tax income from each of your Settlements by tier (see Settlements). Gold that names a Season ("Gold +X in Fall") is gained in that Season. In {{VAL:SEASONAL_ECONOMY.bill_season}}, after tax income, pay the year's {{VAL:UPKEEP_TERM}} for your Holdings and Infrastructure and each Army's {{VAL:SUPPLY_TERM}}, and any other costs.
-5. **Extort** — resolve every Extort effect; then check your Treasury for the Wealth Edict condition and your Uncontested Territories for the Imperium Edict condition.
-6. **Influence & Envoys** — gain Influence from the Era, innate modifiers (Trade Partners, Alliances, At War, etc.), Holdings, and Infrastructure; then gain the Era's Envoys.
-7. **Public Order** — total every innate Faith / Doubt source in the Public Order tables and adjust your Public Order by the net change. *(Faith and Doubt from actions are applied the moment they're generated; see Public Order.)*
+2. **Empire Phase start** — resolve every effect that happens at the Start of the Empire Phase or Each Empire Phase, including Domain Standing effects (see Domain Standings).
+3. **Season** — apply this turn's Season effect. Then collect the Season's income (each Season has its own, and every bill is paid in Winter; see Treasury & Upkeep): in {{VAL:SEASONAL_ECONOMY.trade_season}}, Trade Income from each Trade Agreement; in {{VAL:SEASONAL_ECONOMY.holding_season}}, Holding income from your Holdings, Infrastructure and Wonders; in Fall, the Holding income of your Holdings in Hamlets; in Winter, tax income from each of your Settlements by tier (see Settlements). Gold that names a Season ("Gold +X in Fall") is gained in that Season, and gold gained Each Empire Phase is gained here. In {{VAL:SEASONAL_ECONOMY.bill_season}}, after tax income, pay the year's {{VAL:UPKEEP_TERM}} for your Holdings and Infrastructure and each Army's {{VAL:SUPPLY_TERM}}, and any other costs. Then resolve every Extort effect; one that names a Season ("In Spring: Extort …") resolves only in that Season. Then check your Treasury for the Wealth Edict condition and your Uncontested Territories for the Imperium Edict condition.
+4. **Bandit Mechanics** (the Host resolves) — grow Bandit Camps by the Era; {{IF:BANDIT_OPTIONS.bandit_armies}}any camp at {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues sends out a Bandit Army; {{ENDIF}}Bandit Camps perform Cunning actions; {{IF:BANDIT_OPTIONS.bandit_armies}}Bandit Armies perform Move actions; {{ENDIF}}spawn new Bandit Camps (from Foster Rebellion or an Uprising). {{IF:!BANDIT_OPTIONS.spring_mechanics}}In Spring, Bandit Mechanics only grows Bandit Camps{{IF:BANDIT_OPTIONS.spring_spawn}}, spawns the Spring camps{{ENDIF}} and spawns Uprising camps.{{ENDIF}}
+5. **Influence & Envoys** — gain Influence from the Era, innate modifiers (Trade Partners, Alliances, At War, etc.), Holdings, and Infrastructure; then gain the Era's Envoys.
+6. **Public Order** — total every innate Faith / Doubt source in the Public Order tables and adjust your Public Order by the net change. *(Faith and Doubt from actions are applied the moment they're generated; see Public Order.)*
 
 {{IF:PHASE_REFORM}}### Works Phase
 
-Clockwise from the Host, each player performs {{VAL:COUNCIL_DOMAIN}} actions equal to the Era's Works actions (see Eras), paying each action's cost as usual. Works actions aren't Envoys: there is no Influence and no vote, and each one Passes — it is never Endorsed, Failed, or Condemned. The Works Phase happens every Season except Spring, when the Diplomacy Phase replaces it.{{ELSE}}### Council Phase
+Clockwise from the Host, each player performs {{VAL:COUNCIL_DOMAIN}} actions equal to the Era's Works actions (see Eras), paying each action's cost as usual. Works actions aren't Envoys: there is no Influence and no vote, and each one Passes — it is never Endorsed, Failed, or Condemned. The Works Phase happens only in Fall. Industry Envoys still perform Industry actions in every Season.
+
+### Muster Phase
+
+In Summer, clockwise from the Host, each player performs {{VAL:MUSTER_PHASE_ACTIONS}} Muster action (Raise or Reinforce; see Prowess Actions), paying its cost as usual. Like a Works action it isn't an Envoy: there is no Influence and no vote, and it Passes. You may pass instead. Prowess Envoys may still Muster in every Season.{{ELSE}}### Council Phase
 
 1. **Forum** — a brief open discussion of which Domain the Council should choose.
 2. **Vote** — no talking. Clockwise from the Host, each player votes for a Domain. The Host's vote breaks a tie; if the Host's vote isn't one of the tied Domains, the Host chooses among them.
@@ -161,15 +164,17 @@ Clockwise from the Host, each player performs {{VAL:COUNCIL_DOMAIN}} actions equ
 {{IF:PHASE_REFORM}}
 ### Diplomacy Phase
 
-In Spring, the Diplomacy Phase replaces the Works Phase. This is the only time players take Diplomacy actions. Players make Diplomacy offers to one another, in any order: each offer is a Sign Treaty (name the Treaty) or a Negotiate (state the terms). An accepted offer is a Passed Diplomacy action for both players, and the Treaty is signed at once. Each player completes up to {{VAL:ERAS.Founding.diplomacy_agreements}} agreement in Founding and Ascension and up to {{VAL:ERAS.Eminence.diplomacy_agreements}} from Eminence, each with a different player; once you have, your other offers are withdrawn and you can't accept another. End Treaty needs no answer and also uses one. Declare War needs no answer and also uses one. You may pass instead. The Diplomacy Phase ends once every player has completed their agreements or passed. Vassals take no part. A Siege's negotiation is a forced Negotiate: it happens when the Siege calls for it, outside the Diplomacy Phase. {{RULE:diplomacy-step}}
+The Diplomacy Phase is Spring's phase after the Empire Phase. This is the only time players take Diplomacy actions. Players make Diplomacy offers to one another, in any order: each offer is a Sign Treaty (name the Treaty) or a Negotiate (state the terms). An accepted offer is a Passed Diplomacy action for both players, and the Treaty is signed at once. Each player completes up to {{VAL:ERAS.Founding.diplomacy_agreements}} agreement in Founding and Ascension and up to {{VAL:ERAS.Eminence.diplomacy_agreements}} from Eminence, each with a different player; once you have, your other offers are withdrawn and you can't accept another. End Treaty needs no answer and also uses one. Declare War needs no answer and also uses one. You may pass instead. The Diplomacy Phase ends once every player has completed their agreements or passed. Vassals take no part. A Siege's negotiation is a forced Negotiate: it happens when the Siege calls for it, outside the Diplomacy Phase. {{RULE:diplomacy-step}}
 {{ENDIF}}
 
 ### Rest Phase
 
 1. **Discard** any unused Envoy and Influence tokens.
-2. **Season** — advance the Season by 1.
-3. **Score** — gain {{VAL:RENOWN_PER_TURN}} Renown, then gain and spend {{VAL:DOMAIN_POINTS_PER_TURN}} Domain Point.
-4. **Change Host** — pass the Host token clockwise.
+2. **Recover** — every Army without **Strained** gains +{{VAL:ENDURANCE_REGAIN}} Endurance, then Strained is removed from all Armies. An Army in or besieging a Settlement under Siege stays Strained; if that Siege ends in the next Empire Phase's Timers step, its Armies lose that Strained. *(An Army can immediately regain these effects after losing them, if applicable.)*
+3. **Sally Forth** — each player with a besieged Settlement may Sally Forth, Host first, then clockwise; each Sally Forth Battles at once.
+4. **Season** — advance the Season by 1.
+5. **Score** — gain {{VAL:RENOWN_PER_TURN}} Renown, then gain and spend {{VAL:DOMAIN_POINTS_PER_TURN}} Domain Point.
+6. **Change Host** — pass the Host token clockwise.
 
 {{GLOSSARY:Turn & Phases}}
 
@@ -242,7 +247,7 @@ Envoys are the currency of actions: to perform an action you send an Envoy durin
 
 Your Envoy begins with Authority equal to your **Standing Rank** in its Domain (see Standing Rank), plus any automatic Authority ±X modifiers. *(These come from your Holdings, Infrastructure, and Faction, and apply on their own; you never spend Influence for them.)*{{IF:!PHASE_REFORM}} Diplomacy has no Standing; a Diplomacy Envoy uses the Era's rank instead.{{ENDIF}}
 
-Then, clockwise from the Host and skipping the sender, every other player may respond, with no talking during the vote: {{RULE:vote}}
+{{IF:VOTE_BY_DOMAIN}}Then every other player may respond, highest Standing first: by value in the Envoy's Domain, highest first (ties clockwise from the Host), with no talking during the vote:{{ELSE}}Then, clockwise from the Host and skipping the sender, every other player may respond, with no talking during the vote:{{ENDIF}} {{RULE:vote}}
 
 - **Support X** — spend X of your Influence to raise the Envoy's net Influence.
 - **Oppose X** — spend X of your Influence to lower it.
@@ -250,7 +255,7 @@ Then, clockwise from the Host and skipping the sender, every other player may re
 
 You spend Influence only when you **Support** or **Oppose**; abstaining is free. **You can't vote on your own Envoy.** On a single vote, each player may spend up to their Max Influence: their Standing Rank in that Domain{{IF:!PHASE_REFORM}} (on Diplomacy Envoys, the Era's rank){{ENDIF}}. Holdings, Infrastructure, and Factions may raise it (*Max Influence +X*). Unused Influence is discarded in the Rest Phase.
 
-*Each player declares in turn, so the running net Influence is public — later voters can react to it.*
+*Each player declares in turn, so the running net Influence is public — later voters can react to it.{{IF:VOTE_BY_DOMAIN}} The strongest in a Domain commit first; the rest of the table answers.{{ENDIF}}*
 
 *Why this is the heart of the game: at Untested your Envoy starts at {{VAL:DOMAIN_BOARD.innate_influence_own_envoys.Untested}}, and you can't support it yourself — so it can fail if another player opposes you, and be saved if another supports you. Unless players back each other, Envoys fall to cheap opposition; deciding whose actions to lift and whose to bury is the core of every turn.*
 
@@ -371,7 +376,7 @@ Settlements have a Reach value set by their tier, from {{VAL:SETTLEMENTS.Village
 
 ### Hamlets
 
-Hamlets are unique Settlements, placed *exactly* Range {{VAL:HAMLET_RANGE}} from your capital at the start of the game. These small farmland communities produce no tax income or Muster limit, but have {{VAL:SETTLEMENTS.Hamlet.wards}} Settlement Wards. You may only build **Natural** Holdings in a Hamlet, and a Holding in a Hamlet can only share a Ward with its parent if it is itself Natural. You may also build Arable Land in a Hamlet even if that Raw Material isn't in the Hamlet's region.{{IDX:Hamlet}}
+Hamlets are unique Settlements, placed *exactly* Range {{VAL:HAMLET_RANGE}} from your capital at the start of the game. These small farmland communities produce no tax income or Muster limit, but have {{VAL:SETTLEMENTS.Hamlet.wards}} Settlement Wards. You may only build **Natural** Holdings in a Hamlet, and a Holding in a Hamlet can only share a Ward with its parent if it is itself Natural. {{VAL:HAMLET_ONLY_TEXT}} can only be built in a Hamlet. You may also build Arable Land in a Hamlet even if that Raw Material isn't in the Hamlet's region.{{IDX:Hamlet}}
 
 ## Holdings & Mastery Chains
 
@@ -451,7 +456,7 @@ Your Treasury is the gold you Control.{{IDX:Treasury}}{{IDX:Revenue}} Your Reven
 - **Fall** — your Holdings in Hamlets pay their Holding income again: each pays its Gold +X once more, and its Gold +X in Fall twice. Gold that scales (Gold +X per …) isn't paid again.
 - **Winter** — tax income from each of your Settlements by tier, then the Winter bill.
 
-**The Winter bill.** In Winter's Seasonal Yields step, after tax income, pay:
+**The Winter bill.** In Winter's Season step, after tax income, pay:
 
 1. **Holding {{VAL:UPKEEP_TERM}}** — {{VAL:SEASONAL_ECONOMY.holding_upkeep.Holding}} for each active Holding and {{VAL:SEASONAL_ECONOMY.holding_upkeep.Monument}} for each active Monument. Natural Holdings pay none.
 2. **Infrastructure {{VAL:UPKEEP_TERM}}** — each active Infrastructure and Wonder pays its Winter {{VAL:UPKEEP_TERM}} (see Infrastructure). {{VAL:UPKEEP_TERM}} −X lowers your Holding and Infrastructure {{VAL:UPKEEP_TERM}} total, never below 0.
@@ -471,14 +476,14 @@ Holdings and Infrastructure only pay {{VAL:UPKEEP_TERM}} while active: none whil
 
 *This is an exception path — skip it until it happens.*
 
-You go Insolvent the moment your Treasury can't cover a cost in full (at Seasonal Yields, when paying for an action, or when an effect drains your gold). Pay what you can, then cut until the books balance, in this order:
+You go Insolvent the moment your Treasury can't cover a cost in full (at the Season step, when paying for an action, or when an effect drains your gold). Pay what you can, then cut until the books balance, in this order:
 
 1. **Disband Armies**, one at a time, cheapest {{VAL:SUPPLY_TERM}} first, until your Armies are gone.
 2. **Set buildings {{VAL:SHUTTER_TERM}}** (inactive), one at a time: Wonders, then Monuments, then Infrastructure, then non-Natural Holdings — within each, highest {{VAL:UPKEEP_TERM}} first.
 
-{{VAL:SHUTTER_TERM}} pieces give no effect and pay no {{VAL:UPKEEP_TERM}}; Holdings built from them are unaffected. Each {{VAL:SHUTTER_TERM}} piece is restored at any future Seasonal Yields step where you can pay its {{VAL:UPKEEP_TERM}}, and any that becomes Damaged is no longer {{VAL:SHUTTER_TERM}}. Build Timers halt while you're Insolvent. Insolvency ends the moment your Treasury is above 0 and you can pay everything you owe, including the {{VAL:UPKEEP_TERM}} of your {{VAL:SHUTTER_TERM}} pieces.
+{{VAL:SHUTTER_TERM}} pieces give no effect and pay no {{VAL:UPKEEP_TERM}}; Holdings built from them are unaffected. Each {{VAL:SHUTTER_TERM}} piece is restored at any future Season step where you can pay its {{VAL:UPKEEP_TERM}}, and any that becomes Damaged is no longer {{VAL:SHUTTER_TERM}}. Build Timers halt while you're Insolvent. Insolvency ends the moment your Treasury is above 0 and you can pay everything you owe, including the {{VAL:UPKEEP_TERM}} of your {{VAL:SHUTTER_TERM}} pieces.
 
-Each Empire Phase you're still Insolvent after Seasonal Yields adds to your Doubt (see Innate Public Order Modifiers).
+Each Empire Phase you're still Insolvent after the Season step adds to your Doubt (see Innate Public Order Modifiers).
 
 If you've cut everything and a debt still remains, you're Bankrupt: your Treasury goes negative by the unpaid amount (a Debt Marker). While Bankrupt you can't spend gold (so you can't choose an action with a gold cost) or be Extorted, and Build Timers stay halted; Revenue pays down the debt first. When your Treasury reaches 0 or above, Bankruptcy ends. *(If you're Vassalized while Bankrupt, the debt is forgiven and your Suzerain pays your Treasury up to a minimum of 0.)*
 
@@ -492,15 +497,15 @@ If you've cut everything and a debt still remains, you're Bankrupt: your Treasur
 
 **Trade income:** each {{VAL:SEASONAL_ECONOMY.trade_season}}, for each active Trade Agreement, both players gain {{VAL:TRADE_RULES.income_per_craft}} gold for each Craft the two of them have (your Craft + your Trade Partner's Craft).
 
-**When income flows:** an Agreement pays in the Seasonal Yields step of each {{VAL:SEASONAL_ECONOMY.trade_season}} while it's active. One signed in the Diplomacy Phase first pays the next {{VAL:SEASONAL_ECONOMY.trade_season}}; one ended before {{VAL:SEASONAL_ECONOMY.trade_season}}'s Seasonal Yields step pays nothing that year.
+**When income flows:** an Agreement pays in the Season step of each {{VAL:SEASONAL_ECONOMY.trade_season}} while it's active. One signed in the Diplomacy Phase first pays the next {{VAL:SEASONAL_ECONOMY.trade_season}}; one ended before {{VAL:SEASONAL_ECONOMY.trade_season}}'s Season step pays nothing that year.
 
 {{TABLE:trade_rules}}
 
 ### Income Types
 
-- **Taxes:** each Winter, in the Seasonal Yields step of the Empire Phase, gain tax income from each of your Settlements by tier, after modifiers.
+- **Taxes:** each Winter, in the Season step of the Empire Phase, gain tax income from each of your Settlements by tier, after modifiers.
 - **Trade:** each {{VAL:SEASONAL_ECONOMY.trade_season}}; see above.
-- **Holdings:** each {{VAL:SEASONAL_ECONOMY.holding_season}}, gain Holding income in the Seasonal Yields step of the Empire Phase; Holdings in Hamlets pay again in Fall.
+- **Holdings:** each {{VAL:SEASONAL_ECONOMY.holding_season}}, gain Holding income in the Season step of the Empire Phase; Holdings in Hamlets pay again in Fall.
 
 {{GLOSSARY:Treasury & Trade}}
 
@@ -624,7 +629,7 @@ A Siege Timer is the sum of the besieged Settlement's defenses minus the attacke
 
 3. If you're attacked while sieging and you Fall Back, the Siege is broken and the Siege Timer is removed from play.
 
-4. While a Settlement is besieged: it can't count Holdings toward Craft X; its Armies gain **Strained** and can't perform Prowess actions, though they may **Sally Forth** at the Start of the Empire Phase; Timers targeting the Settlement don't count down; and Industry actions can't target it.
+4. While a Settlement is besieged: it can't count Holdings toward Craft X; its Armies gain **Strained** and can't perform Prowess actions, though they may **Sally Forth** in the Rest Phase; Timers targeting the Settlement don't count down; and Industry actions can't target it.
 
 ### Resolving a Siege
 
@@ -694,7 +699,7 @@ A Bandit Camp keeps Extorted money in its Treasury and doesn't pay costs, {{VAL:
 
 1. **Battle** — if another player's Army is in range.
 
-2. **Pillage** — if a player's Settlement is in range by a direct route (one that Presence doesn't make longer): end adjacent to the one with the highest Holding income. Each {{VAL:SEASONAL_ECONOMY.pillage_season}}, in the Extort step, the Bandit Army Extorts that Settlement's Holding income into its camp's Treasury, until it fights a Battle or leaves. A Settlement can have only one Bandit Army Pillaging it.
+2. **Pillage** — if a player's Settlement is in range by a direct route (one that Presence doesn't make longer): end adjacent to the one with the highest Holding income. Each {{VAL:SEASONAL_ECONOMY.pillage_season}}, in the Season step, the Bandit Army Extorts that Settlement's Holding income into its camp's Treasury, until it fights a Battle or leaves. A Settlement can have only one Bandit Army Pillaging it.
 
 3. **March** — toward the player's Settlement with the highest Holding income, along a direct route; where Presence blocks that route, stop short of it rather than going around.
 
@@ -747,6 +752,8 @@ Winning the Battle destroys the Bandit Camp, whether its Bandits are wiped out o
 Holdings are listed by the Standing they require, Domain by Domain; Monuments are marked *(Monument)* and Natural Holdings *(Natural)*. A Holding that requires two Standings appears under both.
 
 {{TABLE:holdings}}
+
+{{GLOSSARY:Holding Keywords}}
 
 # Equipment
 

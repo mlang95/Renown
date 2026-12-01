@@ -558,7 +558,7 @@ function settFx(occ,have,craft,tc){const acc={},net={},txt={};
       if(a.season&&a.val!=null&&a.cat==="gold"){add("Seasonal","Gold in "+a.season,a.val,p.name);return;}
       const sm=SFX_SEAS.exec(a.text||""),sx=sm?" in "+sm[1][0].toUpperCase()+sm[1].slice(1).toLowerCase():"";
       if(!a.cond&&a.val!=null){
-        if(a.cat==="extort"&&a.every){add("Extort","Extort each Empire Phase",a.val,p.name);return;}
+        if(a.cat==="extort"&&a.every){add("Extort",a.season?"Extort in "+a.season:"Extort each Empire Phase",a.val,p.name);return;}
         if(a.cat==="build_timer"){add(sx?"Seasonal":"Timers & Speed","Build Timer"+sx,a.val,p.name);return;}
         if(a.cat==="siege_timer"){add(sx?"Seasonal":"Timers & Speed","Siege Timer"+sx,a.val,p.name);return;}
         if(a.cat==="speed"){add(sx?"Seasonal":"Timers & Speed","Speed"+sx,a.val,p.name);return;}}
@@ -1648,7 +1648,7 @@ function calcMetrics(have,earned,tc){
       const ph=a.season?"season":(PHASE[a.cat]||"other");phaseCount[ph]=(phaseCount[ph]||0)+q;
       if(!active)return;
       if(a.scale){const cnt=a.scale.of==="natural"?naturalCount:a.scale.of==="hamlet"?hamletCount:(tc[cap(a.scale.of)]||0);scale+=a.scale.per*cnt*q;return;}
-      if(a.cat==="extort"){if(a.val&&(a.every||/^Extort\s*\d+\.?$/i.test((a.text||"").trim())))extort+=a.val*q;   // bare "Extort N" (or "twice") = every Empire Phase
+      if(a.cat==="extort"){if(a.season&&a.season!==curSeason()){extTrig+=q;return;}if(a.val&&(a.every||/^Extort\s*\d+\.?$/i.test((a.text||"").trim())))extort+=a.val*q;   // bare "Extort N" (or "twice") = every Empire Phase
         else if(a.val&&a.without)extort+=a.val*q*playersWithout(a.without);                                        // "Extort N per player without X"
         else extTrig+=q;return;}
       if(!a.flat)return;

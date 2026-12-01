@@ -521,7 +521,7 @@ function aiFollowMove(p,afterBattle){const hit=srcMatch(p.board,"follow_move")[0
 // Baggage Train follow-ups held for a Battle: run once no Battle is queued (the sim calls this after fighting); returns how many ran
 function aiFollowPending(){if(bq().length)return 0;let n=0;D.players.forEach(p=>{const pt=PT(p);if(pt.followPend==null)return;const due=pt.followPend===tTurn();delete pt.followPend;
   if(due&&aiOn(p)){aiFollowMove(p,true);n++;}});return n;}
-// Sally Forth (Empire Phase step 2, after Endurance; Host first, then clockwise): an AI with an Army inside a besieged Settlement breaks
+// Sally Forth (Rest Phase step 3, after Recover; Host first, then clockwise): an AI with an Army inside a besieged Settlement breaks
 // out when that Army is likely to beat the besieger. Sieges at 0 resolve in step 1 (their own Battle), so only running Timers count.
 const AI_SALLY_WIN=0.6;
 function aiSallies(log){const M=mapState();tOrder().filter(aiOn).forEach(q=>realmTimers().filter(t=>t.kind==="siege"&&String(t.tp)===String(q.id)&&+t.n>0).forEach(t=>{

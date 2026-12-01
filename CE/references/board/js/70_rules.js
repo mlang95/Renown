@@ -10,6 +10,8 @@ function srcKeys(b){if(!b)return [];return withBoard(b,()=>{const L=[];
   if(S.faction&&EFX["f:"+S.faction])L.push({n:S.faction,k:"f:"+S.faction});
   return L;});}
 // every hit of registry pattern `id` on b's active pieces: [{n, m}] (m = [whole match, group1, …], a fresh copy)
+// Nov 30 2026: "In Spring, Extort …" / "In Fall, you may perform Tithe …" fire only in that Season; text with no "In <Season>" always does
+function inSeasonOK(t){const s=/In (Spring|Summer|Fall|Winter)/i.exec(String(t||""));return !s||s[1].toLowerCase()===String(curSeason()).toLowerCase();}
 function srcMatch(b,id){const out=[];srcKeys(b).forEach(x=>efxOf(x.k,id).forEach(m=>out.push({n:x.n,m:m.slice()})));return out;}
 function srcHas(b,id){return srcMatch(b,id).length>0;}
 // the same for b's active Standing effects (Domain board, earned or via Studium Generale): [{n, m}]; srcMatch leaves Standings out
@@ -275,7 +277,7 @@ DO.lnrepay=el=>{const L=loans().find(x=>x.id===el.dataset.ln);if(!L)return;const
 DO.lnforgive=el=>{const L=loans().find(x=>x.id===el.dataset.ln);if(!L)return;D.loans=loans().filter(x=>x!==L);noteAdd(pById(L.from),"forgave the loan to "+((pById(L.to)||{}).name||"?"));save();render();};
 function autoExtortRows(b){const me=playerOfBoard(b);if(!me)return [];
   return withBoard(b,()=>{const rows=[],have=new Set(Object.keys(PC)),earned=SIMPLE?{}:computeEarned(have).earned;
-    const scan=(atoms,q,src)=>(atoms||[]).forEach(a=>{if(a.cat==="extort"&&a.val&&a.without){
+    const scan=(atoms,q,src)=>(atoms||[]).forEach(a=>{if(a.cat==="extort"&&a.val&&a.without&&inSeasonOK(a.text)){
       const nm=String(a.without).replace(/\.$/,"").trim();
       D.players.filter(o=>!sameP(o,me)&&!holdsActive(o.board,nm)).forEach(o=>rows.push({from:o,amt:a.val*q,src}));}});
     Object.keys(PC).forEach(n=>{const r=R[n]||{};scan(r.innate,PC[n],n);if(earned[n])scan(r.mastery,PC[n],n+" (Mastery)");});
@@ -283,7 +285,7 @@ function autoExtortRows(b){const me=playerOfBoard(b);if(!me)return [];
     return rows;});}
 // one slot per Extort: "Extort 500 twice" = two slots of 500. Targets are kept on the board (b.exTo) and carry over turn to turn.
 function extortSlots(b){return withBoard(b,()=>{const L=[];Object.keys(PC).forEach(n=>{
-    efxOf("h:"+n,"extort_slot").forEach(m=>{for(let i=0;i<PC[n]*(m[2]?2:1);i++)L.push({key:n+"#"+i,src:n,amt:+m[1]});});});return L;});}
+    efxOf("h:"+n,"extort_slot").filter(m=>inSeasonOK(m[0])).forEach(m=>{for(let i=0;i<PC[n]*(m[2]?2:1);i++)L.push({key:n+"#"+i,src:n,amt:+m[1]});});});return L;});}
 // each Extort picks its own target; an unset slot defaults to the target of the Extort before it
 function exTargets(b){const T=b.exTo||{},o={};let last=null;extortSlots(b).forEach(x=>{const v=T[x.key]!=null&&T[x.key]!==""?T[x.key]:last;o[x.key]=v;if(v!=null&&v!=="")last=v;});return o;}
 function extortTargetRows(qp){const L=extortSlots(qp.board),T=exTargets(qp.board);
@@ -300,7 +302,7 @@ function extortCardHTML(qp){const id=String(qp.id),rows=[],fmt=n=>(+n||0).toLoca
     if(sameP(p,qp))add("in",q.name,t,amt,src);else if(sameP(q,qp))add("out",p.name,t,amt,src);}));
   banditSkims().forEach(x=>{const nm=(x.kind==="dest"?"Destabilize":"Intercept Caravan")+" · "+x.what,by=x.by!=null?pById(x.by):null;
     if(by&&sameP(by,qp))add("in",x.p?x.p.name:"?",x.amt,x.amt,nm);else if(x.p&&sameP(x.p,qp))add("out",by?by.name:"Bandits @ "+x.camp,x.amt,x.amt,nm);});
-  if(mapState().grid)srcMatch(qp.board,"province_camp_extort").forEach(x=>{const pv=provinceOf(qp);Object.keys(mapState().camps||{}).forEach(k=>{const cp=mapState().camps[k];
+  if(mapState().grid)srcMatch(qp.board,"province_camp_extort").filter(x=>inSeasonOK(x.m[0])).forEach(x=>{const pv=provinceOf(qp);Object.keys(mapState().camps||{}).forEach(k=>{const cp=mapState().camps[k];
     if(!cp.home&&pv.has(k)&&+cp.gold>0)add("in","Bandit Camp @ "+k,+cp.gold,+cp.gold,x.n);});});
   const tr=EXTORT_TRIGGERS.flatMap(k=>srcMatch(qp.board,k).map(x=>({src:x.n,txt:x.m[0]})));{const f=facHit(qp.board,"raze_extort");if(f)tr.push({src:qp.board.faction,txt:f[0]});}
   const line=r=>'<div class="tb-row"><b class="'+(r.dir==="in"?'pos':'neg')+'" style="min-width:64px">'+(r.dir==="in"?'+':'−')+fmt(r.t)+'</b><span style="flex:1">'+(r.dir==="in"?'from ':'to ')+esc(r.who)+
@@ -314,7 +316,7 @@ function extortCardHTML(qp){const id=String(qp.id),rows=[],fmt=n=>(+n||0).toLoca
 // dry: nothing moves; each Extort is recorded in rows ({from,to,amt,why}, capped at what the source holds) for the Empire Phase Extort card
 function runAutoExtort(dry){const rows=[],XG=dry?(from,to,amt,why)=>{const t=Math.max(0,Math.min(Math.round(+amt||0),Math.max(0,+from.b.treasury||0)));rows.push({from:playerOfBoard(from.b),to:playerOfBoard(to.b),amt:Math.round(+amt||0),t,why});return t;}:extortGold,out=[],treasuryAtStart=new Map(D.players.map(p=>[String(p.id),Math.max(0,+p.board.treasury||0)]));
   {const tm=/Extort (\d+)% of their Treasury/i.exec(((DATA.actions||{}).Tithe||{}).effect||""),pct=tm?+tm[1]:0;
-   if(pct)D.players.forEach(p=>srcMatch(p.board,"tithe_lower").forEach(x=>{const metrics=x.m[1].split(/\s+or\s+/i).map(m=>m.toLowerCase()),metricValue=(q,m)=>m==="public order"?(+q.board.po||0):(+((q.board.domains||{})[m.replace(/^\w/,c=>c.toUpperCase())])||0);
+   if(pct)D.players.forEach(p=>srcMatch(p.board,"tithe_lower").filter(x=>inSeasonOK(x.m[0])).forEach(x=>{const metrics=x.m[1].split(/\s+or\s+/i).map(m=>m.toLowerCase()),metricValue=(q,m)=>m==="public order"?(+q.board.po||0):(+((q.board.domains||{})[m.replace(/^\w/,c=>c.toUpperCase())])||0);
      D.players.forEach(q=>{if(sameP(q,p)||!metrics.some(m=>metricValue(q,m)<metricValue(p,m)))return;
        const amt=Math.floor(Math.max(0,q.board.treasury||0)*pct/100/100)*100,t=XG({b:q.board},{b:p.board},amt,x.n);
        if(t)out.push(p.name+" tithes "+t.toLocaleString()+" from "+q.name+" — "+x.n);});}));}

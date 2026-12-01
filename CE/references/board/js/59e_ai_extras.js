@@ -100,7 +100,7 @@ function aiEmpireExtras(p){const b=p.board,pt=PT(p);pt.holdingActs=pt.holdingAct
     if(war&&(+b.treasury||0)-(+aiArch(p).reserve||0)>=g*(+C.shieldKeep||3)){tGold(b,-g,m.n+" → "+war.name);tGold(war.board,g,m.n+" from "+p.name);b.shieldGift={turn:t,pid:String(war.id)};used.shieldGift=t;
       aiNote(p,m.n+": paid "+war.name+" "+g.toLocaleString());n++;}}}
   // The Black Tithe: Doubt for Extort, when Public Order can take it
-  {const de=srcMatch(b,"doubt_for_extort").find(x=>x.n===b.faction);if(de&&+used.doubtExtort!==t&&(+b.po||0)-(+de.m[1]||0)>=(+C.titheMargin||2)){
+  {const de=srcMatch(b,"doubt_for_extort").find(x=>x.n===b.faction&&inSeasonOK(x.m[0]));if(de&&+used.doubtExtort!==t&&(+b.po||0)-(+de.m[1]||0)>=(+C.titheMargin||2)){
     gainDoubt(b,+de.m[1]);let tot=0;D.players.forEach(q=>{if(!sameP(q,p))tot+=extortGold({b:q.board},{b},+de.m[2],de.n);});used.doubtExtort=t;aiNote(p,de.n+": Doubt +"+de.m[1]+", Extort "+tot.toLocaleString());n++;}}
   return n>0;}
 {const _t=aiTick;aiTick=function(){

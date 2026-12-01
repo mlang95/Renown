@@ -1,0 +1,20 @@
+{
+  "pool_csv": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\lab_out\\nov28full_marines\\loadouts_hf_5_22_pc100_balk.csv",
+  "pool_kind": "holding_first",
+  "per_cell": 100,
+  "balance": "weapon_kit",
+  "ti_min": 5,
+  "ti_max": 22,
+  "runs": 25,
+  "modes": [
+    "optimal"
+  ],
+  "folded": {
+    "from": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\lab_out\\nov28full",
+    "date": "2026-11-28",
+    "refought_builds": 1470,
+    "refought_rows": 17732644,
+    "changes": "Marines Endurance 3 -> 4 (all Marines builds re-fought; now in the data)",
+    "note": "tactic_matrix_optimal.csv is the nov28full file; data not changed"
+  }
+}

@@ -69,7 +69,7 @@ REG = {
     # Corsair Haven: non-Trade Partners who receive Trade Income gain Doubt m[1]
     "trade_doubt":         ("clause", "hiwf", r"Whenever (?:a|another) player who isn.t your Trade Partner receives Trade Income, they gain Doubt \+(\d+)"),
     # Outlaw Rookery: in the Extort step, every Bandit Camp in its owner's Province is emptied into their Treasury
-    "province_camp_extort":("clause", "hiwf", r"Each Empire Phase[,:] Extort the whole Treasury of every Bandit Camp within your Province"),
+    "province_camp_extort":("clause", "hiwf", r"(?:Each Empire Phase|In (?:Spring|Summer|Fall|Winter))[,:] Extort the whole Treasury of every Bandit Camp within your Province"),
     "syndicate_camp_extort":("clause", "hiwf",r"Whenever a Bandit Camp within your Province Extorts, you Extort the Bandit Camp for half the amount"),
     "forge_oppose_extort":("clause", "hiwf", r"Extort (\d+) anytime a player Opposes an Envoy of yours"),
     "forge_retry":         ("clause", "hiwf", r"Once per Envoy Phase: attempt another Cunning Envoy if your Cunning Envoy Failed|(?:At the end of the Tally Phase,|Tally Phase end:) if a Cunning Envoy you sent Failed, you may send another Cunning Envoy"),
@@ -170,7 +170,7 @@ REG = {
     "loan_terms":          ("clause", "hiwf", r"loan money to (Trade Partners|another player) at (\d+) per (\d+)\s*/\s*turn interest\s*\(minimum (\d+)\)"),
     "loan_default":        ("clause", "hiwf", r"^on Default:\s*(?:Perform |you may )?(.+)$"),
     "loan_once":           ("clause", "hiwf", r"Once per (turn|Empire Phase)[,:]? (?:you )?may loan money"),
-    "tithe_lower":         ("clause", "hiwf", r"Tithe each other player with lower ((?:Piety|Prowess|Cunning|Industry|Public Order)(?: or (?:Piety|Prowess|Cunning|Industry|Public Order))?)"),
+    "tithe_lower":         ("clause", "hiwf", r"(?:In (?:Spring|Summer|Fall|Winter)[,:]\s*(?:you may perform )?)?Tithe (?:on )?each other player with lower ((?:Piety|Prowess|Cunning|Industry|Public Order)(?: or (?:Piety|Prowess|Cunning|Industry|Public Order))?)"),
     "extort_half_trade":   ("clause", "hiwf", r"Extort half of Trade Income from players who (?:don.t trade with you|aren.t your Trade Partners)"),
     # m[1] gold, m[2] "non-allied " when only non-allies pay, m[3] the value compared (Treasury, a Domain, Public Order)
     "extort_lower_treasury":("clause", "hiwf", r"Each Empire Phase[,:]? Extort (\d+) from each (non-allied )?player with a lower (Treasury|Piety|Prowess|Cunning|Industry|Public Order)(?: value)?"),
@@ -190,7 +190,7 @@ REG = {
     "bandit_cunning_auth": ("clause", "hiwf", r"Both Bandit Camps & you have (?:Authority|Influence) \+(\d+) on (?:Personal )?Cunning Envoys"),
     # ---- direct text readers (whole text of one source kind) ----
     "first_doubt":         ("text", "h", r"first\s+(?:(one|two|three|four|five|\d+)\s+)?\**Doubt\**\s+(?:(?:per|each) turn|each Empire Phase) reduced by (\d+)|reduce the first instance of Doubt[^.;]*?by (\d+)"),
-    "extort_slot":         ("craw", "h", r"^\s*Extort\s*(\d+)(\s+twice)?\.?\s*$"),
+    "extort_slot":         ("craw", "h", r"^\s*(?:In (?:Spring|Summer|Fall|Winter)[,:]\s*)?Extort\s*(\d+)(\s+twice)?\.?\s*$"),
     "no_upkeep_tier":      ("all", "h", r"No " + _COST + r" on (\w+) Infrastructure"),
     "tax_double":          ("text", "h", r"Tax Income is Doubled"),
     "po_immune":           ("text", "h", r"No longer affected by all Public Order effects"),
@@ -235,7 +235,7 @@ REG = {
     "swap_tactic":         ("text", "F", r"you may swap your Tactic with your opponent.s"),
     "capture_destroy":     ("text", "F", r"When you Capture a Settlement, you may instead destroy it"),
     "doubt_buyout":        ("text", "F", r"a player who would gain Doubt from it may instead give you (\d+) gold"),
-    "doubt_for_extort":    ("text", "F", r"Each Empire Phase[,:] you may gain Doubt \+(\d+)\. If you do, Extort (\d+) from each other player"),
+    "doubt_for_extort":    ("text", "F", r"(?:Each Empire Phase|In (?:Spring|Summer|Fall|Winter))[,:] you may gain Doubt \+(\d+)\. If you do, Extort (\d+) from each other player"),
     "cant_send_envoy":     ("clause", "hiwf", r"can.t send (\w+) Envoys"),
     "muster_set_each":     ("clause", "hiwf", r"Each of your Settlements has a Muster Limit of (\d+)"),
     "faith_full_army":     ("clause", "hiwf", r"Each Empire Phase[,:] gain Faith \+(\d+) per Army with (\d+) Retinues"),

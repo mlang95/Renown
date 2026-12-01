@@ -270,20 +270,19 @@ def build(out_path):
     lines.append("how to trade | " + wlink("Trade", "rules-trade-income.html") +
                  f": {tr.get('requirements', '')}; sign it with a Sign Treaty in the Diplomacy Phase. "
                  f"Per agreement, both players gain {tr.get('income_per_craft', 100)} gold for each Craft the two of them have, "
-                 f"in the Seasonal Yields step of each {_se.get('trade_season', '?')}. One signed in the Diplomacy Phase "
+                 f"in the Season step of each {_se.get('trade_season', '?')}. One signed in the Diplomacy Phase "
                  f"first pays the next {_se.get('trade_season', '?')}.")
     lines.append("turn structure | " + wlink("The Turn", "rules-the-turn.html") +
-                 ": four phases, then pass the Host. 1) Empire Phase: Timers, Start of the Empire Phase effects "
-                 "(incl. Domain Standing effects, the Season, Endurance), Bandit Mechanics, Seasonal Yields, Extort, "
-                 "Influence & Envoys, Public Order. "
-                 + ("2) Works Phase: each player performs the Era's Works actions (Industry), paying each "
-                    "cost; no Envoy or vote, each action Passes. 3) Envoy Phase: Domain Envoys (Prowess -> "
-                    "Cunning -> Piety -> Industry); in Spring, the Diplomacy Phase instead (no Envoys, only "
-                    "Diplomacy offers). " if getattr(rd, "PHASE_REFORM", False) else
+                 ": four phases, then pass the Host. 1) Empire Phase: Timers, Empire Phase start effects "
+                 "(incl. Domain Standing effects), the Season (its effect, income and Extorts; Winter pays the year's bill), "
+                 "Bandit Mechanics, Influence & Envoys, Public Order. "
+                 + ("2) The Season's phase: Spring Diplomacy Phase (Diplomacy offers), Summer Muster Phase (one Muster each), "
+                    "Fall Works Phase (the Era's Works actions, Industry), Winter none; no Envoy or vote, each action Passes. "
+                    "3) Envoy Phase: Domain Envoys (Prowess -> Cunning -> Piety -> Industry). " if getattr(rd, "PHASE_REFORM", False) else
                     "2) Council Phase: Council vote on a Domain; "
                     "each player performs one action of that Domain. 3) Envoy Phase: Diplomacy Envoys "
                     "first, then Domain Envoys (Prowess -> Cunning -> Piety -> Industry). ") +
-                 "4) Rest Phase: cleanup, change Season, score Renown, spend one Domain Point, pass the Host. "
+                 "4) Rest Phase: cleanup, Armies recover Endurance, Sally Forth, change Season, score Renown, spend one Domain Point, pass the Host. "
                  "Battles resolve the moment their action or Timer does.")
     lines.append("turn order | See 'turn structure'.")
     _mv = rd.ACTIONS.get("Battle", {}).get("effect", "") if hasattr(rd, "ACTIONS") else ""

@@ -114,8 +114,10 @@ def classify(clause):
 
     if EXTORT_RE.search(c):
         v = to_int(EXTORT_RE.search(c).group(1))
-        m = re.fullmatch(r"Extort\s*\d+(\s+twice)?\.?", c, re.I)
-        if m:                                   # bare "Extort N" (or "twice") = every Empire Phase
+        ms = re.match(r"In (Spring|Summer|Fall|Winter)[,:]\s*", c, re.I)   # Nov 30 2026: "In Spring, Extort ..." = that Season only
+        if ms: atom.update(season=ms.group(1).capitalize())
+        m = re.fullmatch(r"(?:In (?:Spring|Summer|Fall|Winter)[,:]\s*)?Extort\s*\d+(\s+twice)?\.?", c, re.I)
+        if m:                                   # bare "Extort N" (or "twice") = every Empire Phase (or its Season's)
             atom.update(every=True); v = v * (2 if m.group(1) else 1)
         m = re.search(r"Extort\s*\d+\s+(?:per|every|from each other)\s+player\s+without\s+(?:an?\s+)?(.+)$", c, re.I)
         if m: atom.update(without=m.group(1).strip())
@@ -426,9 +428,17 @@ def parse_effects(raw):
         return []
     # a leading timing label ("Each Empire Phase: ...") is its own atom, as the old "Each Empire Phase, ..." was
     raw = LEADIN_TIMING_RE.sub(r"\1, ", raw)
-    return [a for a in (classify(cl) for cl in re.split(r"[;,]|\.\s+(?=[A-Z+\-])", raw)) if a]
+    parts = re.split(r"[;,]|\.\s+(?=[A-Z+\-])", raw)
+    # Nov 30 2026: "In Spring, Extort ..." stays one clause (the comma after a Season lead-in isn't a clause break)
+    i = 0
+    while i < len(parts) - 1:
+        if re.fullmatch(r"\s*In (?:Spring|Summer|Fall|Winter)\s*", parts[i], re.I):
+            parts[i:i + 2] = [parts[i].strip() + ", " + parts[i + 1].strip()]
+        else:
+            i += 1
+    return [a for a in (classify(cl) for cl in parts) if a]
 
-LEADIN_TIMING_RE = re.compile(r"(?:(?<=^)|(?<=; )|(?<=\. ))(Empire Phase start|Each Empire Phase|Once per \w+ Phase|Intrigue Phase|Tally Phase end|Tally Phase): ")
+LEADIN_TIMING_RE = re.compile(r"(?:(?<=^)|(?<=; )|(?<=\. ))(Empire Phase start|Each Empire Phase|Once per \w+ Phase|Intrigue Phase|Tally Phase end|Tally Phase|In Spring|In Summer|In Fall|In Winter): ")
 
 def parse_mreq(s):
     s = strip_md(s or "")
@@ -474,6 +484,7 @@ def build(ns):
             "name": name, "type": v.get("type", "?"), "group": (ns.get("HOLDING_GROUPS") or {}).get(v.get("group"), ""),
             "monument": bool(v.get("monument")),
             "natural": bool(v.get("natural")),
+            "hamlet_only": bool(v.get("hamlet_only")),   # built only in a Hamlet (data NODES / HAMLET_ONLY)
             "root": bool(v.get("root")),
             "terrain": list(v.get("terrain") or []),     # Territory types one of which must be in the Settlement's Reach ([] = none)
             "scope": v.get("scope") or ("Realm" if v.get("monument") else "Empire"),          # Root: no Mastery Chain check; efficient (if any) = optional Ward-sharing only
@@ -926,7 +937,7 @@ RULES_CONSTS = ("PHASES", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPL
                 "SETUP_CAPITAL_PICKS", "TWO_PLAYER_NO_ALLIANCES", "ALLIANCE_MAX_MEMBERS", "TWO_PLAYER_NO_VOTES", "TWO_PLAYER_SUZERAIN_WINS", "SETUP_HAMLET_PICKS", "SETUP_HAMLET_STARTER", "HAMLET_NATURAL_ROOTS", "HAMLET_REPEATABLE", "AGE_YEAR_ROLL_MEAN", "AGE_YEAR_ROLL_SD",
                 "AI_DOMAIN_POINTS", "AI_PRIORITIES", "AI_FAITH_AVOID", "AI_DIPLOMACY", "AI_PROFILES",
                 "AI_STYLE", "AI_MUSTER", "AI_ARCHETYPE", "AI_PO_GOLD", "AI_TEMPERAMENT",
-                "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
+                "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "COUNCIL_SEASON", "MUSTER_PHASE_ACTIONS", "VOTE_BY_DOMAIN", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
                 "GUSSETED", "NEGATE_GUSSETED", "UNBALANCED", "NO_PARRY", "WEDGE", "CHARGE_TACTIC", "HARDENED", "FLUTED")
 
 def effects_report(ns, records, infra, wonders, out_md):
