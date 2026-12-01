@@ -1,0 +1,20 @@
+{
+  "pool_csv": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\lab_out\\nov28full_freekite\\loadouts_hf_5_22_pc100_balk.csv",
+  "pool_kind": "holding_first",
+  "per_cell": 100,
+  "balance": "weapon_kit",
+  "ti_min": 5,
+  "ti_max": 22,
+  "runs": 25,
+  "modes": [
+    "optimal"
+  ],
+  "folded": {
+    "from": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\lab_out\\nov28full",
+    "date": "2026-11-28",
+    "refought_builds": 115,
+    "refought_rows": 1439690,
+    "changes": "TEST: free Kite Shield with the Advanced Blast Furnace (1H builds on Targe/Buckler/no shield switched to Kite, names get FK)",
+    "note": "tactic_matrix_optimal.csv is the nov28full file; data not changed"
+  }
+}

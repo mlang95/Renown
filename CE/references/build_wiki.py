@@ -730,23 +730,20 @@ def _link(label, *candidates):
             return f"<a class='term' href='{c}'>{label}</a>"
     return label
 
-PHASES = [
-    ("1 · Empire Phase", "Start of turn. Resolve start-of-turn effects, collect income, check Public Order.",
-     ["rules-seasons.html","seasons-ref.html"], ["Income", "Public Order"]),
-    ("2 · Works Phase", "Clockwise, each player performs the Era's Works actions (Industry), paying each cost. No Envoy and no vote: each action Passes.",
-     ["rules-works-phase.html", "rules-the-turn.html"], ["Industry", "Era"]) if getattr(rd, "PHASE_REFORM", False) else
-    ("2 · Council Phase", "Players resolve Council business; Council Envoys are sent and voted before Domain Envoys.",
-     ["rules-council-phase.html"], ["Council Envoy", "Influence", "Abstain"]),
-    ("3 · Envoy Phase", "Domain Envoys: Send → Vote → Net Influence → Resolve. In Spring, the Diplomacy Phase instead: no Envoys, only Diplomacy offers.",
-     ["rules-envoy-phase.html", "rules-the-turn.html"], ["Envoy", "Influence", "Endorsed", "Condemned", "Diplomacy Phase"]) if getattr(rd, "PHASE_REFORM", False) else
-    ("3 · Envoy Phase", "Diplomacy Envoys first, then Domain Envoys. Send → Vote → Net Influence → Resolve.",
-     ["rules-envoy-phase.html"], ["Envoy", "Influence", "Endorsed", "Condemned", "Diplomacy"]),
-    ("4 · Rest Phase", "Cleanup → Season +1 → score Renown → spend 1 Domain Point → pass the Host. (Battles resolve the moment their action or Timer does: see Battles.)",
-     ["rules-seasons.html","seasons-ref.html"], ["Season", "Renown", "Domain Point", "Edict"]),
-]
+_PHASE_PAGES = {   # detail page(s) and term chips per phase (the text itself comes from the rules)
+    "Empire Phase":  (["rules-seasons.html", "seasons-ref.html"], ["Income", "Public Order"]),
+    "Works Phase":   (["rules-works-phase.html", "rules-the-turn.html"], ["Industry", "Era", "Diplomacy Phase"]),
+    "Council Phase": (["rules-council-phase.html"], ["Council Envoy", "Influence", "Abstain"]),
+    "Envoy Phase":   (["rules-envoy-phase.html", "rules-the-turn.html"], ["Envoy", "Influence", "Endorsed", "Condemned"]),
+    "Rest Phase":    (["rules-seasons.html", "seasons-ref.html"], ["Season", "Renown", "Domain Point", "Edict"]),
+}
+import rules_extract as _RX
+PHASES = [(f"{i} \u00b7 {n}", _b[:1].upper() + _b[1:], *_PHASE_PAGES.get(n, ([], [])))
+          for i, (n, _b) in enumerate(_RX.steps("The Turn"), 1)]
+PHASES[-1] = (PHASES[-1][0], PHASES[-1][1] + " " + _RX.paragraph("The Turn", "Battles"), *PHASES[-1][2:])
 
 ts = ["<h1>Turn Sequence</h1>",
-      "<p>Each turn flows through five phases, then passes the Host and repeats. "
+      f"<p>Each turn flows through {len(PHASES)} phases, then passes the Host and repeats. "
       "Click a phase for full detail, or any <a class='term' href='glossary.html'>term</a> for its definition.</p>",
       "<div class='turnflow'>"]
 for i, (name, desc, pages, terms) in enumerate(PHASES):
@@ -1063,7 +1060,7 @@ if hasattr(rd,"INFLUENCE_GAIN"):
 if hasattr(rd,"TRADE_RULES"):
     tr=rd.TRADE_RULES
     rt.append("<h2>Trade Rules</h2>")
-    rt.append(_kv_table([("Income per Craft", tr.get("income_per_craft","")),("Requirements", tr.get("requirements","")),("No trade in", tr.get("no_trade_season","")),("Tax collected in", tr.get("tax_season",""))]))
+    rt.append(_kv_table([("Income per Craft", tr.get("income_per_craft","")),("Requirements", tr.get("requirements","")),("Trade Income in", (getattr(rd, "SEASONAL_ECONOMY", None) or {}).get("trade_season", "")),("Tax collected in", tr.get("tax_season",""))]))
 if hasattr(rd,"BUILD_TIMERS"):
     rt.append("<h2>Build Timers</h2><p>Turns until a build completes.</p>")
     bt_rows=[]

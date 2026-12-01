@@ -322,7 +322,7 @@ def battle_box(c, x, y_bot, w):
     return top + 12
 
 def _wrap(c, text, font, fs, maxw):
-    words, out, cur = str(text).split(), [], ""
+    words, out, cur = _D(str(text)).split(), [], ""   # display layer first, so multi-word renames match before the split
     for wd in words:
         t = (cur + " " + wd).strip()
         if c.stringWidth(t, font, fs) <= maxw: cur = t

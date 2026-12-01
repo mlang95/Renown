@@ -1,0 +1,116 @@
+name,orig_shield
+"KT/Falchion/Cloth (DW) FK [(SInd, EProw, SPie, NCun), AP -1, DW, Enduring, Florentine, ImmU, Nimble, Rec 6, Riposte, Serr]",none
+"KT/Estoc/Cloth (DW) FK [(SInd, EProw, SPie, NCun), AP -1, DW, Enduring, Florentine, ImmU, Nimble, Rec 6, Riposte, Serr]",none
+"KT/Falchion/Targe/Leather FK [(SInd, EProw, SPie, NCun), AP -1, Enduring, Rec 6, Serr]",Targe Shield
+"KT/Falchion/Gambeson (DW) FK [(SInd, EProw, SPie, NCun), AP -1, DW, Enduring, Florentine, ImmU, Nimble, Rec 6, Riposte, Serr]",none
+"KT/Estoc/Gambeson (DW) FK [(SInd, EProw, SPie, NCun), AP -1, DW, Enduring, Florentine, ImmU, Nimble, Rec 6, Riposte, Serr]",none
+"KT/Estoc/Targe/Chain FK [(SInd, EProw, SPie, NCun), AP -1, Enduring, Rec 6, Serr]",Targe Shield
+"KT/Estoc+Javelin/Targe/Leather (TY) FK [(SInd, EProw, SPie, NCun), AP -1, Enduring, Rec 6, Serr]",Targe Shield
+"KT/Estoc+HuntBow/Targe/Leather (TY) FK [(SInd, EProw, SPie, NCun), AP -1, Enduring, Rec 6, Serr]",Targe Shield
+"KT/Falchion+HuntBow/Targe/Leather (TY) FK [(SInd, EProw, SPie, NCun), AP -1, Enduring, Rec 6, Serr]",Targe Shield
+"KT/Falchion+Javelin/Targe/Leather (TY) FK [(SInd, EProw, SPie, NCun), AP -1, Enduring, Rec 6, Serr]",Targe Shield
+"KT/Falchion+HuntBow/Targe/Leather (TY) FK [(SInd, EProw, SPie, NCun), AP -1, Enduring, Rec 6, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"KT/Estoc+HuntBow/Targe/Leather (TY) FK [(SInd, EProw, SPie, NCun), AP -1, Enduring, Rec 6, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"KT/Estoc+Longbow/Targe/Leather (TY) FK [(SInd, EProw, SPie, NCun), AP -1, Enduring, Rec 6, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"KT/Falchion/Targe/Gothic FK [(SInd, EProw, SPie, NCun), AP -1, Enduring, Temp, Rec 6, Serr]",Targe Shield
+"KT/Estoc+Longbow/Targe/Leather (TY) FK [(SInd, EProw, SPie, NCun), AP -1, Buckler 2H, Enduring, Rec 6, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"KT/Falchion+Longbow/Targe/Leather (TY) FK [(SInd, EProw, SPie, NCun), AP -1, Buckler 2H, Enduring, Rec 6, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"KT/Falchion/Targe/FullPlate FK [(SInd, EProw, SPie, NCun), AP -1, Enduring, Temp, ImmU, Nimble, Rec 6, Serr]",Targe Shield
+"KT/Estoc/Gothic (DW) FK [(SInd, EProw, SPie, NCun), AP -1, DW, Enduring, Florentine, Temp, ImmU, Nimble, Rec 6, Riposte, Serr]",none
+"KT/Falchion/Gothic (DW) FK [(SInd, EProw, SPie, NCun), AP -1, DW, Enduring, Florentine, Temp, ImmU, Nimble, Rec 6, Riposte, Serr]",none
+"Lev/Estoc/Targe/Leather FK [(SInd, EProw, NPie, NCun), AP -1, Serr]",Targe Shield
+"Lev/Falchion+Javelin/Targe/Leather (TY) FK [(SInd, EProw, NPie, NCun), AP -1, Serr]",Targe Shield
+"Lev/Falchion/Targe/Leather FK [(SInd, EProw, NPie, RCun), AP -1, Poison, Serr]",Targe Shield
+"Lev/Estoc+Crossbow/Targe/Cloth (TY) FK [Ba, (SInd, SProw, EPie, NCun), AP -1, Advanced Ranger, Buckler 2H, Rec 7, Serr, Shield Init +1, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"Lev/Estoc+Longbow/Targe/Leather (TY) FK [(SInd, EProw, NPie, RCun), AP -1, Poison, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"Lev/Estoc/Targe/Gothic FK [(SInd, EProw, NPie, RCun), AP -1, Temp, Poison, Serr]",Targe Shield
+"Lev/Falchion+Longbow/Targe/Leather (TY) FK [(SInd, EProw, EPie, NCun), AP -1, Rec 7, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"Lev/Estoc+Crossbow/Targe/Cloth (TY) FK [Ba, (SInd, SProw, EPie, NCun), AP -1, Advanced Ranger, Buckler 2H, Enduring, Rec 6, Serr, Shield Init +1, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"Lev/Falchion+Pilum/Targe/Leather (TY) FK [(SInd, EProw, RPie, NCun), AP -1, Advanced Ranger, Rec 8, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"Lev/Estoc+Crossbow/Targe/Gambeson (TY) FK [Ba, (SInd, SProw, EPie, NCun), AP -1, Advanced Ranger, Buckler 2H, Enduring, Rec 6, Serr, Shield Init +1, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"Lev/Estoc/Targe/Gothic FK [(SInd, EProw, RPie, RCun), AP -1, Temp, Poison, Rec 8, Serr]",Targe Shield
+"Lev/Estoc+Crossbow/Buckler/Cloth (TY) FK [Ba, (SInd, SProw, NPie, RCun), AP -1, Advanced Ranger, Buckler 2H, ImmU, Nimble, Poison, Serr, Shield Init +1, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Buckler Shield
+"Lev/Estoc+Arquebus/Buckler/Gambeson (TY) FK [Ba, (SInd, SProw, NPie, NCun), AP -1, Advanced Ranger, Buckler 2H, Serr, Shield Init +1, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Buckler Shield
+"Lev/Estoc+Longbow/Buckler/Gambeson (TY) FK [Ba, (SInd, SProw, EPie, NCun), AP -1, Advanced Ranger, Buckler 2H, ImmU, Nimble, Rec 7, Serr, Shield Init +1, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Buckler Shield
+"Lev/Falchion+Pilum/Targe/Chain (TY) FK [(SInd, EProw, NPie, NCun), AP -1, Advanced Ranger, ImmU, Nimble, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"Lev/Falchion+Arquebus/Targe/Leather (TY) FK [(SInd, SProw, RPie, NCun), AP -1, Rec 8, Serr]",Targe Shield
+"Lev/Estoc+Crossbow/Buckler/Gambeson (TY) FK [Ba, (SInd, SProw, RPie, RCun), AP -1, Advanced Ranger, Buckler 2H, ImmU, Nimble, Poison, Rec 8, Serr, Shield Init +1, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Buckler Shield
+"Lev/Estoc+Arquebus/Buckler/Gambeson (TY) FK [Ba, (SInd, SProw, NPie, NCun), AP -1, Advanced Ranger, Buckler 2H, ImmU, Nimble, Serr, Shield Init +1, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Buckler Shield
+"Lev/Falchion+Pilum/Targe/Chain (TY) FK [(SInd, EProw, RPie, NCun), AP -1, Advanced Ranger, ImmU, Nimble, Rec 8, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"Lev/Falchion/Targe/Gothic FK [OuInPo, (SInd, EProw, NPie, SCun), AP -1, Temp, ImmU, Nimble, Serr]",Targe Shield
+"Lev/Estoc+HuntBow/Targe/Chain (TY) FK [(SInd, EProw, EPie, RCun), AP -1, Enduring, Poison, Rec 6, Serr]",Targe Shield
+"MaA/Estoc/Cloth (DW) FK [(SInd, EProw, NPie, NCun), AP -1, DW, Florentine, ImmU, Nimble, Riposte, Serr]",none
+"MaA/Estoc/Gambeson (DW) FK [(SInd, EProw, NPie, NCun), AP -1, DW, Florentine, ImmU, Nimble, Riposte, Serr]",none
+"MaA/Estoc/Leather (DW) FK [(SInd, EProw, NPie, NCun), AP -1, DW, Florentine, ImmU, Nimble, Riposte, Serr]",none
+"MaA/Falchion/Cloth (DW) FK [(SInd, EProw, NPie, RCun), AP -1, DW, Florentine, ImmU, Nimble, Poison, Riposte, Serr]",none
+"MaA/Estoc/Targe/Leather FK [(SInd, EProw, NPie, NCun), AP -1, ImmU, Nimble, Serr]",Targe Shield
+"MaA/Falchion/Targe/Leather FK [(SInd, EProw, NPie, NCun), AP -1, ImmU, Nimble, Riposte, Serr]",Targe Shield
+"MaA/Falchion/Cloth (DW) FK [RoPa, (SInd, SProw, RPie, NCun), AP -1, DW, Florentine, ImmU, Nimble, Rec 8, Riposte, Serr]",none
+"MaA/Falchion/Gambeson (DW) FK [(SInd, EProw, RPie, RCun), AP -1, DW, Florentine, ImmU, Nimble, Poison, Rec 8, Riposte, Serr]",none
+"MaA/Estoc/Leather (DW) FK [(SInd, EProw, NPie, RCun), AP -1, DW, Florentine, ImmU, Nimble, Poison, Riposte, Serr]",none
+"MaA/Falchion/Targe/Chain FK [(SInd, EProw, NPie, NCun), AP -1, ImmU, Nimble, Serr]",Targe Shield
+"MaA/Estoc/Targe/Leather FK [(SInd, EProw, RPie, NCun), AP -1, ImmU, Nimble, Rec 8, Serr]",Targe Shield
+"MaA/Falchion/Targe/FullPlate FK [(SInd, EProw, NPie, NCun), AP -1, Temp, ImmU, Nimble, Serr]",Targe Shield
+"MaA/Estoc/Leather (DW) FK [(SInd, EProw, NPie, RCun), AP -1, Buckler 2H, DW, Florentine, ImmU, Nimble, Phalanx 1, Poison, Riposte, Serr, Shield Init +1, Shield Wall]",none
+"MaA/Estoc+Javelin/Targe/Leather (TY) FK [(SInd, EProw, NPie, NCun), AP -1, ImmU, Nimble, Riposte, Serr]",Targe Shield
+"MaA/Falchion/Gambeson (DW) FK [RoPa, (SInd, SProw, EPie, NCun), AP -1, DW, Enduring, Florentine, ImmU, Nimble, Rec 6, Riposte, Serr]",none
+"MaA/Estoc+Pilum/Targe/Leather (TY) FK [(SInd, EProw, NPie, NCun), AP -1, Advanced Ranger, ImmU, Nimble, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"MaA/Estoc+Javelin/Targe/Leather (TY) FK [(SInd, EProw, RPie, NCun), AP -1, ImmU, Nimble, Rec 8, Serr]",Targe Shield
+"MaA/Falchion/Targe/Chain FK [(SInd, EProw, RPie, NCun), AP -1, ImmU, Nimble, Rec 8, Serr]",Targe Shield
+"MaA/Estoc+Pilum/Targe/Leather (TY) FK [(SInd, EProw, NPie, NCun), AP -1, Advanced Ranger, ImmU, Nimble, Riposte, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"MaA/Falchion+Javelin/Targe/FullPlate (TY) FK [(SInd, EProw, NPie, NCun), AP -1, Temp, ImmU, Nimble, Serr]",Targe Shield
+"MaA/Estoc/Targe/Chain FK [(SInd, EProw, RPie, RCun), AP -1, ImmU, Nimble, Poison, Rec 8, Serr]",Targe Shield
+"MaA/Falchion/Targe/FullPlate FK [RoPa, (SInd, SProw, NPie, NCun), AP -1, Temp, ImmU, Nimble, Riposte, Serr]",Targe Shield
+"MaA/Estoc+Javelin/Targe/Leather (TY) FK [(SInd, EProw, EPie, NCun), AP -1, ImmU, Nimble, Rec 7, Serr]",Targe Shield
+"MaA/Falchion+Longbow/Targe/Leather (TY) FK [(SInd, EProw, RPie, NCun), AP -1, Buckler 2H, ImmU, Nimble, Rec 8, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"MaA/Estoc/Chain (DW) FK [(SInd, SProw, RPie, RCun), AP -1, DW, Florentine, ImmU, Nimble, Poison, Rec 8, Riposte, Serr]",none
+"MaA/Estoc+Javelin/Targe/Leather (TY) FK [(SInd, EProw, EPie, NCun), AP -1, ImmU, Nimble, Rec 7, Riposte, Serr]",Targe Shield
+"MaA/Falchion/Chain (DW) FK [(SInd, EProw, EPie, NCun), AP -1, Buckler 2H, DW, Enduring, Florentine, ImmU, Nimble, Phalanx 1, Rec 6, Riposte, Serr, Shield Init +1, Shield Wall]",none
+"MaA/Falchion+Javelin/Targe/Chain (TY) FK [RoPa, (SInd, SProw, NPie, NCun), AP -1, ImmU, Nimble, Riposte, Serr]",Targe Shield
+"MaA/Falchion/Chain (DW) FK [(SInd, SProw, EPie, NCun), AP -1, DW, Enduring, Florentine, ImmU, Nimble, Rec 6, Riposte, Serr]",none
+"MaA/Falchion+Longbow/Targe/Leather (TY) FK [(SInd, EProw, EPie, NCun), AP -1, Enduring, ImmU, Nimble, Rec 6, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"MaA/Estoc/Gothic (DW) FK [(SInd, EProw, EPie, RCun), AP -1, DW, Enduring, Florentine, Temp, ImmU, Nimble, Poison, Rec 6, Riposte, Serr]",none
+"Mar/Estoc/Targe/Leather FK [(SInd, EProw, NPie, NCun), AP -1, Serr]",Targe Shield
+"Mar/Falchion/Targe/Leather FK [(SInd, EProw, NPie, NCun), AP -1, ImmU, Nimble, Serr]",Targe Shield
+"Mar/Estoc/Targe/Leather FK [(SInd, EProw, NPie, NCun), AP -1, ImmU, Nimble, Serr]",Targe Shield
+"Mar/Estoc/Targe/Leather FK [(SInd, EProw, NPie, RCun), AP -1, Poison, Serr]",Targe Shield
+"Mar/Falchion/Targe/Leather FK [(SInd, EProw, RPie, NCun), AP -1, Rec 8, Serr]",Targe Shield
+"Mar/Falchion/Targe/Leather FK [(SInd, EProw, NPie, NCun), AP -1, ImmU, Nimble, Riposte, Serr]",Targe Shield
+"Mar/Estoc/Targe/Leather FK [(SInd, EProw, NPie, NCun), AP -1, ImmU, Nimble, Riposte, Serr]",Targe Shield
+"Mar/Estoc/Leather (DW) FK [(SInd, EProw, NPie, NCun), AP -1, DW, Florentine, ImmU, Nimble, Riposte, Serr]",none
+"Mar/Falchion+Javelin/Targe/Leather (TY) FK [(SInd, EProw, RPie, NCun), AP -1, Rec 8, Serr]",Targe Shield
+"Mar/Estoc/Targe/Chain FK [(SInd, EProw, RPie, NCun), AP -1, Rec 8, Serr]",Targe Shield
+"Mar/Estoc+HuntBow/Targe/Leather (TY) FK [(SInd, EProw, EPie, NCun), AP -1, Rec 7, Serr]",Targe Shield
+"Mar/Falchion/FullPlate (DW) FK [(SInd, EProw, NPie, NCun), AP -1, DW, Florentine, Temp, ImmU, Nimble, Riposte, Serr]",none
+"Mar/Estoc+HuntBow/Targe/Leather (TY) FK [(SInd, EProw, EPie, NCun), AP -1, Enduring, Rec 6, Serr]",Targe Shield
+"Mar/Falchion+Javelin/Targe/Leather (TY) FK [(SInd, EProw, RPie, RCun), AP -1, Poison, Rec 8, Serr]",Targe Shield
+"Mar/Estoc/Chain (DW) FK [RoPa, (SInd, SProw, NPie, NCun), AP -1, DW, Florentine, ImmU, Nimble, Riposte, Serr]",none
+"Mar/Falchion+Javelin/Targe/Leather (TY) FK [(SInd, EProw, EPie, NCun), AP -1, ImmU, Nimble, Rec 7, Serr]",Targe Shield
+"Mar/Estoc/Leather (DW) FK [(SInd, EProw, NPie, RCun), AP -1, DW, Florentine, ImmU, Nimble, Poison, Riposte, Serr]",none
+"Mar/Estoc/Targe/Gothic FK [(SInd, EProw, RPie, NCun), AP -1, Temp, Rec 8, Serr]",Targe Shield
+"Mar/Falchion/Cloth (DW) FK [(SInd, EProw, EPie, NCun), AP -1, DW, Enduring, Florentine, ImmU, Nimble, Rec 6, Riposte, Serr]",none
+"Mar/Falchion/Chain (DW) FK [(SInd, SProw, RPie, NCun), AP -1, DW, Florentine, ImmU, Nimble, Rec 8, Riposte, Serr]",none
+"Mar/Estoc+HuntBow/Targe/Gothic (TY) FK [(SInd, EProw, NPie, NCun), AP -1, Temp, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"Mar/Falchion/Targe/Chain FK [(SInd, EProw, RPie, RCun), AP -1, ImmU, Nimble, Poison, Rec 8, Serr]",Targe Shield
+"Mar/Falchion/Targe/FullPlate FK [(SInd, EProw, RPie, RCun), AP -1, Temp, ImmU, Nimble, Poison, Rec 8, Serr]",Targe Shield
+"Mar/Estoc/Targe/Leather FK [OuInPo, (SInd, EProw, NPie, SCun), AP -1, ImmU, Nimble, Riposte, Serr]",Targe Shield
+"Mar/Falchion+Javelin/Targe/Leather (TY) FK [(SInd, EProw, NPie, RCun), AP -1, ImmU, Nimble, Poison, Riposte, Serr]",Targe Shield
+"Mar/Estoc/Targe/Gothic FK [(SInd, EProw, EPie, RCun), AP -1, Enduring, Temp, Poison, Rec 6, Serr]",Targe Shield
+"Sgt/Falchion/Targe/Leather FK [(SInd, EProw, NPie, NCun), AP -1, Serr]",Targe Shield
+"Sgt/Falchion/Cloth (DW) FK [(SInd, EProw, NPie, NCun), AP -1, DW, Florentine, ImmU, Nimble, Riposte, Serr]",none
+"Sgt/Estoc/Cloth (DW) FK [(SInd, EProw, RPie, NCun), AP -1, DW, Florentine, ImmU, Nimble, Rec 8, Riposte, Serr]",none
+"Sgt/Estoc/Targe/Leather FK [(SInd, EProw, RPie, NCun), AP -1, Rec 8, Serr]",Targe Shield
+"Sgt/Falchion/Targe/Leather FK [(SInd, EProw, RPie, NCun), AP -1, Rec 8, Serr]",Targe Shield
+"Sgt/Falchion/Targe/Leather FK [(SInd, EProw, RPie, RCun), AP -1, Poison, Rec 8, Serr]",Targe Shield
+"Sgt/Estoc/Targe/Leather FK [(SInd, EProw, EPie, NCun), AP -1, Rec 7, Serr]",Targe Shield
+"Sgt/Estoc+HuntBow/Targe/Leather (TY) FK [(SInd, EProw, NPie, NCun), AP -1, Serr]",Targe Shield
+"Sgt/Falchion/Targe/Chain FK [(SInd, EProw, NPie, RCun), AP -1, Poison, Serr]",Targe Shield
+"Sgt/Falchion+Longbow/Targe/Leather (TY) FK [(SInd, EProw, NPie, NCun), AP -1, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"Sgt/Estoc+Javelin/Targe/Leather (TY) FK [MiMiSt, (SInd, SProw, NPie, NCun), AP -1, Serr]",Targe Shield
+"Sgt/Falchion/Gambeson (DW) FK [MiMiSt, RoPa, (SInd, SProw, NPie, RCun), AP -1, DW, Florentine, ImmU, Nimble, Poison, Riposte, Serr]",none
+"Sgt/Falchion/Targe/Leather FK [MiMiSt, (SInd, SProw, RPie, NCun), AP -1, ImmU, Nimble, Rec 8, Serr]",Targe Shield
+"Sgt/Estoc/Leather (DW) FK [MiMiSt, RoPa, (SInd, SProw, NPie, RCun), AP -1, DW, Florentine, ImmU, Nimble, Poison, Riposte, Serr]",none
+"Sgt/Falchion+Javelin/Targe/Leather (TY) FK [(SInd, EProw, EPie, NCun), AP -1, Rec 7, Serr]",Targe Shield
+"Sgt/Falchion+Longbow/Targe/Leather (TY) FK [(SInd, EProw, NPie, NCun), AP -1, Buckler 2H, Serr, Tower 2H Ranged, Tower 2H Tactics: Defensive Formation|Fall Back]",Targe Shield
+"Sgt/Falchion/Gambeson (DW) FK [MiMiSt, (SInd, SProw, EPie, NCun), AP -1, DW, Enduring, Florentine, ImmU, Nimble, Rec 6, Riposte, Serr]",none
+"Sgt/Estoc+HuntBow/Targe/Leather (TY) FK [(SInd, EProw, EPie, NCun), AP -1, Enduring, Rec 6, Serr]",Targe Shield

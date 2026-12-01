@@ -17,11 +17,12 @@ function razeTimerPlus(){const m=/increase that Build Timer by (\d+)/i.exec(Stri
 const T_PH=["empire","council","envoy","rest"];   // Nov 27 2026: no Battle Phase — a Battle resolves when its action or Timer does
 // PHASE_REFORM: phase 2 is the Works Phase (each player performs the Era's Industry actions — run as Council Envoys that take no
 // votes and always Pass, shown as Works actions); in Spring the Envoy Phase is the Diplomacy Phase (no Envoys, offers between players)
-const RFM=!!(DATA.rulesConst||{}).PHASE_REFORM,C_TAG=RFM?"Works":"Council";
+const RFM=!!(DATA.rulesConst||{}).PHASE_REFORM;
+function cTag(){return councilActNow()||(RFM?"Works":"Council");}   // the tag on a phase-2 action: "Muster" in Summer (Nov 30 2026)
 function springDiplo(){return isSpring()&&!!(DATA.rulesConst||{}).ENVOY_PHASE_SPRING;}
 // Spring's Works Phase is the Diplomacy Phase (COUNCIL_DOMAIN_SPRING "Diplomacy"): offers between players, no Works actions
 function springWorksDiplo(){return isSpring()&&(DATA.rulesConst||{}).COUNCIL_DOMAIN_SPRING==="Diplomacy";}
-const T_PHL={empire:"Empire Phase",get council(){return springWorksDiplo()?"Diplomacy Phase":RFM?"Works Phase":"Council Phase";},get envoy(){return springDiplo()?"Diplomacy Phase":"Envoy Phase";},battle:"Battle Phase",rest:"Rest Phase"};
+const T_PHL={empire:"Empire Phase",get council(){const s=seasonPh();if(s)return s[2];return springWorksDiplo()?"Diplomacy Phase":RFM?"Works Phase":"Council Phase";},get envoy(){return springDiplo()?"Diplomacy Phase":"Envoy Phase";},battle:"Battle Phase",rest:"Rest Phase"};
 let SKEW=0,SKEW_N=0;                                                    // server clock − local clock (ms)
 function tnow(){return Date.now()+SKEW;}
 function noteServerDate(r){try{const d=Date.parse(r.headers.get("date")||"");if(isNaN(d))return;
@@ -68,12 +69,19 @@ function seatMap(){const n=tSeats(),m={};
 function seated(){const m=seatMap();return Object.keys(m).map(Number).sort((a,b)=>a-b).map(i=>m[i]);}
 function isSpring(){return curSeason()==="Spring";}   // Nov 28 2026: Spring gains and spends Influence like any Season; PHASE_REFORM: the Envoy Phase is the year's only Diplomacy Phase
 // the Council Phase's Domain now: PHASE_REFORM fixes it (RC.COUNCIL_DOMAIN_SPRING in Spring), else null = voted; councilOff: no phase this turn
-function councilDomNow(){return isSpring()?(RC.COUNCIL_DOMAIN_SPRING||null):(RC.COUNCIL_DOMAIN||null);}
-function councilOff(){return isSpring()&&!RC.COUNCIL_DOMAIN_SPRING;}
+// Nov 30 2026: RC.COUNCIL_SEASON gives each Season its own phase 2: [Domain, the one action it allows or null, phase name], or null =
+// no phase 2 that Season (Spring Diplomacy, Summer Muster, Fall Works, Winter none). undefined = no table (the rules above apply)
+function seasonPh(){const S=RC.COUNCIL_SEASON;if(!S)return undefined;const s=S[curSeason()];return s===undefined?undefined:s;}
+function councilActNow(){const s=seasonPh();return (s&&s[1])||null;}
+function councilDomNow(){const s=seasonPh();if(s!==undefined)return s?s[0]:null;return isSpring()?(RC.COUNCIL_DOMAIN_SPRING||null):(RC.COUNCIL_DOMAIN||null);}
+function councilOff(){const s=seasonPh();if(s!==undefined)return !s;return isSpring()&&!RC.COUNCIL_DOMAIN_SPRING;}
 function hostP(){const s=seated();return s.find(p=>String(p.id)===String(TB().host))||s[0]||null;}
 // "You always vote last" (Whispering Undercroft): holders move to the end of the order, keeping their relative order
 // players who vote in the Tally Phase (Whispering Undercroft) go last on an Envoy voted then (a Forgery Workshop retry)
-function voteOrd(ord){const last=ord.filter(p=>fxOf(p,"voteLast").length||tallyVoter(p));return last.length?ord.filter(p=>!last.includes(p)).concat(last):ord;}
+// Nov 30 2026 (RC.VOTE_BY_DOMAIN): on an Envoy, voters go by their value in its Domain, highest first ("highest Standing first"); ties keep the clockwise order from the Host
+
+function voteOrd(ord,dom){if(dom&&RC.VOTE_BY_DOMAIN){const dv=p=>+((p.board.domains||{})[dom])||0;ord=ord.map((p,i)=>({p,i})).sort((a,b)=>dv(b.p)-dv(a.p)||a.i-b.i).map(x=>x.p);}
+  const last=ord.filter(p=>fxOf(p,"voteLast").length||tallyVoter(p));return last.length?ord.filter(p=>!last.includes(p)).concat(last):ord;}
 function tOrder(){const s=seated();if(!s.length)return [];const i=Math.max(0,s.indexOf(hostP()));return s.slice(i).concat(s.slice(0,i));}   // the Host goes first
 function canHost(){const h=hostP();if(h&&!HOTSEAT&&!ADMIN&&aiOn(h)&&lockOn())return !!myClaimP();   // an AI Host: any seated human may press its buttons
   return HOTSEAT||ADMIN||(!h&&(!lockOn()||!!myClaimP()))||(!!h&&(lockOn()?mine(h):sameP(meP(),h)));}
@@ -84,7 +92,7 @@ function tStand(p,dom){return domBand((p.board.domains||{})[dom]||0);}
 function eraRec(){return ERAS[currentEra()]||{};}
 function diploInf(){const e=eraRec();return e.innate_diplomacy_influence??(eraIdx()+1);}
 function diploCap(){const e=eraRec();return e.max_influence_per_diplomacy_vote??diploInf();}
-function eraActions(council){const e=eraRec();return Math.max(1,+(council?e.council_actions_per_envoy:e.actions_per_envoy)||1);}
+function eraActions(council){const e=eraRec();if(council&&councilActNow()==="Muster")return Math.max(1,+RC.MUSTER_PHASE_ACTIONS||1);return Math.max(1,+(council?e.council_actions_per_envoy:e.actions_per_envoy)||1);}
 // an Envoy that performs more than one action this Era: the Envoy itself is action 1; actions 2..n are copies with id "<id>#<k>",
 // each with its own Perform record, offered once the action before it has been performed
 // actions one Envoy performs: the Diplomacy step's Envoy (PHASE_REFORM) RC.FORUM_ACTIONS, else by Era
@@ -177,7 +185,7 @@ function outText(dom,out){return ((EOUT[dom]||{})[String(out).toLowerCase()])||"
 // ---- the plan: ordered envoys for the current phase ----
 function tPlan(ph,ord,councilDom){const L=[];
   if(ph==="council"&&councilOff())return L;
-  if(ph==="council"){const nc=councilEnvoys();ord.forEach(p=>{if(fxOf(p,"noCouncil").length||(councilDom==="Diplomacy"&&isVassal(p.id)))return;for(let k=0;k<nc;k++)L.push({id:"C:"+p.id+(k?":"+k:""),owner:p,dom:councilDom||null,council:true,k});});return L;}
+  if(ph==="council"){const nc=councilEnvoys();ord.forEach(p=>{if(fxOf(p,"noCouncil").length||(councilDom==="Diplomacy"&&isVassal(p.id)))return;const sa=councilActNow();for(let k=0;k<nc;k++)L.push(Object.assign({id:"C:"+p.id+(k?":"+k:""),owner:p,dom:councilDom||null,council:true,k},sa?{standingAction:sa}:{}));});return L;}
   if(ph!=="envoy"||!ord.every(p=>(tCur(p).decl||{}).lock))return L;
   const cnt=(p,d)=>Math.max(0,+(((tCur(p).decl||{}).n||{})[d])||0);
   if(!isSpring()&&!RC.PHASE_REFORM)ord.forEach(p=>{for(let k=0;k<cnt(p,"Diplomacy");k++)L.push({id:"E:"+p.id+":Diplomacy:"+k,owner:p,dom:"Diplomacy",k});});
@@ -251,7 +259,7 @@ function tSim(){
     E.jest={};fxOf(E.owner,"jester").forEach(f=>E.jest[f.n]=(E.jest[f.n]||0)+f.val);
     (R.selfSup[E.id]||[]).forEach(s=>{const e=supCut(E,E.owner,s.x);E.sup+=e;E.votes.push({who:E.owner,a:"S",x:s.x,eff:e,self:true,src:s.src});});   // Intrigue Phase: Colossus
     const silent=intrigueSilenced(E);                                                    // Intrigue Phase: Clandestine Councilor
-    for(const v of (E.council?[]:voteOrd(ord))){if(sameP(v,E.owner))continue;
+    for(const v of (E.council?[]:voteOrd(ord,E.dom))){if(sameP(v,E.owner))continue;
       if(+RC.TWO_PLAYER_NO_VOTES&&(D.players||[]).length===2){E.votes.push({who:v,a:"A",x:0,eff:0,auto:true,twoPlayer:true});continue;}   // two-player: no votes
       if(fxOf(v,"noVote").length){E.votes.push({who:v,a:"A",x:0,eff:0,auto:true});continue;}   // Council Envoys auto-Abstain: no votes
       const sl=silent.find(s=>sameP(s.who,v));if(sl){E.votes.push({who:v,a:"A",x:0,eff:0,auto:true,silenced:sl.src});continue;}
@@ -725,7 +733,7 @@ function tApply(R){if(!autoRes())return;let ch=false;
     const c=tCurW(p);c.applied=c.applied||{};if(c.applied[E.id])return;
     if(!resolveOpen(R,E))return;                                                       // Resolve waits for the end of the Tally Phase
     const pe=performEval(E);if(!pe&&(E.out==="Passed"||E.out==="Endorsed"))return;   // wait for Perform
-    const fin=pe?pe.out:E.out;c.applied[E.id]={out:fin,f:0,d:0,fx:[],flags:[],dom:E.dom+(E.council?" ("+C_TAG+")":""),act:pe&&pe.rec&&pe.rec.action||"",sub:pe&&pe.rec&&pe.rec.sub?pfSubLabel(p,pe.rec.action,pe.rec.target,pe.rec.sub):""};    // marked first: never applied twice
+    const fin=pe?pe.out:E.out;c.applied[E.id]={out:fin,f:0,d:0,fx:[],flags:[],dom:E.dom+(E.council?" ("+cTag()+")":""),act:pe&&pe.rec&&pe.rec.action||"",sub:pe&&pe.rec&&pe.rec.sub?pfSubLabel(p,pe.rec.action,pe.rec.target,pe.rec.sub):""};    // marked first: never applied twice
     if(E.slot)c.applied[E.id].dom+=slotLabel(E);if(pe&&pe.rec&&pe.rec.target)c.applied[E.id].tgt=String(pe.rec.target);
     Object.assign(c.applied[E.id],resolveEnvoy(E,pe,fin));recAct(p,E,c.applied[E.id]);ch=true;});});
   if(ch)save();}
@@ -750,7 +758,7 @@ function realmActsHTML(qp){const ph=tPhase(),T=tTurn(),t=(ph==="empire"||ph==="c
 // Spring has no Council Phase (SEASONS.Spring): the phase after the Empire Phase is the Envoy Phase
 function tNext(ph){const i=T_PH.indexOf(ph);let nx=T_PH[(i+1)%T_PH.length];if(nx==="council"&&councilOff())nx="envoy";return nx;}
 function tSetPhase(ph){if(ph==="council"&&councilOff())ph="envoy";const t=TB(),old=tPhase();if(ph!==old||!t.phaseTs){let snap;try{snap=JSON.parse(JSON.stringify(D));if(snap.tbl)delete snap.tbl.phaseStart;}catch(e){snap=null;}t.phaseStart=snap?{phase:ph,turn:tTurn(),data:snap}:null;}
-  t.phase=ph;t.begun=true;t.phaseTs=(ph==="council"||ph==="envoy")?tnow():0;t.skip={};t.extraTime={};t.deadlines={};if(ph==="rest")grantDP();
+  t.phase=ph;t.begun=true;t.phaseTs=(ph==="council"||ph==="envoy")?tnow():0;t.skip={};t.extraTime={};t.deadlines={};if(ph==="rest"){restOpen();grantDP();}
   if(ph==="council")t.councilTie=null;save();render();}
 function tRestartPhase(){const t=TB(),s=t.phaseStart,ph=tPhase();if(!s||s.phase!==ph||s.turn!==tTurn()||!s.data){flash("This phase has no saved restart point");return;}
   if(!confirm("Restart the "+T_PHL[ph]+" from its starting state? Votes, declarations, and effects from this phase will be undone."))return;
@@ -768,6 +776,10 @@ function dpRoom(p){const b=p.board;if((D.renown||1)>=(+RC.RENOWN_MAX||30))return
   return Math.max(0,Math.min(DATA.dpPerTurn??1,(+RC.DOMAIN_MAX||Infinity)-dpGained(p)));}
 function grantDP(){const t=TB();if(t.dpGiven===tTurn())return false;const add=D.players.map(dpRoom);t.dpGiven=tTurn();
   D.players.forEach((p,i)=>{if(add[i]>0){p.board.dp=(p.board.dp||0)+add[i];p.board.dpGot=dpGained(p)+add[i];}});checkEdicts();return true;}
+// Rest Phase steps 2–3 (Nov 30 2026), once per turn when the Rest Phase opens (or at End turn if it never did): Recover (Endurance, then
+// Strained clears; with End turn running the boards), then Sally Forth (AI seats announce theirs; people use the map's Sally Forth button)
+function restOpen(){const t=TB();if(t.restDone===tTurn())return;t.restDone=tTurn();t.rec=boardEndOn()?restArmies():null;
+  const log=[];if(typeof aiSallies==="function")aiSallies(log);t.restLog=log;}
 function dpOwed(){return D.players.filter(p=>(p.board.dp||0)>0);}
 function tEndTurn(){{const g=grantDP(),ow=dpOwed();
     if(ow.length&&!(ADMIN&&confirm("Domain Points unspent ("+ow.map(p=>p.name).join(", ")+"). End the turn anyway?"))){
@@ -777,15 +789,16 @@ function tEndTurn(){{const g=grantDP(),ow=dpOwed();
   const endedSeason=curSeason(),r0=D.renown||1;
   D.renown=Math.min(+RC.RENOWN_MAX||30,r0+(DATA.renownPerTurn??1));            // Rest Phase 3: gain Renown (stops at RENOWN_MAX)
   // Rest Phase 4: Domain Points were granted when the Rest Phase opened (grantDP); End turn is held above until they're spent
+  restOpen();const rec=t.rec||null;                                             // Rest Phase Recover + Sally Forth (restOpen; already run if the Rest Phase opened)
   stepSeason(1);                                                                // new turn's Season: its Empire Phase income applies below
   if(RC.AGE_YEAR_SEASON&&curSeason()===RC.AGE_YEAR_SEASON)D.yearsGone=(+D.yearsGone||0)+1;   // AGE_YEAR_SEASON: the Year advances
   if(ord.length>1){t.host=String(ord[1].id);t.hostSet=true;}   // Rest Phase 4: the Host token passes clockwise (every turn, Spring included)
   {const R0=tSim();D.players.forEach(p=>{if(fxOf(p,"carry").length)PT(p).carry={turn:tTurn()+1,n:Math.max(0,(R0.pool[p.id]||inflPool(p))-(R0.spent[p.id]||0))};});}
   const ended=tTurn();{const sm=summaryLines(ended);t.hist=t.hist||{};t.hist[ended]=Object.assign(t.hist[ended]||{},{sum:sm});}t.turn=ended+1;t.phase="empire";t.phaseTs=0;t.skip={};t.councilTie=null;   // next turn begins: its Empire Phase
-  if(boardEndOn()){const E=empirePhase();
-    t.hist=t.hist||{};t.hist[ended]={turn:ended,season:endedSeason,next:curSeason(),renown:[r0,D.renown],rows:E.rows,realm:E.log,sum:(t.hist[ended]||{}).sum||[]};
+  if(boardEndOn()){const E=empirePhase(rec);
+    t.hist=t.hist||{};t.hist[ended]={turn:ended,season:endedSeason,next:curSeason(),renown:[r0,D.renown],rows:E.rows,realm:(t.restLog||[]).concat(E.log),sum:(t.hist[ended]||{}).sum||[]};
     Object.keys(t.hist).map(Number).sort((a,b)=>b-a).slice(6).forEach(k=>delete t.hist[k]);}
-  else if(banditAuto()){expireBlocks();BST()._t=tTurn();runBanditMechanics();const sk=banditSkims();if(sk.length)creditSkims(sk);provinceCampExtort().forEach(x=>bLog(x));delete BST()._t;}
+  else if(banditAuto()){expireBlocks();BST()._t=tTurn();const sk=banditSkims();if(sk.length)creditSkims(sk);provinceCampExtort().forEach(x=>bLog(x));runBanditMechanics();delete BST()._t;}   // Season step, then Bandits
   save();render();}
 // change the seat count; never below the lobby's players (or those seated). Shrinking removes empty seats first —
 // the highest-numbered empty seat each time — shifting later seats down, so the clockwise order is kept and no one is unseated
@@ -845,7 +858,7 @@ function summaryLines(T){const L=[],H=TB().hist||{},h=H[T-1],B=BST();
     (c.notes||[]).forEach(x=>L.push({k:"Notice",t:p.name+" · "+x}));});
   if(T===tTurn()){let R=null;try{R=tSim();}catch(e){R=null;}   // envoys resolved this turn but not applied (auto-resolve off / another client's envoy)
     ((R&&R.log)||[]).forEach(l=>{if(l.kind!=="envoy")return;const E=l.E,p=E.owner,c=p&&PT(p).cur;if(!p||(c&&c.turn===T&&(c.applied||{})[E.id]))return;
-      L.push({k:"Envoy",t:p.name+" · "+(E.dom+(E.council?" ("+C_TAG+")":""))+" · "+E.out+(autoRes()?"":" · apply by hand")});});}
+      L.push({k:"Envoy",t:p.name+" · "+(E.dom+(E.council?" ("+cTag()+")":""))+" · "+E.out+(autoRes()?"":" · apply by hand")});});}
   const dp=D.players.map(p=>{const x=(p.board.dpLog||[]).filter(y=>y.turn===T).map(y=>y.dom);return x.length?p.name+" "+x.join(", "):"";}).filter(Boolean);
   if(dp.length)L.push({k:"Domain Points",t:dp.join(" · ")});
   return L;}
@@ -877,9 +890,9 @@ function chronTick(){if(!CHR||!D.players)return;let n;try{n=chronSnap();}catch(e
 function chronDate(e){return (e.s||"")+(e.y!=null?", Year "+e.y:"")+" · Turn "+e.t;}
 function empireChecklistHTML(){const sea=curSeason(),auto=boardEndOn();
   const L=[["Timers tick, finished builds resolve","board:board","Board"],
-    ["Start of the Empire Phase and Each Empire Phase effects, incl. Domain Standing effects","reference#refStanding","Standings"],["Apply the Season: "+sea+(seaFx(sea)?" — "+seaFx(sea):""),"reference#refSeasons","Reference"],["Armies regain Endurance","board:board","Board"],
+    ["Empire Phase start choices and Each Empire Phase effects, incl. Domain Standing effects","reference#refStanding","Standings"],
+    ["Season: "+sea+(seaFx(sea)?" — "+seaFx(sea):"")+"; "+(sea==="Winter"?"tax income, then the Winter bill":"this Season's income")+", then Extorts and the Edict check","board:summary","Totals"],
     ["Host resolves Bandits","table#tBanditBox","Bandits"],
-    [sea==="Winter"?"Seasonal Yields: tax income, then the Winter bill":"Seasonal Yields","board:summary","Totals"],["Extort (\u201cper player without\u201d is automatic at End turn), then Edict check","",""],
     ["Gain Influence & Envoys","",""],["Public Order (Faith − Doubt)","board:summary","Totals"]].filter(Boolean);
   return '<div class="tb-check">'+L.map(x=>'<div>'+esc(x[0])+(x[1]?' <a href="#" data-goto="'+x[1]+'">'+x[2]+' ▸</a>':' <span class="note">(this panel)</span>')+'</div>').join("")+
     '</div>';}
@@ -929,7 +942,7 @@ function treeHTML(opt){opt=opt||{};const T=DATA.tree;if(!T)return '<div class="n
     const inner=n=>{const r=R[n]||{},have=(PC[n]||0)>0,us=unlockStatus(n),ir=(r.mreq||[]).length?reqStatus(r,LC.have,LC.craft,LC.tc).earned:true,
         un=r.unlock_raw&&r.unlock_raw!=="-"&&r.unlock_raw!=="\u2014";
       return '<div class="tnh"><span class="gk" data-gk="'+(GK_BY[esc(n)]??"")+'">'+esc(n)+'</span>'+(r.monument?' ◆':'')+'</div>'+
-        (un||r.mreq_raw||NATURAL.has(n)?'<div class="tnr">'+(NATURAL.has(n)?'<span class="tnu tn-nat gk" data-gk="'+(GK_BY.Natural??"")+'">Natural</span>':'')+(un?'<span class="tnu'+(us.ok?'':' bad')+'" title="Unlock: '+esc(r.unlock_raw)+'">'+(us.ok?'':'🔒')+esc(r.unlock_raw)+'</span>':'')+
+        (un||r.mreq_raw||NATURAL.has(n)||r.hamlet_only?'<div class="tnr">'+(NATURAL.has(n)?'<span class="tnu tn-nat gk" data-gk="'+(GK_BY.Natural??"")+'">Natural</span>':'')+(r.hamlet_only?'<span class="tnu">Hamlet only</span>':'')+(un?'<span class="tnu'+(us.ok?'':' bad')+'" title="Unlock: '+esc(r.unlock_raw)+'">'+(us.ok?'':'🔒')+esc(r.unlock_raw)+'</span>':'')+
           (r.mreq_raw?'<span class="tnu'+(ir?'':' bad')+'" title="Requires: '+esc(r.mreq_raw)+'">'+(ir?'':'🔒')+'🏛 '+esc(r.mreq_raw)+'</span>':'')+'</div>':'')+
         '<div class="tnc">'+(opt.body?opt.body(n):(r.combo?kwify(r.combo,n):"—"))+'</div>';};
     // one box height per row: the tallest box in that row at this width, so each row stays level and no effect text is cut

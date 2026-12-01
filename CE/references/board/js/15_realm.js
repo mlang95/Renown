@@ -73,7 +73,7 @@ function empireHoldingHTML(p,ci){if(!p||!empWin())return "";const pt=PT(p),used=
     out.push('<div class="tb-row"><span style="flex:1">Studium Generale · choose one free Sovereign Domain effect</span>'+ (avail.length?'<select id="studiumDomain-'+esc(x.id)+'">'+avail.map(d=>'<option value="'+d+'">'+d+' · '+esc(String((DBOARD[d]||{}).Sovereign||"").split(":").slice(1).join(":").trim())+'</option>').join("")+'</select><button data-do="studiumChoose" data-who="'+p.id+'" data-id="'+esc(x.id)+'">gain effect</button>':'<span class="note">No unselected Sovereign Domain effects available.</span>')+'</div>');});
   {const ts=tributeShieldOf(p);if(ts&&+used.shieldGift!==tTurn()){const others=D.players.filter(q=>!sameP(q,p));
     out.push('<div class="tb-row"><span style="flex:1">'+esc(ts.n)+' · give a player '+(+ts.m[1]).toLocaleString()+' gold (no '+esc(ts.m[2])+' actions on you this turn unless they pay '+(+ts.m[3]).toLocaleString()+')</span><select id="shieldPick">'+others.map(q=>'<option value="'+q.id+'">'+esc(q.name)+'</option>').join("")+'</select><button data-do="shieldGift" data-who="'+p.id+'">give</button></div>');}}
-  {const de=srcMatch(p.board,"doubt_for_extort").find(x=>x.n===p.board.faction);if(de&&+used.doubtExtort!==tTurn())
+  {const de=srcMatch(p.board,"doubt_for_extort").find(x=>x.n===p.board.faction&&inSeasonOK(x.m[0]));if(de&&+used.doubtExtort!==tTurn())
     out.push('<div class="tb-row"><span style="flex:1">'+esc(de.n)+' · gain Doubt +'+de.m[1]+' to Extort '+(+de.m[2]).toLocaleString()+' from each other player</span><button data-do="doubtExtort" data-who="'+p.id+'">take it</button></div>');}
   if(eurekaOn(p)&&+used.eureka!==tTurn()){const T=buildTimersOf(p).filter(x=>x.sett),n=eurekaCut();
     out.push('<div class="tb-row"><span style="flex:1">Eureka (Public Order) · reduce a Build Timer in your Settlement by '+n+'</span>'+(T.length?'<select id="eurekaPick">'+T.map(x=>'<option value="'+esc(JSON.stringify(x.ref))+'">'+esc(x.label+" · "+x.n)+'</option>').join("")+'</select><button data-do="eureka" data-who="'+p.id+'" data-n="'+n+'">reduce</button>':'<span class="note">No active Build Timer in your Settlements.</span>')+'</div>');}
@@ -110,7 +110,7 @@ DO.shieldGift=el=>{const p=pOf(el),q=pById((document.getElementById("shieldPick"
   const pt=PT(p);pt.holdingActs=pt.holdingActs||{};if(+pt.holdingActs.shieldGift===tTurn())return;if((+p.board.treasury||0)<+m.m[1]){flash("Not enough gold");return;}
   tGold(p.board,-(+m.m[1]),m.n+" → "+q.name);tGold(q.board,+m.m[1],m.n+" from "+p.name);p.board.shieldGift={turn:tTurn(),pid:String(q.id)};pt.holdingActs.shieldGift=tTurn();
   noteAdd(p,m.n+": gave "+q.name+" "+(+m.m[1]).toLocaleString()+" gold");save();render();};
-DO.doubtExtort=el=>{const p=pOf(el),m=p&&srcMatch(p.board,"doubt_for_extort").find(x=>x.n===p.board.faction);if(!p||!m||!canAct(p)||!empWin())return;
+DO.doubtExtort=el=>{const p=pOf(el),m=p&&srcMatch(p.board,"doubt_for_extort").find(x=>x.n===p.board.faction&&inSeasonOK(x.m[0]));if(!p||!m||!canAct(p)||!empWin())return;
   const pt=PT(p);pt.holdingActs=pt.holdingActs||{};if(+pt.holdingActs.doubtExtort===tTurn())return;gainDoubt(p.board,+m.m[1]);let tot=0;
   D.players.forEach(q=>{if(!sameP(q,p))tot+=extortGold({b:q.board},{b:p.board},+m.m[2],m.n);});pt.holdingActs.doubtExtort=tTurn();
   noteAdd(p,m.n+": Doubt +"+m.m[1]+", Extort "+tot.toLocaleString());save();render();};
@@ -295,7 +295,7 @@ function phaseCardHTML(R){
   else if(R.waiting==="tie")h+='<div>Council vote tied — <b>'+R.tieCands.join(" / ")+'</b><br><span class="note">'+(hostP()?"the Host's vote isn't one of them — Host breaks the tie":"no Host — break the tie")+'</span></div>';
   else if(ph==="council"&&!R.councilDom&&cw)h+='<div>Council vote: '+tName(cw)+' <span class="tbcd tb-timer"></span></div>';
   if(E){const net=E.council?Math.max(1,E.innate+E.sup-E.opp):E.innate+E.sup-E.opp,o=tOutcome(net);
-    h+='<div class="tb-env">'+tName(E.owner)+' → <b>'+esc(E.dom)+'</b>'+(E.council?' <span class="tb-b">'+C_TAG+'</span>':'')+(E.mission?' <span class="tb-b">Mission</span>':'')+(envActions(E)>1?' <span class="tb-b">×'+envActions(E)+' actions</span>':'')+
+    h+='<div class="tb-env">'+tName(E.owner)+' → <b>'+esc(E.dom)+'</b>'+(E.council?' <span class="tb-b">'+cTag()+'</span>':'')+(E.mission?' <span class="tb-b">Mission</span>':'')+(envActions(E)>1?' <span class="tb-b">×'+envActions(E)+' actions</span>':'')+
       '<div class="note">'+innateTxt(E)+' · <span class="pos">+'+E.sup+'</span> · <span class="neg">−'+E.opp+'</span></div>'+
       (envBadges(E)?'<div>'+envBadges(E)+'</div>':'')+
       '<div>net <b>'+net+'</b> → <b class="'+tOutCls(o)+'">'+o+'</b> <span class="note">(so far)</span></div>'+
@@ -398,7 +398,7 @@ function dockHTML(R){
   if(vt)withSlots(R.envoys).filter(E2=>(E2.out==="Passed"||E2.out==="Endorsed")&&resolveOpen(R,E2)&&canAct(E2.owner)&&(HOTSEAT||sameP(E2.owner,me))).forEach(E2=>{
     const rec=((tCur(E2.owner).perform)||{})[E2.id]||{},ap=(tCur(E2.owner).applied||{})[E2.id];
     if(ap&&!rec.edit&&E2.dom!=="Diplomacy")return;          // performed: shown in the Envoy queue and the Turn log (Diplomacy stays for "declined")
-    h+=dockCard("Perform — "+esc(E2.owner.name)+" · "+esc(E2.dom)+(E2.council?" ("+C_TAG+")":"")+slotLabel(E2)+' <b class="'+tOutCls(E2.out)+'">'+E2.out+'</b>',tPerformHtml(E2),"now");});
+    h+=dockCard("Perform — "+esc(E2.owner.name)+" · "+esc(E2.dom)+(E2.council?" ("+cTag()+")":"")+slotLabel(E2)+' <b class="'+tOutCls(E2.out)+'">'+E2.out+'</b>',tPerformHtml(E2),"now");});
   // 5. Diplomatic Mission (RULES › Rule: Diplomatic Mission)
   if(ph==="envoy"&&t.phaseTs)R.envoys.filter(E2=>E2.dom==="Diplomacy"&&E2.done&&missionWhy(E2)&&canAct(E2.owner)&&(HOTSEAT||sameP(E2.owner,me))).forEach(E2=>{
     const ms=(tCur(E2.owner).mission||{})[E2.id],open=T_DOMS.filter(d=>!domStarted(R,d));
@@ -442,7 +442,7 @@ function envoyQueueHTML(R,qp,ph){const plan=R.plan.length?R.plan:tPlan(ph,R.ord,
       const bt=(k,l,cl,dis)=>'<button data-do="pv" data-env="'+esc(E.id)+'" data-a="'+k+'" data-who="'+qp.id+'" class="'+(a===k?'on ':'')+cl+'"'+(dis?' disabled title="'+esc(dis)+'"':'')+'>'+l+'</button>';
       pv='<span class="pvb">'+bt("","—","")+bt("A","A","")+bt("S","S","pos")+bt("O","O","neg",blk)+'</span>'+
         ((a==="S"||a==="O")?' <button data-do="pvx" data-env="'+esc(E.id)+'" data-dv="-1" data-who="'+qp.id+'">−</button><b class="pvn">'+x+'</b><button data-do="pvx" data-env="'+esc(E.id)+'" data-dv="1" data-who="'+qp.id+'"'+(x>=capv?' disabled':'')+'>+</button><span class="note">/'+capv+'</span>':'');}
-    const head='<span class="eq-n">'+(i+1)+'</span>'+tName(E.owner)+' <b>'+esc(E.dom||C_TAG)+'</b>'+(E.council?' <span class="note">('+C_TAG+')</span>':'')+(E.mission?' <span class="note">(Mission)</span>':'');
+    const head='<span class="eq-n">'+(i+1)+'</span>'+tName(E.owner)+' <b>'+esc(E.dom||cTag())+'</b>'+(E.council?' <span class="note">('+cTag()+')</span>':'')+(E.mission?' <span class="note">(Mission)</span>':'');
     const detail=E.done?'<div class="note">'+innateTxt(E)+(E.votes.length?'; '+E.votes.map(v=>esc(v.who.name)+' '+tVoteTxt(v)).join(', '):'')+'</div><div class="note">'+kwify(outText(E.dom,E.out))+'</div>'+
       ((E.notes||[]).length?'<div>'+E.notes.map(x=>'<span class="tb-b nt">ⓘ '+esc(x)+'</span>').join(' ')+'</div>':''):"";
     return '<div class="eq'+(cur?' cur':'')+(E.done?' done':'')+(mineE?' mine':'')+'">'+(detail?'<details><summary>'+head+'<span class="eq-st">'+st+'</span></summary>'+detail+'</details>':'<div class="eq-r">'+head+'<span class="eq-st">'+st+'</span></div>')+
@@ -541,14 +541,14 @@ function turnLogItems(R){const T=tTurn(),H=TB().hist||{},out=[],me=meP(),idOf=na
   const live=new Set();
   R.log.forEach(l=>{if(l.kind==="cvote"){add(T,"envoys",[l.who.id],tName(l.who)+' Council vote: '+(l.dom?'<b>'+l.dom+'</b>':'<span class="note">'+(l.timeout?"timeout":l.forced?"skipped":"none")+'</span>'));return;}
     const E=l.E,pe=performEval(E),ap=(tCur(E.owner).applied||{})[E.id];live.add(E.id);
-    add(T,"envoys",[E.owner.id].concat(pe&&pe.tgt?[pe.tgt.id]:[]),tName(E.owner)+' <b>'+esc(E.dom)+'</b>'+(E.council?' ('+C_TAG+')':'')+(E.mission?' (Diplomatic Mission)':'')+(E.council&&RFM?' → ':' → net <b>'+E.net+'</b> ')+'<b class="'+tOutCls(pe?pe.out:E.out)+'">'+(pe?pe.out:E.out)+'</b>'+
+    add(T,"envoys",[E.owner.id].concat(pe&&pe.tgt?[pe.tgt.id]:[]),tName(E.owner)+' <b>'+esc(E.dom)+'</b>'+(E.council?' ('+cTag()+')':'')+(E.mission?' (Diplomatic Mission)':'')+(E.council&&RFM?' → ':' → net <b>'+E.net+'</b> ')+'<b class="'+tOutCls(pe?pe.out:E.out)+'">'+(pe?pe.out:E.out)+'</b>'+
       (pe&&pe.rec&&pe.rec.action?' · '+esc(pe.rec.action)+(pe.tgt?' → '+esc(pe.tgt.name):''):'')+(E.votes.length?'<div class="note">'+E.votes.map(v=>esc(v.who.name)+' '+tVoteTxt(v)).join(', ')+'</div>':'')+(ap?apLines(ap):''));});
   // earlier this turn and past turns: applied Envoys, Empire Phase, timers, bandits, notices, Domain Points
   const sumOf=t=>t===T?summaryLines(T):((H[t]||{}).sum||[]);
   const turns=[T].concat(Object.keys(H).map(Number).filter(k=>k<T).sort((a,b)=>b-a).slice(0,6));
   turns.forEach(t=>{
     D.players.forEach(p=>{const c=PT(p).cur;if(t===T&&c&&c.turn===T)Object.keys(c.applied||{}).forEach(id=>{if(live.has(id))return;const a=c.applied[id];
-      add(t,"envoys",[p.id].concat(a.tgt&&!String(a.tgt).startsWith("al:")?[a.tgt]:[]),esc(p.name)+' · '+esc(a.dom||C_TAG)+' · <b class="'+tOutCls(a.out)+'">'+esc(a.out)+'</b>'+(a.act?' · '+esc(a.act)+(a.sub?' ('+esc(a.sub)+')':''):'')+((a.fx||[]).length?'<div class="note">'+a.fx.map(kwify).join(' · ')+'</div>':''));});});
+      add(t,"envoys",[p.id].concat(a.tgt&&!String(a.tgt).startsWith("al:")?[a.tgt]:[]),esc(p.name)+' · '+esc(a.dom||cTag())+' · <b class="'+tOutCls(a.out)+'">'+esc(a.out)+'</b>'+(a.act?' · '+esc(a.act)+(a.sub?' ('+esc(a.sub)+')':''):'')+((a.fx||[]).length?'<div class="note">'+a.fx.map(kwify).join(' · ')+'</div>':''));});});
     sumOf(t).forEach(x=>{if(x.k==="Envoy"&&t===T)return;const ty=x.k==="Bandits"?"bandits":x.k==="Timers"||x.k==="Empire"?"timers":x.k==="Envoy"?"envoys":"notice";
       const who=D.players.filter(p=>String(x.t).includes(p.name)).map(p=>p.id);add(t,ty,who,'<span class="tb-b">'+esc(x.k)+'</span> '+kwify(x.t));});
     const h=H[t];if(h&&h.rows)h.rows.forEach(r=>add(t,"timers",[r.pid],pTok(pById(r.pid)||r,12)+'<b>'+esc(r.name)+'</b> end of turn: Gold '+(r.net<0?'':'+')+(+r.net||0).toLocaleString()+' · PO '+r.p0+' → '+r.p1+((r.done||[]).length?' · '+r.done.map(kwify).join(' · '):'')));});

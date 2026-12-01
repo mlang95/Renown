@@ -1,10 +1,12 @@
 #!/usr/bin/env python
 # table_aids.py - printed aids for running Renown at the table (one PDF, one aid per page):
-#   1. Turn Aid         (portrait)  - one per player: the Turn, Empire / Works / Diplomacy / Envoy / Rest steps
+#   1. Turn Aid         (portrait)  - one per player: the Turn, Empire / Works / Diplomacy / Envoy / Rest steps,
+#                                     and The Year (each Season's effect and what it pays)
 #   2. Envoy Flow       (landscape) - the Envoy Phase as a flowchart + voting + the outcome tables
-#   3. The Year         (landscape) - Season wheel: each Season's effect and what pays, the Winter bill
-#   4. Session 0 Setup  (portrait)  - Table Setup / Setup Order / Player Setup checklists + the Host's choices
-#   5. Treasury Ledger  (portrait)  - one per player: a row per turn, Seasons filled in
+#   3. Session 0 Setup  (portrait)  - Table Setup / Setup Order / Player Setup checklists + the Host's choices
+#   4. Treasury Ledger  (portrait)  - one per player: a row per turn, Seasons filled in
+#   5-6. Monument Tracks (portrait) - front & back: every Monument, its objective, where it starts (monument_tracks_sheet)
+# page_year (the Season wheel on its own landscape page) is kept but not printed: TA_YEAR_PAGE=1 adds it back.
 # Every step and paragraph is read from RULES_push_simple.md (rules_extract), every number and table from
 # renown_data; nothing is typed here that the rules or the data hold.
 # Usage:  python table_aids.py [out.pdf]     (default: cards/table_aids.pdf)
@@ -199,7 +201,26 @@ def page_turn(c):
         for i, (n, b) in enumerate(RX.steps("Rest Phase"), 1):
             y = lead_in(c, x, y, w, n, b, size=7.4, num=i) - 1.5
         return y
-    box(c, M, yl, cw, "4 · Rest Phase", rest) if yl > yr else box(c, xr, yr, cw, "4 · Rest Phase", rest)
+    if yl > yr:
+        yl = box(c, M, yl, cw, "4 · Rest Phase", rest)
+    else:
+        yr = box(c, xr, yr, cw, "4 · Rest Phase", rest)
+
+    # The Year: a row per Season, in play order (Season effect, then what that Season's Seasonal Yields pay)
+    seasons = list(rd.SEASONS)
+    start = SE.get("start_season") or getattr(rd, "AGE_YEAR_SEASON", seasons[0])
+    order = seasons[seasons.index(start):] + seasons[:seasons.index(start)] if start in seasons else seasons
+    pays = {}
+    for it in RX.items("Treasury & Upkeep"):
+        head, _, body = it.partition(" — ")
+        if head in seasons: pays[head] = body
+    def year(c, x, y, w):
+        rows = [[s, SEASON_FX.get(s, rd.SEASONS[s].get("effect", "")), cap(pays.get(s, ""))] for s in order]
+        return table(c, x, y, w, ["Season", "Season effect", "Season income"], rows, size=6.9, weights=[0.55, 1.5, 1.5])
+    if yl > yr:
+        box(c, M, yl, cw, "The Year · a Season per turn, the Rest Phase advances it", year)
+    else:
+        box(c, xr, yr, cw, "The Year · a Season per turn, the Rest Phase advances it", year)
     footer(c, pw, "Turn Aid")
     c.showPage()
 
@@ -317,7 +338,7 @@ def page_year(c):
             y = label(c, x, y, "Season effect", GOLDC)
             y = para(c, x, y, w, SEASON_FX.get(s, rd.SEASONS[s].get("effect", "")), size=8)
             if s in pays:
-                y -= 3; y = label(c, x, y, "Seasonal Yields", GOLDC)
+                y -= 3; y = label(c, x, y, "Season income", GOLDC)
                 y = para(c, x, y, w, cap(pays[s]), size=8)
             return y
         return box(c, x, ytop, cw, f"{s} — {rd.SEASONS[s].get('name', '')}", body, color=col)
@@ -419,7 +440,7 @@ def page_ledger(c):
 
     turns = int(getattr(rd, "GAME_TURN_LIMIT", 40))
     per = math.ceil(turns / 2); gap = 14; tw = (w - gap) / 2
-    heads = ["Turn", "Season", "Seasonal Yields", "Spent", "Gained", "Treasury"]
+    heads = ["Turn", "Season", "Season income", "Spent", "Gained", "Treasury"]
     wts = [0.5, 0.75, 1.25, 1, 1, 1.25]
     tot = sum(wts); widths = [tw * k / tot for k in wts]
     rh = min(20, (y - M - 18) / (per + 1))
@@ -446,7 +467,7 @@ def page_ledger(c):
     c.showPage()
 
 
-PAGES = [page_turn, page_envoy, page_year, page_setup, page_ledger]
+PAGES = [page_turn, page_envoy] + ([page_year] if os.environ.get("TA_YEAR_PAGE") == "1" else []) + [page_setup, page_ledger]
 
 def build(out):
     c = canvas.Canvas(out, pagesize=letter)
@@ -455,6 +476,8 @@ def build(out):
         size = letter if pg in (page_turn, page_setup, page_ledger) else landscape(letter)
         c.setPageSize(size)
         pg(c)
+    import monument_tracks_sheet as MT          # 5-6: Monument Tracks, front & back
+    MT.draw(c, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "renown_data_d10.py"))
     c.save()
     print("table aids ->", out)
 

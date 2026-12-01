@@ -241,7 +241,7 @@ REM Say what is missing ONCE, up front, rather than one traceback per script.
 REM A half-ported folder is the normal state mid-migration; it should read as a
 REM checklist, not a failure.
 set MISSING=0
-for %%F in (display_pdf.py build_wiki.py wiki_markers.py worldtxt.py docx_tables.py gen_compendium.py patch_pursuit_domains.py build_compendium.py md_to_docx.py rule_numbers.py combat_sheet.py spec_tree_sheet.py playstyle_reference.py pursuit_tiles.py render_tree.py layout.json svg_to_pdf.py domain_board.py infra_board.py settlement_mats.py host_sheet.py generate_cards.py card_sheet.py card_copies.py reference_sheets.py equipment_sheet.py faction_sheet.py tactic_sheet.py faq_export.py) do (
+for %%F in (display_pdf.py build_wiki.py wiki_markers.py worldtxt.py docx_tables.py gen_compendium.py patch_pursuit_domains.py build_compendium.py md_to_docx.py rule_numbers.py rules_extract.py table_aids.py holding_tree_sheet.py monument_tracks_sheet.py track_cards.py combat_sheet.py spec_tree_sheet.py playstyle_reference.py pursuit_tiles.py render_tree.py layout.json svg_to_pdf.py domain_board.py infra_board.py settlement_mats.py host_sheet.py generate_cards.py card_sheet.py card_copies.py reference_sheets.py equipment_sheet.py faction_sheet.py tactic_sheet.py faq_export.py) do (
   if not exist "%SHEET_DIR%\%%F" ( echo   MISSING  references\%%F & set MISSING=1 )
 )
 if not exist "%RULES_MD%" ( echo   MISSING  %RULES_MD% & set MISSING=1 )
@@ -343,8 +343,14 @@ if not exist "%CE_ROOT%\ask-the-bot" mkdir "%CE_ROOT%\ask-the-bot"
 if exist "faq_export.py"            %PY% faq_export.py "%CE_ROOT%\ask-the-bot\renown_faq.txt"
 echo   Host sheet...
 if exist "host_sheet.py"            %PY% host_sheet.py "%OUT_DIR%\host_sheet.pdf"
-echo   Table aids (turn aid, envoy flow, year, session 0 setup, ledger)...
+echo   Table aids (turn aid + the year, envoy flow, session 0 setup, ledger, monument tracks)...
 if exist "table_aids.py"            %PY% table_aids.py "%OUT_DIR%\table_aids.pdf"
+echo   Holding tree (print version of the board's Reference ^> Holding tree)...
+if exist "holding_tree_sheet.py"    %PY% holding_tree_sheet.py "%OUT_DIR%\holding_tree.pdf" --data "%CE_ROOT%\%DATA_SRC%"
+echo   Monument tracks (one page: each Monument and the Holdings that lead to it)...
+if exist "monument_tracks_sheet.py" %PY% monument_tracks_sheet.py "%OUT_DIR%\monument_tracks.pdf" --data "%CE_ROOT%\%DATA_SRC%"
+echo   Track cards (tarot: every pool Monument card, each player's Hamlet + Infrastructure cards)...
+if exist "track_cards.py"           %PY% track_cards.py "%OUT_DIR%\track_cards.pdf" --all --data "%CE_ROOT%\%DATA_SRC%"
 popd
 
 REM ============================================================================

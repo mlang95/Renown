@@ -1,0 +1,12 @@
+{
+  "pool_csv": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\lab_out\\nov28full\\loadouts_hf_5_22_pc100_balk.csv",
+  "pool_kind": "holding_first",
+  "per_cell": 100,
+  "balance": "weapon_kit",
+  "ti_min": 5,
+  "ti_max": 22,
+  "runs": 25,
+  "modes": [
+    "optimal"
+  ]
+}

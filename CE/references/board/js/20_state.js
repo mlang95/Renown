@@ -183,7 +183,7 @@ function boardOwnerName(b){const p=(D.players||[]).find(q=>q.board===b);return p
 // across every board so realm-wide steps (Siege / Muster / Sack / Capture timers, Bandits, Extort) fall in sequence.
 function empTimers(b){b.turn=(b.turn||0)+1;return tickTimers(b);}                        // Build, Repair
 function empEconomy(b){const sn=seasonNet(b),net=Math.round(sn.net||0),g0=b.treasury||0;
-  if(b.autoNet){const sea=curSeason(),part=[["Seasonal Yields",Math.round(sn.base||0)],[sea+" (Season)",Math.round(sn.seasonal||0)],["Winter tax",Math.round(sn.tax||0)],["Trade",Math.round(sn.trade||0)]];
+  if(b.autoNet){const sea=curSeason(),part=[["Season income",Math.round(sn.base||0)],[sea+" (Season)",Math.round(sn.seasonal||0)],["Winter tax",Math.round(sn.tax||0)],["Trade",Math.round(sn.trade||0)]];
     part[0][1]+=net-part.reduce((t,x)=>t+x[1],0);part.forEach(([k,v])=>tGold(b,v,k));}   // Winter tax, income, trade, upkeep (if auto-apply is on)
   insolvent(b);
   b.insolv=b.insolvent?(+b.insolv||0)+1:0;   // "Insolvent" Doubt (PO_MODIFIERS): consecutive Empire Phases still Insolvent after Seasonal Yields
@@ -217,14 +217,14 @@ function empArmies(b){let regained=0,cleared=0;const pl=playerOfBoard(b),isc=!!p
   (b.armies||[]).forEach(a=>{if(isc&&a.strained&&!a.sackT){const sg=armySieging(pl,a);if(sg&&sg.kind==="siege")a.strained=false;}
     if(a.strained&&pl&&immuneStrainIn(pl,a))a.strained=false;
     if(pl&&siegeStrains(pl,a)&&!immuneStrainIn(pl,a))a.strained=true;if(!a.strained){a.endurance=(a.endurance||0)+EQ.endurance_regain;capEnd(a);regained++;}else cleared++;a.strained=false;
-    if(pl&&siegeStrains(pl,a)&&!immuneStrainIn(pl,a))a.strained=true;});
+    delete a.sgStr;if(pl&&siegeStrains(pl,a)&&!immuneStrainIn(pl,a)){a.strained=true;a.sgStr=1;}});   // sgStr: Strained only by its Siege
   if(pl)garrisonsOf(pl).forEach(g=>{if(effStrained(pl,g))return;g.endurance=(g.endurance||0)+EQ.endurance_regain;capEnd(g);});   // Garrisons are Armies: they regain Endurance too
   return {regained,cleared};}
 function endRow(b,done,ec,po,ar){return {turn:b.turn,net:ec.net,tax:ec.sn.tax,seasonal:ec.sn.seasonal,trade:ec.sn.trade,season:curSeason(),applied:!!b.autoNet,
   g0:ec.g0,g1:b.treasury||0,fd:po.fd,pm:po.pm,p0:po.p0,p1:b.po,done,regained:ar.regained,regain:EQ.endurance_regain,cleared:ar.cleared};}
 // one board on its own (board view "End turn")
-function boardEndTurn(b){const done=empTimers(b);{const p=playerOfBoard(b);if(p)musterTick(p).forEach(x=>done.push(x));}
-  const ar=empArmies(b),ec=empEconomy(b);empEdicts(b);const po=empPO(b,done);return endRow(b,done,ec,po,ar);}
+function boardEndTurn(b){const ar=empArmies(b),done=empTimers(b);{const p=playerOfBoard(b);if(p)musterTick(p).forEach(x=>done.push(x));}   // Rest Phase Recover, then the next Empire Phase
+  const ec=empEconomy(b);empEdicts(b);const po=empPO(b,done);return endRow(b,done,ec,po,ar);}
 // realm timers of the given types count down (Siege Timers don't in Winter)
 // one realm-timer step: Siege Timers skip Winter (unless the besieger counts down in Winter) and count down twice for a siege_double besieger
 function stepRealmTimer(x,w){if(x.type==="Siege Timer"){if(w&&!siegeWinterOK(x))return;const n0=+x.n||0;if(x.n>0)x.n=Math.max(0,x.n-(siegeDoubleOK(x)?2:1));siegeFatigue(x,n0-(+x.n||0));return;}if(x.n>0)x.n--;}
@@ -241,7 +241,11 @@ function expireBlocks(){return [];}
 function expireBlocksTimed(){const M=mapState(),out=[];Object.keys(M.cells).forEach(k=>{const c=M.cells[k];if(c.blocked&&c.blockedT!=null&&tTurn()-c.blockedT>=2){delete c.blocked;delete c.blockedT;out.push("Army @ "+k+": Blocked (Sabotage) ends");}});
   D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{if(a.blocked&&a.blockedT!=null&&tTurn()-a.blockedT>=2){delete a.blocked;delete a.blockedT;out.push(p.name+" · "+(a.label||("Army "+a.id))+": Blocked (Sabotage) ends");}}));
   Object.keys(M.camps||{}).forEach(k=>{const cp=M.camps[k];if(cp.blocked&&cp.blockedT!=null&&tTurn()-cp.blockedT>=2){delete cp.blocked;delete cp.blockedT;out.push("Bandit Army @ "+k+": Blocked (Sabotage) ends");}});return out;}
-function empirePhase(){const P=D.players,done={},log=[];P.forEach(p=>done[p.id]=[]);expireBlocks().forEach(x=>log.push(x));
+// ar: each player's Rest Phase Recover result (restArmies, run by tEndTurn before the Season advances), for the turn report
+function restArmies(){const ar={};D.players.forEach(p=>ar[p.id]=empArmies(p.board));return ar;}
+// a Siege that ended at the Timers step frees its Armies: Strained set only by that Siege at the Rest Phase is removed
+function unstrainLifted(){D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{if(a.sgStr&&!siegeStrains(p,a)){a.strained=false;delete a.sgStr;}}));}
+function empirePhase(ar){ar=ar||{};const P=D.players,done={},log=[];P.forEach(p=>done[p.id]=[]);expireBlocks().forEach(x=>log.push(x));
   // 1. Timers, in order: Build, Repair (boards) · Truce, Siege (realm) · Muster (Armies) · Sack, Capture (realm) · any other realm timer
   P.forEach(p=>empTimers(p.board).forEach(x=>done[p.id].push(x)));wonderRace(done,log);tickRealm(["Build Timer","Repair Timer"]);
   tickRealm(["Truce Timer","Siege Timer"]);
@@ -250,22 +254,25 @@ function empirePhase(){const P=D.players,done={},log=[];P.forEach(p=>done[p.id]=
   tickRealm(Object.keys(TMR).filter(k=>!TIMER_ORDER.includes(k)));
   // ... then resolve timers that reached 0
   resolveRealm().forEach(x=>log.push(x));
-  // 2. Start: Standing effects are live; the Season was set in the Rest Phase; Endurance, then Strained clears (Sack keeps its Army Strained)
-  const ar={};P.forEach(p=>ar[p.id]=empArmies(p.board));sackLocks();
-  if(typeof aiSallies==="function")aiSallies(log);   // ... then Sally Forth (AI seats decide; people use the map's Sally Forth button)
-  // 3. Host resolves Bandit Mechanics (diverted gold is measured before income, credited after)
-  if(banditAuto()){BST()._t=tTurn();runBanditMechanics();}
+  // 2. Empire Phase start: Standing effects are live; its choices are made on the boards (Nov 30 2026: Endurance, Strained and
+  // Sally Forth are the Rest Phase's, restOpen); a Siege that just ended frees its Armies; Sack keeps its Army Strained
+  unstrainLifted();sackLocks();
+  // 3. Season (Nov 30 2026: before the Bandits): this Season's income (in Winter, tax then the Winter bill; trade inside), its
+  // Extorts, then the Edict check. Diverted gold (Destabilize / Intercept Caravan) is measured before income, credited after
+  if(banditAuto())BST()._t=tTurn();
   const skims=banditSkims();   // Destabilize (bandit or player) / Intercept Caravan settle every Empire Phase, auto or not
-  // 4. Seasonal Yields: this Season's income; in Winter, tax then the Winter bill (trade inside)
   const ec={};P.forEach(p=>ec[p.id]=empEconomy(p.board));
   // "Whenever a player who isn't your Trade Partner receives Trade Income, they gain Doubt +N" (Corsair Haven)
   P.forEach(h=>srcMatch(h.board,"trade_doubt").forEach(x=>P.forEach(q=>{if(sameP(q,h)||effPair(h.id,q.id).trade||!(Math.round(ec[q.id].sn.trade||0)>0))return;
     const g=gainDoubt(q.board,+x.m[1],undefined,[{pid:String(h.id),kind:srcKind(x.n)}]);log.push(q.name+": Doubt +"+x.m[1]+" ("+x.n+" · "+h.name+")"+(g<+x.m[1]?" — "+(+x.m[1]-g)+" reduced (first Doubt)":""));})));
-  // 5. Extort (one effect resolving = one Extort: Black Market / Extort bonuses fire once per effect, when the step closes)
-  extortGroup(()=>{runAutoExtort().forEach(x=>log.push(x));runLoans().forEach(x=>log.push(x));runPillage().forEach(x=>log.push(x));if(skims.length)creditSkims(skims).forEach(x=>log.push(x));provinceCampExtort().forEach(x=>log.push(x));});delete BST()._t;
+  // 3 (cont.). Extorts ("In Spring: …" only in their Season; one effect resolving = one Extort: Black Market / Extort bonuses fire once per effect, when the step closes)
+  extortGroup(()=>{runAutoExtort().forEach(x=>log.push(x));runLoans().forEach(x=>log.push(x));runPillage().forEach(x=>log.push(x));if(skims.length)creditSkims(skims).forEach(x=>log.push(x));provinceCampExtort().forEach(x=>log.push(x));});
   P.forEach(p=>empEdicts(p.board));   // ... then the Edict check
-  // 6. Influence & Envoys: computed live from the new Era / Season
-  // 7. innate Public Order modifiers (first Doubt reductions)
+  // 4. Host resolves Bandit Mechanics (after income: Bandits act on this Season's Treasuries)
+  if(banditAuto())runBanditMechanics();
+  delete BST()._t;
+  // 5. Influence & Envoys: computed live from the new Era / Season
+  // 6. innate Public Order modifiers (first Doubt reductions)
   const po={};P.forEach(p=>po[p.id]=empPO(p.board,done[p.id]));
   return {rows:P.map(p=>Object.assign({pid:String(p.id),name:p.name,color:p.color},endRow(p.board,done[p.id],ec[p.id],po[p.id],ar[p.id]))),log};}
 // Build Timers halt while Insolvent
@@ -485,6 +492,7 @@ function canPlace(name, sid){
   if(sid==="faction"){const sim=occupants("faction").concat([{id:1e9,name}]),ex=exemptionsOf(sim);
     return ex.has(1e9)?{ok:true,rider:true}:{ok:false,why:"not efficient with a free faction piece"};}
   const tier=settTier(sid);
+  if((R[name]||{}).hamlet_only&&tier!=="Hamlet")return {ok:false,why:name+" can only be built in a Hamlet"};   // data HAMLET_ONLY (Manor House)
   const meta=settMeta(sid), cap=meta?meta.wards:0;
   const sim=occupants(sid).concat([{id:1e9,name}]);   // hypothetical (high id → existing riders keep their slot)
   const exempt=exemptionsOf(sim);

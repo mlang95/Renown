@@ -135,9 +135,26 @@ button.ghost:hover{background:var(--edge)}
   #rail #terrainRef{display:block}
   #terrainRef summary{display:none}
   #terrainRef td,#terrainRef th{color:#000;border-color:#ccc}
+  #terrainRef td:first-child{color:#000}
   #status{display:none}
   #board{padding:0;display:block}
   #board svg{width:100%;max-height:none}
+  /* one-page print (set at print time when the board leaves room): table beside (print-side) or below (print-below) */
+  body.print-side{display:flex;flex-direction:row-reverse;align-items:flex-start;gap:.18in}
+  body.print-side #stage{flex:1;min-width:0;height:auto;overflow:visible}
+  body.print-side #rail{break-before:auto;width:3.1in;flex:none;overflow:visible}
+  body.print-below{display:flex;flex-direction:column}
+  body.print-below #stage{height:auto;overflow:visible}
+  body.print-below #rail{break-before:auto;width:100%;overflow:visible}
+  body.print-below #terrainBody{display:flex;gap:.25in;align-items:flex-start}
+  body.print-below #terrainBody table{flex:1;margin-top:0 !important}
+  body.print-below #terrainBody .gl{display:none}
+  body.print-side #board svg, body.print-below #board svg{width:var(--pw);height:var(--ph);max-width:none}
+  body.print-side #terrainRef, body.print-below #terrainRef{margin-top:0}
+  body.print-side #terrainRef table, body.print-below #terrainRef table{font-size:8.2px}
+  body.print-side #terrainRef td, body.print-below #terrainRef td{padding:2.5px 5px 2.5px 0}
+  body.print-side #terrainRef .gl{font-size:8px}
+
 }
 @media (max-width:860px){
   /* Stacked layout: the page scrolls, so give the board a definite height
@@ -3902,7 +3919,7 @@ for (const k of Object.keys(STYLE.climates)) {
   PALETTES[k] = o;
 }
 const BASE = PALETTES[STYLE.default_climate];
-const TERRAIN_REF = {"terrain":{"Grassland":{"Effect":"Where Settlements can be chartered (a Hill counts).","Raw Materials":[]},"Wetlands":{"Effect":"Speed -1 per Territory moved through","Raw Materials":["Salt Works","Peat Bog"]},"Tundra":{"Effect":"gain Strained","Raw Materials":["Quarry","Salt Works"]},"Mountains":{"Effect":"Impassable","Raw Materials":["Furnace","Quarry"]},"Water":{"Effect":"Must end move after moving over 1 Water Territory (must end on land)","Raw Materials":["Fishmongery"]},"Forest":{"Effect":"Speed -1 per Territory moved through","Raw Materials":["Forestry"]},"Hill":{"Effect":"Gains Seize the Initiative."}},"tactical":{"Hill":{"identify":"Grassland fully ringed by grassland","effect":"If you Battle while your army is on a Hill, gain +1 Initiative every Skirmish. A Hill counts as Open Field: Ranged Weapons gain +1 to Strike."},"Open Field":{"identify":"Any other grassland","effect":"Ranged Weapons gain +1 to Strike."},"Forest":{"identify":"Forest","effect":"You may only play Scout, Ambush, Flank, or Defensive Formation. The defending player Seizes the Initiative."},"Mire":{"identify":"Wetlands","effect":"Gain Unwieldy and Immune Steady; -1 to Save."},"Tundra":{"identify":"Tundra","effect":"Gain Strained."},"Mountains":{"identify":"Mountains","effect":"Impassable."},"Water":{"identify":"Water","effect":"Must end Move after moving 1 Water Territory. Cannot Skirmish or Siege move."}},"tactical_global":["Any player may Fall Back after the first Skirmish."],"movement":{"Dirt Roads":{"Effect":"If you start a Prowess action within your Province, gain Speed +1"},"Stone Roads":{"Effect":"If you start a Prowess action within your Province, gain additional Speed +2"},"Bridge":{"Effect":"Immune Water Effect."},"Tunneler":{"Effect":"Immune Mountain Effect"},"Ancient Wilds":{"Effect":["Ignore all Speed -X from Terrain","Other armies gain Speed -2 in your Province."]},"Sea Lanes":{"Effect":"Immune Water Effect"}},"version":"0.4.9.9.19-d10-STrue","source":"CE"};
+const TERRAIN_REF = {"terrain":{"Grassland":{"Effect":"Where Settlements can be chartered (a Hill counts).","Raw Materials":[]},"Wetlands":{"Effect":"Speed \u22121 per Territory moved through","Raw Materials":["Salt Works","Peat Bog"]},"Barrens":{"Effect":"gain Strained","Raw Materials":["Quarry","Salt Works"]},"Mountains":{"Effect":"Impassable","Raw Materials":["Furnace","Quarry"]},"Water":{"Effect":"Must end move after moving over 1 Water Territory (must end on land)","Raw Materials":["Fishmongery"]},"Forest":{"Effect":"Speed \u22121 per Territory moved through","Raw Materials":["Carpentry"]},"Hill":{"Effect":"If you Battle while your army is on a Hill, gain +1 Initiative every Skirmish. A Hill counts as Open Field: Ranged Weapons gain +1 to Strike."}},"tactical":{"Hill":{"identify":"Grassland fully ringed by grassland","effect":"If you Battle while your army is on a Hill, gain +1 Initiative every Skirmish. A Hill counts as Open Field: Ranged Weapons gain +1 to Strike."},"Open Field":{"identify":"Any other grassland","effect":"Ranged Weapons gain +1 to Strike."},"Forest":{"identify":"Forest","effect":"You may only play Scout, Ambush, Flank, or Defensive Formation. The defending player Seizes the Initiative."},"Mire":{"identify":"Wetlands","effect":"Gain Unwieldy and Immune Steady; \u22121 to Save."},"Barrens":{"identify":"Barrens","effect":"Gain Strained."},"Mountains":{"identify":"Mountains","effect":"Impassable."},"Water":{"identify":"Water","effect":"Must end Move after moving 1 Water Territory. Cannot Skirmish or Siege move."}},"tactical_global":["Any player may Fall Back after the first Skirmish."],"movement":{"Dirt Roads":{"Effect":"If you start a Prowess action within your Province, gain Speed +1"},"Stone Roads":{"Effect":"If you start a Prowess action within your Province, gain additional Speed +2"},"Bridge":{"Effect":"Immune Water Effect."},"Tunneler":{"Effect":"Immune Mountain Effect"},"Ancient Wilds":{"Effect":["Ignore all Speed -X from Terrain","Other armies gain Speed -2 in your Province."]},"Sea Lanes":{"Effect":"Immune Water Effect"}},"version":"0.5.0.0","source":"CE"};
 /* pixel terrain props: GENERATED from sprites.py (prop: sprites + SCATTER), the
    same art and scatter the settlement board's map draws */
 const SPR = {"scatter":{"plains":{"layers":[{"p":[["tuft_a",2],["tuft_b",2],["tuft_c",1]],"n":[3,5],"r":0.72},{"p":[["flower",1]],"n":[0,1],"r":0.7}]},"water":{"layers":[{"p":[["wave_a",1],["wave_b",2]],"n":[1,3],"r":0.68}]},"forest":{"layers":[{"p":[["pine",1],["pine_s",2]],"n":[4,6],"r":0.6,"g":-3}]},"mountain":{"layers":[{"p":[["peak",1]],"n":[1,1],"r":0.12},{"p":[["peak_s",1]],"n":[1,2],"r":0.68,"g":-4}]},"hill":{"layers":[{"p":[["hump",1]],"n":[2,2],"r":0.42},{"p":[["tuft_a",1],["tuft_b",1]],"n":[1,2],"r":0.72}]},"tundra":{"tone":[0.16,0.1,0.42],"layers":[{"p":[["boulder",2],["blocks",1],["blocks_b",1]],"n":[1,2],"r":0.6},{"p":[["saltpan",1]],"n":[0,1],"r":0.55},{"p":[["crack_l",1]],"n":[1,2],"r":0.62}]},"wetland":{"layers":[{"p":[["pool",2],["pool_s",2]],"n":[2,3],"r":0.6},{"p":[["reeds",2],["cattail",2]],"n":[2,3],"r":0.66}]}},"S":{"prop:tuft_a":[".H.","HSH","ggg"],"prop:tuft_b":["H.H","SHS","ggg"],"prop:tuft_c":["H..H",".HH.","gggg"],"prop:wave_a":["HHH..","...HH","ggggg"],"prop:wave_b":["HH.","..H","ggg"],"prop:pine":["...D...","..DHD..",".DHHSD.","..DHD..",".DHHSD.","DHHHSSD","DDDDDDD","...D...","ggggggg"],"prop:pine_s":["..D..",".DHD.","DHHSD",".DHD.","DHHSD","DDDDD","..D..","ggggg"],"prop:peak":[".....D......","....DHD.....","...DHHSD....","...DHHSSD...","..DHHHSDSD..","..DHHHSSSD..",".DHHHSSSDSD.",".DHHSSSSSSD.","DHHSSSSDSSSD","DDDDDDDDDDDD","gggggggggggg"],"prop:peak_s":["...D...","..DHD..",".DHHSD.","DHHSSSD","DDDDDDD","ggggggg"],"prop:hump":["..DDDD..",".DHHHSD.","DHHHHSDD","DDDDDDDD","gggggggg"],"prop:pool":[".DDDDDD.","DHHHDDDD",".DDDDDD.","gggggggg"],"prop:pool_s":[".DDDD.","DHHDDD",".DDDD.","gggggg"],"prop:reeds":["H..H","H.H.","HH.H",".HH.","gggg"],"prop:cattail":["D..D","D..D","H.H.","HHH.","gggg"],"prop:boulder":[".DDDD.","DHHSSD","DHSSSD",".DDDD.","gggggg"],"prop:blocks":["..DDDDD..","..DHHSD..","..DHSSD..","DDDDDDDDD","DHHSDHHSD","DHSSDHSSD","DDDDDDDDD","ggggggggg"],"prop:blocks_b":["DDDDD....","DHHSD....","DHSSDDDDD","DDDDDHHSD","....DHSSD","....DDDDD","ggggggggg"],"prop:saltpan":["..DDDDD..",".DHHHHHD.","DHHHDHHHD",".DDDDDDD.","ggggggggg"],"prop:crack_l":["D......",".DD....","...D.DD","....D..","ggggggg"],"prop:flower":["y","S","g"]},"P":{"k":"#0e1220","w":"#e8d8b0","t":"#a8a0a0","u":"#605a68","r":"#a03a3a","d":"#2a1f30","y":"#ffd27a","f":"#ff9a3a","s":"#e8e4dc","m":"#8a96b0","b":"#8a5a3a","l":"#3a7a2a","c":"#c83a3a","a":"#5a4ab0","e":"#3a7ac8","n":"#24563a","g":"#2f4a2a","h":"#e0b088","p":"#9aa0b0","P":"#686e7c","q":"#c4c8d2","x":"#c8c0b4","H":"#a8c878","S":"#5a7a3a","D":"#34481f","W":"#afa08a","R":"#7d3237","B":"#6d4837","T":"#82797e","U":"#504857","Y":"#ec9d64","M":"#6d728a","C":"#993237","L":"#355f2c","E":"#355f9a","Z":"#afa9a8","A":"#4c3d8a","F":"#ec783a","N":"#264637","K":"#0e1220","j":"#a9846e"}};
@@ -4233,6 +4250,44 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 $('print').addEventListener('click', () => window.print());
+/* Print layout. Letter inside .3 in margins: portrait 7.9 x 10.4 in, landscape 10.4 x 7.9 in. The board and its terrain
+   table share one page when some arrangement (table beside: 3.3 in wide; table below: 2.6 in tall; either orientation)
+   still prints the board at 80% or more of its size alone on a page; otherwise the table goes on page 2, as before. */
+const PAGE = {portrait: [7.9, 10.4], landscape: [10.4, 7.9]}, BESIDE = 3.3, BELOW = 2.6, ONE_PAGE_MIN = 0.8;
+window.addEventListener('beforeprint', () => {
+  // the printed board leaves out the start zones (a setup aid on screen); afterprint puts the overlay back
+  const sz = $('showSet'); sz.dataset.wasOn = sz.checked ? '1' : '';
+  if (sz.checked) { sz.checked = false; render(); }
+  const svg = $('boardwrap').querySelector('svg');
+  const vb = svg && svg.viewBox && svg.viewBox.baseVal;
+  let best = null, alone = 0;
+  if (vb && vb.width && vb.height) {
+    const fit = (w, h) => Math.min(w / vb.width, h / vb.height);
+    for (const [o, [W, H]] of Object.entries(PAGE)) {
+      alone = Math.max(alone, fit(W, H));
+      for (const [mode, w, h] of [['side', W - BESIDE, H], ['below', W, H - BELOW]]) {
+        const s = fit(w, h);
+        if (!best || s > best.s) best = {s, o, mode};
+      }
+    }
+  }
+  const one = best && best.s >= ONE_PAGE_MIN * alone;
+  document.body.classList.toggle('print-side', !!one && best.mode === 'side');
+  document.body.classList.toggle('print-below', !!one && best.mode === 'below');
+  if (one) {
+    document.body.style.setProperty('--pw', (vb.width * best.s).toFixed(2) + 'in');
+    document.body.style.setProperty('--ph', (vb.height * best.s).toFixed(2) + 'in');
+  }
+  let st = $('printPage');
+  if (!st) { st = document.createElement('style'); st.id = 'printPage'; document.head.appendChild(st); }
+  st.textContent = one ? `@page{size:letter ${best.o};margin:.3in}` : '';
+  const ref = $('terrainRef'); ref.dataset.wasOpen = ref.open ? '1' : ''; ref.open = true;   // a closed <details> prints empty
+});
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('print-side', 'print-below');
+  const ref = $('terrainRef'); ref.open = ref.dataset.wasOpen === '1';
+  const sz = $('showSet'); if (sz.dataset.wasOn === '1' && !sz.checked) { sz.checked = true; render(); }
+});
 $('svg').addEventListener('click', () => {
   const n = presetSel.value.replace(/\W+/g, '-').toLowerCase();
   download(`renown-${n}-${$('seed').value}.svg`,

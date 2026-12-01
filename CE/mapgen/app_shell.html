@@ -135,9 +135,26 @@ button.ghost:hover{background:var(--edge)}
   #rail #terrainRef{display:block}
   #terrainRef summary{display:none}
   #terrainRef td,#terrainRef th{color:#000;border-color:#ccc}
+  #terrainRef td:first-child{color:#000}
   #status{display:none}
   #board{padding:0;display:block}
   #board svg{width:100%;max-height:none}
+  /* one-page print (set at print time when the board leaves room): table beside (print-side) or below (print-below) */
+  body.print-side{display:flex;flex-direction:row-reverse;align-items:flex-start;gap:.18in}
+  body.print-side #stage{flex:1;min-width:0;height:auto;overflow:visible}
+  body.print-side #rail{break-before:auto;width:3.1in;flex:none;overflow:visible}
+  body.print-below{display:flex;flex-direction:column}
+  body.print-below #stage{height:auto;overflow:visible}
+  body.print-below #rail{break-before:auto;width:100%;overflow:visible}
+  body.print-below #terrainBody{display:flex;gap:.25in;align-items:flex-start}
+  body.print-below #terrainBody table{flex:1;margin-top:0 !important}
+  body.print-below #terrainBody .gl{display:none}
+  body.print-side #board svg, body.print-below #board svg{width:var(--pw);height:var(--ph);max-width:none}
+  body.print-side #terrainRef, body.print-below #terrainRef{margin-top:0}
+  body.print-side #terrainRef table, body.print-below #terrainRef table{font-size:8.2px}
+  body.print-side #terrainRef td, body.print-below #terrainRef td{padding:2.5px 5px 2.5px 0}
+  body.print-side #terrainRef .gl{font-size:8px}
+
 }
 @media (max-width:860px){
   /* Stacked layout: the page scrolls, so give the board a definite height
@@ -582,6 +599,44 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 $('print').addEventListener('click', () => window.print());
+/* Print layout. Letter inside .3 in margins: portrait 7.9 x 10.4 in, landscape 10.4 x 7.9 in. The board and its terrain
+   table share one page when some arrangement (table beside: 3.3 in wide; table below: 2.6 in tall; either orientation)
+   still prints the board at 80% or more of its size alone on a page; otherwise the table goes on page 2, as before. */
+const PAGE = {portrait: [7.9, 10.4], landscape: [10.4, 7.9]}, BESIDE = 3.3, BELOW = 2.6, ONE_PAGE_MIN = 0.8;
+window.addEventListener('beforeprint', () => {
+  // the printed board leaves out the start zones (a setup aid on screen); afterprint puts the overlay back
+  const sz = $('showSet'); sz.dataset.wasOn = sz.checked ? '1' : '';
+  if (sz.checked) { sz.checked = false; render(); }
+  const svg = $('boardwrap').querySelector('svg');
+  const vb = svg && svg.viewBox && svg.viewBox.baseVal;
+  let best = null, alone = 0;
+  if (vb && vb.width && vb.height) {
+    const fit = (w, h) => Math.min(w / vb.width, h / vb.height);
+    for (const [o, [W, H]] of Object.entries(PAGE)) {
+      alone = Math.max(alone, fit(W, H));
+      for (const [mode, w, h] of [['side', W - BESIDE, H], ['below', W, H - BELOW]]) {
+        const s = fit(w, h);
+        if (!best || s > best.s) best = {s, o, mode};
+      }
+    }
+  }
+  const one = best && best.s >= ONE_PAGE_MIN * alone;
+  document.body.classList.toggle('print-side', !!one && best.mode === 'side');
+  document.body.classList.toggle('print-below', !!one && best.mode === 'below');
+  if (one) {
+    document.body.style.setProperty('--pw', (vb.width * best.s).toFixed(2) + 'in');
+    document.body.style.setProperty('--ph', (vb.height * best.s).toFixed(2) + 'in');
+  }
+  let st = $('printPage');
+  if (!st) { st = document.createElement('style'); st.id = 'printPage'; document.head.appendChild(st); }
+  st.textContent = one ? `@page{size:letter ${best.o};margin:.3in}` : '';
+  const ref = $('terrainRef'); ref.dataset.wasOpen = ref.open ? '1' : ''; ref.open = true;   // a closed <details> prints empty
+});
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('print-side', 'print-below');
+  const ref = $('terrainRef'); ref.open = ref.dataset.wasOpen === '1';
+  const sz = $('showSet'); if (sz.dataset.wasOn === '1' && !sz.checked) { sz.checked = true; render(); }
+});
 $('svg').addEventListener('click', () => {
   const n = presetSel.value.replace(/\W+/g, '-').toLowerCase();
   download(`renown-${n}-${$('seed').value}.svg`,

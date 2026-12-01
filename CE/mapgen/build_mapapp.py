@@ -167,10 +167,13 @@ def terrain_ref(data_dir):
     folder it came from so a mis-sourced table is visible in the app."""
     sys.path.insert(0, os.path.abspath(data_dir))
     import renown_data as rd
+    # names as players read them (NAME_DISPLAY: Tundra prints Barrens), keys included - the app looks rows up by them
+    disp = getattr(rd, "display_text", None)
+    shown = (lambda v: json.loads(disp(json.dumps(v)))) if disp else (lambda v: v)
     return {
-        "terrain": rd.TERRAIN,
-        "tactical": rd.TACTICAL_TERRAIN,
-        "tactical_global": list(getattr(rd, "TACTICAL_GLOBAL", [])),
+        "terrain": shown(rd.TERRAIN),
+        "tactical": shown(rd.TACTICAL_TERRAIN),
+        "tactical_global": shown(list(getattr(rd, "TACTICAL_GLOBAL", []))),
         "movement": getattr(rd, "MOVEMENT_MODIFIERS", {}),
         "version": str(getattr(rd, "VERSION", "?")),
         "source": os.path.basename(os.path.abspath(data_dir)),

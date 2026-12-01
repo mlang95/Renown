@@ -529,7 +529,7 @@ function wireInsp(host){const P=host.querySelector("#inspPanel");if(!P)return;
     bqStart({kind:"battle",A:{pid:String(p.id),aid:String(a.id)},B:t.B,seize:t.seize,src:t.src});});
   P.querySelectorAll("[data-insp-sf]").forEach(b=>b.onclick=()=>{const o=JSON.parse(b.dataset.inspSf),besieger=o.kind==="sally"&&o.B&&pById(o.B.pid);
     if(besieger&&srcHas(besieger.board,"no_sally_forth")){flash(besieger.name+"'s "+srcMatch(besieger.board,"no_sally_forth")[0].n+" prevents Sally Forth");return;}
-    if(o.kind==="sally"&&tPhase()!=="empire")flash("⚑ Sally Forth is announced at the Start of the Empire Phase (step 2, after Endurance)");bqStart(o);});
+    if(o.kind==="sally"&&tPhase()!=="rest")flash("⚑ Sally Forth is announced in the Rest Phase (step 3, after Recover)");bqStart(o);});
   P.querySelectorAll("[data-insp-rename]").forEach(b=>b.onclick=()=>{const [pid,sid]=b.dataset.inspRename.split(":"),q=pById(pid),st=q&&settById(q,sid);if(!st)return;
     const nm=genPlaceName(nameCulture(q.board));if(nm){st.name=nm;save();render();}});
   P.querySelectorAll("[data-insp-name]").forEach(inp=>inp.onchange=()=>{const [pid,sid]=inp.dataset.inspName.split(":"),q=pById(pid),st=q&&settById(q,sid);
@@ -1145,7 +1145,7 @@ function banditSkims(){const B=BST(),out=[],w=curSeason()==="Winter";
 // "Each Empire Phase, Extort the whole Treasury of every Bandit Camp within your Province" (Outlaw Rookery), in the
 // Extort step after Pillage and the diverted gold; a camp whose Army is out keeps its Treasury at home, so it counts
 function provinceCampExtort(){const M=mapState(),out=[];if(!M.grid)return out;
-  D.players.forEach(p=>srcMatch(p.board,"province_camp_extort").forEach(x=>{const pv=provinceOf(p);
+  D.players.forEach(p=>srcMatch(p.board,"province_camp_extort").filter(x=>inSeasonOK(x.m[0])).forEach(x=>{const pv=provinceOf(p);
     Object.keys(M.camps||{}).forEach(k=>{const cp=M.camps[k];if(cp.home||!pv.has(k)||!(+cp.gold>0))return;
       const t=extortGold({camp:cp,name:"Bandits"},{b:p.board},cp.gold,x.n+": camp @ "+k);if(t)out.push(p.name+" extorts "+t.toLocaleString()+" from the Bandit Camp @ "+k+" ("+x.n+")");});}));
   return out;}

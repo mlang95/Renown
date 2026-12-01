@@ -60,8 +60,8 @@ can't reach the other Phase's Envoys: it is read as that Phase's Envoys (Envoy P
 | The Blazing Standard | Faction | During Envoy Declaration, if you don't have an Army of 25 Knight's Templar, you must send a Prowess Envoy | - | - | - |
 | The Inner Circle | Faction | Each player allied with you has Authority +1 on their Personal Envoys | - | - | personal |
 | The Inner Circle | Faction | Once per Envoy Phase, you may spend 1 of an ally's Influence, targeting your own Envoys if you wish | envoy | once | personal (by Phase) |
-| The Velvet Hand | Faction | Each Empire Phase: a player who supported a Personal Envoy you sent that passed gains Faith +1 | empire | each | personal |
-| The Velvet Hand | Faction | if that Personal Envoy was endorsed, they Extort 500 gold from you | - | - | personal |
+| The Velvet Hand | Faction | When a player Supports a Personal Envoy you sent and it passes, they gain Faith +1 | - | - | personal |
+| The Velvet Hand | Faction | if that Personal Envoy is Endorsed, they Extort 500 gold from you | - | - | personal |
 | The Smoldering Crown | Faction | A Prowess Envoy you send can't fail or be condemned & will instead pass | - | - | - |
 | The Iron Whisper | Faction | You have Authority +1 on Cunning Envoys for each Army you control | - | - | - |
 | The Endless Host | Faction | while you don't, you must send all of your Prowess Envoys in the Envoy Phase | envoy | each | personal (by Phase) |
