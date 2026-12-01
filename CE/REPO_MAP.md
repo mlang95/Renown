@@ -1,6 +1,6 @@
 # REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`)
 
-Generated 2026-12-01 · data VERSION `0.5.0.0` · HEAD `f1b88a99 2026-12-01`
+Generated 2026-12-01 · data VERSION `0.5.0.0` · HEAD `a45944d2 2026-12-01`
 
 Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to the repo root.
 
@@ -81,7 +81,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\INFLUENCE_WORDING_AUDIT.md` | 76 | Influence / Authority wording audit |
 | `CE\PLAYSTYLE_REVIEW.md` | 105 | Playstyle reference — fit review (SIMPLE build, 2026-10-30) |
 | `CE\PRONOUN_WORDING_AUDIT.md` | 85 | "You / this player / the target" wording audit |
-| `CE\REPO_MAP.md` | 1367 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
+| `CE\REPO_MAP.md` | 916 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
 | `CE\RULES_AUDIT.md` | 130 | Rules audit — RULES_push_simple.md (Nov 18) |
 | `CE\RULES_push.md` | 649 | Renown |
 | `CE\RULES_push_simple.md` | 785 | Renown |
@@ -682,7 +682,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `FORUM_DOMAIN` | 3851 | NoneType |  |
 | `FORUM_ACTIONS` | 3852 | int | 1 |
 | `PHASES` | 3853 | tuple | 5 |
-| `STARTING_TURN_PHASE_OPENER` | 3854 | str | 'Works' |
+| `STARTING_TURN_PHASE_OPENER` | 3854 | str | 'Envoy' |
 | `EMPIRE_START_TIERS` | 3858 | tuple | 2 |
 | `STARTING_TREASURY` | 3859 | int | 10000 |
 | `TWO_PLAYER_NO_ALLIANCES` | 3866 | bool | True |
