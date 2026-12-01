@@ -1828,7 +1828,7 @@ function seasonBase(m,sea){const E=seasonEcon();if(!E)return m.baseNet!=null?m.b
 function yearBase(b){if(!seasonEcon())return seasonNet(b).base;const m=boardMetrics(b);return SEAS_ORDER.reduce((t,s)=>t+seasonBase(m,s),0)/(SEAS_ORDER.length||1);}
 // Setup → turn 1: the seasonal economy's start_season, and its start_phase (Works / Diplomacy names accepted); returns the phase to open on, or null
 function seasonStart(){const E=seasonEcon();if(!E)return null;if(E.start_season&&SEAS[E.start_season])D.season=E.start_season;
-  const ph=String(E.start_phase||"").toLowerCase(),map={works:"council",diplomacy:"envoy"};return E.start_phase?(map[ph]||ph):null;}
+  const ph=String(E.start_phase||"").toLowerCase(),map={works:"council",diplomacy:springWorksDiplo()?"council":"envoy"};return E.start_phase?(map[ph]||ph):null;}
 // Season text: the seasonal economy's wording while it is on
 function seaFx(s){const E=seasonEcon();return (E&&(E.effects||{})[s])||((SEAS[s]||{}).effect)||"";}
 // metrics for any board (used by dashboards)
