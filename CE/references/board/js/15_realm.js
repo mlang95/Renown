@@ -406,7 +406,7 @@ function dockHTML(R){
       (ms?'<span>Mission: <b>'+esc(ms)+'</b></span>'+(domStarted(R,ms)?'':'<button data-do="mission" data-dom="" data-src="'+esc(E2.id)+'" data-who="'+E2.owner.id+'">cancel</button>'):
         open.length?open.map(d=>'<button data-do="mission" data-dom="'+d+'" data-src="'+esc(E2.id)+'" data-who="'+E2.owner.id+'">'+d+'</button>').join(""):'<span class="note">every Domain has started voting</span>')+'</div>');});
   // 6. Envoys: the phase's queue, resolved and upcoming, with your pre-votes inline
-  if(vt&&tOrder().some(p=>sameP(p,qp)))h+=envoyQueueHTML(R,qp,ph);
+  if(vt&&!(ph==="council"&&springWorksDiplo())&&tOrder().some(p=>sameP(p,qp)))h+=envoyQueueHTML(R,qp,ph);   // Spring's Diplomacy Phase: no Works actions
   // 6b. Actions: who did what to whom (this turn once Envoys perform; the turn before during the Empire and Council Phases)
   if(ph!=="envoy"||allActs(tTurn()).length)h+=realmActsHTML(qp);
   // 7. Influence & Envoys (Council and Envoy Phases)

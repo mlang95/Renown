@@ -217,7 +217,7 @@ function tSim(){
   if(!ord.length){R.waiting="seat";return R;}
   if(!t.phaseTs){R.waiting="start";return R;}
   if(ph==="envoy"&&springDiplo()){if(dsOn()&&!dsAllDone()){R.waiting="diplomacy";return R;}R.done=true;R.spring=true;return R;}   // Spring: the Diplomacy Phase
-  if(ph==="council"&&springWorksDiplo()){if(dsOn()&&!dsAllDone()){R.waiting="diplomacy";return R;}R.done=true;R.spring=true;return R;}   // Spring: the Diplomacy Phase in the Works slot
+  if(ph==="council"&&springWorksDiplo()){R.councilDom=councilDomNow();if(dsOn()&&!dsAllDone()){R.waiting="diplomacy";return R;}R.done=true;R.spring=true;return R;}   // Spring: the Diplomacy Phase in the Works slot
   let clock=t.phaseTs;
   function runSlot(key,who,rec){
     const start=clock,ov=(t.deadlines||{})[key],ext=(t.extraTime||{})[key]||0,dl=ov!=null?+ov:(TM>0?start+TM+ext:Infinity),sk=t.skip[key];let res=null;

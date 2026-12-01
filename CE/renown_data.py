@@ -3851,7 +3851,7 @@ ENVOY_PHASE_SPRING = None   # Spring's Envoy Phase runs as in any Season (Nov 24
 FORUM_DOMAIN = None                   # Diplomacy only in Spring: the Envoy Phase keeps a plain Forum
 FORUM_ACTIONS = 1
 PHASES = ("Empire", "Works" if PHASE_REFORM else "Council", "Envoy", "Battle", "Rest")
-STARTING_TURN_PHASE_OPENER = PHASES[1]
+STARTING_TURN_PHASE_OPENER = PHASES[2]   # turn 1 opens at the Envoy Phase, skipping Spring's Diplomacy Phase (Dec 1 2026)
 # ACTIONS["Move"] says "March (move up to 2x Speed)"
 # STANDING_ARMY_SIEGE_MODIFIER removed from play (an Army within Range 0 no longer adds to the Siege Timer)
 # economy.py has this as a local constant (EMPIRE_START)
@@ -5454,7 +5454,7 @@ SEASONAL_ECONOMY = {
     "bill_season": "Winter",
     "pillage_season": "Summer",
     # the game starts in this Season, at start_phase of turn 1 (None = the usual opener, STARTING_TURN_PHASE_OPENER:
-    # the Works Phase; "Battle" would skip Spring's Works and Diplomacy Phases)
+    # the Envoy Phase, after Spring's Diplomacy Phase)
     "start_season": "Spring",
     "start_phase": None,
 
