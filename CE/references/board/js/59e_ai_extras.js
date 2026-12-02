@@ -127,7 +127,7 @@ function aiIntrigue(p,R){const t=tTurn(),pt=PT(p),c=tCurW(p),plan=R.plan||[],riv
   // Colossus: put part of this turn's unspent Influence on the seat's own Envoys (the Domain the effect names, if any)
   {const h=srcMatch(p.board,"colossus_self")[0];if(h){const dom=DOMAINS.includes(h.m[2])?h.m[2]:null,room=Math.floor(Math.max(0,(R.pool[p.id]||0)-(R.spent[p.id]||0))*(+aiFxCfg().colossusShare||0.5));
     let left=room;c.selfSup=c.selfSup||{};plan.filter(E=>sameP(E.owner,p)&&!E.council&&(!dom||E.dom===dom)).forEach(E=>{if(left<=0)return;const x=Math.min(left,voteCap(p,E.dom,false));if(x>0){c.selfSup[E.id]=x;left-=x;}});
-    if(room>left)aiNote(p,h.n+": Support "+(room-left)+" on own Envoys");}}}
+    if(room>left)aiNote(p,h.n+": Support "+(room-left)+" on own Envoys",true);}}}
 // The simulator marks AI seats auto (PT.auto), so the board skips their Intrigue / Tally slots at once (runSlot: no record → auto) and
 // R.waiting never names them. tSim replays every slot from the records each call, so a record made later still counts (rec.ts <=
 // deadline): an AI seat records its Intrigue choices once the Envoys are declared, its Tally Support / Endorse once the votes are in,
@@ -138,7 +138,7 @@ function aiEnvoyPre(p,R){const c=tCurW(p),st=R.stage||"",ok=["intrigue","vote","
     {const o=tallySupportOf(p);if(o&&!c.tallySup){const own=main.filter(E=>sameP(E.owner,p)&&!E.council&&!E.fixed&&E.dom.toLowerCase()===o.dom.toLowerCase());
       const room=Math.max(0,(R.pool[p.id]||0)-(R.spent[p.id]||0));let best=null;
       own.forEach(E=>{const cap=Math.min(voteCap(p,E.dom,false),room);[ETH.Passed,ETH.Endorsed].forEach(t=>{const need=t-E.net;if(need>0&&need<=cap&&(!best||need<best.x))best={E,x:need};});});
-      c.tallySup=best?{envoy:best.E.id,x:best.x,ts:tnow()}:{ts:tnow()};if(best)aiNote(p,o.src+": Support "+best.x+" on own "+best.E.dom+" Envoy");ch=true;}}
+      c.tallySup=best?{envoy:best.E.id,x:best.x,ts:tnow()}:{ts:tnow()};if(best)aiNote(p,o.src+": Support "+best.x+" on own "+best.E.dom+" Envoy",true);ch=true;}}
     {const src=tallyEndorseOf(p);if(src&&!c.tallyEnd){const E=main.find(E=>sameP(E.owner,p)&&!E.council&&!E.fixed&&E.out==="Passed");c.tallyEnd=E?{envoy:E.id,ts:tnow()}:{ts:tnow()};if(E)aiNote(p,src+": Endorsed "+envLabel(E));ch=true;}}
     {const src=srcMatch(p.board,"forge_retry")[0];if(src&&!c.retryDec&&!(PT(p).forgeRetry&&PT(p).forgeRetry.turn===tTurn())){const E=main.find(E=>sameP(E.owner,p)&&E.dom==="Cunning"&&E.out==="Failed");
       if(E){if(aiDoms(p).includes("Cunning")){const fr=(tCur(p).perform||{})[E.id]||{};PT(p).forgeRetry={turn:tTurn(),from:E.id,excludeTarget:fr.target?String(fr.target):"",src:src.n};c.retryDec={send:true,ts:tnow()};aiNote(p,src.n+": another Cunning Envoy");}

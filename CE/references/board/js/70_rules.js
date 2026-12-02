@@ -53,6 +53,7 @@ function pietyBlocked(p){if(RC.FAITH_FICKLE_PO==null||!p||srcHas(p.board,"waveri
   return po<+RC.FAITH_FICKLE_PO?"Wavering Devotion: Public Order "+po+" is below "+RC.FAITH_FICKLE_PO+" — no Piety Envoys":"";}
 // ---- action restrictions & riders (shown as flags; hard restrictions are enforced after game start) ----
 function actRestrict(owner,action,target){const a=(DATA.actions||{})[action]||{},out=[];
+  if(action==="Declare War"&&typeof isHB==="function"){if(isHB(owner))out.push(HB_NAME+": can't Declare War");if(target&&isHB(target))out.push(target.name+" ("+HB_NAME+"): can't be the target of Declare War");}
   const hit=(c)=>{const lc=c.toLowerCase();return lc.includes(action.toLowerCase())||(a.domain&&new RegExp("\\b"+a.domain+" actions","i").test(c));};
   // each clause of a "can't …" list on its own; "build Holdings that require <Standing>" limits which Holdings (pLegal), not the Build action
   srcRows(owner.board,"_cant").forEach(x=>{String(x.r).split(/,\s*(?:or\s+)?|\s+or\s+(?=(?:perform|build|enter|declare|sign|target)\b)/i).map(c=>c.trim()).filter(Boolean)
@@ -360,34 +361,88 @@ function fdGold(b,side,n){if(!(n>0))return 0;let t=0;
 
 // ---- Sieges (realm timers with kind:"siege"): besieged Settlements, Capture, Sack ----
 function siegeOn(pid,sid){return realmTimers().some(t=>t.kind==="siege"&&String(t.tp)===String(pid)&&String(t.sid)===String(sid));}
+// no one can Lay Siege to a Settlement under a Siege, Capture or Sack Timer (a Sacked Settlement: until its Sack Timer resolves)
+function siegeBlocked(pid,sid){return realmTimers().some(t=>(t.kind==="siege"||t.kind==="capture"||t.kind==="sack")&&t.tp!=null&&String(t.tp)===String(pid)&&String(t.sid)===String(sid));}
+// Lay Siege: fill the Siege calculator and start the Siege Timer at its total (the Timer row's ± adjusts it); null if already besieged
+function laySiegeStart(p,a,q,st){if(!p||!a||!q||!st||siegeBlocked(q.id,st.id))return null;
+  Object.assign(siegeState(),{mode:"Lay Siege",tp:String(q.id),sid:st.id,by:String(p.id),aid:String(a.id),army:armiesInside(q,st).length>0,att:0,def:0});
+  const c=siegeCalc();realmTimers().push({type:"Siege Timer",label:p.name+" → "+q.name+" · "+(st.name||st.tier),n:c.total,kind:"siege",tp:q.id,sid:st.id,by:String(p.id),aid:String(a.id)});
+  return c.total;}
+// ---- Siege Timer at 0 (RULES › Siege Timer): an Army or Garrison inside → the Siege Battle is queued (AI-only ones are fought at
+// once, aiAutoBattle); none inside, or the besieger won it (t.won) → Capture or Sack: Bandits Sack, an AI besieger chooses
+// (aiSiegeChoice), a player uses the Timer row. Run by the AI driver (aiTick); the simulator resolves Sieges itself (AI_AUTO_BATTLE off).
+function siegeDefender(q,st){const d=armiesInside(q,st).find(x=>(+x.a.count||0)>0);if(d)return {pid:String(d.p.id),aid:String(d.a.id)};
+  const g=garrisonOf(q,st.id);return g&&(+g.count||0)>0?{pid:String(q.id),aid:"g:"+st.id}:null;}
+function siegeBattleQueued(t){return !!t.sbq&&bq().some(o=>o.id===t.sbq);}
+// a player's Siege at 0 that can't be Captured or Sacked yet: an Army or Garrison is inside and the besieger hasn't won the Siege Battle
+function siegeDefenderHolds(t){if(!t||t.kind!=="siege"||t.bandit||t.won)return false;const q=pById(t.tp),st=q&&settById(q,t.sid);return !!(st&&siegeDefender(q,st));}
+function siegeCaptureAt(i,t){const by=pById(t.by),ch=by&&typeof aiSiegeChoice==="function"?aiSiegeChoice(by,t):"capture";
+  if(ch&&ch.sack!=null){sackApply(i,ch.sack);if(by)aiNote(by,"Sacked "+(t.label||""));return;}
+  realmTimers().splice(i,1,{type:"Capture Timer",kind:"capture",tp:t.tp,sid:t.sid,by:t.by,aid:t.aid,label:t.label,n:+((TMR["Capture Timer"]||{}).default)||1});
+  if(by)aiNote(by,"Siege won — Capture Timer: "+(t.label||""));}
+function boardSiegesDue(){if(!AI_AUTO_BATTLE)return false;const T=realmTimers();let ch=false;
+  for(let i=T.length-1;i>=0;i--){const t=T[i];if(!t||t.kind!=="siege"||+t.n>0||siegeBattleQueued(t))continue;
+    const q=pById(t.tp),st=q&&settById(q,t.sid);if(!q||!st){T.splice(i,1);ch=true;continue;}
+    if(t.bandit){const M=mapState(),ck=Object.keys(M.camps).find(k=>M.camps[k].uid===t.bandit);if(!ck){T.splice(i,1);ch=true;continue;}
+      const B=siegeDefender(q,st);
+      if(B)t.sbq=bqStart({kind:"siege",A:{kind:"bandit",camp:ck},B,seize:"",src:"Bandit Siege"}).id;
+      else{bLog(banditSack(t),ck);endSettlementSieges(t.tp,t.sid);banditReturn(ck);}
+      ch=true;continue;}
+    const by=t.by!=null?pById(t.by):null;if(!by)continue;
+    if(t.aid!=null&&!(by.board.armies||[]).some(a=>String(a.id)===String(t.aid)&&(+a.count||0)>0)){T.splice(i,1);ch=true;continue;}   // its besieging Army is gone: the Siege is broken
+    if(!t.won&&negSiegeDue(t))continue;   // Siege Timer 0: one more Negotiate before it resolves (18_negotiate.js)
+    if(!t.won){const B=t.aid!=null?siegeDefender(q,st):null;
+      if(B){t.sbq=bqStart({kind:"siege",A:{pid:String(t.by),aid:String(t.aid)},B,seize:"",src:"Siege resolution"}).id;ch=true;continue;}
+      t.won=true;ch=true;}
+    if(aiOn(by)){siegeCaptureAt(i,t);ch=true;}}
+  return ch;}
 function endSettlementSieges(pid,sid){const T=realmTimers();for(let i=T.length-1;i>=0;i--)if(T[i].kind==="siege"&&String(T[i].tp)===String(pid)&&String(T[i].sid)===String(sid))T.splice(i,1);}
 function besiegedCount(p){return (p.board.settlements||[]).filter(s=>siegeOn(p.id,s.id)).length;}
 function pById(id){return D.players.find(q=>String(q.id)===String(id))||null;}
 function nextId(list){return list.reduce((m,x)=>typeof x.id==="number"&&x.id>=m?x.id+1:m,1);}
-function captureTransfer(t){const from=pById(t.tp),to=pById(t.by);if(!from||!to)return "Capture: player missing";
+// s.chartered: the player who chartered it (kept through every capture); s.capOf: it is that player's capital, held by someone else
+// (Vassalization reads both at the end of the Rest Phase, vassalizeDue). ret: true = handing it back to its charterer, "deal" = given in a
+// Negotiate (18_negotiate.js); neither logs a capture
+function captureTransfer(t,ret){const from=pById(t.tp),to=pById(t.by);if(!from||!to)return "Capture: player missing";
   const fb=from.board,tb=to.board,s=(fb.settlements||[]).find(x=>String(x.id)===String(t.sid));if(!s)return "Capture: Settlement gone";
   tb.settlements=tb.settlements||[];tb.placed=tb.placed||[];
   const nid=nextId(tb.settlements),old=s.id,wasCap=!!s.capital;let pid0=nextId(tb.placed);
+  if(s.chartered==null)s.chartered=String(from.id);if(wasCap&&s.chartered===String(from.id))s.capOf=String(from.id);
   fb.settlements=fb.settlements.filter(x=>x!==s);s.id=nid;s.capital=false;tb.settlements.push(s);
-  if(wasCap)vassalizeBy(from,to);
+  if(s.capOf!=null&&String(s.capOf)===String(to.id)){s.capital=true;delete s.capOf;}   // back with its charterer: their capital again
   const moved=(fb.placed||[]).filter(q=>q.sid===old);fb.placed=(fb.placed||[]).filter(q=>q.sid!==old);
-  moved.forEach(q=>{q.id=pid0++;q.sid=nid;tb.placed.push(q);});
+  const rid={};moved.forEach(q=>{rid[String(q.id)]=String(pid0);q.id=pid0++;q.sid=nid;if(ret===true)delete q.captured;else q.captured=true;tb.placed.push(q);});   // captured: may exceed Empire scope (Dec 1 2026)
   const M=mapState();Object.keys(M.cells).forEach(k=>{const c=M.cells[k];if(c.type!=="Army"&&String(c.player)===String(from.id)&&String(c.sid)===String(old)){c.player=to.id;c.sid=nid;}});
+  // its map Wards go with it (their root Holdings were renumbered above)
+  Object.keys(M.wards||{}).forEach(k=>{const w=M.wards[k];if(String(w.player)===String(from.id)&&String(w.sid)===String(old)){w.player=to.id;w.sid=nid;if(rid[String(w.root)]!=null)w.root=rid[String(w.root)];}});
   if(D.players.indexOf(from)===D.active||D.players.indexOf(to)===D.active)reindex();
+  if(ret)return (s.name||s.tier)+(ret==="deal"?" passes to "+to.name+" by agreement":" returns to "+to.name);
   chron("capture",{player:to.name,other:from.name,settlement:s.name||s.tier});
   return to.name+" captures "+(s.name||s.tier)+" from "+from.name+" ("+moved.length+" Holding"+(moved.length===1?"":"s")+")";}
-// Vassalize (Nov 23 2026): capturing a player's capital makes them the captor's Vassal and scores the captor's Vassalize Edict.
-// The Vassal side mirrors the Diplomacy tab's Vassal choice: its Treaties end, it leaves its Alliance, its own Vassals follow.
+// Vassalization (RULES › Vassalization; Dec 1 2026, was: capturing a capital Vassalized at once): at the end of the Rest Phase, a
+// player whose capital another player Controls, while they Control no Settlement and no Army, becomes that player's Vassal; every
+// Settlement the Suzerain Controls that the Vassal chartered goes back to the Vassal. Run from tEndTurn (the board and the simulator).
+function vassalizeDue(){const out=[];
+  D.players.forEach(v=>{if(isVassal(v.id)||(v.board.settlements||[]).length||(v.board.armies||[]).length)return;
+    const S=D.players.find(q=>!sameP(q,v)&&(q.board.settlements||[]).some(x=>x.capOf!=null&&String(x.capOf)===String(v.id)));if(!S)return;
+    (S.board.settlements||[]).filter(x=>x.chartered!=null&&String(x.chartered)===String(v.id)).forEach(x=>out.push(captureTransfer({tp:S.id,by:v.id,sid:x.id},true)));
+    vassalizeBy(v,S);out.push(v.name+" becomes "+S.name+"'s Vassal");noteAdd(v,"Vassal of "+S.name);noteAdd(S,v.name+" is your Vassal");});
+  return out;}
+// Vassalize: the Vassal's Treaties end, it leaves its Alliance, its own Vassals follow (the Diplomacy tab's Vassal choice);
+// the Suzerain scores its Vassalize Edict.
 function vassalizeBy(from,to){const d=diplo(),me=String(from.id),v=String(to.id);if(me===v||String(d.suzerain[v])===me||String(d.suzerain[me])===v)return;
   d.suzerain[me]=v;Object.keys(d.pairs).forEach(k=>{if(k.split("|").includes(me))delete d.pairs[k];});
   delete d.member[me];Object.keys(d.alliances).forEach(k=>{if(!Object.values(d.member).includes(k))delete d.alliances[k];});
   Object.keys(d.suzerain).forEach(q=>{if(String(d.suzerain[q])===me)d.suzerain[q]=v;});
   // one Vassalize Edict for each player Vassalized for the first time (Nov 26 2026)
   if(EDICTS.Vassalize&&!from.board.wasVassal)edictPend(to.board,"Vassalize",from.name);from.board.wasVassal=true;
-  chron("vassal",{player:to.name,other:from.name});}
+  // Vassalized while Bankrupt (RULES › Insolvency & Bankruptcy): the debt is forgiven; the Suzerain pays the Vassal's Treasury up to 0
+  {const debt=-(+from.board.treasury||0);if(debt>0){tGold(to.board,-debt,"Vassal "+from.name+"'s debt");tGold(from.board,debt,"Debt forgiven (Vassal of "+to.name+")");}}
+  }   // the Chronicle records it from the Suzerain change (chronTick: {player: Vassal, other: Suzerain})
 // Heritage "When you Capture a Settlement, you may instead destroy it": the Settlement, its Holdings and its Wards leave play
 function captureDestroy(t){const from=pById(t.tp),to=pById(t.by);if(!from)return "Destroy: player missing";const fb=from.board,s=(fb.settlements||[]).find(x=>String(x.id)===String(t.sid));if(!s)return "Destroy: Settlement gone";
-  const old=s.id,n=(fb.placed||[]).filter(q=>String(q.sid)===String(old)).length;if(s.capital&&to)vassalizeBy(from,to);fb.settlements=fb.settlements.filter(x=>x!==s);fb.placed=(fb.placed||[]).filter(q=>String(q.sid)!==String(old));
+  if(s.capital&&to)return captureTransfer(t);   // a capital can't be destroyed: it is Captured
+  const old=s.id,n=(fb.placed||[]).filter(q=>String(q.sid)===String(old)).length;fb.settlements=fb.settlements.filter(x=>x!==s);fb.placed=(fb.placed||[]).filter(q=>String(q.sid)!==String(old));
   (fb.armies||[]).forEach(a=>{if(String(a.sid)===String(old))delete a.sid;});D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{if(a.inAlly&&String(a.inAlly.pid)===String(from.id)&&String(a.inAlly.sid)===String(old))delete a.inAlly;}));
   const M=mapState();Object.keys(M.cells).forEach(k=>{const c=M.cells[k];if(c.type!=="Army"&&String(c.player)===String(from.id)&&String(c.sid)===String(old))delete M.cells[k];});
   Object.keys(M.wards||{}).forEach(k=>{const w=M.wards[k];if(String(w.player)===String(from.id)&&String(w.sid)===String(old))delete M.wards[k];});
@@ -412,7 +467,7 @@ function sackApply(i,wardIdx){const T=realmTimers(),t=T[i];if(!t)return;const fr
   const x=extortGold({b:fb},{b:to.board},(+RC.SACK_EXTORT_PER_TIER||0)*tierN,"Sack");log.push("extort "+x.toLocaleString());
   const a=(to.board.armies||[]).find(z=>String(z.id)===String(t.aid)),uid="sk"+Date.now();
   if(a){a.strained=true;a.sackT=uid;}
-  T.push({type:"Sack Timer",kind:"sack",uid,by:to.id,aid:t.aid,label:to.name+" · sacked "+from.name+"'s "+(s.name||s.tier),n:+((TMR["Sack Timer"]||{}).default)||1});endSettlementSieges(t.tp,t.sid);
+  T.push({type:"Sack Timer",kind:"sack",uid,by:to.id,aid:t.aid,tp:t.tp,sid:s.id,label:to.name+" · sacked "+from.name+"'s "+(s.name||s.tier),n:+((TMR["Sack Timer"]||{}).default)||1});endSettlementSieges(t.tp,t.sid);
   flash("Sack: "+log.join(" · "));}
 // Bandit sieges always sack after winning their resolution battle; use the first Ward as the automatic choice.
 function banditSack(t){if(!t||!t.bandit)return "";const from=pById(t.tp),s=from&&(from.board.settlements||[]).find(x=>String(x.id)===String(t.sid));
@@ -429,7 +484,11 @@ function banditSack(t){if(!t||!t.bandit)return "";const from=pById(t.tp),s=from&
   return "Bandit Sack: "+log.join(" · ");}
 function resolveRealm(){const T=realmTimers(),out=[];
   for(let i=T.length-1;i>=0;i--){const t=T[i];if(t.n>0)continue;
-    if(t.kind==="capture"){out.push(t.destroy?captureDestroy(t):captureTransfer(t));T.splice(i,1);}
+    if(t.kind==="capture"){
+      // an Army or Garrison inside when the Capture Timer resolves: back to the Siege at 0, so its Siege Battle is fought first
+      const q=pById(t.tp),st=q&&settById(q,t.sid);
+      if(AI_AUTO_BATTLE&&st&&siegeDefender(q,st)&&t.by!=null){T.splice(i,1,{type:"Siege Timer",kind:"siege",tp:t.tp,sid:t.sid,by:String(t.by),aid:t.aid!=null?String(t.aid):null,label:t.label,n:0});out.push((t.label||"Capture")+": a defender is inside — Siege Battle first");continue;}
+      out.push(t.destroy?captureDestroy(t):captureTransfer(t));T.splice(i,1);}
     else if(t.kind==="sack"){D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{if(a.sackT===t.uid){delete a.sackT;}}));
       if(t.bandit)Object.values(mapState().camps||{}).forEach(c=>{const a=c.army;if(a&&a.sackT===t.uid){delete a.sackT;}});
       out.push("Sack Timer resolved: "+t.label);T.splice(i,1);}}
@@ -466,11 +525,14 @@ function hasMusterField(b){return withBoard(b,()=>Object.keys(S.infra||{}).some(
 function charterFlags(p){const M=mapState(),g=M.grid,f=[];if(!g)return f;const V=decodeGrid(g);
   const mine=mapSetts().filter(x=>String(x.cell.player)===String(p.id)),all=mapSetts(),cap=(p.board.settlements||[]).find(s=>s.capital);
   const capK=cap?settHex(p,cap):null;
+  // the Hamlet range rule is checked on your own Hamlet only: the one nearest the capital that you chartered (not a captured one)
+  const ownHamK=(()=>{const H=mine.filter(x=>x.cell.type==="Hamlet"&&(()=>{const s=settById(p,x.cell.sid);return !s||s.chartered==null||String(s.chartered)===String(p.id);})());
+    return capK&&H.length?H.sort((a,b)=>hexDist(hk(a.k),hk(capK))-hexDist(hk(b.k),hk(capK)))[0].k:null;})();
   mine.forEach(x=>{const h=V.hex[x.k],nm=x.cell.type+" @ "+x.k;
     if(h&&(h.t==="mountain"||h.t==="water"))f.push("Settle: "+nm+" is on "+(RULE_NAME[h.t]||h.t));
     else if(h&&x.cell.type==="Village"&&h.t!=="plains")f.push("Settle: "+nm+" is not on Grassland (Villages are settled on Grassland only)");
     if(x.cell.settleWhy)f.push("Settle: "+nm+" "+x.cell.settleWhy);
-    if(x.cell.type==="Hamlet"){if(capK&&RC.HAMLET_RANGE!=null&&hexDist(hk(x.k),hk(capK))!==+RC.HAMLET_RANGE)f.push("Settle: Hamlet @ "+x.k+" is range "+hexDist(hk(x.k),hk(capK))+" from the capital (must be "+RC.HAMLET_RANGE+")");}
+    if(x.cell.type==="Hamlet"&&x.k===ownHamK){if(capK&&RC.HAMLET_RANGE!=null&&hexDist(hk(x.k),hk(capK))!==+RC.HAMLET_RANGE)f.push("Settle: Hamlet @ "+x.k+" is range "+hexDist(hk(x.k),hk(capK))+" from the capital (must be "+RC.HAMLET_RANGE+")");}
     if(RC.OUTLAW_BUFFER_RANGE!=null)Object.keys(M.outlaw).forEach(o=>{const d=hexDist(hk(x.k),hk(o));if(d<+RC.OUTLAW_BUFFER_RANGE)f.push("Settle: "+nm+" is range "+d+" from Outlaw Country @ "+o+" (min "+RC.OUTLAW_BUFFER_RANGE+")");});});
   // Setup › Deploy (checked on Turn 1): capital near the board edge; Outlaw Country seeded off the capital, clear of the Hamlet
   if(tTurn()===1&&capK){const ca=hk(capK),W=+g.width||0,H=+g.height||0,ob=+RC.OUTLAW_BUFFER_RANGE;
@@ -517,6 +579,11 @@ function provinceOf(p){const M=mapState(),g=M.grid;if(!g)return new Set();const 
 function moveTraits(p){return withBoard(p.board,()=>{const ks=Object.keys(PC).map(n=>"h:"+n).concat(Object.keys(S.infra||{}).filter(infraOn).map(n=>"i:"+n)),fk="F:"+(S.faction||"");
   const any=id=>ks.some(k=>efxOf(k,id).length);
   return {shipyard:any("shipyard"),bridges:any("bridges"),ignoreTerrain:!!hitOf(fk,"ignore_terrain"),mtnGrass:!!hitOf(fk,"mountain_grass"),fk};});}
+// Move / Battle / Lay Siege / March when every Army on the map has Speed 0 (e.g. Winter): a flag, not a lock
+const MOVE_ACTS=new Set(["Move","Battle","Lay Siege","March"]);
+function moveSpeedFlag(p,action,sub){if(!p||!MOVE_ACTS.has(action)||String(sub||"").startsWith("gb:"))return "";
+  const A=(p.board.armies||[]).map(a=>[a,armyHex(p,a)]).filter(x=>x[1]);if(!A.length)return "";
+  return A.some(([a,k])=>speedOf(p,a,k).speed>0)?"":"Speed 0: no Army can move";}
 function speedOf(p,a,startK,season){const parts=[],notes=[],b=p.board,sea=season||curSeason(),base=+((EQ.retinues[a.retinue]||{}).speed)||0;
   parts.push([a.retinue+" Speed",base]);
   const tr=moveTraits(p),prov=provinceOf(p),inProv=!!startK&&prov.has(startK);
@@ -558,7 +625,7 @@ function auraSources(p){const M=mapState(),out=[],PR=presR();
     if(c.type==="Army"){const x=cellArmy(k),r=PR;
       out.push({k,r,kind:"battle",war:war&&!!x.a,label:q.name+" · "+(x.a?(x.a.label||("Army "+x.a.id)):"Army"),B:x.a?{pid:String(q.id),aid:String(x.a.id)}:null});}
     else{const cs=cellSett(k),r=cs.s&&settUnbuilt(cs.s)?0:presRof(q);
-      const o={k,r,grp:k,kind:"siege",war:war&&!!cs.s&&!siegeOn(q.id,cs.s.id),label:q.name+" · "+(cs.s?(cs.s.name||cs.s.tier):c.type),tp:q.id,sid:cs.s?cs.s.id:null};
+      const o={k,r,grp:k,kind:"siege",war:war&&!!cs.s&&!siegeBlocked(q.id,cs.s.id),label:q.name+" · "+(cs.s?(cs.s.name||cs.s.tier):c.type),tp:q.id,sid:cs.s?cs.s.id:null};
       presHexes(k).forEach(h=>out.push(o));}});   // Garrison: the Settlement's hex
   Object.keys(M.camps).forEach(k=>{const cp=M.camps[k];if(!banArmyAt(cp.n))return;
     out.push({k,r:PR,kind:"battle",war:true,bandit:true,label:"Bandit Army @ "+k,B:{kind:"bandit",camp:k}});});
@@ -656,8 +723,8 @@ function moveArmyTo(dk){const mi=moveInfo();if(!mi||!mi.dest||!mi.dest[dk])retur
     delete PT(owner).holdMove;noteAdd(owner,hp.key.split(":")[1]+": Move performed by "+armyName(a));}
   flash((a.label||("Army "+a.id))+" moved "+from+" → "+(d.enter?"inside "+d.enter.name:dk)+" ("+d.cost+" of "+mi.speed.speed+")"+(d.strain?" · Strained (Barrens)":"")+(d.sail?" · sailed":d.w===2?" · Water: move ends":"")+(kicked.length?" · pushed out: "+kicked.join(", "):"")+(stopped.length?" · ends "+stopped.join(", "):"")+(trig.length?" · "+trig.join(" · "):""));
   SEL=null;INSP=dk;
-  if(d.engage){const o=d.engage;if(o.kind==="siege"){const sg=siegeState();sg.mode="Lay Siege";sg.tp=String(o.tp);sg.sid=o.sid;sg.by=String(p.id);sg.aid=String(a.id);
-      if(mods().battle)D.view="battle";flash("Lay Siege: "+o.label+(mods().battle?" — Siege calculator filled":" — Siege calculator is in the Battle tab"));}
+  if(d.engage){const o=d.engage;if(o.kind==="siege"){const q=pById(o.tp),n=laySiegeStart(p,a,q,q&&settById(q,o.sid));
+      flash("Lay Siege: "+o.label+(n==null?" — already besieged":" · Siege Timer "+n));}
     else bqStart({kind:"battle",A:{pid:String(p.id),aid:String(a.id)},B:o.B,seize:o.bandit?"":"A",src:o.bandit?"vs Bandits":"Battle action"});}
   return true;}
 function moveOverlay(R_,dx,dy,pts){const mi=moveInfo();if(!mi||!mi.dest)return "";let s="";

@@ -9,7 +9,17 @@ function doFire(name,el,e){const f=DO[name];if(!f)return false;f(el,e);return tr
 document.addEventListener("click",e=>{const el=e.target.closest("[data-do]");if(!el||el.matches("select,input,textarea"))return;
   if(el.tagName==="A")e.preventDefault();doFire(el.dataset.do,el,e);});
 document.addEventListener("change",e=>{const el=e.target;if(!el.matches||!el.matches("[data-do]")||!el.matches("select,input,textarea"))return;doFire(el.dataset.do,el,e);});
-function patch(el,html){if(!el||el._h===html)return false;el.innerHTML=html;el._h=html;return true;}
+// redraw a panel only when its HTML changed; a <details> the player opened or closed, and the focused control, survive the redraw
+// (matched by the summary's text / the control's data-do + data-* keys)
+const PATCH_DK=d=>{const s=d.querySelector(":scope > summary");return s?s.textContent.replace(/\d[\d,.]*/g,"#").trim().slice(0,80):"";};
+const PATCH_FK=x=>x.tagName+"|"+[...x.attributes].filter(a=>a.name.startsWith("data-")||a.name==="id"||a.name==="name").map(a=>a.name+"="+a.value).join("&");
+function patch(el,html){if(!el||el._h===html)return false;
+  const st={};el.querySelectorAll("details").forEach(d=>{const k=PATCH_DK(d);if(k)st[k]=d.open;});
+  const fa=document.activeElement&&el.contains(document.activeElement)?PATCH_FK(document.activeElement):null;
+  el.innerHTML=html;el._h=html;
+  el.querySelectorAll("details").forEach(d=>{const k=PATCH_DK(d);if(k in st)d.open=st[k];});
+  if(fa){const n=[...el.querySelectorAll("button,select,input,textarea,a")].find(x=>PATCH_FK(x)===fa);if(n)try{n.focus({preventScroll:true});}catch(e){}}
+  return true;}
 function rlCommit(){save();renderTable();}
 function pOf(el,k){return pById(el.dataset[k||"who"]);}
 function standingPhaseActions(p){const pt=p&&PT(p),pending=pt&&pt.standingPending||{};Object.keys(pending).forEach(k=>{if(pending[k].due<tTurn())delete pending[k];});return dbActive(p&&p.board).flatMap(x=>{const m=String(x.text||"").match(STANDING_ACT_RE);if(!m)return [];
@@ -172,11 +182,13 @@ function renderTable(){
   {const rl=host.querySelector(".rl");rl.classList.toggle("wide",TB_WIDE);rl.classList.toggle("rl-mapon",RL_MAP);rl.querySelector(".rl-maptog").textContent=RL_MAP?"Hide map":"Show map";}
   const $=id=>host.querySelector("#"+id),M=mapState(),hasMap=!!(M.grid||Object.keys(M.cells).length);
   patch($("rlTable"),realmTableHTML(R));
+  try{renderHUD();renderInbox();}catch(e){console.warn("hud",e);}   // the HUD and Inbox follow every Table change (actions, AI, the ticker)
   renderRealmMap($("rlMap"),M,hasMap);
   patch($("rlSeason"),hasMap?seasonPlateHTML():"");seasonHerald($("rlHerald"),$("rlMap"));seasonDock($("rlFelt"));
   const w1=patch($("rlBar"),hasMap?mapBarHTML():""),w2=patch($("rlCard"),inspHTML());
   patch($("rlPhase"),phaseCardHTML(R));
   patch($("rlDock"),dockHTML(R));
+  {let mv=$("rlMove");if(!mv){mv=document.createElement("div");mv.id="rlMove";$("rlTable").before(mv);}patch(mv,awayHTML()+yourMoveHTML(R,$("rlDock")));awaySeen();}
   const w3=patch($("viewRealm"),drawersHTML(R));
   if(rlOpen("rlEdicts",false))try{renderRenown();}catch(e){console.warn("edicts",e);}
   if(rlOpen("rlTools",false)&&mods().diplomacy)try{renderDash();}catch(e){console.warn("diplomacy",e);}
@@ -252,7 +264,7 @@ function realmTableHTML(R){const sm=seatMap(),n=tSeats(),me=meP(),hp=hostP(),sp=
       '<td class="num"'+tl("setts")+'>'+h.setts+(h.settCap!=null?'<span class="note">/'+h.settCap+'</span>':'')+'</td>'+
       '<td class="num"'+tl("edicts")+(h.edicts===bst&&bst>0?' style="color:var(--income);font-weight:700"':'')+'>'+h.edicts+(h.edicts===bst&&bst>0?' ★':'')+'</td>'+
       domCells(p.board)+
-      '<td class="rt-st">'+((n=>n&&n.turn===tTurn()?'<span class="note" title="'+esc(n.txt)+'">🤖 '+esc(n.txt)+'</span> ':'')(aiOn(p)&&PT(p).aiNote))+(dsum>dmax?'<span class="neg" title="Domain values '+dsum+' > '+dmax+' allowed">⚠ '+dsum+'/'+dmax+'</span> ':'')+st+'</td></tr>';}
+      '<td class="rt-st">'+((n=>n&&n.turn===tTurn()?'<div class="note" title="'+esc(n.txt)+'">🤖 '+esc(n.txt)+'</div>':'')(aiOn(p)&&aiNoteShown(p)))+(dsum>dmax?'<span class="neg" title="Domain values '+dsum+' > '+dmax+' allowed">⚠ '+dsum+'/'+dmax+'</span> ':'')+st+'</td></tr>';}
   const unl=EE.unlocks&&EE.unlocks!=="—"?esc(EE.unlocks):'—',unseated=D.players.filter(p=>!Object.values(sm).includes(p));
   return '<div class="rt-wrap"><div class="rt-era note"><b>'+esc(currentEra())+'</b> · Cities <b>'+(EE.cities??'?')+'</b> · Unlocks: '+unl+
       (unseated.length?' · <span>Not seated: '+unseated.map(p=>esc(p.name)).join(", ")+'</span>':'')+'</div>'+
@@ -276,7 +288,7 @@ document.addEventListener("mouseover",e=>{const tr=e.target.closest&&e.target.cl
 document.addEventListener("mouseleave",e=>{if(e.target&&e.target.id==="viewTable"){const b=document.getElementById("rlHover");if(b)b.hidden=true;}},true);
 function miniCardHTML(p){const b=p.board,S_=b.settlements||[],cul=b.culture||"";
   const hold=sid=>(b.placed||[]).filter(q=>String(q.sid)===String(sid)&&!q.fac).map(q=>q.name+(q.bt>0?" ("+q.bt+")":q.dmg>0?" ✕"+(q.dmgBy?" ("+dmgSrc(q.dmgBy)+")":""):""));
-  return '<div class="mc-h">'+heraldOf(p,20)+'<b>'+esc(p.name)+'</b> <span class="note">'+esc(b.faction||"")+(cul?' · '+esc(cul):'')+'</span></div>'+
+  return '<div class="mc-h">'+heraldOf(p,20)+'<b>'+esc(p.name)+'</b> <span class="note">'+esc(b.faction||"")+(cul?' · '+esc(cul):'')+'</span></div>'+mcRelHTML(p)+
     S_.map(s=>{const L=hold(s.id);return '<div class="mc-s"><b>'+(s.capital?'★ ':'')+esc(s.name||s.tier)+'</b> <span class="note">'+esc(s.tier)+'</span>'+
       (L.length?'<div class="mc-l">'+L.map(esc).join(' · ')+'</div>':'')+'</div>';}).join("")+
     (Object.keys(b.infra||{}).length?'<div class="mc-s"><span class="note">Infrastructure</span> '+Object.keys(b.infra).map(esc).join(' · ')+'</div>':'')+
@@ -320,11 +332,15 @@ function phaseCardHTML(R){
       '<div class="tb-row"><label><input type="checkbox" data-do="boardend"'+(boardEndOn()?" checked":"")+'> End turn also runs every board\'s end turn (timers, net gold if auto-apply is on, Public Order, Endurance)</label></div>'+
       '<div class="tb-row"><label><input type="checkbox" data-do="autores"'+(autoRes()?" checked":"")+'> Auto-resolve actions (costs, Faith / Doubt, effects)</label></div>'+
       '<div class="tb-row"><button data-do="autoseat"'+(seatsLocked()?' disabled':'')+'>Auto-seat unseated players</button></div></details>';}
-  {const pr=(DATA.phaseRules||{})[(ph==="envoy"&&springDiplo())||(ph==="council"&&springWorksDiplo())?"diplomacy":ph];if(pr)h+='<details class="tb-rules"><summary class="note">Rules — '+esc(T_PHL[ph])+'</summary><div class="note" style="text-align:left;margin-top:4px">'+mdLite(pr)+'</div></details>';}
+  {const sk=ph==="council"?({"Diplomacy Phase":"diplomacy","Muster Phase":"muster","Negotiation Phase":"negotiation"})[T_PHL.council]:null;   // each Season's own phase rules
+   const pr=(DATA.phaseRules||{})[(ph==="envoy"&&springDiplo())?"diplomacy":(sk&&(DATA.phaseRules||{})[sk]?sk:ph)];if(pr)h+='<details class="tb-rules"><summary class="note">Rules — '+esc(T_PHL[ph])+'</summary><div class="note" style="text-align:left;margin-top:4px">'+mdLite(pr)+'</div></details>';}
   h+='<div class="rl-you note">You: '+(me?tName(me):'—')+(lockOn()?'':' · <label><input type="checkbox" data-do="hotseat"'+(HOTSEAT?" checked":"")+'> hot-seat (act for anyone)</label>')+'</div>';
   return h+'</div>';}
 DO.begin=()=>{if(TB().phaseTs)tRestartPhase();else tSetPhase(tPhase());};
 DO.add30=()=>tAdd30();
+// the current voter may take 20 more seconds once per vote
+DO.voteMore=el=>{const R=tSim(),p=pById(el.dataset.who);if(!R.cur||!p||!sameP(R.cur.who,p)||!canAct(p))return;const t=TB(),key=R.cur.key;t.moreUsed=t.moreUsed||{};if(t.moreUsed[key])return;
+  t.moreUsed[key]=1;t.extraTime=t.extraTime||{};t.extraTime[key]=(+t.extraTime[key]||0)+20000;save();renderTable();};
 DO.phase=el=>{if(el.dataset.ph===tPhase()&&TB().phaseTs)tRestartPhase();else tSetPhase(el.dataset.ph);};
 DO.skip=()=>{const R=tSim();if(R.cur){TB().skip[R.cur.key]=Math.max(tnow(),R.cur.start);rlCommit();}};
 DO.endturn=()=>tEndTurn();
@@ -364,6 +380,9 @@ function dockHTML(R){
   h+=whisperGateHTML(R);
   h+=onceHTML(qp,ph);
   h+=diploStepHTML(qp);
+  h+=negDockHTML(qp,ph);
+  h+=turnDeltaHTML(qp,ph);   // what changed this turn (gold with reasons, Public Order)
+  h+=edictTrackHTML(qp);     // Edicts: done, and the two closest   // Negotiate: offers, Siege and Ally forms, Agreements (18_negotiate.js)
   h+=intrigueHTML(R);
   h+=tallyHTML(R);
   h+=courierDeferHTML(R,qp);
@@ -380,9 +399,10 @@ function dockHTML(R){
   if(ph==="envoy"&&t.phaseTs&&R.waiting==="declare"){
     const targets=HOTSEAT?R.declPending:(R.declPending.some(p=>sameP(p,me))?[me]:[]);
     targets.slice(0,1).forEach(p=>{const dc=tCur(p).decl||{},nn=dc.n||{},tot=T_ALL.reduce((a,d)=>a+(+nn[d]||0),0),mx=personalEnvoys(p);
-      h+=dockCard("Declare Envoys — "+esc(p.name)+' <span class="note">'+tot+'/'+mx+'</span>',(isSpring()||RC.PHASE_REFORM?T_DOMS:T_ALL).map(d=>'<div class="tb-row"><span style="min-width:80px">'+d+'</span>'+
+      h+=dockCard("Declare Envoys — "+esc(p.name)+' <span class="note">'+tot+'/'+mx+'</span>',(isSpring()||RC.PHASE_REFORM?T_DOMS:T_ALL).map(d=>'<div class="tb-row" style="flex-wrap:wrap"><span style="min-width:80px" title="'+esc(declActs(p,d,true))+'">'+d+'</span>'+
         '<button data-do="decl" data-dom="'+d+'" data-dv="-1" data-who="'+p.id+'">−</button><b style="min-width:16px;text-align:center">'+(+nn[d]||0)+'</b>'+
-        '<button data-do="decl" data-dom="'+d+'" data-dv="1" data-who="'+p.id+'"'+(tot>=mx||(envoyBlocked(p,d)&&!ADMIN)?' disabled':'')+'>+</button>'+(envoyBlocked(p,d)?'<span class="note neg" title="'+esc(pietyBlocked(p))+'">'+kwify("Wavering Devotion")+'</span>':'')+'</div>'+declInviteHTML(p,d,+nn[d]||0,dc.inv||{})).join("")+
+        '<button data-do="decl" data-dom="'+d+'" data-dv="1" data-who="'+p.id+'"'+(tot>=mx||(envoyBlocked(p,d)&&!ADMIN)?' disabled':'')+'>+</button>'+
+        '<span class="note" style="flex-basis:100%;margin-left:80px">'+esc(declActs(p,d))+' <span class="note">· Authority '+voteCap(p,d,false)+'</span></span>'+(envoyBlocked(p,d)?'<span class="note neg" title="'+esc(pietyBlocked(p))+'">'+kwify("Wavering Devotion")+'</span>':'')+'</div>'+declInviteHTML(p,d,+nn[d]||0,dc.inv||{})).join("")+
         '<div class="tb-row"><button data-do="declock" data-who="'+p.id+'" class="on">Submit</button><span class="note">Hidden until everyone submits.</span></div>',"now");});
     if(!HOTSEAT&&(tCur(me).decl||{}).lock)h+=dockCard("Declare Envoys",'<div class="tb-row"><span class="pos">Submitted.</span><button data-do="declunlock" data-who="'+me.id+'">edit</button></div>');}
   // 3. vote on the current Envoy
@@ -390,6 +410,7 @@ function dockHTML(R){
     const cur=+(document.getElementById("tbAmt")||{}).value||1,amt=Math.max(1,Math.min(cur,capv||1)),blk=opposeBlock(cw,E);
     h+=dockCard(esc(cw.name)+" — respond to "+esc(E.owner.name)+"'s "+esc(E.dom)+' Envoy <span class="tbcd"></span>',
       '<div class="tb-row"><button data-do="vote" data-a="A" data-who="'+cw.id+'">Abstain</button>'+
+      (R.cur&&isFinite(R.cur.deadline)&&!((TB().moreUsed||{})[R.cur.key])?'<button data-do="voteMore" data-who="'+cw.id+'" title="once per vote: 20 more seconds to decide">+20s</button>':'')+
       (capv>0?'<select id="tbAmt">'+Array.from({length:capv},(_,i)=>'<option'+(i+1===amt?' selected':'')+'>'+(i+1)+'</option>').join("")+'</select>'+
         '<button data-do="vote" data-a="S" data-who="'+cw.id+'" class="pos">Support</button>'+(blk?'<span class="note">'+esc(blk)+'</span>':'<button data-do="vote" data-a="O" data-who="'+cw.id+'" class="neg">Oppose</button>'):'<span class="note">no Influence available</span>')+'</div>'+
       (envBadges(E)?'<div>'+envBadges(E)+'</div>':'')+
@@ -406,7 +427,7 @@ function dockHTML(R){
       (ms?'<span>Mission: <b>'+esc(ms)+'</b></span>'+(domStarted(R,ms)?'':'<button data-do="mission" data-dom="" data-src="'+esc(E2.id)+'" data-who="'+E2.owner.id+'">cancel</button>'):
         open.length?open.map(d=>'<button data-do="mission" data-dom="'+d+'" data-src="'+esc(E2.id)+'" data-who="'+E2.owner.id+'">'+d+'</button>').join(""):'<span class="note">every Domain has started voting</span>')+'</div>');});
   // 6. Envoys: the phase's queue, resolved and upcoming, with your pre-votes inline
-  if(vt&&!(ph==="council"&&springWorksDiplo())&&tOrder().some(p=>sameP(p,qp)))h+=envoyQueueHTML(R,qp,ph);   // Spring's Diplomacy Phase: no Works actions
+  if(vt&&!(ph==="council"&&councilDomNow()==="Diplomacy")&&tOrder().some(p=>sameP(p,qp)))h+=envoyQueueHTML(R,qp,ph);   // Spring's Diplomacy Phase: no Works actions
   // 6b. Actions: who did what to whom (this turn once Envoys perform; the turn before during the Empire and Council Phases)
   if(ph!=="envoy"||allActs(tTurn()).length)h+=realmActsHTML(qp);
   // 7. Influence & Envoys (Council and Envoy Phases)
@@ -567,3 +588,75 @@ function turnLogHTML(R){const F=[["all","All"],["mine","Mine"],["envoys","Envoys
 function realmTimersBrief(){const T=realmTimers();if(!T.length)return "";
   return '<div class="lg-tm">'+T.map(t=>'<span class="tb-b">'+esc(t.type)+' '+t.n+'</span> '+esc(t.label||"")).join('<br>')+'</div>';}
 DO.maptog=()=>{RL_MAP=!RL_MAP;try{localStorage.setItem("renown_rl_map",RL_MAP?"1":"0");}catch(e){}renderTable();};
+
+// ---- "Your move": one line above the player table saying what this phase needs from you, with a jump to it (the dock's "now"
+// cards); otherwise who or what the table is waiting on ----
+function yourMoveHTML(R,dock){if(!D.started||setupOn())return "";const me=meP();if(!me||!seated().some(p=>sameP(p,me)))return "";
+  const now=[...(dock?dock.querySelectorAll(".dock.now > .dk-h, details.dock.now > summary"):[])].map(e=>e.textContent.replace(/\s+/g," ").trim()).filter(Boolean);
+  let msg,go=false;
+  if(now.length){msg="<b>Your move:</b> "+esc(now[0])+(now.length>1?' <span class="note">+'+(now.length-1)+' more</span>':'');go=true;}
+  else if(R.cur&&R.cur.who)msg='<span class="note">Waiting on</span> '+tName(R.cur.who);
+  else if(R.waiting==="declare")msg='<span class="note">Waiting for Envoys to be declared</span>';
+  else if(R.waiting==="diplomacy")msg='<span class="note">Waiting for offers to be made and answered</span>';
+  else msg='<span class="note">'+esc(T_PHL[tPhase()])+' — '+(canHost()?'you advance the phase (▸ in the top bar)':'the Host advances the phase')+'</span>';
+  return '<div class="tot dock'+(go?' now':'')+'" style="margin:0 0 6px;padding:6px 10px"><div class="tb-row">'+'<span style="flex:1">'+msg+'</span>'+(go?'<button data-do="moveJump" data-nav="1">go ▸</button>':'')+'</div></div>';}
+DO.moveJump=()=>{const c=document.querySelector("#rlDock .dock.now");if(c)c.scrollIntoView({behavior:"smooth",block:"start"});};
+
+// the actions an Envoy of Domain d could perform for p now (requirements met, cost affordable); all=true: every action of d
+function declActs(p,d,all){const A=DATA.actions||{},tr=+p.board.treasury||0;
+  const L=Object.keys(A).filter(a=>A[a]&&A[a].domain===d&&!A[a].deprecated&&(typeof actDom!=="function"||true)).filter(a=>all||(!actReqFlag(p,a)&&!(actCost(a).gold>tr)));
+  return (L.length?L.join(" · "):"nothing you can afford now");}
+
+// ---- "Since you were away": this device remembers where your player stood when you last looked (per game); coming back a turn or
+// more later, or after 6+ hours, a panel sums up what changed, the Story since, what targeted you, and your Inbox ----
+let AWAY_PREV=(()=>{try{return JSON.parse(localStorage.getItem(gkey("renown_seen"))||"null");}catch(e){return null;}})(),AWAY_T=0;
+function awaySnap(me){return {turn:tTurn(),gold:Math.round(+me.board.treasury||0),po:+me.board.po||0,renown:+D.renown||1,ts:Date.now(),pid:String(me.id)};}
+function awaySeen(){const me=meP();if(!D.started||setupOn()||!me||!seated().some(p=>sameP(p,me))||Date.now()-AWAY_T<5000)return;AWAY_T=Date.now();
+  try{localStorage.setItem(gkey("renown_seen"),JSON.stringify(awaySnap(me)));}catch(e){}}
+function awayHTML(){const P=AWAY_PREV,me=meP();if(!P||!me||!D.started||String(P.pid)!==String(me.id))return "";
+  const hrs=(Date.now()-(+P.ts||0))/36e5;if(!(tTurn()>P.turn||hrs>=6)){return "";}
+  const n=awaySnap(me),dg=n.gold-P.gold,dp=n.po-P.po,sgn=v=>(v>0?"+":v<0?"−":"±")+Math.abs(v).toLocaleString();
+  const ago=hrs>=48?Math.round(hrs/24)+" days ago":hrs>=1?Math.round(hrs)+" hours ago":"earlier";
+  const T=[];for(let t=P.turn;t<=tTurn();t++)T.push(t);
+  const story=(D.chron||[]).filter(e=>e.t>P.turn).slice(-8),hits=actsAt(me,T).slice(-6);
+  const ib=(()=>{try{return inboxItems().length;}catch(e){return 0;}})();
+  return '<div class="tot dock" style="margin:0 0 6px;padding:8px 10px;border-color:var(--order)"><div class="tb-row"><b style="flex:1">Since you were away</b>'+
+    '<span class="note">Turn '+P.turn+' → '+tTurn()+' · last here '+ago+'</span><button data-do="awayClose" data-nav="1" class="tb-mini">✕</button></div>'+
+    '<div class="note">Gold '+n.gold.toLocaleString()+' ('+sgn(dg)+') · Public Order '+n.po+' ('+sgn(dp)+') · Renown '+n.renown+(n.renown!==P.renown?' ('+sgn(n.renown-P.renown)+')':'')+
+      ' · '+esc(curSeason())+', '+esc(T_PHL[tPhase()])+(ib?' · <a href="#" data-do="awayInbox" data-nav="1">Inbox '+ib+'</a>':'')+'</div>'+
+    (hits.length?'<div class="lbl">Targeted you</div>'+hits.map(x=>'<div class="note">Turn '+x.t+' · '+esc(x.who+" · "+x.act+(x.sub?" ("+x.sub+")":"")+" · "+x.out)+'</div>').join(""):'')+
+    (story.length?'<div class="lbl">Story</div>'+story.map(e=>'<div class="note">'+esc(chronDate(e))+' — '+esc(e.txt)+'</div>').join(""):'')+'</div>';}
+DO.awayClose=()=>{AWAY_PREV=null;renderTable();};
+DO.awayInbox=()=>{const b=document.getElementById("inboxBtn");if(b)b.click();};
+// ---- "This turn": every gold change this turn with its reason, and Public Order (open in the Empire Phase) ----
+function turnDeltaHTML(me,ph){if(!me||!D.started||setupOn())return "";const b=me.board,T=tTurn();
+  const G=(b.glog||[]).filter(x=>+x.t===T);const act=(b.act||[]).filter(a=>+a.turn===T).flatMap(a=>a.lines||[]).filter(l=>/^Public Order /.test(l));
+  if(!G.length&&!act.length)return "";const sum=G.reduce((a,x)=>a+(+x.d||0),0);
+  return '<details class="tot dock"'+(ph==="empire"?' open':'')+'><summary class="dk-h">This turn <span class="note">gold '+(sum>=0?'+':'−')+Math.abs(sum).toLocaleString()+(act.length?' · '+esc(act[act.length-1]):'')+'</span></summary>'+
+    G.map(x=>'<div class="tb-row note"><span style="flex:1">'+esc(x.why||"")+'</span><b class="'+((+x.d)>=0?'pos':'neg')+'">'+((+x.d)>=0?'+':'−')+Math.abs(+x.d).toLocaleString()+'</b></div>').join("")+
+    act.map(l=>'<div class="note">'+esc(l)+'</div>').join("")+'</details>';}
+
+// ---- Edict tracker: completed Edicts, and the two closest with what's still missing ----
+function edictProgress(name,p){const e=EDICTS[name]||{},b=p.board,f=(v,n,lab)=>({pct:Math.max(0,Math.min(0.99,n?v/n:0)),txt:lab});
+  if(name==="Wealth"&&+RC.WEALTH_EDICT_GOLD>0){const g=+b.treasury||0,n=+RC.WEALTH_EDICT_GOLD;return f(g,n,g.toLocaleString()+" / "+n.toLocaleString()+" gold");}
+  if(name==="Living Saints")return f(+b.po||0,PO_MAX,"Public Order "+(+b.po||0)+" / "+PO_MAX);
+  if(e.by_players){const g=mapState().grid,pct=edictPlayersPct(e);if(!g||!(pct>0))return null;const need=Math.ceil(pct*g.width*g.height/100),have=uncontestedCount(p);return f(have,need,have+" / "+need+" uncontested Territories");}
+  if(e.type==="Standing"){const v=Math.max(...DOMAINS.map(d=>+((b.domains||{})[d])||0));return f(v,SOV,"best Domain "+v+" / "+SOV+" (Sovereign)");}
+  if(/monument/i.test(name)){const bld=withBoard(b,()=>S.placed.filter(q=>R[q.name]&&R[q.name].monument&&!q.fac&&(q.bt>0)).map(q=>q.name));return bld.length?f(3,4,"building "+bld.join(", ")):null;}
+  if(/wonder/i.test(name)){const w=Object.keys(b.wonders||{}).find(n=>(b.itimer||{})[n]>0);return w?f(3,4,"building "+w+" (Build Timer "+b.itimer[w]+")"):null;}
+  return null;}
+function edictTrackHTML(me){if(!me||!D.started||setupOn()||typeof EDICT_NAMES==="undefined")return "";const b=me.board;
+  const done=EDICT_NAMES.filter(n=>edictDone(b,n)),open=EDICT_NAMES.filter(n=>!edictDone(b,n)&&!edictClosed(b,n)).map(n=>({n,pr:edictProgress(n,me)})).filter(x=>x.pr).sort((a,c)=>c.pr.pct-a.pr.pct).slice(0,2);
+  return '<details class="tot dock"><summary class="dk-h">Edicts <span class="note">'+done.length+' done'+(open.length?' · closest: '+esc(open[0].n):'')+'</span></summary>'+
+    (done.length?'<div class="note">Done: '+done.map(esc).join(", ")+'</div>':'')+
+    open.map(x=>'<div class="tb-row note"><span style="flex:1"><b>'+esc(x.n)+'</b> — '+esc(x.pr.txt)+'</span><span>'+Math.round(x.pr.pct*100)+'%</span></div>').join("")+'</details>';}
+
+// the hover card's line about you: War / Truce / Treaties / Alliance / Vassal / mercenary, and what they did to you lately
+function mcRelHTML(p){const me=meP();if(!me||sameP(me,p))return "";const x=effPair(me.id,p.id),L=[];
+  if(x.household)L.push(isVassal(p.id)?"your Vassal":"your Suzerain");
+  if(x.war)L.push('<b class="neg">At War</b>');if(+x.truce>0)L.push("Truce "+x.truce);if(x.trade)L.push("Trade Agreement");if(x.nap)L.push("Non-Aggression Pact");
+  if(sameAlliance(String(me.id),String(p.id)))L.push("same Alliance");
+  if(typeof hbPatron==="function"){if(sameP(hbPatron(p),me))L.push("your mercenary");if(sameP(hbPatron(me),p))L.push("your patron");}
+  const hits=actsAt(me,[tTurn()-1,tTurn()]).filter(a=>a.pid===String(p.id)).slice(-3);
+  return '<div class="mc-s"><span class="note">With you:</span> '+(L.length?L.join(" · "):'<span class="note">no Treaties</span>')+
+    (hits.length?'<div class="mc-l">'+hits.map(a=>esc("Turn "+a.t+": "+a.act+" → you · "+a.out)).join("<br>")+'</div>':'')+'</div>';}

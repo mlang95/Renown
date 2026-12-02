@@ -170,7 +170,7 @@ function wpPlace(n){const gid=WP?WP.gid:null;closeModal();if(gid==null)return;
   const pf=FOR_SID,pt=tab;FOR_SID=to;activeSid=to==="faction"?gid:to;tab="pursuit";
   try{addItem(n);}finally{tab=pt;FOR_SID=pf===to?null:pf;}
   renderList();}
-function settLbl(id){if(id==="faction")return "Faction";const st=S.settlements.find(x=>x.id===id);return st?(st.name||st.tier):"";}
+function settLbl(id){if(id==="faction")return FAC_TERM;const st=S.settlements.find(x=>x.id===id);return st?(st.name||st.tier):"";}
 // Available-list row for a Root whose infrastructure_req is unmet: shown, can't be added
 function reqRow(n,miss){const row=pursuitRow(n);row.classList.add("reqmiss");const b=row.querySelector(".addbtn");b.disabled=true;b.onclick=e=>e.stopPropagation();
   row.querySelector(".nm").onclick=null;const m=document.createElement("span");m.className="meta neg";m.textContent="requires "+miss;row.querySelector(".rtop").insertBefore(m,b);return row;}
@@ -599,7 +599,7 @@ function renderPursuitBoard(earned,craft,tc,hideCombat,have){
   // board flags live in the top-bar Inbox (renderInbox)
   const facP=S.placed.filter(p=>p.sid==="faction");
   if(facP.length){const grp=document.createElement("div");grp.className="sgroup";
-    const hd=document.createElement("div");hd.className="sgroup-hd";hd.innerHTML='<span class="stitle">Faction <span class="note">'+esc(S.faction||"")+'</span></span>';grp.appendChild(hd);
+    const hd=document.createElement("div");hd.className="sgroup-hd";hd.innerHTML='<span class="stitle">'+FAC_TERM+' <span class="note">'+esc(S.faction||"")+'</span></span>';grp.appendChild(hd);
     const bd=document.createElement("div");bd.className="board";facP.forEach(p=>bd.appendChild(pursuitCard(p,earned,craft,tc,hideCombat,have)));grp.appendChild(bd);host.appendChild(grp);}
   const groups=[...S.settlements.map(s=>s.id), null];
   let any=false;
@@ -970,7 +970,7 @@ function placementSelect(inst){
   const uo=document.createElement("option");uo.value="";uo.textContent="Unplaced";psel.appendChild(uo);
   // SIMPLE: each faction pursuit is its own Ward — efficient pursuits can be built onto it (riders only)
   if(SIMPLE&&S.placed.some(p=>p.fac)){const fo=document.createElement("option");fo.value="faction";
-    const c=canPlace(n,"faction");fo.textContent="Faction"+(c.ok||inst.sid==="faction"?"":" (not efficient with a faction piece)");psel.appendChild(fo);}
+    const c=canPlace(n,"faction");fo.textContent=FAC_TERM+(c.ok||inst.sid==="faction"?"":" (not efficient with a "+FAC_TERM.toLowerCase()+" piece)");psel.appendChild(fo);}
   S.settlements.forEach(s=>{const c=canPlace(n,s.id);const o=document.createElement("option");
     o.value=s.id;const wu=wardUse(s.id);
     o.textContent=(s.capital?"★ ":"")+s.tier+" ("+wu.used+"/"+wu.cap+")";
@@ -1083,7 +1083,7 @@ function pursuitCard(inst,earned,craft,tc,hideCombat,have){
   if(SIMPLE&&!inst.fac){const sr=simpleReq(inst,r,have,craft,tc),sf=flagState("s:"+inst.id,!sr.ok,sr.missing.join("|"));
     sFlag=sf;if(!sr.ok&&sf==="on"){const b=document.createElement("span");b.className="badge noearn";b.textContent="req ✗";b.title=sr.missing.join("\n");h.appendChild(b);h.appendChild(ignBtn("s:"+inst.id,sr.missing.join("|")));}}
   if(inst.sid!=null && !inst.fac && isFreeRider(inst)){const b=document.createElement("span");b.className="badge earn";b.textContent="⚡";b.title=CHAINL+" rider";h.appendChild(b);}
-  if(inst.fac){const b=document.createElement("span");b.className="badge earn";b.textContent="Faction";h.appendChild(b);}
+  if(inst.fac){const b=document.createElement("span");b.className="badge earn";b.textContent=FAC_TERM;h.appendChild(b);}
   if(!inst.fac){const rm=document.createElement("button");rm.className="rm";rm.textContent="✕";rm.onclick=(e)=>{e.stopPropagation();removeInstance(inst.id);};
     h.appendChild(rm);}
   h.onclick=()=>{if(h._suppressClick)return;const i=S.expanded.indexOf(inst.id);if(i<0)S.expanded.push(inst.id);else S.expanded.splice(i,1);save();render();};
@@ -1166,7 +1166,7 @@ function renderInfraSection(kind,src,have,hideCombat){
     if(rf==="on"){const qb=document.createElement("span");qb.className="badge noearn";qb.textContent="req ✗";qb.title=r.requirement;h.appendChild(qb);}
     if(!rs.ok&&rf==="on")card.classList.add("illegal");
     itm();const isFac=S.facInfra.includes(n);
-    if(isFac){const fb=document.createElement("span");fb.className="badge earn";fb.textContent="Faction";h.appendChild(fb);}
+    if(isFac){const fb=document.createElement("span");fb.className="badge earn";fb.textContent=FAC_TERM;h.appendChild(fb);}
     if(r.upkeep&&!isFac){const ub=document.createElement("span");ub.className="badge";ub.style.borderColor="var(--upkeep)";ub.style.color="var(--upkeep)";ub.textContent=UPKEEP()+" "+r.upkeep;h.appendChild(ub);}
     if(S.itimer[n]>0)h.appendChild(timerCtl("build",S.itimer[n],d=>{S.itimer[n]=Math.max(0,S.itimer[n]+d);if(!S.itimer[n])delete S.itimer[n];save();render();}));
     if(S.idmg[n]>0)h.appendChild(timerCtl("repair",S.idmg[n],d=>{S.idmg[n]=Math.max(0,S.idmg[n]+d);if(!S.idmg[n])delete S.idmg[n];save();render();}));
@@ -1238,10 +1238,12 @@ function armyUnlocks(earned){
   const wTiers=new Set(["Crude"]), armors=new Set(["Cloth"]);
   let shields=false, cavalry=false;const weaponsUnl=new Set(),anyTier=new Set(),rangedUnl=new Set();
   const shieldTiers=new Set();let shieldByTier=SIMPLE;     // SIMPLE: shield tier from "X armor & shield" (plus Joinery for Shields)
-  const retinues=new Set(["Levy"]); const mods=[];
+  const retinues=new Set(["Levy"]); const mods=[],impSeen=new Set();
   active.forEach(a=>{
     const t=a.tok;
-    if(t.startsWith("tier:")){
+    // "Import <X> Supply +Y": one tag per Holding and Y, not one per unlock token behind it (an Army pays one import Supply)
+    if(t.startsWith("import:")){const y=+t.slice(7,t.indexOf(":",7))||0,k=a.node+"|"+y;if(!impSeen.has(k)){impSeen.add(k);mods.push(Object.assign({},a,{tok:"Import "+SUPPLY()+" +"+y.toLocaleString()}));}}
+    else if(t.startsWith("tier:")){
       const x=t.slice(5);
       if(TIER_RANK.hasOwnProperty(x)) wTiers.add(x);
       else if(ARMOR_TAG[x]) armors.add(ARMOR_TAG[x]);
@@ -1616,7 +1618,10 @@ function armyStats(a,u){
   const kws=new Set([...(w.tags||[]),...(r?r.tags:[]),...(sh.tags||[]),...(ar.tags||[])]);
   const kwrow=document.createElement("div");kwrow.className="kwrow";
   [...kws].forEach(k=>{const s=document.createElement("span");s.className="kw";s.dataset.tok=k;s.title=gloss(k).replace(/"/g,"'");s.textContent=k;kwrow.appendChild(s);});
-  u.mods.filter(m=>!/^(Strike|Init) \+1$/.test(m.tok)).forEach(m=>{
+  // an Army shows the one import Supply it pays (the highest its kit uses), not every Holding's import
+  const impTok=/^Import /,iy=armyImportSupply(a),mods=u.mods.filter(m=>!/^(Strike|Init) \+1$/.test(m.tok)&&!impTok.test(m.tok));
+  if(iy>0)mods.push({tok:"Import "+SUPPLY()+" +"+iy.toLocaleString()});
+  mods.forEach(m=>{
     const s=document.createElement("span");s.className="kw mod";s.dataset.tok=m.tok;s.title=gloss(m.tok).replace(/"/g,"'");s.textContent=m.tok;kwrow.appendChild(s);});
   const wrap=document.createElement("div");wrap.appendChild(box);
   if(kwrow.children.length)wrap.appendChild(kwrow);
@@ -1753,15 +1758,14 @@ function settInside(b,s){return (b.armies||[]).some(a=>String(a.sid)===String(s.
 function settTax(b,s){if(settUnbuilt(s))return 0;const t=(((DATA.settlements||{})[s.tier]||{}).tax_income)||0;if(occupyTaxOnly(b)&&!settInside(b,s))return 0;return t?(t+Math.max(-t,poTaxMod(b.po||0,b).mod))*(taxDouble(b).length?2:1):0;}
 // Trade income (rules): for each active Trade Agreement, both players gain income_per_craft × the Host's Craft X —
 // only on turns when one of the two is the Host; both need active Dirt Roads (or a Can Trade effect); none in TRADE_RULES.no_trade_season (Spring).
-function tradeIncome(b,season){const sea=season||curSeason(),out=tradeRaw(b,sea),me=D.players.find(p=>p.board===b);if(!me)return out;
+function tradeIncome(b,season){return tradeOwn(b,season);}   // Dec 2 2026: no Vassal split (the Suzerain Extorts in Winter instead: negPayments)
+function tradeOwn(b,season){const sea=season||curSeason(),out=tradeRaw(b,sea),me=D.players.find(p=>p.board===b);if(!me)return out;
   {const ex=srcMatch(b,"trade_extra").reduce((a,x)=>a+(+x.m[1]),0);
     const E=seasonEcon(),hostNow=E?sea===E.trade_season:(sameP(hostP(),me)&&!(DATA.noTradeSeason&&sea===DATA.noTradeSeason));   // seasonal: as though Host, in trade_season
     if(ex&&hostNow&&hasRoad(me.id)){const g=ex*(DATA.tradePerCraft||100)*(boardMetrics(b).craft||0);
       if(g){out.total+=g;out.lines.push("+"+ex+" partners (Host) +"+g);}}}
   {const m=srcMatch(b,"trade_mult")[0];if(m&&out.total){const k=m.m[1].toLowerCase()==="thrice"?3:2,add=out.total*(k-1);out.total+=add;out.lines.push(m.n+" ×"+k+" +"+add);}}
   const icp=((D.bandit||{}).ic||{})[me.id];if(icp&&out.total&&(seasonEcon()?sea===seasonEcon().trade_season:sameP(hostP(),me))){out.lines.push("Intercept Caravan ("+(icp.by!=null?pname(icp.by):"bandits")+") −"+out.total);out.intercepted=out.total;out.total=0;}
-  if(isVassal(me.id)&&out.total){const h=out.total/2;out.total-=h;out.lines.push("½ to Suzerain "+pname(diplo().suzerain[String(me.id)])+" −"+h);}
-  vassalsOf(me.id).forEach(v=>{const h=tradeRaw(v.board,sea).total/2;if(h){out.total+=h;out.lines.push("½ of Vassal "+v.name+" +"+h);}});
   return out;}
 // Seasonal economy: only in trade_season, no Host; each Agreement pays as though each partner were the Host once
 // (income_per_craft x your Craft + income_per_craft x theirs).

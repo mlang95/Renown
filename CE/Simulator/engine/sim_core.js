@@ -208,6 +208,8 @@ var SIM = (function () {
       PT(p).aiLevel = (cfg.hard || []).includes(i) ? "hard" : "";                            // --hard: this seat plays the hard AI
     });
     applyAgeStart();
+    mods().battle = false;                                                                  // headless: no Battle tab (the board defaults it on)
+    AI_AUTO_BATTLE = false;                                                                 // battles() below fights and records every queued Battle
     TB().host = String(D.players[0].id); TB().hostSet = true; BST().auto = true;
     const zones = (mapState().grid.start_zones || []).slice().sort((a, b) => a.seat - b.seat);
     const dep = D.players.map((p, i) => deploy(p, i, zones));
@@ -274,7 +276,7 @@ var SIM = (function () {
     const side = X => { const sd = B[X]; return sd.kind === "bandit" ? { bandit: sd.camp } : { pid: sd.pid, aid: sd.aid }; };
     const rec = { t: CUR_T, ph: tPhase(), src: o.src || "", A: side("A"), B: side("B"), startA: start.A, startB: start.B, casA: cas.A, casB: cas.B, skirmishes: tac.length, end: end || "limit", win, tactics: tac, first };
     // a player's Siege Battle: winning it leads to Capture (RULES › Siege Timer); losing breaks the Siege (Bandit Sieges: endBattle)
-    const sgT = o.kind === "siege" && o.A && o.A.pid != null ? realmTimers().findIndex(t => t.kind === "siege" && String(t.by) === String(o.A.pid) && String(t.aid) === String(o.A.aid)) : -1;
+    const sgT = o.kind === "siege" && o.A && o.A.pid != null ? realmTimers().findIndex(t => t.kind === "siege" && String(t.by) === String(o.A.pid) && String(t.aid) === String(o.A.aid)) : -1, sgRef = sgT >= 0 ? realmTimers()[sgT] : null;
     endBattle(win);
     // Sally Forth won by the defender: the besieging Army lost (Fell Back, Routed or was wiped out), so its Siege is broken
     if (o.kind === "sally" && win === "A") { const T = realmTimers(), M = mapState(), uid = o.B.kind === "bandit" && M.camps[o.B.camp] ? M.camps[o.B.camp].uid : null;
@@ -282,9 +284,9 @@ var SIM = (function () {
         if (uid != null ? t.bandit === uid : String(t.by) === String(o.B.pid) && String(t.aid) === String(o.B.aid)) T.splice(i, 1); }
       REC.events.push({ t: CUR_T, kind: "sally_won", a: +o.A.pid, by: uid != null ? "bandits" : +o.B.pid }); }
     if (o.kind === "sally") REC.events.push({ t: CUR_T, kind: "sally", a: +o.A.pid, win });
-    if (sgT >= 0) { const T = realmTimers(), t = T[sgT];
-      if (t && win === "A") siegeWon(sgT, t);
-      else if (t) T.splice(sgT, 1); }
+    if (sgRef) { const T = realmTimers(), i = T.indexOf(sgRef);   // by identity: endBattle may already have broken it (a lost Siege Battle)
+      if (i >= 0 && win === "A") siegeWon(i, sgRef);
+      else if (i >= 0) T.splice(i, 1); }
     if (o.kind === "siege" && o.A && o.A.kind === "bandit" && win === "A") REC.events.push({ t: CUR_T, kind: "sack", b: +o.B.pid, by: "bandits", what: "after a Siege Battle" });
     bq().splice(0, bq().length, ...bq().filter(x => x.id !== o.id));
     REC.battles.push(rec); return rec;

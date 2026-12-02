@@ -328,6 +328,9 @@ let PLACE_OPEN=false;
 function mapBarHTML(){const P=mapAsP(),ic=t=>t==="Army"?sprSVG("army:Levy",18,false,P.color):SETT_TIERS_MAP.includes(t)?sprSVG("map:"+t,18,false,P.color):t==="Bandit Camp"?sprSVG("map:camp",18,false):
     t==="Outlaw Country"?'<span class="olh"></span>':'✕';
   const pl=PLACE_OPEN||mtool!=="Select";
+  // once Turn 1 has begun the editor is the Duke's (an action that places a piece, e.g. Settle, still opens its palette)
+  const ed=ADMIN||!D.started||setupOn()||!lockOn();
+  if(!ed&&!pl)return '<div class="mapbar"><span class="mseg"><button data-mt="Select" data-nav="1" class="on" title="click a piece to inspect it; click your Army, then a lit hex, to move">Select</button></span></div>';
   return '<div class="mapbar"><span class="mseg"><button data-mt="Select" data-nav="1" class="'+(pl?"":"on")+'" title="click a piece to inspect it; click your Army, then a lit hex, to move">Select</button>'+
     '<button data-mplace="1" data-nav="1" class="'+(pl?"on":"")+'" title="place / erase map pieces">Place '+(pl?'▾':'▸')+'</button></span>'+
     (pl?'<span class="mpal">'+PLACE_TOOLS.map(t=>'<button data-mt="'+esc(t)+'" data-nav="1" title="'+esc(t)+'" class="'+(mtool===t?"on":"")+'">'+ic(t)+'<span>'+esc(t==="Outlaw Country"?"Outlaw":t==="Bandit Camp"?"Camp":t==="Metropolis"?"Metro":t)+'</span></button>').join("")+
@@ -518,14 +521,14 @@ function engageTargets(p,a){const k=armyHex(p,a);if(!k||armyHeld(p,a))return [];
   const M=mapState(),out=[],AS=auraSources(p),ak=hk(k);
   hexNb(k).forEach(n=>{const c=M.cells[n];if(AS.some(o=>o.k!==n&&hexDist(hk(o.k),ak)<=o.r))return;
     if(c&&c.type==="Army"){const x=cellArmy(n);if(x.p&&x.a&&!sameP(x.p,p)&&effPair(p.id,x.p.id).war)out.push({kind:"battle",label:x.p.name+" · "+(x.a.label||("Army "+x.a.id)),B:{pid:String(x.p.id),aid:String(x.a.id)},seize:"A",src:"Battle action"});}
-    else if(c){const cs=cellSett(n);if(cs.s&&!sameP(cs.p,p)&&effPair(p.id,cs.p.id).war&&!siegeOn(cs.p.id,cs.s.id))out.push({kind:"siege",label:cs.p.name+" · "+(cs.s.name||cs.s.tier),tp:cs.p.id,sid:cs.s.id});}
+    else if(c){const cs=cellSett(n);if(cs.s&&!sameP(cs.p,p)&&effPair(p.id,cs.p.id).war&&!siegeBlocked(cs.p.id,cs.s.id))out.push({kind:"siege",label:cs.p.name+" · "+(cs.s.name||cs.s.tier),tp:cs.p.id,sid:cs.s.id});}
     if(M.camps[n]&&!M.camps[n].out)out.push({kind:"battle",label:(banArmyAt(M.camps[n].n)?"Bandit Army":"Bandit Camp")+" @ "+n,B:{kind:"bandit",camp:n},seize:"",src:"vs Bandits"});});
   return out;}
 function wireInsp(host){const P=host.querySelector("#inspPanel");if(!P)return;
   P.querySelectorAll("[data-insp-eng]").forEach(b=>b.onclick=()=>{const [pid,aid,i]=b.dataset.inspEng.split(":"),p=pById(pid),a=p&&(p.board.armies||[]).find(x=>String(x.id)===aid);
     if(!a||!canMoveArmy(p))return;const t=engageTargets(p,a)[+i];if(!t)return;
-    if(t.kind==="siege"){const sg=siegeState();sg.mode="Lay Siege";sg.tp=String(t.tp);sg.sid=t.sid;sg.by=String(p.id);sg.aid=String(a.id);
-      if(mods().battle){D.view="battle";flash("Siege calculator filled: "+t.label);}else flash("Siege calculator is in the Battle tab (modules ▸ Battle tab)");save();render();return;}
+    if(t.kind==="siege"){const q=pById(t.tp),n=laySiegeStart(p,a,q,q&&settById(q,t.sid));
+      flash("Lay Siege: "+t.label+(n==null?" — already besieged":" · Siege Timer "+n));save();render();return;}
     bqStart({kind:"battle",A:{pid:String(p.id),aid:String(a.id)},B:t.B,seize:t.seize,src:t.src});});
   P.querySelectorAll("[data-insp-sf]").forEach(b=>b.onclick=()=>{const o=JSON.parse(b.dataset.inspSf),besieger=o.kind==="sally"&&o.B&&pById(o.B.pid);
     if(besieger&&srcHas(besieger.board,"no_sally_forth")){flash(besieger.name+"'s "+srcMatch(besieger.board,"no_sally_forth")[0].n+" prevents Sally Forth");return;}
@@ -609,7 +612,9 @@ function mapLayers(M){
         const nc=c+oc,nr=r+orr,nk=nc+","+nr;if(sig(nk)===me)return;
         const nx=R+nc*dx,ny=dy/2+nr*dy+(nc%2?dy/2:0),ang=Math.atan2(ny-cy,nx-cx)*180/Math.PI,e=((Math.round((ang-30)/60)%6)+6)%6,a=v(e),b=v(e+1);
         edge+='<path d="M'+a[0].toFixed(1)+' '+a[1].toFixed(1)+'L'+b[0].toFixed(1)+' '+b[1].toFixed(1)+'" stroke="'+ec+'"/>';});});
-    s+='<g pointer-events="none">'+tint+'</g><g fill="none" stroke-width="2" stroke-opacity=".8" stroke-linecap="round" pointer-events="none">'+edge+'</g>';
+    // borders: a dark underlay, then the player's colour at full strength, so they read on every Season's tint (Fall's orange, Winter's white)
+    s+='<g pointer-events="none">'+tint+'</g><g fill="none" stroke-width="3.6" stroke-opacity=".55" stroke-linecap="round" pointer-events="none">'+edge.replace(/stroke="[^"]*"/g,'stroke="#111"')+'</g>'+
+      '<g fill="none" stroke-width="2" stroke-opacity="1" stroke-linecap="round" pointer-events="none">'+edge+'</g>';
   }
   s+=over+wardMarks(R,XY,pts);
   if(mtool==="Select")s+=moveOverlay(R,dx,dy,pts);
@@ -685,6 +690,7 @@ function syncMapTiers(){const M=mapState();let ch=false;
     const s=cellSett(k).s;if(!s)return;if(c.sid==null){c.sid=s.id;ch=true;}if(!s.name){nameSett(cp,s);if(s.name)ch=true;}
     if(c.type!==s.tier&&(DATA.settlements||{})[s.tier]){c.type=s.tier;ch=true;}
     if(settHex(cp,s)===k&&wardAuto(cp,s))ch=true;});
+  {const W=M.wards||{},n0=Object.keys(W).length;wardPrune();if(Object.keys(W).length!==n0)ch=true;}   // Wards left by a Settlement that changed hands
   return ch;}
 function mapLinkBad(){return mapSetts().filter(x=>cellPlayer(x.cell)&&!cellSett(x.k).s).length+mapArmies().filter(x=>cellPlayer(x.cell)&&!cellArmy(x.k).a).length;}
 function mapLinksHTML(){const SL=mapSetts().filter(x=>cellPlayer(x.cell)),AL=mapArmies().filter(x=>cellPlayer(x.cell));
@@ -856,8 +862,10 @@ function wardAuto(p,s){const M=mapState();if(!wardMap()||!M.grid)return false;
   wardsOf(p,s).forEach(k=>{const r=M.wards[k].root;if(r==null||!roots.has(String(r))){delete M.wards[k];ch=true;}});
   const have=new Set(wardsOf(p,s).map(k=>String(M.wards[k].root)));
   const OL=Object.keys(M.outlaw).map(hk),far=k=>{const a=hk(k);let d=1e9;for(const o of OL){const x=hexDist(a,o);if(x<d)d=x;}return d;};
+  // a Hamlet's Wards take hexes its owner's other Settlements can't use first, so the capital keeps room to grow
+  const othK=s.tier==="Hamlet"?(p.board.settlements||[]).filter(o=>o!==s).map(o=>settHex(p,o)).filter(Boolean).map(hk):[],shared=k=>othK.some(o=>hexDist(o,hk(k))<=1)?1:0;
   for(const f of F){if(have.has(f.root))continue;const C=wardCand(p,s);if(!C.length)break;
-    C.sort((a,b)=>far(b)-far(a)||hk(a)[0]-hk(b)[0]||hk(a)[1]-hk(b)[1]);M.wards[C[0]]={player:p.id,sid:s.id,root:f.root};ch=true;}
+    C.sort((a,b)=>shared(a)-shared(b)||far(b)-far(a)||hk(a)[0]-hk(b)[0]||hk(a)[1]-hk(b)[1]);M.wards[C[0]]={player:p.id,sid:s.id,root:f.root};ch=true;}
   return ch;}
 // drop Wards whose Settlement is no longer on the map
 function wardPrune(){const W=mapState().wards;Object.keys(W).forEach(k=>{const p=pById(W[k].player),s=p&&settById(p,W[k].sid);if(!s||!settHex(p,s))delete W[k];});}

@@ -265,8 +265,10 @@ function tSim(){
       const sl=silent.find(s=>sameP(s.who,v));if(sl){E.votes.push({who:v,a:"A",x:0,eff:0,auto:true,silenced:sl.src});continue;}
       if(!E.retry&&tallyVoter(v))continue;                                               // casts this vote in the Tally Phase
       if(Math.max(0,R.pool[v.id]-R.spent[v.id])<=0){E.votes.push({who:v,a:"A",x:0,eff:0,auto:true,broke:true});continue;}   // no Influence left: auto-Abstain
+      const merc=typeof hbPatron==="function"&&sameP(hbPatron(v),E.owner);   // The Highest Bidder's patron: Support 1 or more
       const r=runSlot(E.id+">"+v.id,v,tCur(v).votes[E.id]);
       if(!r){R.curEnvoy=E;return false;}
+      if(merc){const x=r.rec&&r.rec.a==="S"?Math.max(1,+r.rec.x||1):1;applyVote(E,v,{rec:{a:"S",x}});(E.notes=E.notes||[]).push(v.name+": mercenary of "+E.owner.name+" — Supports "+x);continue;}
       applyVote(E,v,r);}
     finish(E);R.log.push({kind:"envoy",E});return true;}
   if(ph==="council"&&dsOn()){R.councilDom=councilDomNow();R.plan=[];if(!dsAllDone()){R.waiting="diplomacy";return R;}R.done=true;return R;}
@@ -487,17 +489,20 @@ function runMuster(c){const o=c.o,b=o.board,k=c.sub.slice(0,1),v=c.sub.slice(2),
 // an option's price on its label, and greyed out once the game is on and the Treasury can't pay it (a no-cost Industry effect frees it)
 function costTag(o,act,v){const g=buildCostOf(o,act,v);if(g==null)return {txt:"",poor:false};const free=SM(o.board,"no_envoy_cost").some(x=>x.m[1].toLowerCase()==="industry");
   const poor=gameStarted()&&!free&&g>0&&g>(+o.board.treasury||0);return {txt:g.toLocaleString()+" gold"+(poor?" (can't pay)":""),poor};}
+// what a Holding / Infrastructure / Wonder does, for the pickers (its data text; short = trimmed for an option label)
+function fxFull(n){return String((R[n]&&R[n].innate_raw)||(INFRA[n]&&INFRA[n].effect_raw)||(WON[n]&&WON[n].effect_raw)||"");}
+function fxShort(n,max){const t=fxFull(n);max=max||44;return t.length>max?t.slice(0,max-1).replace(/[\s;,]+\S*$/,"")+"…":t;}
 function buildOpts(o){return withBoard(o.board,()=>{const ctx=legalCtx(),L=[],gs=gameStarted(),PS=planSteps(S),sn=id=>{const s=S.settlements.find(x=>x.id===id);return s?(s.name||s.tier):"no free Ward";};
   NAMES.forEach(n=>{const r=R[n]||{};
     const pl=PS.get(n),pr=pl?pl.rank:1e3,src=pl?"▸ ambition: "+pl.goal:r.root?(rawRes(n)?"Raw Material":"Root"):"";   // a plan step names its goal (where it goes shows in the Settlement choice)
-    const lab=x=>[n,src,x].filter(Boolean).join(" · ");
+    const lab=x=>[n,fxShort(n),src,x].filter(Boolean).join(" · ");
     if(!pLegal(n,null,ctx)){const miss=pReqMiss(n,null,ctx);if(miss)L.push({v:"b:"+n,root:!!r.root,pr,dis:true,label:lab("requires "+miss)});return;}
     const sd=smartSid(n,ctx),ct=costTag(o,"Build","b:"+n);L.push({v:"b:"+n,root:!!r.root,pr,dis:(gs&&sd==null)||ct.poor,label:lab([ct.txt,sd==null?"no free Ward":""].filter(Boolean).join(" · "))});});
   L.sort((a,b)=>a.dis-b.dis||a.pr-b.pr||a.root-b.root);
   L.push({v:"hand",label:"place it by hand"});return L;});}
 // Build target choices for one Holding (sub "b:<name>"): every built Settlement; the auto-placement target first and preselected
 function buildPlaces(o,sub){if(!/^b:/.test(sub||""))return null;const n=sub.slice(2);if(!R[n])return null;return withBoard(o.board,()=>{const ctx=legalCtx(),auto=smartSid(n,ctx),ef=effSpot(n);
-  return (facRide(n)?[{v:"faction",auto:auto==="faction",dis:false,label:"Faction · ⚡ efficient"+(auto==="faction"?" · auto":"")}]:[]).concat(S.settlements.filter(s=>!settUnbuilt(s)).map(s=>{const c=canPlace(n,s.id),raw=rawOK(n,s.id,ctx),ok=c.ok&&raw,fr=wardUse(s.id).free;
+  return (facRide(n)?[{v:"faction",auto:auto==="faction",dis:false,label:FAC_TERM+" · ⚡ efficient"+(auto==="faction"?" · auto":"")}]:[]).concat(S.settlements.filter(s=>!settUnbuilt(s)).map(s=>{const c=canPlace(n,s.id),raw=rawOK(n,s.id,ctx),ok=c.ok&&raw,fr=wardUse(s.id).free;
     return {v:String(s.id),auto:s.id===auto,dis:!ok,label:(s.name||s.tier)+" · "+s.tier+" · "+fr+" free"+(s.id===ef?" · \u26a1 efficient":"")+(s.id===auto?" · auto":"")+(ok?"":" — "+(c.ok?"resource not in Reach":fr<=0?"no free Ward":"can't take it"))};}))
     .sort((a,b)=>b.auto-a.auto||a.dis-b.dis);});}
 // where a Build goes: the chosen Settlement if it can take it (or the Faction), else the auto placement; null = no free Ward
@@ -510,8 +515,8 @@ function runBuild(c){const b=c.o.board;if(c.sub==="hand"){c.pend("no Holding pla
   const r=withBoard(b,()=>placeHolding(n,null,sd0)),st=r.target!=null?settById(c.o,r.target):null;
   c.log(c.o.name+" builds "+n+(st?" in "+(st.name||st.tier):" — no eligible free Ward, Unplaced")+(r.np.bt>0?" · Build Timer "+r.np.bt:"")+(r.host?" (with "+r.host+")":""));}
 function improveOpts(o){return withBoard(o.board,()=>{const L=[],PS=planSteps(S),pl=n=>{const p=PS.get(n);return p?{pr:p.rank,tag:" · ▸ ambition: "+p.goal}:{pr:1e3,tag:""};};
-  Object.keys(INFRA).filter(n=>iAvail("infra",n)).forEach(n=>{const p=pl(n),ct=costTag(o,"Improve","i:"+n);L.push({v:"i:"+n,pr:p.pr,dis:ct.poor,label:n+" · "+INFRA[n].tier+" · "+ct.txt+" · Build Timer "+infraBuildTime(n)+p.tag});});
-  {const wb=wonderBuilding(S);Object.keys(WON).filter(n=>iAvail("wonder",n)).forEach(n=>{const p=pl(n),ct=costTag(o,"Improve","w:"+n);L.push({v:"w:"+n,wb,pr:p.pr,dis:ct.poor||undefined,label:n+" · Wonder · "+ct.txt+" · Build Timer "+infraBuildTime(n)+p.tag+(wb?" · ⚑ "+wb+" still building":"")});});}
+  Object.keys(INFRA).filter(n=>iAvail("infra",n)).forEach(n=>{const p=pl(n),ct=costTag(o,"Improve","i:"+n);L.push({v:"i:"+n,pr:p.pr,dis:ct.poor,label:n+" · "+fxShort(n)+" · "+INFRA[n].tier+" · "+ct.txt+(INFRA[n].upkeep?" · Upkeep "+(+INFRA[n].upkeep).toLocaleString():"")+" · Build Timer "+infraBuildTime(n)+p.tag});});
+  {const wb=wonderBuilding(S);Object.keys(WON).filter(n=>iAvail("wonder",n)).forEach(n=>{const p=pl(n),ct=costTag(o,"Improve","w:"+n);L.push({v:"w:"+n,wb,pr:p.pr,dis:ct.poor||undefined,label:n+" · "+fxShort(n)+" · Wonder · "+ct.txt+" · Build Timer "+infraBuildTime(n)+p.tag+(wb?" · ⚑ "+wb+" still building":"")});});}
   L.sort((a,b)=>a.pr-b.pr);   // plan steps first, by goal priority
   L.push({v:"hand",label:"by hand"});return L;});}
 // Expand: a Settlement up one tier (Village → Town → City → Metropolis), Era and Standing limits shown as flags
@@ -632,17 +637,19 @@ function pfForm(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[i
     '<button data-do="pffail" data-env="'+esc(id)+'" data-who="'+o.id+'">accept '+esc(L.out)+'</button></div>';
   if(!L||anyLeft){
     h+='<div class="pfr"><span class="note">'+(W?'Declare':'Perform')+'</span><select data-do="pf" data-pf="'+esc(id)+'|action">'+
-      st.map(x=>{const rq=actReqFlag(o,x.a),iv=pfInsteadSrc(E,x.a);return '<option value="'+esc(x.a)+'"'+(x.a===d.action?' selected':'')+(x.ok?'':' disabled')+'>'+esc(x.a)+(iv?' ('+esc(actDom(x.a,E))+' · '+esc(iv.src)+')':'')+(x.tried?' — would fail':!x.ok&&L?' — fails':'')+(rq?' · ⚑ requires '+esc(rq):'')+'</option>';}).join("")+'</select>';
+      st.map(x=>{const rq=actReqFlag(o,x.a),iv=pfInsteadSrc(E,x.a);return '<option value="'+esc(x.a)+'"'+(x.a===d.action?' selected':'')+(x.ok?'':' disabled')+'>'+esc(x.a)+(iv?' ('+esc(actDom(x.a,E))+' · '+esc(iv.src)+')':'')+(x.tried?' — would fail':!x.ok&&L?' — fails':'')+(rq?' · ⚑ requires '+esc(rq):'')+(moveSpeedFlag(o,x.a)?' · ⚑ '+esc(moveSpeedFlag(o,x.a)):'')+'</option>';}).join("")+'</select>';
     if(sp.tgt!=="none")h+='<select data-do="pf" data-pf="'+esc(id)+'|target"'+(L?' disabled':'')+'>'+cur.tg.map(t=>'<option value="'+esc(t.v)+'"'+(t.v===d.target?' selected':'')+(t.legal?'':' disabled')+'>'+
         esc(t.label)+(W||M?'':' · net '+t.ev.adj+' '+t.ev.out)+(t.flag?' · ⚑ '+esc(t.flag):'')+'</option>').join("")+'</select>';
     if(subs)h+=subs.length?'<select data-do="pf" data-pf="'+esc(id)+'|sub">'+subs.map(x=>'<option value="'+esc(x.v)+'"'+(x.v===d.sub?' selected':'')+(x.dis?' disabled':'')+'>'+esc(x.label)+'</option>').join("")+'</select>':'<span class="note">nothing eligible</span>';
     if(pls&&pls.length)h+='<select data-do="pf" data-pf="'+esc(id)+'|place" title="where it is placed">'+pls.map(x=>'<option value="'+esc(x.v)+'"'+(x.v===d.place?' selected':'')+(x.dis?' disabled':'')+'>'+esc(x.label)+'</option>').join("")+'</select>';
     const okGo=T&&T.legal&&(!L||T.ok)&&(!subs||subs.some(x=>x.v===d.sub&&!x.dis))&&(!pls||!pls.length||pls.some(x=>x.v===d.place&&!x.dis)||!gameStarted());
     h+='<button data-do="'+(W?'whisperDeclare':M?'standingPerform':'perf')+'" data-env="'+esc(id)+'" data-who="'+o.id+'"'+(okGo?'':' disabled')+'>'+(W?'Declare action &amp; target':M?'resolve effect':'Perform')+'</button></div>';
+    {const sv=String(d.sub||""),m=/^(?:b|i|w):(.+)$/.exec(sv),fx=m?fxFull(m[1]):"";if(fx)h+='<div class="note">'+esc(m[1])+': '+kwify(fx)+'</div>';}   // the chosen option's full effect
     if(T&&!W&&!M){const ev=T.ev;h+='<div class="pfx">'+(ev.parts.length?ev.parts.map(x=>esc(x.src)+' '+sgn(x.val)).join(', ')+' → ':'')+evTxt(ev)+
         (ev.saved?' · '+esc(ev.saved)+': Fail → Pass':'')+(ev.capped?' · '+esc(ev.capped)+': Endorsed → Passed':'')+
         (actCost(d.action,d.sub,E.owner).txt?' · cost <b>'+esc(actCost(d.action,d.sub,E.owner).txt)+'</b>':'')+(T.flag?' · <span class="neg">⚑ '+esc(T.flag)+'</span>':'')+
         (actReqFlag(o,d.action)?' · <span class="neg">⚑ requires '+esc(actReqFlag(o,d.action))+'</span>':'')+
+        (moveSpeedFlag(o,d.action,d.sub)?' · <span class="neg">⚑ '+esc(moveSpeedFlag(o,d.action,d.sub))+'</span>':'')+
         (!ev.ok&&!L?' · <span class="neg">if chosen, only other '+esc(E.dom)+' actions against this target remain</span>':'')+'</div>';}
     {const rd=actRiders(o,d.action,T&&T.ev.tgt);if(rd.length)h+='<div class="note">'+rd.map(esc).join(' · ')+'</div>';}
     h+='<details><summary class="note">'+esc(d.action||"")+' — rules</summary>'+actInfoHTML(o,d.action||acts[0],T&&T.ev.tgt)+'</details>';}
@@ -758,7 +765,8 @@ function realmActsHTML(qp){const ph=tPhase(),T=tTurn(),t=(ph==="empire"||ph==="c
 // Spring has no Council Phase (SEASONS.Spring): the phase after the Empire Phase is the Envoy Phase
 function tNext(ph){const i=T_PH.indexOf(ph);let nx=T_PH[(i+1)%T_PH.length];if(nx==="council"&&councilOff())nx="envoy";return nx;}
 function tSetPhase(ph){if(ph==="council"&&councilOff())ph="envoy";const t=TB(),old=tPhase();if(ph!==old||!t.phaseTs){let snap;try{snap=JSON.parse(JSON.stringify(D));if(snap.tbl)delete snap.tbl.phaseStart;}catch(e){snap=null;}t.phaseStart=snap?{phase:ph,turn:tTurn(),data:snap}:null;}
-  t.phase=ph;t.begun=true;t.phaseTs=(ph==="council"||ph==="envoy")?tnow():0;t.skip={};t.extraTime={};t.deadlines={};if(ph==="rest"){restOpen();grantDP();}
+  if(typeof PLACE_OPEN!=="undefined"){mtool="Select";PLACE_OPEN=false;}   // a new phase disarms the map's Place tool (no stray placements)
+  t.phase=ph;t.begun=true;t.phaseTs=(ph==="council"||ph==="envoy")?tnow():0;t.skip={};t.extraTime={};t.deadlines={};t.moreUsed={};if(ph==="rest"){restOpen();grantDP();}
   if(ph==="council")t.councilTie=null;save();render();}
 function tRestartPhase(){const t=TB(),s=t.phaseStart,ph=tPhase();if(!s||s.phase!==ph||s.turn!==tTurn()||!s.data){flash("This phase has no saved restart point");return;}
   if(!confirm("Restart the "+T_PHL[ph]+" from its starting state? Votes, declarations, and effects from this phase will be undone."))return;
@@ -786,6 +794,7 @@ function tEndTurn(){{const g=grantDP(),ow=dpOwed();
       flash("Spend Domain Points first: "+ow.map(p=>p.name+" "+p.board.dp).join(", "));if(g||tPhase()!=="rest")TB().phase="rest";save();render();return;}}
   const t=TB(),ord=tOrder();
   if(autoRes())D.players.forEach(p=>{const ap=tCur(p).applied||{};p.board.condemned=Object.values(ap).filter(a=>a.out==="Condemned").length;});
+  {const vz=vassalizeDue();if(vz.length){t.restLog=(t.restLog||[]).concat(vz);vz.forEach(x=>flash(x));}}   // end of the Rest Phase: Vassalization
   const endedSeason=curSeason(),r0=D.renown||1;
   D.renown=Math.min(+RC.RENOWN_MAX||30,r0+(DATA.renownPerTurn??1));            // Rest Phase 3: gain Renown (stops at RENOWN_MAX)
   // Rest Phase 4: Domain Points were granted when the Rest Phase opened (grantDP); End turn is held above until they're spent
@@ -799,6 +808,7 @@ function tEndTurn(){{const g=grantDP(),ow=dpOwed();
     t.hist=t.hist||{};t.hist[ended]={turn:ended,season:endedSeason,next:curSeason(),renown:[r0,D.renown],rows:E.rows,realm:(t.restLog||[]).concat(E.log),sum:(t.hist[ended]||{}).sum||[]};
     Object.keys(t.hist).map(Number).sort((a,b)=>b-a).slice(6).forEach(k=>delete t.hist[k]);}
   else if(banditAuto()){expireBlocks();BST()._t=tTurn();const sk=banditSkims();if(sk.length)creditSkims(sk);provinceCampExtort().forEach(x=>bLog(x));runBanditMechanics();delete BST()._t;}   // Season step, then Bandits
+  negPayments();   // Winter: Negotiate payments and the Suzerain's Extort, after the bill; payments and promises then lapse
   save();render();}
 // change the seat count; never below the lobby's players (or those seated). Shrinking removes empty seats first —
 // the highest-numbered empty seat each time — shifting later seats down, so the clockwise order is kept and no one is unseated
@@ -833,7 +843,8 @@ function tPerformHtml(E){if(!(E.out==="Passed"||E.out==="Endorsed"))return "";
   if(pe&&pe.accepted){h+='<b class="neg">'+esc(pe.out)+'</b> <span class="note">— '+esc((rec.tried||[]).join(", ")||"no action")+(pe.tgt?' against '+esc(pe.tgt.name):'')+' would fail (net '+pe.adj+')</span>'+(ap?apLines(ap):'');}
   else if(pe&&!rec.edit){const rf=actReqFlag(E.owner,pe.rec.action),rs=actRestrict(E.owner,pe.rec.action,pe.tgt),rd=actRiders(E.owner,pe.rec.action,pe.tgt);
     const rc=recoupNote(E.owner,pe.rec.action,pe.out),sl=pe.rec.sub?pfSubLabel(E.owner,pe.rec.action,pe.rec.target,pe.rec.sub):"";
-    h+=(rc?'<span class="tb-b">'+esc(rc)+'</span> ':'')+(rf?'<span class="tb-b">⚑ requires '+esc(rf)+'</span> ':'')+rs.map(x=>'<span class="tb-b">⚑ '+esc(x)+'</span> ').join('')+(rd.length?'<span class="note">'+rd.map(esc).join(' · ')+'</span> ':'')+'Performed <b>'+esc(pe.rec.action)+'</b>'+
+    const mf=pe.out==="Passed"||pe.out==="Endorsed"?moveSpeedFlag(E.owner,pe.rec.action,pe.rec.sub):"";
+    h+=(rc?'<span class="tb-b">'+esc(rc)+'</span> ':'')+(rf?'<span class="tb-b">⚑ requires '+esc(rf)+'</span> ':'')+(mf?'<span class="tb-b">⚑ '+esc(mf)+'</span> ':'')+rs.map(x=>'<span class="tb-b">⚑ '+esc(x)+'</span> ').join('')+(rd.length?'<span class="note">'+rd.map(esc).join(' · ')+'</span> ':'')+'Performed <b>'+esc(pe.rec.action)+'</b>'+
       (pe.tgt?' → '+tName(pe.tgt):String(pe.rec.target||"").startsWith("al:")?' → '+esc(allianceLabel(pe.rec.target.slice(3))):'')+(sl?' · '+esc(sl):'')+
       (pe.parts.length?' · '+pe.parts.map(x=>esc(x.src)+' '+sgn(x.val)).join(', ')+' → net <b>'+pe.adj+'</b>':'')+
       ' <b class="'+tOutCls(pe.out)+'">'+pe.out+'</b>'+(pe.saved?' <span class="tb-b">'+esc(pe.saved)+': Fail → Pass</span>':'')+(pe.capped?' <span class="tb-b">'+esc(pe.capped)+': Endorsed → Passed</span>':'');
