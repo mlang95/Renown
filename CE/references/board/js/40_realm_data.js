@@ -142,7 +142,12 @@ function epRows(b){const rows=[],me=playerOfBoard(b),mid=me?String(me.id):null,d
 function poModTotal(b){const t=poModRows(b).reduce((a,r)=>a+(r.side==="faith"?r.n:-r.n),0);return t;}
 function dpButtons(p,i){const b=p.board,n=b.dp||0;if(n<=0)return "";
   return '<span class="dpask"><b>'+n+' Domain Point'+(n>1?'s':'')+'</b> to spend: '+DOMAINS.filter(d=>(+((b.domains||{})[d])||0)<SOV).map(d=>'<button class="dpsp" data-pi="'+i+'" data-dom="'+d+'">'+d+' +1</button>').join('')+   // a Domain at its maximum takes no more points
-    '<button class="dpsk" data-pi="'+i+'" title="drop one unspent point">skip</button></span>';}
+    '<button class="dpsk" data-pi="'+i+'" title="drop one unspent point">skip</button></span>'+dpNextHTML(b);}
+// each Domain's next Standing: how far, and what it gives (STANDING_EFFECTS)
+function dpNextHTML(b){const TH=[["Rising",RIS],["Established",EST],["Sovereign",SOV]],DB=DATA.domainBoard||{};   // DOMAIN_BOARD: each Domain's Standing effect
+  const rows=DOMAINS.map(d=>{const v=+((b.domains||{})[d])||0,nx=TH.find(t=>t[1]>v);if(!nx)return '<div>'+esc(d)+' '+v+' · Sovereign</div>';
+    const fx=String(((DB[d]||{})[nx[0]])||"");return '<div>'+esc(d)+' '+v+' → <b>'+nx[0]+'</b> at '+nx[1]+' ('+(nx[1]-v)+' more)'+(fx?': '+kwify(fx):'')+'</div>';});
+  return '<div class="note" style="margin-top:4px">'+rows.join("")+'</div>';}
 function renderDP(){const box=document.getElementById("dpBox");if(!box)return;const i=D.active,h=dpButtons(D.players[i]||{board:S},i);
   box.style.display=h?"":"none";box.innerHTML=h;}
 // spend one of p's Domain Points on Domain d (null = skip); false if there's no point or d is already at its maximum
@@ -231,9 +236,13 @@ function boardTimerRows(){const R_=[];
 function siegeResolveHTML(t,i){if(t.kind!=="siege"||t.n>0)return "";
   if(t.bandit)return '<div class="bcrow"><button class="rtBsb" data-i="'+i+'">Siege Battle vs Bandits ▸</button></div>';const from=pById(t.tp),s=from?(from.board.settlements||[]).find(x=>String(x.id)===String(t.sid)):null;
   if(!s)return '<div class="note">Settlement not found</div>';
+  // an Army or Garrison inside: no Capture or Sack until the besieger wins the Siege Battle
+  if(siegeBattleQueued(t))return '<div class="note neg">⚑ Siege Battle queued</div>';
+  if(siegeDefenderHolds(t))return '<div class="note neg">⚑ Siege Battle due (defender inside)</div>';
+  const pend='';
   const W=sackWards(from,s);
-  const by=pById(t.by),canDestroy=by&&srcHas(by.board,"capture_destroy");
-  return '<div class="bcrow" style="flex-wrap:wrap"><button class="rtCap" data-i="'+i+'">Capture</button>'+(canDestroy?' <button class="rtCap" data-i="'+i+'" data-destroy="1" title="'+esc(by.board.faction)+'">Destroy instead</button>':'')+' <span class="note">or Sack — raze the top Holding of each Ward; choose the Ward that leaves play:</span> '+
+  const by=pById(t.by),canDestroy=by&&srcHas(by.board,"capture_destroy")&&!s.capital;   // a capital can't be destroyed (Sack it instead)
+  return pend+'<div class="bcrow" style="flex-wrap:wrap"><button class="rtCap" data-i="'+i+'">Capture</button>'+(canDestroy?' <button class="rtCap" data-i="'+i+'" data-destroy="1" title="'+esc(by.board.faction)+'">Destroy instead</button>':'')+' <span class="note">or Sack — raze the top Holding of each Ward; choose the Ward that leaves play:</span> '+
     (W.length?W.map((w,k)=>'<label class="note"><input type="radio" name="rtSkW'+i+'" class="rtSkW" data-i="'+i+'" value="'+k+'"'+(k?'':' checked')+'> '+esc(w.map(q=>q.name).join(" → "))+'</label>').join(' '):'<span class="note">(no Wards in use)</span>')+
     ' <button class="rtSack" data-i="'+i+'">Sack</button></div>';}
 function activeTimersHTML(){const T=realmTimers(),B_=boardTimerRows();
@@ -259,6 +268,7 @@ function wireDashExtras(host){const $=id=>host.querySelector("#"+id),sg=siegeSta
   on("sgAtt","onchange",e=>{sg.att=Math.round(+e.target.value)||0;save();setTimeout(render,0);});
   on("sgBy","onchange",e=>{sg.by=e.target.value;sg.aid=null;save();render();});on("sgAid","onchange",e=>{sg.aid=e.target.value;save();});
   on("sgStart","onclick",()=>{const c=siegeCalc(),conv=c.mode==="Convert",by=sg.by||((D.players.find(p=>p!==c.p)||{}).id);
+    if(!conv&&c.st&&realmTimers().some(t=>t.kind==="siege"&&String(t.tp)===String(c.p.id)&&String(t.sid)===String(c.st.id)&&String(t.by)===String(by))){flash("That Siege Timer is already running");return;}
     realmTimers().push(Object.assign({type:conv?"Convert Timer":"Siege Timer",label:(conv?"":(pById(by)||{name:"?"}).name+" → ")+c.p.name+" · "+(c.st?(c.st.name||c.st.tier):""),n:c.total},
       conv?{}:{kind:"siege",tp:c.p.id,sid:c.st?c.st.id:null,by,aid:sg.aid||null}));save();render();});
   on("rtType","onchange",e=>{const d=(TMR[e.target.value]||{}).default;$("rtN").value=d==null?1:d;});
@@ -266,9 +276,12 @@ function wireDashExtras(host){const $=id=>host.querySelector("#"+id),sg=siegeSta
   on("rtTick","onclick",()=>{const w=curSeason()==="Winter";realmTimers().forEach(t=>stepRealmTimer(t,w));resolveRealm().forEach(x=>flash(x));save();render();});
   host.querySelectorAll(".rtd").forEach(b=>b.onclick=()=>{const t=realmTimers()[+b.dataset.i];t.n=Math.max(0,t.n+(+b.dataset.d));resolveRealm().forEach(x=>flash(x));save();render();});
   host.querySelectorAll(".rtCap").forEach(b=>b.onclick=()=>{const T=realmTimers(),t=T[+b.dataset.i];if(!t)return;
+    if(siegeDefenderHolds(t)){flash("A defender is inside: win the Siege Battle first");return;}
+    if(b.dataset.destroy){const q=pById(t.tp),st=q&&settById(q,t.sid);if(st&&st.capital){flash("A capital can't be destroyed — Capture or Sack it");return;}}
     T.splice(+b.dataset.i,1,{type:"Capture Timer",kind:"capture",tp:t.tp,sid:t.sid,by:t.by,aid:t.aid,label:t.label+(b.dataset.destroy?" (destroy)":""),destroy:!!b.dataset.destroy,n:+((TMR["Capture Timer"]||{}).default)||1});
     resolveRealm().forEach(x=>flash(x));save();render();});
   host.querySelectorAll(".rtSack").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,c=host.querySelector('.rtSkW[data-i="'+i+'"]:checked'),k=c?+c.value:-1;
+    if(siegeDefenderHolds(realmTimers()[i])){flash("A defender is inside: win the Siege Battle first");return;}
     if(!confirm("Sack: raze the top Holding of each Ward, remove the chosen Ward, drop a tier, extort and set a Sack Timer?"))return;sackApply(i,k);save();render();});
   host.querySelectorAll(".rtx").forEach(b=>b.onclick=()=>{realmTimers().splice(+b.dataset.i,1);save();render();});
   host.querySelectorAll(".rtBsb").forEach(b=>b.onclick=()=>{const t=realmTimers()[+b.dataset.i];if(!t)return;const M=mapState(),ck=Object.keys(M.camps).find(k=>M.camps[k].uid===t.bandit),q=pById(t.tp),s=q&&settById(q,t.sid);
@@ -282,7 +295,7 @@ function renderDash(){const host=document.getElementById("viewDash");if(!host)re
 function domBand(v){return v>=SOV?"Sovereign":v>=EST?"Established":v>=RIS?"Rising":"Untested";}
 // ============================================================================
 // ---- optional modules (shared table settings) ----
-function mods(){D.modules=D.modules||{};return D.modules;}
+function mods(){D.modules=D.modules||{};if(D.modules.battle===undefined)D.modules.battle=true;return D.modules;}   // Battle tab on unless turned off
 
 // ---- Diplomacy (Dashboards) ----
 const TREATIES=DATA.treaties||{};

@@ -9,7 +9,11 @@ function aiProfile(p){return ((RC.AI_PROFILES||{})[(p.board||{}).culture||""])||
 // the device that runs AI seats: the Host's; with an AI Host, the device of the first seated human with a claim
 function aiHumanDriver(){return seated().find(q=>!aiOn(q)&&claimOf(q))||null;}
 function aiDriver(){if(!lockOn()||ADMIN)return true;const h=hostP();if(h&&!aiOn(h))return sameP(meP(),h);const d=aiHumanDriver();return !!d&&mine(d);}
-function aiNote(p,txt){PT(p).aiNote={turn:tTurn(),txt};}
+// sec: the note shows hidden information (an Envoy declaration, a pre-vote, a Tactic pick): players see it only once that phase or
+// Battle has moved on (the Duke always); until then the Status column keeps the last public note
+function aiNote(p,txt,sec){const pt=PT(p),n={turn:tTurn(),txt};if(sec)n.sec={ph:tPhase(),ts:+TB().phaseTs||0,bid:(D.battle&&D.battle.id)||null};else pt.aiNotePub=n;pt.aiNote=n;}
+function aiNoteHidden(n){const s=n&&n.sec;if(!s||ADMIN)return false;return (s.bid&&D.battle&&D.battle.id===s.bid)||(!s.bid&&s.ph===tPhase()&&s.ts===(+TB().phaseTs||0));}
+function aiNoteShown(p){const pt=PT(p),n=pt.aiNote;return aiNoteHidden(n)?pt.aiNotePub:n;}
 
 // ---- economy: cash positive until next Winter ----
 // projected Treasury after each turn from the next Season up to and including Winter, with `extra` more upkeep per turn and
@@ -442,7 +446,14 @@ function aiRetire(p){if(!+aiSpine(p).retire)return 0;const b=p.board,A=(b.armies
   if(capA!=null&&(b.armies||[]).length>=capA&&(+((EQ.retinues[best]||{}).cost)||0)>rc(weak)&&!A.some(a=>a.retinue===best)&&!aiHomeThreats(p).length
      &&aiCashOutlook(p,(+((EQ.retinues[best]||{}).cost)||0)-rc(weak)).ok){aiDisband(p,weak);aiNote(p,"Retire "+(weak.label||("Army "+weak.id))+" ("+weak.retinue+") to raise "+best+" (Army cap)");return 1;}
   return 0;}
-function aiBooks(p){if(!+aiSpine(p).books)return 0;const b=p.board,base=()=>Math.round(yearBase(b)||0);let n=0;
+// Insolvency (RULES › Insolvency & Bankruptcy), automatic for every seat (Dec 1 2026; was AI only): while the Treasury is below 0,
+// Disband Armies cheapest Supply first, then Shutter Wonders → Monuments → Infrastructure → Holdings (highest Upkeep first) until the
+// books balance; once no longer Insolvent, restore Shuttered pieces cheapest first as the Treasury and the year's net allow.
+// note(msg): where each cut / restore is reported. b.booksLog keeps them for the board flag.
+function aiBooks(p){if(!+aiSpine(p).books)return 0;return booksAuto(p,m=>aiNote(p,m));}
+function booksAuto(p,note){const b=p.board,base=()=>Math.round(yearBase(b)||0);let n=0;
+  const say=m=>{note(m);b.booksLog=(b.booksLog||[]).concat([{t:tTurn(),m}]).slice(-8);};
+  if((+b.treasury||0)>=0&&!Object.keys(b.ishut||{}).length&&!(b.placed||[]).some(x=>x.shut))return 0;   // nothing owed, nothing Shuttered
   const pieces=()=>withBoard(b,()=>{itm();const L=[],freeT=noUpkeepTiers();
     Object.keys(S.wonders||{}).forEach(k=>L.push({g:0,k,up:(WON[k]||{}).upkeep||0,on:infraOn(k),shut:!!S.ishut[k],set:v=>{if(v)S.ishut[k]=1;else delete S.ishut[k];}}));
     S.placed.forEach(x=>{if(x.fac||NATURAL.has(x.name)||x.bt>0||x.dmg>0)return;const was=x.shut;x.shut=false;const up=pursuitUpkeep(x);x.shut=was;
@@ -451,10 +462,10 @@ function aiBooks(p){if(!+aiSpine(p).books)return 0;const b=p.board,base=()=>Math
       L.push({g:2,k,up:(INFRA[k]||{}).upkeep||0,on:!S.ishut[k],shut:!!S.ishut[k],set:v=>{if(v)S.ishut[k]=1;else delete S.ishut[k];}});});
     return L.filter(x=>x.up>0);});
   if((+b.treasury||0)<0){
-    while(base()<0&&(b.armies||[]).length){const a=b.armies.slice().sort((x,y)=>armyUpkeep(x)-armyUpkeep(y))[0];aiDisband(p,a);n++;aiNote(p,"Insolvent: Disband "+(a.label||("Army "+a.id))+" ("+armyUpkeep(a)+" "+SUPPLY()+")");}
-    for(const x of pieces().filter(x=>x.on).sort((x,y)=>x.g-y.g||y.up-x.up)){if(base()>=0)break;withBoard(b,()=>x.set(true));n++;aiNote(p,"Insolvent: "+x.k+" Shuttered ("+x.up+" "+UPKEEP()+")");}}
+    while(base()<0&&(b.armies||[]).length){const a=b.armies.slice().sort((x,y)=>armyUpkeep(x,b)-armyUpkeep(y,b))[0],up=armyUpkeep(a,b);aiDisband(p,a);n++;say("Insolvent: Disband "+(a.label||("Army "+a.id))+" ("+up+" "+SUPPLY()+")");}
+    for(const x of pieces().filter(x=>x.on).sort((x,y)=>x.g-y.g||y.up-x.up)){if(base()>=0)break;withBoard(b,()=>x.set(true));n++;say("Insolvent: "+x.k+" Shuttered ("+x.up+" "+UPKEEP()+")");}}
   else if(!b.insolvent)for(const x of pieces().filter(x=>x.shut).sort((x,y)=>x.up-y.up)){
-    if((+b.treasury||0)<x.up||base()-x.up<0)break;withBoard(b,()=>x.set(false));n++;aiNote(p,x.k+" restored");}
+    if((+b.treasury||0)<x.up||base()-x.up<0)break;withBoard(b,()=>x.set(false));n++;say(x.k+" restored ("+x.up+" "+UPKEEP()+")");}
   return n;}
 function aiEngageSize(o){if(!o||!o.B)return Infinity;if(o.B.kind==="bandit"){const cp=mapState().camps[o.B.camp];return cp?+cp.n||0:Infinity;}
   const q=pById(o.B.pid),a=q&&(q.board.armies||[]).find(x=>String(x.id)===String(o.B.aid));return a?+a.count||0:Infinity;}
@@ -469,10 +480,8 @@ function aiMove(p){const df=aiDefend(p);if(df.msg)return df.msg;
     // already beside an enemy Settlement it may attack (engageTargets: the rules allow it from here): Lay Siege now, as a
     // player would — the march below can't, since an Army inside a non-allied Presence may only leave it or attack
     if(aiFull(a)||((aiProfile(p)||{}).prowess_coded&&(+a.count||0)>=15)){const t=engageTargets(p,a).find(e=>e.kind==="siege");
-      if(t){const q=pById(t.tp),st=q&&settById(q,t.sid),sg=siegeState();
-        if(q&&st&&!siegeOn(q.id,st.id)){sg.mode="Lay Siege";sg.tp=String(q.id);sg.sid=st.id;sg.by=String(p.id);sg.aid=String(a.id);sg.army=armiesInside(q,st).length>0;
-          const c=siegeCalc();realmTimers().push({type:"Siege Timer",label:p.name+" → "+q.name+" · "+(st.name||st.tier),n:c.total,kind:"siege",tp:q.id,sid:st.id,by:p.id,aid:a.id});
-          return (a.label||("Army "+a.id))+": Lay Siege to "+q.name+"'s "+(st.name||st.tier)+" · Siege Timer "+c.total;}}}
+      if(t){const q=pById(t.tp),st=q&&settById(q,t.sid),n=laySiegeStart(p,a,q,st);
+        if(n!=null)return (a.label||("Army "+a.id))+": Lay Siege to "+q.name+"'s "+(st.name||st.tier)+" · Siege Timer "+n;}}
     const k=armyHex(p,a),mi=moveRange(p,a,k);if(!mi||!mi.dest)continue;const D_=Object.keys(mi.dest).map(h=>Object.assign({h},mi.dest[h]));
     // at war and marching on the enemy (aiWarFirst): a Bandit fight on the way only at good odds (AI_WAR_DETOUR), so the Army arrives whole
     const wf=aiWarFirst(p)&&T.some(t=>t.n==null),okB=B=>{if(!wf||B.kind!=="bandit")return B.kind==="bandit"?aiHuntOk(a,B):aiBeats(a,B);const o=sideArmy(B).a;return !!o&&aiWinChance(a,o)>=AI_WAR_DETOUR;};
@@ -502,11 +511,9 @@ function aiMove(p){const df=aiDefend(p);if(df.msg)return df.msg;
           if(cm&&hexDist(hk(cm.h),hk(tg.k))<(pick?hexDist(hk(pick.h),hk(tg.k)):d0)-1){pick=Object.assign({},cm,{march:true});why="March (2x Speed) toward "+tg.why;}}}}
     if(!pick)continue;
     const view=D.view;SEL={pid:String(p.id),aid:String(a.id)};if(pick.march)MOVEMARCH=true;let ok=false;try{ok=moveArmyTo(pick.h);}finally{MOVEMARCH=false;SEL=null;D.view=view;}
-    if(ok&&pick.engage&&pick.engage.kind==="siege"){   // Lay Siege: the Move fills the Siege calculator; start its Siege Timer as the player would
-      const q=pById(pick.engage.tp),st=q&&settById(q,pick.engage.sid),sg=siegeState();
-      if(q&&st&&!siegeOn(q.id,st.id)){sg.mode="Lay Siege";sg.tp=String(q.id);sg.sid=st.id;sg.by=String(p.id);sg.aid=String(a.id);sg.army=armiesInside(q,st).length>0;
-        const c=siegeCalc();realmTimers().push({type:"Siege Timer",label:p.name+" → "+q.name+" · "+(st.name||st.tier),n:c.total,kind:"siege",tp:q.id,sid:st.id,by:p.id,aid:a.id});
-        return (a.label||("Army "+a.id))+" → "+pick.h+": "+why+" · Siege Timer "+c.total;}}
+    if(ok&&pick.engage&&pick.engage.kind==="siege"){   // Lay Siege: the Move starts its Siege Timer (laySiegeStart)
+      const t=realmTimers().find(x=>x.kind==="siege"&&String(x.tp)===String(pick.engage.tp)&&String(x.sid)===String(pick.engage.sid)&&String(x.by)===String(p.id));
+      if(t)return (a.label||("Army "+a.id))+" → "+pick.h+": "+why+" · Siege Timer "+t.n;}
     if(ok){const e=pick.engage?null:engage(a);return (a.label||("Army "+a.id))+" → "+pick.h+": "+why+(e?" · Battle "+e:"");}}
   if(blk.length){const a=blk[0];blockedMoveFails(p,a);return (a.label||("Army "+a.id))+": Move fails (Blocked) — Blocked removed";}   // nothing else moves: spend the Block
   return "no Army can reach a target";}
@@ -819,7 +826,7 @@ function aiDeclare(p){const n=personalEnvoys(p),I=aiIntents(p),pick=I.slice(0,n)
   while(pick.length<n&&pick.length)pick.push(Object.assign({},pick[0]));                    // spare Envoys follow the top intent
   c.decl={n:{},lock:tnow()};pick.forEach(x=>c.decl.n[x.dom]=(c.decl.n[x.dom]||0)+1);
   PT(p).aiPlan={turn:tTurn(),list:pick.map(x=>Object.assign({},x,{used:false}))};
-  aiNote(p,"Envoys → "+(pick.map(x=>x.dom+" ("+x.why+")").join(" · ")||"none"));}
+  aiNote(p,"Envoys → "+(pick.map(x=>x.dom+" ("+x.why+")").join(" · ")||"none"),true);}
 // this bot's planned intent for one of its Envoys (by Domain), not yet used
 function aiPlanFor(p,dom){const P=PT(p).aiPlan;return P&&P.turn===tTurn()?P.list.find(x=>!x.used&&x.dom===dom):null;}
 // Perform: the planned intent for this Envoy's Domain, else any action of the Domain that passes against some target
@@ -858,7 +865,7 @@ function aiPerform(p,E){const c=tCurW(p);c.perform=c.perform||{};
   aiNote(p,E.dom+" Envoy "+E.out+" → "+rec.action+(rec.target?" → "+(pById(rec.target)||{}).name:"")+" ("+why+")"+extra);}
 // Support / Oppose another player's Envoy: {a, x wanted, w priority, why}. A treaty partner backs it fully; friends get more
 // Influence the better they've treated this bot; foes are Opposed harder the worse it is.
-function aiVoteWant(p,E){const o=E.owner,cap=Math.max(1,voteCap(p,E.dom||"Prowess",E.council)),rel=aiRel(p,o),pl=aiOn(o)?aiPlanFor(o,E.dom):null;
+function aiVoteWant(p,E){if(typeof hbPatron==="function"&&sameP(hbPatron(p),E.owner))return {a:"S",x:1,w:9,why:"mercenary of "+E.owner.name};const o=E.owner,cap=Math.max(1,voteCap(p,E.dom||"Prowess",E.council)),rel=aiRel(p,o),pl=aiOn(o)?aiPlanFor(o,E.dom):null;
   if(pl&&pl.act==="Sign Treaty"){const tq=pById(pl.tgt);
     if(tq&&sameP(tq,p))return {a:"S",x:cap,w:5,why:"treaty "+pl.treaty+" with "+o.name};
     if(tq&&(aiFoe(p,o)||aiFoe(p,tq)))return {a:"O",x:Math.min(cap,2),w:3,why:"block "+o.name+"–"+tq.name+" treaty"};
@@ -875,7 +882,7 @@ function aiVoteAll(p,R){const pool=Math.max(0,(R.pool[p.id]??inflPool(p))-(R.spe
   Object.keys(c.votes).forEach(id=>{const v=c.votes[id];if(v&&(v.a==="S"||v.a==="O")&&!(R.envoys||[]).some(E=>E.id===id&&E.done))room-=+v.x||0;});
   const W=(R.plan||[]).filter(E=>!E.council&&!sameP(E.owner,p)&&!E.done&&!c.votes[E.id]).map(E=>({E,v:aiVoteWant(p,E)})).sort((x,y)=>y.v.w-x.v.w);
   W.forEach(({E,v})=>{let a=v.a,x=v.a==="A"?0:Math.min(Math.max(1,voteCap(p,E.dom||"Prowess",E.council)),Math.ceil(v.x*vm),room);if(a!=="A"&&x<1){a="A";x=0;}room-=x;c.votes[E.id]={a,x,ts:tnow()};ch=true;
-    if(a!=="A")aiNote(p,(a==="S"?"Support ":"Oppose ")+x+" on "+E.owner.name+"'s "+E.dom+" Envoy: "+v.why);});
+    if(a!=="A")aiNote(p,(a==="S"?"Support ":"Oppose ")+x+" on "+E.owner.name+"'s "+E.dom+" Envoy: "+v.why,true);});
   return ch;}
 
 // ---- Battle Tactics: read from the battle state, not the culture ----
@@ -925,8 +932,57 @@ function aiPickTactic(X){const B=battle(),O=X==="A"?"B":"A",T=(BT.tactics||[]).f
 // pick for any AI side in the open Battle that hasn't picked this Skirmish
 function aiBattleTick(){const B=battle();if(!B||!B.id||(B.rev&&B.rev.sk===B.sk))return false;let ch=false;B.aiPk=B.aiPk||{};
   ["A","B"].forEach(X=>{const sd=B[X];if(!sd||sd.kind==="bandit")return;const p=pById(sd.pid);if(!p||!aiOn(p)||(PICKS[X]||{}).picked||B.aiPk[X]===B.id+":"+pickKey())return;
-    const r=aiPickTactic(X);if(!r)return;B.aiPk[X]=B.id+":"+pickKey();blog(X+" (AI "+p.name+") picks a Tactic");aiNote(p,"Battle Tactic → "+r.t+": "+r.why);pickTactic(X,r.t);ch=true;});
+    const r=aiPickTactic(X);if(!r)return;B.aiPk[X]=B.id+":"+pickKey();blog(X+" (AI "+p.name+") picks a Tactic");aiNote(p,"Battle Tactic → "+r.t+": "+r.why,true);pickTactic(X,r.t);ch=true;});
   return ch;}
+
+// ---- AI-only Battles (every side an AI seat or Bandits): fought at once with the board's dice, one per tick ----
+// Mirrors the Battle tab's Start (Seize, arm Bandits, Pillage ends) and the simulator's fight loop; no hidden-pick round trip
+// (no human is picking). A human's Battle sitting in the Battle tab is set aside and put back. The simulator runs its own loop.
+// (AI_AUTO_BATTLE / AUTO_FIGHT are declared in 50_battle.js, which reads them first)
+function bqSideAI(sd){if(!sd)return false;if(sd.kind==="bandit")return true;const p=pById(sd.pid);return !!p&&aiOn(p);}
+function bqAiOnly(o){return !!o&&bqSideAI(o.A)&&bqSideAI(o.B);}
+function aiAutoBattle(){if(!AI_AUTO_BATTLE||setupOn())return false;const o=bq().find(x=>!x.autoFail&&bqAiOnly(x));if(!o)return false;
+  const keep=D.battle,name=X=>bqSideName(o[X]);D.battle=null;AUTO_FIGHT=true;let msg="";
+  try{bqLoad(o);const B=battle();
+    if(!sideCalc("A")||!sideCalc("B")){D.bqueue=bq().filter(x=>x!==o);msg=name("A")+" vs "+name("B")+": an Army is gone — Battle dropped";return true;}
+    const sf=seizeForced()||seizeDefault();B.seize=sf!=null?sf:(o.seize||"");B.seizeSet=true;
+    ["A","B"].forEach(X=>{if(B[X].kind==="bandit"){const cp=mapState().camps[B[X].camp];if(cp)armBandits(cp);}});
+    ["A","B"].forEach(X=>{const sa=sideArmy(B[X]);if(sa&&sa.a&&!sa.bandit)delete sa.a.pillage;});
+    B.id="ai"+Date.now().toString(36);B.sk=1;B.round=0;B.rev=null;B.rolls={};B.strk={};B.par={};B.sv={};B.rip={};B.pendCas={};B.svd={};B.pnk={};B.ripCas={};B.brk={};B.shDest={};B.clv={};B.eq1={};B.log=[];B.endRep=null;B.dice=true;
+    B.start={A:sideCalc("A").a.count||0,B:sideCalc("B").a.count||0};B.A.cas=0;B.B.cas=0;B.A.rcv=0;B.B.rcv=0;blog("Battle begins (AI)");
+    const alive=X=>{const a=sideArmy(B[X]).a;return !!a&&(+a.count||0)>0&&!(a.retinue&&isRouted(a));};
+    const pick=X=>{let t;if(B[X].kind==="bandit")t=dieLookup(BAN.tacticTable,1+Math.floor(Math.random()*(BAN.faces||10)));else t=(aiPickTactic(X)||{}).t;
+      if(!t||!tacOK(X,t)){const pool=randomTacticPool(X);t=pool.length?pool[Math.floor(Math.random()*pool.length)]:(BT.tactics||[])[0];}return t;};
+    let end=null,fbWin=null;
+    for(let sk=0;sk<15&&!end;sk++){
+      B.rev={sk:B.sk,A:pick("A"),B:pick("B"),eqA:eqCode("A"),eqB:eqCode("B")};if(B.sk===1)B.eq1={A:B.rev.eqA,B:B.rev.eqB};
+      blog("Tactics revealed — A: "+B.rev.A+" ("+B.rev.eqA+"), B: "+B.rev.B+" ("+B.rev.eqB+")");
+      const cell=TMX[B.rev.A+"|"+B.rev.B]||[{},{}];
+      if(!cell[0].no_combat&&!cell[1].no_combat){
+        const strike=(X,O)=>{roll(X,"Strike");while(cleaveN(X))roll(X,"Cleave");const oc=sideCalc(O);if(!oc)return;if(oc.canParry)roll(O,"Parry");
+          roll(O,"Save");if(oc.recThr!=null)roll(O,"Recover");if(ripN(X)){if(sideCalc(X).canParry)roll(X,"RipParry");roll(X,"RipSave");}};
+        const land=()=>["A","B"].forEach(X=>{const n=pendCas(X);if(n)applyCas(X,n);});
+        const cA=sideCalc("A"),cB=sideCalc("B"),iA=cA?cA.I:0,iB=cB?cB.I:0;
+        if(iA===iB){strike("A","B");strike("B","A");land();}
+        else{const [F,S2]=iA>iB?["A","B"]:["B","A"];strike(F,S2);land();if(alive(S2)){strike(S2,F);land();}}
+        const pt=BT.panicThreshold||5;
+        ["A","B"].forEach(X=>{const sd=B[X],c=sideCalc(X);if(!c||c.immunePanic)return;const pn=(sd.cas||0)+(c.enduring?0:(sd.rcv||0));
+          if(pn>=pt&&alive(X)){roll(X,"Morale");const n=pendCas(X);if(n)applyCas(X,n);}});}
+      const fb=cell[0].end||cell[1].end,fbA=B.rev.A==="Fall Back",fbB=B.rev.B==="Fall Back";
+      endSkirmish();
+      const aA=alive("A"),aB=alive("B");
+      if(!aA||!aB)end=!aA&&!aB?"mutual":aA?"A":"B";
+      else if(fb){end="fall back";fbWin=fbA===fbB?null:fbA?"B":"A";}}
+    const win=end==="A"||end==="B"?end:end==="fall back"?fbWin:null,left=X=>{const a=sideArmy(B[X]).a;return a?+a.count||0:0;};
+    const lost={A:Math.max(0,(B.start.A||0)-left("A")),B:Math.max(0,(B.start.B||0)-left("B"))};
+    endBattle(win);
+    msg=name("A")+" vs "+name("B")+": "+(win?name(win)+" wins":"no winner")+" (losses "+lost.A+" / "+lost.B+")";
+    return true;}
+  catch(e){o.autoFail=1;throw e;}   // left in the queue for the Battle tab, not retried every tick
+  finally{AUTO_FIGHT=false;D.battle=keep;
+    if(msg){["A","B"].forEach(X=>{const p=o[X]&&o[X].kind!=="bandit"?pById(o[X].pid):null;if(p)aiNote(p,"Battle "+msg);});
+      const ck=[o.A,o.B].find(s=>s&&s.kind==="bandit");if(ck)bLog("Battle "+msg,ck.camp);}
+    if(keep&&keep.id)loadPicks();}}
 
 // ---- Intrigue & Tally Phase slots: answer this seat's turn so the timer doesn't run down ----
 // Intrigue: pass. Tally Support (Indomitable): the cheapest Support that lifts an own Envoy to Passed or Endorsed, else pass.
@@ -937,7 +993,7 @@ function aiSlotTurn(p,R){const c=tCurW(p),me=q=>q&&sameP(q,p);
     (R.tallyOpt.own||[]).forEach(E=>{const cap=Math.min(voteCap(p,E.dom,false),room);
       [ETH.Passed,ETH.Endorsed].forEach(t=>{const need=t-E.net;if(need>0&&need<=cap&&(!best||need<best.x))best={E,x:need,t};});});
     c.tallySup=best?{envoy:best.E.id,x:best.x,ts:tnow()}:{ts:tnow()};
-    if(best)aiNote(p,R.tallyOpt.src+": Support "+best.x+" on own "+best.E.dom+" Envoy");return true;}
+    if(best)aiNote(p,R.tallyOpt.src+": Support "+best.x+" on own "+best.E.dom+" Envoy",true);return true;}
   if(R.waiting==="tally-endorse"&&me(R.tallyWho)&&!c.tallyEnd){const E=(R.tallyOpt.own||[]).find(x=>x.out==="Passed");
     c.tallyEnd=E?{envoy:E.id,ts:tnow()}:{ts:tnow()};if(E)aiNote(p,R.tallyOpt.src+": Endorsed "+envLabel(E));return true;}
   if(R.waiting==="tally-retry"&&me(R.tallyWho)&&!c.retryDec){c.retryDec={send:false,ts:tnow()};return true;}
@@ -1023,10 +1079,13 @@ function aiTick(){if(!D.started&&!TB().begun)return false;if(!aiDriver())return 
     if(!setupOn()&&ph==="rest"&&aiRetire(p))ch=true;
     if(aiOutfit(p))ch=true;
     if(ph==="rest"&&(p.board.dp||0)>0&&aiSpendDP(p))ch=true;
-    if(ph==="council"&&!councilDomNow()&&TB().phaseTs&&!isSpring()&&!tCur(p).council){const c=aiCouncilPick(p);tCurW(p).council={dom:c.dom,ts:tnow()};aiNote(p,"Council vote → "+c.dom+": "+c.why);ch=true;}
+    if(ph==="council"&&!councilDomNow()&&TB().phaseTs&&!isSpring()&&!tCur(p).council){const c=aiCouncilPick(p);tCurW(p).council={dom:c.dom,ts:tnow()};aiNote(p,"Council vote → "+c.dom+": "+c.why,true);ch=true;}
     if(ph==="envoy"&&TB().phaseTs&&!springDiplo()&&!(tCur(p).decl||{}).lock){aiDeclare(p);ch=true;}
     if(TB().phaseTs&&dsOn()&&aiDiploStep(p))ch=true;});
   try{if(aiBattleTick())ch=true;}catch(e){console.warn("ai battle",e);}
+  try{if(aiNegTick())ch=true;}catch(e){console.warn("negotiate",e);}
+  try{if(boardSiegesDue())ch=true;}catch(e){console.warn("sieges due",e);}
+  try{if(aiAutoBattle())ch=true;}catch(e){console.warn("ai auto battle",e);}
   if((ph==="envoy"||ph==="council")&&TB().phaseTs){const R=tSim();
     seated().filter(aiOn).forEach(p=>{aiLearn(p,R);
       if(aiVoteAll(p,R))ch=true;
@@ -1034,8 +1093,10 @@ function aiTick(){if(!D.started&&!TB().begun)return false;if(!aiDriver())return 
       withSlots(R.envoys||[]).forEach(E=>{if(!sameP(E.owner,p)||!(E.out==="Passed"||E.out==="Endorsed")||((tCur(p).perform||{})[E.id]))return;
         if(!resolveOpen(R,E))return;aiPerform(p,E);ch=true;});});}
   return ch;}
+function booksTick(){if(!AI_AUTO_BATTLE||!D.started||setupOn())return false;let ch=false;
+  seated().filter(p=>!aiOn(p)&&(!lockOn()||mine(p))).forEach(p=>{if(booksAuto(p,m=>noteAdd(p,m)))ch=true;});return ch;}
 let AI_BUSY=false;
-function aiAfterRender(){if(AI_BUSY)return;AI_BUSY=true;try{if(aiTick()){save();setTimeout(()=>{AI_BUSY=false;render();},0);return;}}catch(e){console.warn("ai",e);}AI_BUSY=false;}
+function aiAfterRender(){if(AI_BUSY)return;AI_BUSY=true;try{if(booksTick()|aiTick()){save();setTimeout(()=>{AI_BUSY=false;render();},0);return;}}catch(e){console.warn("ai",e);}AI_BUSY=false;}
 // seat control: Player / AI / Hard AI (PT.aiLevel "hard" = 56_ai_hard.js, as the simulator's --hard)
 DO.ailevel=(el,e)=>{if(e)e.stopPropagation();const p=pOf(el);if(!p)return;const v=el.value;PT(p).ai=v==="ai"||v==="hard";PT(p).aiLevel=v==="hard"?"hard":"";if(!PT(p).ai)delete PT(p).aiDP;rlCommit();};
 DO.aiseat=(el,e)=>{if(e)e.stopPropagation();const p=pOf(el);if(!p)return;PT(p).ai=el.checked;if(!el.checked)delete PT(p).aiDP;rlCommit();};

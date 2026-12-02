@@ -9,7 +9,7 @@ SIMPLE = True
 # Industry actions, no Envoy); in Spring the Diplomacy Phase (offers between players) replaces the Works Phase, the only one
 PHASE_REFORM = _os.environ.get("RENOWN_PHASES", "1") == "1"
 vS = "-S"
-VERSION = f"0.5.0.0"
+VERSION = f"0.5.0.1"
 # ── DICE ─────────────────────────────────────────────────────────────────────
 # Single source for die size, shared with the combat engines. Every threshold
 # string below is an f-string built from these, so changing the die rewrites the
@@ -2390,7 +2390,7 @@ FACTIONS = {
         'strength': 'Low',
         'mechanic_name': 'The Highest Bidder',
         'summary': "Can't war or be warred on; allied to the highest bidder",
-        'mechanic': "You can't Declare War and can't be the target of a Declare War action. Each Empire Phase: you must sign the Military or Defensive Alliance offered by the highest-bidding player, and must be paid each Empire Phase. To overturn your current Alliance, a player must pay more than the prior agreement. You can't sign or end Alliances via a Diplomacy action.",
+        'mechanic': "You can't Declare War and can't be the target of a Declare War action, and you sign an Alliance only as below (the usual Alliance limits don't apply to it). Each Winter Negotiation Phase you must accept the highest Negotiate that offers you a Military or Defensive Alliance plus gold next Winter. Until that gold is paid you are its mercenary: you must Support each of its Envoys with at least 1 Influence. Leaving that Alliance before then puts you At War with it.",   # Dec 2 2026: the Winter bid
         'pair': 'Aristocratic Court, Manor House',
         'complement': 'Baggage Train',
     },
@@ -3064,7 +3064,7 @@ _SPRING_NO = ("" if BANDIT_OPTIONS["spring_mechanics"] else "No Bandit Actions. 
 _SPRING_SPAWN = ("Bandit Camps Spawn." if BANDIT_OPTIONS["spring_spawn"]
                  else "Bandit Camps from an Uprising since last Spring Spawn.")
 # Nov 30 2026: each Season's phase 2 (COUNCIL_SEASON, below) leads its effect
-_SUMMER_PH, _FALL_PH, _WINTER_PH = ("Muster Phase. ", "Works Phase. ", "No phase between the Empire and Envoy Phases. ") if PHASE_REFORM else ("", "", "")
+_SUMMER_PH, _FALL_PH, _WINTER_PH = ("Muster Phase. ", "Works Phase. ", "Negotiation Phase. ") if PHASE_REFORM else ("", "", "")
 SEASONS = {
     "Winter": {"name": "Freezing",    "effect": f"{_WINTER_PH}All Armies gain Speed -5; Siege Timers don't count down. Tax income collected."},
     "Spring": {"name": "Planting",    "effect": f"{_SPRING_NO} {_SPRING_SPAWN} Trade Income collected."},
@@ -3159,7 +3159,7 @@ TIMERS = {
 # ── Chartering / map placement constants (prose-only before; tunable balance) ──
 CHARTER_MIN_RANGE   = 4   # map generator spacing for start-zone Towns (Settle itself needs Grassland)
 OUTLAW_BUFFER_RANGE = 2   # new settlements must be at least this far from Outlaw Country
-HAMLET_RANGE        = 2   # exact range a Hamlet sits from the capital
+HAMLET_RANGE        = 1   # exact range a Hamlet sits from the capital (Dec 1 2026: was 2; adjacent, its Wards may touch the capital)
 OUTLAW_COUNTRY_START = 3  # Outlaw Country territories demarcated at game start
 
 # Wild Outlaw Country: neutral zones scattered over the unclaimed board as the last Setup step (after Deploy).
@@ -3198,8 +3198,9 @@ def wild_outlaw_count(players):
 BANDIT_CAMP_REACH = "province"
 
 # ── Vassalage ─────────────────────────────────────────────────────────────────
-VASSAL_EXCHANGE_CAP = 5000  # max gold a Suzerain/vassal may exchange per Empire Phase
+VASSAL_EXCHANGE_CAP = 5000  # retired Dec 1 2026: the Vassal "mutual exchange" became the allies' once-per-turn Negotiate (no cap)
 VASSAL_INFLUENCE_TAKE = 3   # first N Influence the vassal generates each turn goes to Suzerain
+VASSAL_WINTER_EXTORT = 5000   # Dec 2 2026: the Suzerain Extorts up to this from each Vassal in Winter's Season step (was half its trade)
 
 
 # Build durations in turns. Infrastructure keyed by its tier name.
@@ -3653,7 +3654,7 @@ ACTIONS = {
         'domain': 'Diplomacy',
         'cost': 'None',
         'requires': '',
-        'effect': 'Propose terms to a target; they agree or refuse. Terms may include gold, Settlement ownership, Territory, signing or ending a Treaty, or promises (non-binding).',
+        'effect': 'Propose a deal to a player; they accept or decline. A deal may include gold (now or per turn), Settlements, Armies, signing or ending Treaties, and promises (non-binding). See Negotiate.',
         'endorsed': 'Faith +1.',
         'notes': ['If a promise goes unfulfilled, the affected player may Declare War on the promiser.', 'Also used to resolve Siege surrenders.'],
     },
@@ -3698,6 +3699,7 @@ ALLIANCE_RULES = [
     + " players). Vassals don't count toward it.",
     "A player cannot be in more than one alliance at a time.",
     "An alliance may remove a member via End Treaty if all others agree.",
+    "Once per turn, two members of the same alliance may Negotiate (see Negotiate), in any phase. A Vassal counts as its Suzerain's ally but has no vote on new members.",
 ]
 
 # ── EDICTS / WIN CONDITIONS ──────────────────────────────────────────────────
@@ -3838,8 +3840,9 @@ COUNCIL_SEASON = {
     "Spring": ("Diplomacy", None, "Diplomacy Phase"),
     "Summer": ("Prowess", "Muster", "Muster Phase"),
     "Fall":   ("Industry", None, "Works Phase"),
-    "Winter": None,
+    "Winter": ("Diplomacy", "Negotiate", "Negotiation Phase"),   # Dec 2 2026: Negotiate offers only (deals renew each Winter)
 } if PHASE_REFORM else None
+WINTER_NEGOTIATIONS = 1   # Negotiates each player may complete in Winter's Negotiation Phase
 MUSTER_PHASE_ACTIONS = 1
 # Nov 30 2026: on each Envoy, the other players vote in order of their value in its Domain, highest first ("highest Standing first") (ties clockwise from
 # the Host); off: clockwise from the Host. Effects that make a player vote last still put them last.

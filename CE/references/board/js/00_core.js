@@ -15,6 +15,8 @@ const NAMES = Object.keys(R).filter(n=>!R[n].deprecated).sort();   // deprecated
 const NATURAL = new Set(DATA.naturalNames);
 const SIMPLE=!!DATA.simple;   // SIMPLE pursuit graph (renown_data.SIMPLE)
 const SCORE=DATA.scoreTerm||"Influence";
+// what players read for "Faction" (FACTION_TERM in the data, e.g. Heritage / Heritages); engine ids stay "faction"
+const FAC_TERM=(DATA.factionTerm||["Faction","Factions"])[0],FAC_TERMS=(DATA.factionTerm||["Faction","Factions"])[1];
 // "Unlocks <Retinue> for Muster" shows that Retinue's Supply from the Retinue data (as renown_data.display_text does for print);
 // idempotent: an existing " (…" after it is left alone
 const RET_NORM={"Sergeants":"Sergeant","Knight's Templar":"Knight Templar","Knights Templar":"Knight Templar","Man at Arms":"Man-at-Arms"};

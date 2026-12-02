@@ -937,7 +937,7 @@ RULES_CONSTS = ("PHASES", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPL
                 "SETUP_CAPITAL_PICKS", "TWO_PLAYER_NO_ALLIANCES", "ALLIANCE_MAX_MEMBERS", "TWO_PLAYER_NO_VOTES", "TWO_PLAYER_SUZERAIN_WINS", "SETUP_HAMLET_PICKS", "SETUP_HAMLET_STARTER", "HAMLET_NATURAL_ROOTS", "HAMLET_REPEATABLE", "AGE_YEAR_ROLL_MEAN", "AGE_YEAR_ROLL_SD",
                 "AI_DOMAIN_POINTS", "AI_PRIORITIES", "AI_FAITH_AVOID", "AI_DIPLOMACY", "AI_PROFILES",
                 "AI_STYLE", "AI_MUSTER", "AI_ARCHETYPE", "AI_PO_GOLD", "AI_TEMPERAMENT",
-                "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "COUNCIL_SEASON", "MUSTER_PHASE_ACTIONS", "VOTE_BY_DOMAIN", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
+                "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "COUNCIL_SEASON", "WINTER_NEGOTIATIONS", "VASSAL_WINTER_EXTORT", "MUSTER_PHASE_ACTIONS", "VOTE_BY_DOMAIN", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
                 "GUSSETED", "NEGATE_GUSSETED", "UNBALANCED", "NO_PARRY", "WEDGE", "CHARGE_TACTIC", "HARDENED", "FLUTED")
 
 def effects_report(ns, records, infra, wonders, out_md):
@@ -1136,7 +1136,8 @@ def main():
         phaseRules={k: rules_section(rules_path, h, ns) for k, h in
                     (("empire", "Empire Phase"), ("council", council_heading(ns)), ("envoy", "Envoy Phase"),
                      ("rest", "Rest Phase"))
-                    + ((("diplomacy", "Diplomacy Phase"),) if ns.get("ENVOY_PHASE_SPRING") or ns.get("COUNCIL_DOMAIN_SPRING") == "Diplomacy" else ())},   # Spring's Diplomacy Phase
+                    + ((("diplomacy", "Diplomacy Phase"),) if ns.get("ENVOY_PHASE_SPRING") or ns.get("COUNCIL_DOMAIN_SPRING") == "Diplomacy" else ())   # Spring's Diplomacy Phase
+                    + tuple((h.split()[0].lower(), h) for h in [v[2] for v in (ns.get("COUNCIL_SEASON") or {}).values() if v] if h in ("Muster Phase", "Negotiation Phase"))},   # each Season's own phase
         phaseSteps={k: phase_steps(rules_section(rules_path, h, ns)) for k, h in
                     (("empire", "Empire Phase"), ("council", council_heading(ns)), ("envoy", "Envoy Phase"),
                      ("rest", "Rest Phase"))},
@@ -1179,7 +1180,7 @@ def main():
         pursuitUpkeep={"byType": ns.get("PURSUIT_UPKEEP_BY_TYPE", {}), "def": ns.get("PURSUIT_UPKEEP_DEFAULT", 0)},
         buildTimers=ns.get("BUILD_TIMERS", {}), infraTierCost=ns.get("INFRA_TIER_COST") or {}, infraTiers=list(ns.get("INFRA_TIERS", [])), timers=ns.get("TIMERS", {}), seasons=ns.get("SEASONS", {}),
         poModifiers=ns.get("PO_MODIFIERS", {}), vassalInfluenceTake=ns.get("VASSAL_INFLUENCE_TAKE", 0),
-        aliases=ns.get("ALIASES", {}) or {}, scoreTerm=ns.get("TERM_ENVOY_SCORE", "Influence"), costs=ns.get("COSTS", {}), influenceGain=ns.get("INFLUENCE_GAIN", {}),
+        aliases=ns.get("ALIASES", {}) or {}, scoreTerm=ns.get("TERM_ENVOY_SCORE", "Influence"), factionTerm=list(ns.get("FACTION_TERM", ("Faction", "Factions"))), costs=ns.get("COSTS", {}), influenceGain=ns.get("INFLUENCE_GAIN", {}),
         siege={"calculus": ns.get("SIEGE_CALCULUS", {}), "sources": ns.get("SIEGE_SOURCE_VALUES", {})},
         factions={k: {"final": bool(v.get("final_cut")) and not v.get("deprecated"), "deprecated": bool(v.get("deprecated")), "difficulty": v.get("difficulty", ""), "strength": v.get("strength", ""),
                       "feel": v.get("feel", ""), "mechanic": v.get("mechanic", ""), "pair": v.get("pair", ""), "complement": v.get("complement", ""),

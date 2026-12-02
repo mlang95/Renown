@@ -2,6 +2,19 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "board-uxtest",
+      "runtimeExecutable": "C:\\Users\\Matt\\anaconda3\\envs\\kotr\\python.exe",
+      "runtimeArgs": [
+        "references/server.py"
+      ],
+      "env": {
+        "PORT": "8791",
+        "RENOWN_DB": "C:\\Users\\Matt\\AppData\\Local\\Temp\\claude\\de104240f25e6e61\\db51bea9-a83c-4caf-8991-506775f17d4b\\scratchpad\\ux\\renown.db",
+        "RENOWN_GAMES": "C:\\Users\\Matt\\AppData\\Local\\Temp\\claude\\de104240f25e6e61\\db51bea9-a83c-4caf-8991-506775f17d4b\\scratchpad\\ux\\games"
+      },
+      "port": 8791
+    },
+    {
       "name": "renown-board",
       "runtimeExecutable": "C:\\Users\\Matt\\anaconda3\\envs\\kotr\\python.exe",
       "runtimeArgs": [

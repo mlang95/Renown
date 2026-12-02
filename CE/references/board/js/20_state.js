@@ -557,7 +557,7 @@ function eraAllows(t,id){
   return {ok:true};
 }
 // flags that point at a rules section (rulebook anchors use the same slug as rules_payload)
-const FLAG_RULE=[[/^Treasury negative|^Insolvent/,"Insolvency & Bankruptcy"],[/^Settle:/,"Chartering Settlements"],[/Muster Field/,"Mustering"]];
+const FLAG_RULE=[[/^Treasury negative|^Insolvent|^INSOLVENT/,"Insolvency & Bankruptcy"],[/^Settle:/,"Chartering Settlements"],[/Muster Field/,"Mustering"]];
 function rslug(t){return "rb-"+String(t).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
 function boardFlags(){
   const f=[],era=currentEra();
@@ -567,7 +567,8 @@ function boardFlags(){
   pendingOf(S).forEach(x=>f.push(x.act+" performed (turn "+x.turn+") — "+x.msg));
   const aCap=eraCap("armies");if(aCap!=null&&S.armies.length>aCap)f.push("Armies "+S.armies.length+" / "+aCap+" allowed in "+era+capSrc("armies"));
   if(!capitalSett())f.push("No capital set");
-  if((S.treasury||0)<0)f.push("Treasury negative — Insolvency");else if(S.insolvent)f.push("Insolvent — Build Timers halted");
+  {const cut=(S.booksLog||[]).filter(x=>x.t>=tTurn()-1&&/^Insolvent: /.test(x.m)).map(x=>x.m.replace(/^Insolvent: /,""));
+    if((S.treasury||0)<0||S.insolvent)f.push("INSOLVENT"+((S.treasury||0)<0?" (Treasury "+(+S.treasury).toLocaleString()+")":"")+" — Build Timers halted"+(cut.length?" · cut automatically: "+cut.join("; "):""));}
   {const me=playerOfBoard(S);if(me){charterFlags(me).forEach(x=>f.push(x));
     if((S.armies||[]).some(a=>a.muster&&a.muster.n>0)&&!canMuster(S))f.push("Mustering without an active Muster Field");
     srcMatch(S,"no_alliance").forEach(x=>{if(D.players.some(q=>sameAlliance(String(q.id),String(me.id))))f.push(x.n+": can't be in an Alliance");});}}
@@ -576,7 +577,7 @@ function boardFlags(){
     nm.forEach(n=>{const h=realmHolder(n);if(h)f.push(n+": "+h.name+" also has it (Realm — one per game)");});
     S.settlements.forEach(s=>{const c={};occupants(s.id).forEach(o=>{if(scopeOf(o.name)==="Settlement"&&!hamletRepeat(o.name,s.id))c[o.name]=(c[o.name]||0)+1;});
       Object.keys(c).forEach(n=>{if(c[n]>1)f.push((s.name||s.tier)+": "+c[n]+"× "+n+" (one per Settlement)");});});
-    const cnt={};S.placed.filter(q=>scopeOf(q.name)!=="Settlement").forEach(q=>{cnt[q.name]=(cnt[q.name]||0)+1;});
+    const cnt={};S.placed.filter(q=>scopeOf(q.name)!=="Settlement"&&!(q.captured&&scopeOf(q.name)==="Empire")).forEach(q=>{cnt[q.name]=(cnt[q.name]||0)+1;});   // a captured copy may exceed Empire scope
     Object.keys(cnt).forEach(n=>{if(cnt[n]>1)f.push(cnt[n]+"× "+n+" (one per "+(scopeOf(n)==="Realm"?"game":"player")+")");});}
   factionFlags().forEach(x=>f.push(x));
   if(setupOn())setupHoldFlags().forEach(x=>f.push(x));

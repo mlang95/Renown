@@ -83,15 +83,17 @@ opts("eAdvN",1,5,1);opts("eHoldN",1,5,2);opts("eTrack",2,8,4);
 $("nType").onchange=()=>{const e=$("nType").value==="escalation";$("escOpts").hidden=!e;$("nSeats").disabled=e;if(e)$("nSeats").value="2";};
 async function api(method,path,body){
   const h={};if(body!==undefined)h["Content-Type"]="application/json";if(TOKEN)h["X-Renown-Token"]=TOKEN;
+  try{const d=localStorage.getItem("renown_dev");if(d)h["X-Renown-Dev"]=d;}catch(e){}   // so the list can show your seat
   const r=await fetch(path,{method,headers:h,body:body!==undefined?JSON.stringify(body):undefined});
   return {status:r.status,json:await r.json().catch(()=>null)};}
 function ago(ts){if(!ts)return "";const s=(Date.now()-Date.parse(ts))/1000;if(isNaN(s))return "";
   if(s<90)return "just now";if(s<5400)return Math.round(s/60)+" min ago";if(s<129600)return Math.round(s/3600)+" h ago";return Math.round(s/86400)+" days ago";}
 function row(g){
-  const seats=g.players||g.seats||0,m=g.mode||null,status=m?"":g.started?"Turn "+g.turn:(g.players?"Setup":"New");
+  const PH={empire:"Empire Phase",council:{Spring:"Diplomacy Phase",Summer:"Muster Phase",Fall:"Works Phase",Winter:"Negotiation Phase"}[g.season]||"Season's phase",envoy:"Envoy Phase",rest:"Rest Phase"};
+  const seats=g.players||g.seats||0,m=g.mode||null,status=m?"":g.started?"Turn "+g.turn+(g.season?" · "+g.season:"")+(g.phase?" · "+(PH[g.phase]||g.phase):""):(g.players?"Setup":"New");
   return '<div class="game'+(g.archived?" arch":"")+'"><span class="dot'+(g.live?" live":"")+'" title="'+(g.live?"live":"idle")+'"></span>'+
-    '<div><div class="gname">'+esc(g.name)+(m?' <span class="tag">Escalation</span>':'')+'</div><div class="meta">'+[status,m?(m.track?"struggle "+m.track+" a side":"first to "+m.toWin+" Edicts")+(m.ai?" · vs AI ("+m.ai+")":""):"",g.claimed+" / "+seats+" seated",g.pin?"Duke PIN":"",
-      g.live?"live":"active "+ago(g.last_active)].filter(Boolean).map(esc).join(" · ")+'</div></div>'+
+    '<div><div class="gname">'+esc(g.name)+(m?' <span class="tag">Escalation</span>':'')+'</div><div class="meta">'+[status,m?(m.track?"struggle "+m.track+" a side":"first to "+m.toWin+" Edicts")+(m.ai?" · vs AI ("+m.ai+")":""):"",g.claimed+" / "+seats+" seated",g.host?"Host "+g.host:"",g.you?"you: "+g.you:"",g.pin?"Duke PIN":"",
+      g.live?"live":"active "+ago(g.last_active)].filter(Boolean).map(esc).join(" · ")+(g.waiting?' · <b style="color:var(--accent,#e0b45a)">waiting on you: '+esc(g.waiting)+'</b>':'')+'</div></div>'+
     '<div class="acts">'+(g.archived?'<button data-arch="0" data-id="'+esc(g.id)+'">Restore</button>'
       :'<button data-arch="1" data-id="'+esc(g.id)+'" title="hide from this list">Archive</button><a href="/g/'+esc(g.id)+'/"><button class="go">Join</button></a>')+'</div></div>';}
 async function load(){

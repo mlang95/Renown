@@ -345,9 +345,16 @@ function renderSetup(){const el=document.getElementById("setupPanel");if(!el)ret
   const rows=[
     ["Select Map",!!g,g?esc(g.preset)+' · seed '+g.seed+' · '+g.width+'\u00d7'+g.height:'<a href="#" data-goto="table#tMapTools">map setup \u25b8</a>'],
     ["Select Age",!!a&&(!rise||rise.every(x=>x.d)),a?esc(a.name)+' · Year '+curYear()+(rise?'<br>'+rise.map(x=>dot(x.p)+esc(x.p.name)+' '+esc(x.d||"\u2014")).join(' · '):''):'turn strip'],
-    ["Select Faction",P.every(p=>p.board.faction),P.map(p=>dot(p)+esc(p.name)+' '+esc(p.board.faction||"\u2014")).join(' · ')],
+    ["Select "+FAC_TERM,P.every(p=>p.board.faction),P.map(p=>dot(p)+esc(p.name)+' '+esc(p.board.faction||"\u2014")).join(' · ')],
     ["Determine Host",!!TB().hostSet,hp?dot(hp)+esc(hp.name)+(TB().hostSet?'':' (default)'):'\u2014'],
-    ["Deploy",dep.every(x=>x.town&&x.ham&&x.oc>=need&&!x.fl),dep.map(x=>dot(x.p)+esc(x.p.name)+' Town '+ok(x.town)+' Hamlet '+ok(x.ham)+' Outlaw '+x.oc+'/'+need+(x.fl?' <span class="su-fl">\u2691'+x.fl+'</span>':'')+
+    ["Deploy",dep.every(x=>x.town&&x.ham&&x.oc>=need&&!x.fl),
+      // how to place, and buttons that arm the map's tool for you (the suggested-spot overlay comes on with them)
+      '<div class="note">Your capital Town goes within Range '+(+RC.CAPITAL_EDGE_RANGE||0)+' of the board edge; your Hamlet exactly Range '+(+RC.HAMLET_RANGE||1)+' from it; '+
+        need+' Outlaw Country Territories, the first exactly Range '+(+RC.OUTLAW_BUFFER_RANGE||2)+' from your Town, none within Range '+(+RC.OUTLAW_BUFFER_RANGE||2)+' of your Hamlet.</div>'+
+      ((()=>{const me=meP(),x=me&&dep.find(y=>sameP(y.p,me));if(!g||!x||!canAct(me))return "";
+        const b=(t,l,done)=>'<button data-setup-arm="'+t+'" data-nav="1"'+(done?' class="on"':'')+'>'+(done?'✓ ':'')+l+' ▸</button>';
+        return '<div class="tb-row">'+b("Town","place your Town",x.town)+b("Hamlet","place your Hamlet",x.ham)+b("Outlaw Country","place Outlaw Country",x.oc>=need)+'<span class="note">then click a hex on the map</span></div>';})())+
+      dep.map(x=>dot(x.p)+esc(x.p.name)+' Town '+ok(x.town)+' Hamlet '+ok(x.ham)+' Outlaw '+x.oc+'/'+need+(x.fl?' <span class="su-fl">\u2691'+x.fl+'</span>':'')+
       (g&&x.town&&(!x.ham||x.oc<need)&&canAct(x.p)?' <button data-setup-auto="'+x.p.id+'" title="Hamlet toward the middle of the map, Outlaw Country behind the capital">auto-place \u25b8</button>':'')).join('<br>')],
     ["Starting Holdings",P.every(p=>!withBoard(p.board,setupHoldFlags).length),P.map(p=>dot(p)+esc(p.name)+' '+setupHoldHTML(p)).join('<br>')],
     ["Wild Outlaw Country",wildDone(),(()=>{const n=Object.keys(wildZones()).length,c=wildCount();
@@ -400,6 +407,8 @@ let SETUP_STEP=null;
 const BAN_OPT_LBL=[["outlaw_grows","Outlaw Country grows"],["outlaw_clearable","Outlaw Country clears"],["era_standing","Bandit Standing by Era"],
   ["spring_spawn","Spring spawns camps"],["spring_mechanics","Bandit Mechanics in Spring"],["bandit_armies","Bandit Armies at "+(BAN.armyThreshold||25)]];
 document.addEventListener("click",e=>{const b=e.target.closest("[data-setup-go]");if(!b)return;SETUP_STEP=+b.dataset.setupGo;renderSetup();});
+document.addEventListener("click",e=>{const am=e.target.closest("[data-setup-arm]");if(am){mtool=am.dataset.setupArm;PLACE_OPEN=true;mapState().showStarts=true;D.view="table";render();
+    const m=document.getElementById("rlMap");if(m)m.scrollIntoView({behavior:"smooth",block:"center"});return;}});
 document.addEventListener("click",e=>{const au=e.target.closest("[data-setup-auto]");if(au){const p=pById(au.dataset.setupAuto);if(!p||!canAct(p))return;
     const why=autoDeploy(p);flash(why?p.name+": "+why:p.name+": Hamlet and Outlaw Country placed");save();render();return;}
   const bo=e.target.closest("[data-setup-banopt]");if(bo){const k=bo.dataset.setupBanopt;if(!canHost()||!setupOn()){bo.checked=banOpt(k);flash("Host only, during Setup");return;}
@@ -411,23 +420,24 @@ document.addEventListener("click",e=>{const au=e.target.closest("[data-setup-aut
   const b=e.target.closest("[data-setup-begin]");if(!b)return;if(!canHost()){flash("Host only");return;}if(!wildDone()){placeWildOutlaw();save();}
   setupCamps();D.players.forEach(p=>(p.board.settlements||[]).forEach(s=>nameSett(p,s)));const sp=seasonStart();save();tSetPhase(sp||tPhase());});
 function renderTurnStrip(){const el=document.getElementById("turnStrip");if(!el)return;
+  if(!D.started){const E=seasonEcon();if(E&&E.start_season&&SEAS[E.start_season]&&D.season!==E.start_season)D.season=E.start_season;}   // pre-game shows the start Season
   const ph=tPhase(),hp=hostP(),hc=canHost(),nx=tNext(ph);
-  const me=meP(),unseated=me&&!seated().some(p=>sameP(p,me)),steps=(DATA.phaseSteps||{})[ph]||[];
+  const me=meP(),unseated=me&&!seated().some(p=>sameP(p,me)),pre=!D.started||setupOn(),steps=pre?[]:(DATA.phaseSteps||{})[ph]||[];   // before Turn 1: no phase strip or End turn
   const cap=s=>s.length>28?s.slice(0,27).replace(/\s+\S*$/,"")+"…":s;
   el.innerHTML=(unseated?'<button class="ts-seat" data-goto="table">Take a seat ▸</button>':'')+
     (()=>{let on=false;try{on=!!SYNC.ready;}catch(e){}if(!on||D.started)return "";
       const rc=readyCheck(),mc=myClaimP(),rdy=mc&&isReady(mc);
       let h='<span class="ts-i" title="'+esc(rc.seat.map(p=>p.name+": "+(isReady(p)?"ready":claimOf(p)?"not ready":"unclaimed")).join("\n"))+'"><span class="note">Ready</span> <b>'+rc.n+'/'+rc.seat.length+'</b></span>';
       if(mc)h+='<button class="ts-ready'+(rdy?' on':'')+'" data-ts="ready">'+(rdy?'\u2713 ready':'ready up')+'</button>';
-      if(ADMIN||canHost())h+='<button class="ts-start" data-ts="start"'+(rc.all||ADMIN?'':' disabled')+' title="'+(rc.all?'wipe all but the map and turn on player restrictions':'every seated player must claim and ready up')+'">Start game</button>';
+      if(ADMIN||canHost())h+='<button class="ts-start" data-ts="start"'+(rc.all||ADMIN?'':' disabled')+' title="'+(rc.all?'begin Setup on this map: players, seats, cultures and '+FAC_TERMS+' carry over; each player then acts only on their own board':'every seated player must claim and ready up')+'">Start game</button>';
       return h;})()+
     ageStripHTML()+
     '<span class="ts-i"><button data-ts="sea-" title="previous Season">◂</button><b class="ts-sea">'+SEAS_ORDER.map(s=>'<span'+(s===curSeason()?'':' aria-hidden="true"')+'>'+esc(s)+'</span>').join("")+'</b><button data-ts="sea+" title="next Season">▸</button></span>'+
     '<span class="ts-i"><span class="note">Renown</span><button data-ts="rn-">−</button><b>'+(D.renown||1)+'</b><button data-ts="rn+">+</button><b class="ts-era" title="Era">'+esc(currentEra())+'</b></span>'+
     '<span class="ts-i"><span class="note">Host</span> <b>'+(hp?esc(hp.name):'—')+'</b>'+(hp&&!TB().hostSet?' <span class="note">(default)</span>':'')+(unseated?'':firstHostBtn())+'</span>'+
-    '<span class="ts-i ts-ph"><b>'+esc(T_PHL[ph])+'</b>'+(hc?'<button data-ts="ph" title="'+esc(T_PHL[nx])+'">▸</button>':'')+'</span>'+
+    (pre?'':'<span class="ts-i ts-ph"><b>'+esc(T_PHL[ph])+'</b>'+(hc?'<button data-ts="ph" title="'+esc(T_PHL[nx])+'">▸</button>':'')+'</span>')+
     (steps.length?'<span class="ts-steps">'+steps.map((s,k)=>'<span class="ts-step" data-tip="'+esc(s[1])+'"><i>'+(k+1)+'</i>'+esc(cap(s[0]))+'</span>').join('')+'</span>':'')+
-    ((ADMIN||hc)?'<span class="ts-endg">'+(ADMIN?'<b style="color:var(--order)">♛ DUKE</b>':'')+(hc?'<button class="ts-end" data-ts="end">End turn</button>':'')+'</span>':'');}
+    ((ADMIN||hc)?'<span class="ts-endg">'+(ADMIN?'<b style="color:var(--order)">♛ DUKE</b>':'')+(hc&&!pre&&ph==="rest"?'<button class="ts-end" data-ts="end">End turn</button>':'')+'</span>':'');}   // End turn: the Rest Phase only (the phase card has it too)
 document.addEventListener("click",e=>{const b=e.target.closest("#turnStrip [data-ts]");if(!b)return;const k=b.dataset.ts;
   if(k==="sea-"||k==="sea+"){const ys=RC.AGE_YEAR_SEASON,was=curSeason();stepSeason(k==="sea+"?1:-1);
     if(ys&&k==="sea+"&&curSeason()===ys)D.yearsGone=(+D.yearsGone||0)+1;

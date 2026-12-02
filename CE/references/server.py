@@ -230,8 +230,9 @@ def slug(name):
     s = re.sub(r"[^a-z0-9]+", "-", (name or "").lower()).strip("-")[:24].strip("-")
     return (s or "game") + "-" + secrets.token_hex(2)
 
-def game_summary(r):
-    """Lobby row + what the game's own file says (players, claims, started, turn)."""
+def game_summary(r, dev=""):
+    """Lobby row + what the game's own file says (players, claims, started, turn, Season, phase, Host); with the asking
+    device's id (X-Renown-Dev), its own seat and anything plainly waiting on it (Dec 2 2026)."""
     out = {k: r[k] for k in ("id", "name", "seats", "created", "last_active")}
     out["mode"] = mode_of(dict(r))
     out["archived"] = bool(r["archived"]); out["pin"] = bool(r["pin_hash"] or (r["id"] == MAIN_GAME and ADMIN_PIN))
@@ -246,10 +247,23 @@ def game_summary(r):
             sh = json.loads(sh["data"]) if sh else {}
             out["players"] = len(sh.get("roster") or {})
             out["started"] = bool(sh.get("started"))
-            out["turn"] = int((sh.get("tbl") or {}).get("turn") or 1) if sh else 0
-            for b in c.execute("SELECT data FROM parts WHERE key LIKE 'board:%'"):
-                if (json.loads(b["data"]) or {}).get("claim"):
+            tb = sh.get("tbl") or {}
+            out["turn"] = int(tb.get("turn") or 1) if sh else 0
+            out["season"] = sh.get("season") or ""
+            out["phase"] = tb.get("phase") or ""
+            out["host"] = ((sh.get("roster") or {}).get(str(tb.get("host") or "")) or {}).get("name", "")
+            for b in c.execute("SELECT key,data FROM parts WHERE key LIKE 'board:%'"):
+                bd = json.loads(b["data"]) or {}
+                if bd.get("claim"):
                     out["claimed"] += 1
+                if dev and (bd.get("claim") or {}).get("dev") == dev:
+                    pid = b["key"][len("board:"):]
+                    out["you"] = ((sh.get("roster") or {}).get(pid) or {}).get("name", "")
+                    cur = ((bd.get("tbl") or {}).get("cur") or {})
+                    if out["phase"] == "rest" and (bd.get("dp") or 0) > 0:
+                        out["waiting"] = "a Domain Point to spend"
+                    elif out["phase"] == "envoy" and tb.get("phaseTs") and cur.get("turn") == out["turn"] and not (cur.get("decl") or {}).get("lock"):
+                        out["waiting"] = "declare your Envoys"
             c.close()
         except Exception:
             pass
@@ -396,7 +410,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if method == "GET" and path == "/api/games":
             show_all = urllib.parse.parse_qs(u.query).get("all", ["0"])[0] == "1"
             c = lobby(); rows = c.execute("SELECT * FROM games ORDER BY last_active DESC").fetchall(); c.close()
-            self._send(200, {"games": [game_summary(r) for r in rows if show_all or not r["archived"]]}); return
+            dev = self.headers.get("X-Renown-Dev", "")
+            self._send(200, {"games": [game_summary(r, dev) for r in rows if show_all or not r["archived"]]}); return
         if method == "POST" and path == "/api/games":
             body = self._read()
             name = re.sub(r"[\x00-\x1f\x7f]", "", str(body.get("name") or "")).strip()[:60] or "New game"

@@ -113,7 +113,7 @@ A few conventions make every rule in this book read the same way:
 Each turn runs through four phases in order, then passes the Host and repeats:
 
 1. **Empire Phase**{{IDX:Empire Phase}} — Timers, Empire Phase start, the Season (its effect, income and Extorts; in Winter, tax then the year's {{VAL:SUPPLY_TERM}} and {{VAL:UPKEEP_TERM}}), Bandit Mechanics, Influence & Envoys, Public Order.
-{{IF:PHASE_REFORM}}2. **Season's phase** — each Season has its own: in Spring the **Diplomacy Phase**{{IDX:Diplomacy Phase}} (Diplomacy offers between players); in Summer the **Muster Phase**{{IDX:Muster Phase}} (each player performs {{VAL:MUSTER_PHASE_ACTIONS}} Muster action); in Fall the **Works Phase**{{IDX:Works Phase}} (each player performs the Era's Works actions, Industry). Winter has none: its Empire Phase pays the year's bill.
+{{IF:PHASE_REFORM}}2. **Season's phase** — each Season has its own: in Spring the **Diplomacy Phase**{{IDX:Diplomacy Phase}} (Diplomacy offers between players); in Summer the **Muster Phase**{{IDX:Muster Phase}} (each player performs {{VAL:MUSTER_PHASE_ACTIONS}} Muster action); in Fall the **Works Phase**{{IDX:Works Phase}} (each player performs the Era's Works actions, Industry); in Winter the **Negotiation Phase**{{IDX:Negotiation Phase}} (Negotiate offers between players, after the Empire Phase has paid the year's bill).
 3. **Envoy Phase**{{IDX:Envoy Phase}} — send all Envoys, a Forum,{{ELSE}}2. **Council Phase**{{IDX:Council Phase}} — a Council vote on a Domain; each player then performs one action of that Domain.
 3. **Envoy Phase**{{IDX:Envoy Phase}} — send all Envoys, a Forum,{{ENDIF}} the Intrigue Phase, vote on every Envoy, the Tally Phase, then resolve them all ({{IF:!PHASE_REFORM}}Diplomacy → {{ENDIF}}Prowess → Cunning → Piety → Industry).
 4. **Rest Phase**{{IDX:Rest Phase}} — cleanup, Armies recover Endurance, Sally Forth, advance the Season, score Renown, spend one Domain Point, pass the Host.
@@ -164,14 +164,18 @@ In Summer, clockwise from the Host, each player performs {{VAL:MUSTER_PHASE_ACTI
 {{IF:PHASE_REFORM}}
 ### Diplomacy Phase
 
-The Diplomacy Phase is Spring's phase after the Empire Phase. This is the only time players take Diplomacy actions. Players make Diplomacy offers to one another, in any order: each offer is a Sign Treaty (name the Treaty) or a Negotiate (state the terms). An accepted offer is a Passed Diplomacy action for both players, and the Treaty is signed at once. Each player completes up to {{VAL:ERAS.Founding.diplomacy_agreements}} agreement in Founding and Ascension and up to {{VAL:ERAS.Eminence.diplomacy_agreements}} from Eminence, each with a different player; once you have, your other offers are withdrawn and you can't accept another. End Treaty needs no answer and also uses one. Declare War needs no answer and also uses one. You may pass instead. The Diplomacy Phase ends once every player has completed their agreements or passed. Vassals take no part. A Siege's negotiation is a forced Negotiate: it happens when the Siege calls for it, outside the Diplomacy Phase. {{RULE:diplomacy-step}}
+The Diplomacy Phase is Spring's phase after the Empire Phase. This is the only time players take Diplomacy actions. Players make Diplomacy offers to one another, in any order: each offer is a Sign Treaty (name the Treaty) or a Negotiate (see Negotiate). An accepted offer is a Passed Diplomacy action for both players, and the Treaty is signed at once. Each player completes up to {{VAL:ERAS.Founding.diplomacy_agreements}} agreement in Founding and Ascension and up to {{VAL:ERAS.Eminence.diplomacy_agreements}} from Eminence, each with a different player; once you have, your other offers are withdrawn and you can't accept another. End Treaty needs no answer and also uses one. Declare War needs no answer and also uses one. You may pass instead. The Diplomacy Phase ends once every player has completed their agreements or passed. Vassals take no part. A Negotiate between allies, or in a Siege, happens outside the Diplomacy Phase and doesn't use an agreement (see Negotiate). {{RULE:diplomacy-step}}
+
+### Negotiation Phase
+
+The Negotiation Phase is Winter's phase after the Empire Phase. It works like the Diplomacy Phase, but the only offer is a Negotiate (see Negotiate): each player completes up to {{VAL:WINTER_NEGOTIATIONS}} Negotiate, each with a different player, or passes; there is no End Treaty or Declare War. A Negotiate may still sign or end Treaties as part of its deal. This is when players renew the payments and promises that end each Winter. The phase ends once every player has completed their Negotiate or passed. Vassals take part only through their Alliance.
 {{ENDIF}}
 
 ### Rest Phase
 
 1. **Discard** any unused Envoy and Influence tokens.
 2. **Recover** — every Army without **Strained** gains +{{VAL:ENDURANCE_REGAIN}} Endurance, then Strained is removed from all Armies. An Army in or besieging a Settlement under Siege stays Strained; if that Siege ends in the next Empire Phase's Timers step, its Armies lose that Strained. *(An Army can immediately regain these effects after losing them, if applicable.)*
-3. **Sally Forth** — each player with a besieged Settlement may Sally Forth, Host first, then clockwise; each Sally Forth Battles at once.
+3. **Sally Forth** — each player with a besieged Settlement may Sally Forth or Negotiate with the besieger (see Negotiate), Host first, then clockwise; each Sally Forth Battles at once.
 4. **Season** — advance the Season by 1.
 5. **Score** — gain {{VAL:RENOWN_PER_TURN}} Renown, then gain and spend {{VAL:DOMAIN_POINTS_PER_TURN}} Domain Point.
 6. **Change Host** — pass the Host token clockwise.
@@ -332,6 +336,23 @@ Unless you are At War with the player sending it, you can't Oppose an Industry E
 
 {{LIST:ALLIANCE_RULES}}
 
+### Negotiate
+
+A Negotiate{{IDX:Negotiate}} is an offer from one player to another. It may hold any mix of the following, in either direction:
+
+- **Gold** — paid at once, and/or an amount paid next Winter with the Winter bill (a payer who can't cover it goes Insolvent).
+- **Settlements** — any but a capital, with none of the giver's Armies inside. A Settlement keeps its Holdings when it changes hands (they may exceed their Scope), and any Siege on it ends.
+- **Armies** — each adjacent to (or in the Territory of) one of the receiver's Armies or Settlements. An Army that changes hands leaves any Siege it was laying.
+- **Treaties** — any the two players could sign now, and any between them to end.
+- **A promise** — written down for everyone to see, but not enforced.
+
+If the other player accepts, everything in it happens at once; if they decline, nothing does. Gold owed next Winter and promises last until the next Winter: the gold is paid then, and both end. Treaties signed and Settlements or Armies handed over stay as normal. Players renew a deal by negotiating again. A Negotiate happens:
+
+- in Spring's Diplomacy Phase, as one of that phase's agreements;
+- in Winter's Negotiation Phase (see Negotiation Phase);
+- between two players in the same Alliance, once per turn per pair, in any phase (a Vassal counts as its Suzerain's ally);
+- in a Siege: the besieged player may offer one in any Rest Phase while the Siege lasts, and once more when the Siege Timer reaches 0. If the besieger accepts, the Siege ends.
+
 ### Vassalization
 
 To vassalize a player:
@@ -343,12 +364,10 @@ To vassalize a player:
 **While Suzerain:**
 
 - The Vassal immediately ends all existing Treaties and inherits every Treaty the Suzerain holds. For the rest of the game the Vassal's Treaties mirror the Suzerain's exactly — any Treaty the Suzerain signs, ends, or has ended for them applies identically to the Vassal. The Vassal counts as being in a military and defensive Alliance with the Suzerain, but has no say in other players joining the Suzerain's Alliances.
-- The Vassal can't perform Diplomacy actions and can't be the target of Diplomacy actions.
+- The Vassal can't perform Diplomacy actions and can't be the target of Diplomacy actions, except a Negotiate with a member of its Alliance (see Negotiate). It has no vote on new Alliance members.
 - The Suzerain collects:
-    - Half of the Vassal's trade income from trading with other players.
+    - In Winter's Season step, after tax income, the Suzerain Extorts up to {{VAL:VASSAL_WINTER_EXTORT}} from the Vassal.
     - The first {{VAL:VASSAL_INFLUENCE_TAKE}} Influence the Vassal generates each turn.
-
-**Mutual exchange.** Each Empire Phase, if both players agree, either player may exchange up to {{VAL:VASSAL_EXCHANGE_CAP}} gold, exchange ownership of Settlements, or transfer forces (so long as the Armies are adjacent to each other, or an Army is adjacent to a Garrison), in either direction.
 
 If the Suzerain is vassalized, both the original Vassal and the Suzerain become Vassals of the new Suzerain, and the new Suzerain gains the benefits of each Vassal.
 
@@ -461,6 +480,7 @@ Your Treasury is the gold you Control.{{IDX:Treasury}}{{IDX:Revenue}} Your Reven
 1. **Holding {{VAL:UPKEEP_TERM}}** — {{VAL:SEASONAL_ECONOMY.holding_upkeep.Holding}} for each active Holding and {{VAL:SEASONAL_ECONOMY.holding_upkeep.Monument}} for each active Monument. Natural Holdings pay none.
 2. **Infrastructure {{VAL:UPKEEP_TERM}}** — each active Infrastructure and Wonder pays its Winter {{VAL:UPKEEP_TERM}} (see Infrastructure). {{VAL:UPKEEP_TERM}} −X lowers your Holding and Infrastructure {{VAL:UPKEEP_TERM}} total, never below 0.
 3. **{{VAL:SUPPLY_TERM}}** — each Army you hold pays its Retinue type's Winter {{VAL:SUPPLY_TERM}} (see Mustering), plus its import {{VAL:SUPPLY_TERM}}, plus every {{VAL:SUPPLY_TERM}} +X, minus every {{VAL:SUPPLY_TERM}} −X that applies to it, never below 0 for that Army.
+4. **Negotiated gold** — any gold you owe from a Negotiate ("next Winter"); then the Suzerain Extorts from each Vassal (see Vassalization).
 
 Holdings and Infrastructure only pay {{VAL:UPKEEP_TERM}} while active: none while being built, Damaged, under repair, or {{VAL:SHUTTER_TERM}}. A Holding's Build Timer follows its Standing requirement — {{VAL:HOLDING_BUILD_TEXT}}.
 
@@ -625,7 +645,7 @@ A Siege Timer is the sum of the besieged Settlement's defenses minus the attacke
 
 1. Perform a Lay Siege action: end with your Army adjacent to another player's Settlement you're At War with.
 
-2. Your Army must stay there for the Siege Timer and can't take other actions.
+2. Your Army must stay there for the Siege Timer and can't take other actions. In each Rest Phase while the Siege lasts, the besieged player may Sally Forth or Negotiate with you; if you accept, the Siege ends.
 
 3. If you're attacked while sieging and you Fall Back, the Siege is broken and the Siege Timer is removed from play.
 
@@ -635,9 +655,9 @@ A Siege Timer is the sum of the besieged Settlement's defenses minus the attacke
 
 When a Siege Timer reaches 0:
 
-1. If you haven't negotiated yet, negotiate now.
+1. The besieged player may make one more Negotiate offer; if you accept, the Siege ends.
 
-2. If negotiation fails and there's an Army or Garrison inside, Battle at once.
+2. If no deal is made and there's an Army or Garrison inside, Battle at once.
 
 3. If the besieging player wins, or there's no eligible Army or Garrison, choose one:
     - **Capture:**{{IDX:Capture}} set a Capture Timer {{VAL:TIMERS.Capture Timer.default}}. When it resolves, the Settlement comes under your Control — it receives your active Infrastructure effects, and you gain its Holdings, tax income, and Reach.

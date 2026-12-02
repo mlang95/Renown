@@ -8,7 +8,11 @@ function newSide(){return {pid:null,aid:null,front:null,adj:{I:0,TH:0,TS:0,M:0,P
 function battle(){D.battle=D.battle||{id:null,sk:1,round:0,dice:true,seize:"",A:newSide(),B:newSide(),rev:null,rolls:{},log:[],start:{}};return D.battle;}
 // ---- Battle queue: "battle objects" made from the map (attacker = side A, defender = side B); the Battle view loads one ----
 function bq(){D.bqueue=D.bqueue||[];return D.bqueue;}
-function bqAdd(o){o.id=Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);o.turn=tTurn();bq().push(o);return o;}
+let AI_AUTO_BATTLE=true,AUTO_FIGHT=false;   // aiAutoBattle (55_ai.js): AI-only Battles fought at once; the simulator turns it off
+// the same Battle (kind, both sides) already queued: kept once
+function bqSideKey(sd){return !sd?"":sd.kind==="bandit"?"b:"+sd.camp:"p:"+sd.pid+":"+sd.aid;}
+function bqAdd(o){const dup=bq().find(x=>x.kind===o.kind&&bqSideKey(x.A)===bqSideKey(o.A)&&bqSideKey(x.B)===bqSideKey(o.B));if(dup)return dup;
+  o.id=Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);o.turn=tTurn();bq().push(o);return o;}
 function bqSideName(sd){if(sd.kind==="bandit")return "Bandits @ "+sd.camp;const q=pById(sd.pid);if(!q)return "?";
   if(String(sd.aid||"").startsWith("g:")){const st=settById(q,String(sd.aid).slice(2));return q.name+" Garrison · "+(st?(st.name||st.tier):"?");}
   const a=(q.board.armies||[]).find(x=>String(x.id)===String(sd.aid));return q.name+" · "+(a?(a.label||("Army "+a.id)):"?");}
@@ -19,8 +23,9 @@ function sideHex(sd){if(!sd)return null;if(sd.kind==="bandit")return mapState().
   if(String(sd.aid||"").startsWith("g:")){const st=settById(q,String(sd.aid).slice(2));return st?settHex(q,st):null;}
   const a=(q.board.armies||[]).find(x=>String(x.id)===String(sd.aid));return a?armyHex(q,a):null;}
 // queue a battle from the map and open it in the Battle view when that view is on
-function bqStart(o){bqAdd(o);if(mods().battle){if(!battle().id)bqLoad(o);D.view="battle";flash("Battle queued: "+bqSideName(o.A)+" vs "+bqSideName(o.B));}
-  else flash("Battle queued — turn on modules ▸ Battle tab to resolve it");save();render();}
+function bqStart(o){o=bqAdd(o);if(typeof bqAiOnly==="function"&&bqAiOnly(o)&&AI_AUTO_BATTLE)return o;   // AI-only: fought by aiAutoBattle
+  if(mods().battle){if(!battle().id)bqLoad(o);D.view="battle";flash("Battle queued: "+bqSideName(o.A)+" vs "+bqSideName(o.B));}
+  else flash("Battle queued — turn on modules ▸ Battle tab to resolve it");save();render();return o;}
 const BLO=DATA.banditLoadouts||{},BLO_HC=DATA.banditLoadoutsHardcore||BLO;
 // Hardcore (Host's choice at Setup › Wild Outlaw Country): Hardcore Bandit loadouts, Wild Outlaw Country and Bandit Army Move
 function hardcore(){return !!D.hardcore;}
@@ -275,7 +280,7 @@ function sideCalc(X){
   if(rngPlus)trig.push("+"+rngPlus+" to-Strike with Ranged (faction)");
   if(apOwn)trig.push("Weapons "+apOwn+" AP ("+u.mods.filter(m=>/^AP -\d+$/.test(m.tok)).map(m=>m.node).join(", ")+")");
   if(terrR)trig.push((onHill(X)?"Hill (Open Field)":"Open Field")+": Ranged Weapons +1 to Strike");
-  if(hasM("Always Unwieldy"))trig.push("Faction: always Unwieldy"+(hasM("No Immune Unwieldy")?", can't gain Immune Unwieldy":""));
+  if(hasM("Always Unwieldy"))trig.push(FAC_TERM+": always Unwieldy"+(hasM("No Immune Unwieldy")?", can't gain Immune Unwieldy":""));
   if(immBlunder&&(I<=INIT_MIN||oBlunder||tacBlunder))trig.push("Immune Blunder (Standing): no Blunder");
   if(blunder)trig.push("Blunder: to-Strike "+CAP+"+ before penalties"+(tacBlunder&&I>INIT_MIN?" (Tactic matchup)":oBlunder&&I>INIT_MIN?" (enemy "+oBlunder.t+" "+oBlunder.d+", first Skirmish)":""));
   if(mire)trig.push("Mire: Unwieldy, Immune Steady, −1 to Save");
@@ -356,6 +361,7 @@ function pickKey(){const B=battle();return B.sk*10+(B.round||0)%10;}
 function viewerSide(){const B=battle(),me=(D.players[D.active]||{}).id;
   return String(B.A.pid)===String(me)?"A":String(B.B.pid)===String(me)?"B":"-";}
 async function loadPicks(){
+  if(AUTO_FIGHT)return;   // an AI-only Battle is being fought (aiAutoBattle): no picks to load
   const B=battle();if(!B.id)return;
   if(API.online){
     const res=await apiRaw("GET","/api/battle/"+B.id+"/"+pickKey()+"?viewer="+viewerSide()+"&peek="+(PEEK?1:0));
@@ -1037,6 +1043,7 @@ function endBattle(win){
   const routedNow={};{const B0=battle(),R=B0.endRep&&B0.endRep.sk===B0.sk?B0.endRep:null;if(R)R.rows.forEach(r=>{if(r.rout)routedNow[r.X]=true;});}
   const B=battle(),side=X=>{const sa=sideArmy(B[X]);return sa.bandit?{camp:sa.camp,name:"Bandits"}:sa.p?{b:sa.p.board,name:sa.p.name}:null;};
   const queued=B.qid&&bq().find(x=>x.id===B.qid),banditSiege=queued&&queued.kind==="siege"&&queued.A&&queued.A.kind==="bandit",
+    playerSiege=AI_AUTO_BATTLE&&queued&&queued.kind==="siege"&&queued.A&&queued.A.pid!=null,   // a player's Siege Battle (boardSiegesDue)
     siegeCamp=banditSiege&&mapState().camps[queued.A.camp],siegeUid=siegeCamp&&siegeCamp.uid;
   ["A","B"].forEach(X=>{const c=sideCalc(X);if(!c)return;c.a.fatigue=0;});
   if(win==="A"||win==="B"){const O=win==="A"?"B":"A",oc=sideCalc(O),W=side(win),L=side(O);
@@ -1088,6 +1095,14 @@ function endBattle(win){
   if(B.qid){D.bqueue=bq().filter(x=>x.id!==B.qid);delete B.qid;}
   if(banditSiege){const T=realmTimers(),i=T.findIndex(t=>t.kind==="siege"&&t.bandit&&String(t.bandit)===String(siegeUid));
     if(i>=0){const t=T[i];if(win==="A"){blog(banditSack(t));endSettlementSieges(t.tp,t.sid);}else T.splice(i,1);}}
+  // a player's Siege Battle: won → Capture or Sack (Timer row; an AI besieger chooses); lost → the Siege is broken
+  if(playerSiege){const T=realmTimers(),i=T.findIndex(t=>t.kind==="siege"&&String(t.by)===String(queued.A.pid)&&String(t.aid)===String(queued.A.aid)&&+t.n<=0);
+    if(i>=0){const t=T[i];delete t.sbq;if(win==="A"){t.won=true;blog("Siege Battle won — Capture or Sack");}else{T.splice(i,1);blog("Siege broken");}}}
+  // RULES › Beginning a Siege 3: a besieging Army that loses a Battle, Falls Back, Routs or is wiped out breaks its Siege (a Sally Forth too)
+  {const fellBack=X=>!!(B.endRep&&B.endRep.sk===B.sk&&B.endRep.rows.some(r=>r.X===X&&r.fb));
+    ["A","B"].forEach(X=>{const sd=B[X];if(!sd||sd.kind==="bandit"||sd.pid==null||String(sd.aid||"").startsWith("g:"))return;
+      const a=sideArmy(sd).a,lost=(win&&win!==X)||fellBack(X)||!!routedNow[X]||!a||!(+a.count>0);if(!lost)return;
+      const T=realmTimers();for(let i=T.length-1;i>=0;i--){const t=T[i];if(t.kind==="siege"&&String(t.by)===String(sd.pid)&&String(t.aid)===String(sd.aid)){T.splice(i,1);blog("Siege broken: "+(t.label||""));}}});}
   // a Bandit Army goes home after every Battle (survivors re-join its camp); if it was destroyed, its camp stays and re-musters
   bHome.forEach(h=>{const M=mapState();if(M.camps[h.k])banditReturn(h.k);else{const c=M.camps[h.home];if(c&&c.out===h.uid){delete c.out;blog("Bandit Camp @ "+h.home+" stays and re-musters (its Army was destroyed)");}}});
   if(escOn())try{escAfterBattle(win,B);}catch(e){console.warn("escalation",e);}
@@ -1171,7 +1186,7 @@ function bumpRenown(d){D.renown=Math.max(1,Math.min(+RC.RENOWN_MAX||30,(D.renown
 // Sovereign Standing / Monument / Wonder: noted the moment one is held (every save); with EDICT_UNIQUE, a Domain / Monument /
 // Wonder another player completed it with doesn't count. Wealth and Imperium: their timers advance at the Extort step's Edict check;
 // Living Saints: at the Public Order step — otherwise the timer is removed; at its length the Edict is pending.
-// Duress: its own timers (below). Vassalize: on a capital's Capture (70_rules.js vassalizeBy). Last Alliance Standing stays manual.
+// Duress: its own timers (below). Vassalize: at the end of the Rest Phase (70_rules.js vassalizeDue → vassalizeBy). Last Alliance Standing stays manual.
 function edictCond(name,b){const e=EDICTS[name]||{};
   if(name==="Wealth")return +RC.WEALTH_EDICT_GOLD>0&&(b.treasury||0)>=+RC.WEALTH_EDICT_GOLD;
   if(name==="Living Saints")return (b.po||0)>=PO_MAX;

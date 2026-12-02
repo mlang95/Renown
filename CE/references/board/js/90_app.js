@@ -141,7 +141,7 @@ function isReady(p){return !!p&&(aiOn(p)||(!!claimOf(p)&&!!(TB().ready||{})[p.id
 function readyCheck(){const seat=seated(),n=seat.filter(isReady).length;return {seat,n,all:seat.length>0&&n===seat.length};}
 async function startGame(){if(!(ADMIN||canHost())){flash("Host or Duke only");return;}
   if(!ADMIN&&!readyCheck().all){flash("every seated player must claim and ready up");return;}
-  if(!confirm("Start the game? Every board, the Table, Renown, Season and all map pieces are wiped (terrain, players, seats, claims, cultures and factions stay). Player restrictions turn on."))return;
+  if(!confirm("Start the game? Setup begins on this map from a fresh table: boards, Renown, Season and map pieces reset. Players, seats, claims, cultures and "+FAC_TERMS+" carry over. From now on each player acts only on their own board."))return;
   const o=newGameState(true);o.map=Object.assign({},o.map||{},{cells:{},outlaw:{},camps:{},markers:[]});o.started=true;
   gameReplace(o);flash("game started");}
 document.getElementById("gameNew").onclick=async()=>{if(!gameAllowed()){flash("only the Host can start a new game");return;}
