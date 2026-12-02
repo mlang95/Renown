@@ -130,6 +130,23 @@ CRUSADER        = "Righteous Fervour"
 # +X and, if it Passes or is Endorsed, its action must target you. Stacks: every Exposed X you have adds its X.
 EXPOSED         = "Exposed"
 EXPOSED_DOMAIN  = "Cunning"
+# Prepared [Action] -X (player effect, designer Dec 2 2026): another player's Envoy can perform that action targeting you only
+# if its Net Authority is higher than X; its own outcome, Endorsed included, doesn't change.
+# Players only: Bandit actions never check it. Replaces the walls' "Authority -2 on Raze / Destabilize actions from players
+# targeting you"; both walls carry -1 (net 2+ clears it).
+PREPARED        = "Prepared"
+# Industry of Peace (rule, designer Dec 2 2026; was "Ulterior Motive"): unless you're At War with the player sending it, you can't
+# Oppose an Industry Envoy. Immune Industry of Peace (Grand Vizier, Established Cunning) lifts it from its holder.
+INDUSTRY_OF_PEACE = "Industry of Peace"
+# Influence -X while At War with another player, flat (Dec 2 2026: written on Declare War and the At War definition; was an
+# INFLUENCE_GAIN row). Bandits don't count: everyone is always At War with them.
+AT_WAR_INFLUENCE = -4
+# Influence +X while you're in an Alliance, flat (Dec 2 2026, designer: written on the Military and Defensive Alliance treaties;
+# was +1 per other Alliance member, in INFLUENCE_GAIN)
+ALLIANCE_INFLUENCE = 1
+# Every Condemned outcome: Influence -X at the next Empire Phase (Dec 2 2026: written on each Domain's Condemned outcome in
+# ENVOY_OUTCOMES; was the INFLUENCE_GAIN row "Condemned Envoy last turn")
+CONDEMNED_INFLUENCE = -4
 
 IMMUNE = "Immune"
 def immune(keyword):
@@ -254,7 +271,9 @@ GLOSSARY = {
     "Recoup X":      "Undo up to X of the cost you paid (refund gold, or remove Doubt gained).",
 
     # ── Council, Influence & Envoys (from Rules; the political loop) ──
-    "Influence":     "The political currency: spend it to Support or Oppose Envoys. You gain it each Empire Phase from your Era, Trade Partners, Alliances, war, Holdings and Infrastructure.",
+    "Influence":     "The political currency: spend it to Support or Oppose Envoys. Each Empire Phase you gain your Era's Influence plus every Influence +X or -X you have.",
+    "[Domain] Authority +X":     "Your Envoys of that Domain start at Authority X higher.",
+    "[Domain] Max Influence +X": "Your Max Influence on that Domain's Envoys is X higher.",
     "Authority X":   "An automatic change to an Envoy's Authority from a Holding, Infrastructure or Faction, applied while it's sent and resolved (once the action and target are chosen, if it depends on them).",
     "Envoy":         "The currency of actions: send an Envoy to Perform an action during the Envoy Phase. Council Envoys act on the voted Domain; Personal Envoys are sent by Era progression.",
     "Vote":          "On each Envoy, every player except the sender, in clockwise order from the Host, must Support, Oppose, or Abstain. No talking during a vote.",
@@ -344,6 +363,7 @@ MORALE_GLOSSARY = {
 # Caps that the rules prose previously hard-coded. Pull these via {{VAL:...}} so
 # the rulebook can never drift from canon.
 ARMY_MAX_RETINUES   = 25   # maximum retinues a single Army may hold
+FULL_ARMY_INFLUENCE = 1    # Influence +X each Empire Phase per Army of ARMY_MAX_RETINUES Retinues (Dec 2 2026: written in the Army rules; was an INFLUENCE_GAIN row)
 FRONT_LINE_MAX      = 10   # retinues placed in the front line per Skirmish (one Strike die each)
 RESERVE_MAX         = 5    # retinues held in reserve to replace front-line losses
 MORALE_DICE_MAX     = 5    # dice rolled on a Break or Panic check
@@ -2428,7 +2448,7 @@ FACTIONS = {
         'strength': 'High',
         'mechanic_name': 'Double Speak',
         'summary': 'Diplomacy Envoys run on Cunning Standing and may become Cunning actions; no wars or Alliances',
-        'mechanic': "Your Diplomacy Envoys start at Authority equal to your Cunning rank, and your Max Influence on Diplomacy Envoys is your Cunning rank. Whenever your Personal Diplomacy Envoy passes or is endorsed, you may instead perform a Cunning action. You can't perform Declare War or Sacred War actions, and you can't be a member of an Alliance.",
+        'mechanic': "Your Diplomacy Envoys use the Authority and Max Influence your Cunning Standing gives. Whenever your Personal Diplomacy Envoy passes or is endorsed, you may instead perform a Cunning action. You can't perform Declare War or Sacred War actions, and you can't be a member of an Alliance.",
         'pair': "Aristocratic Court, Whispering Undercroft",
         'complement': 'Artillery Park',
     },
@@ -2779,7 +2799,7 @@ INFRASTRUCTURE = {'Dirt Roads': {'upkeep': 0,
                   'requirement': 'None'},
  'Wooden Walls': {'upkeep': 500,
                   'upkeep_frequency': 'each Winter',
-                  'empire_bonus': "Siege Timer +1; Authority -2 on Raze actions from players targeting you; Authority -1 on Bandit Cunning actions targeting you",
+                  'empire_bonus': f"Siege Timer +1; {PREPARED} Raze -1; Authority -1 on Bandit Cunning actions targeting you",   # Dec 2 2026: was Authority -2 on Raze actions from players targeting you
                   'tier': 'Primitive',
                   'build_time': 1,
                   'requirement': 'None'},
@@ -2803,7 +2823,7 @@ INFRASTRUCTURE = {'Dirt Roads': {'upkeep': 0,
                   'requirement': 'Muster Field'},
  'Stone Walls': {'upkeep': 1000,
                  'upkeep_frequency': 'each Winter',
-                 'empire_bonus': "Siege Timer +1; Authority -2 on Destabilize actions from players targeting you; Authority -1 on Bandit Cunning actions targeting you",
+                 'empire_bonus': f"Siege Timer +1; {PREPARED} Destabilize -1; Authority -1 on Bandit Cunning actions targeting you",   # Dec 2 2026: was Authority -2 on Destabilize actions from players targeting you
                  'tier': 'Developed',
                  'build_time': 2,
                  'requirement': 'Wooden Walls'},
@@ -3007,41 +3027,46 @@ PO_MODIFIERS = {
 }
 
 # Domain board: empire-side standing effects (combat-side lives in STANDING_EFFECTS).
+# Dec 2 2026: every Standing writes out its Standing Rank step ("<Domain> Authority +1; <Domain> Max Influence +1"), which
+# was only a "Rank N" in the table header. The step is STANDING_RANK's, and the board still counts it from STANDING_RANK; the
+# written step counts on its own only where a Standing's effect is gained without the Standing (Studium Generale's free
+# Sovereign effect, which now carries it: designer, Dec 2 2026).
+_RANK_PREV = {"Rising": "Untested", "Established": "Rising", "Sovereign": "Established"}
+def _rank_step(dom, tier):
+    n = STANDING_RANK[tier] - STANDING_RANK[_RANK_PREV[tier]]
+    return f"{dom} Authority +{n}; {dom} Max Influence +{n}."
 DOMAIN_BOARD = {
     "Industry": {
-        "Rising":      "Trade Secrets: Perform endorsed Build.",
-        "Established": "Grand Architect: May have an additional Settlement. Perform endorsed Settle.",
-        "Sovereign":   "Titan of Industry: Your capital may Expand to a Metropolis. Perform endorsed Expand.",
+        "Rising":      f"Trade Secrets: {_rank_step('Industry', 'Rising')} Perform endorsed Build.",
+        "Established": f"Grand Architect: {_rank_step('Industry', 'Established')} May have an additional Settlement. Perform endorsed Settle.",
+        "Sovereign":   f"Titan of Industry: {_rank_step('Industry', 'Sovereign')} Your capital may Expand to a Metropolis. Perform endorsed Expand.",
     },
     "Prowess": {
-        "Rising":      "Indomitable: No longer lose Influence while at War. Tally Phase: you may Support one of your own Prowess Envoys.",
-        "Established": "Warlord: May have an additional Army. Immune State of Alarm.",
-        "Sovereign":   "High Quartermaster: Supply -1000. Empire Phase start: one of your Armies Reinforces 5 Retinues.",
+        "Rising":      f"Indomitable: {_rank_step('Prowess', 'Rising')} No longer lose Influence while at War. Tally Phase: you may Support one of your own Prowess Envoys.",
+        "Established": f"Warlord: {_rank_step('Prowess', 'Established')} May have an additional Army. Immune State of Alarm.",
+        "Sovereign":   f"High Quartermaster: {_rank_step('Prowess', 'Sovereign')} Supply -1000. Empire Phase start: one of your Armies Reinforces 5 Retinues.",
     },
     "Cunning": {
-        "Rising":      "Clandestine Councilor: Intrigue Phase: target an Envoy and a player with a lower Cunning value - that player Abstains that Envoy.",
-        "Established": "Grand Vizier: Influence +1. Players may not target you with Cunning actions if your Cunning value is higher.",
-        "Sovereign":   "Master Conspirator: Once per Envoy Phase, if your non-Cunning Envoy passes or is endorsed, you may instead perform a Cunning action.",
+        "Rising":      f"Clandestine Councilor: {_rank_step('Cunning', 'Rising')} Intrigue Phase: target an Envoy and a player with a lower Cunning value - that player Abstains that Envoy.",
+        "Established": f"Grand Vizier: {_rank_step('Cunning', 'Established')} Influence +1. {immune(INDUSTRY_OF_PEACE)}. Players may not target you with Cunning actions if your Cunning value is higher.",   # Dec 2 2026: + Immune Industry of Peace
+        "Sovereign":   f"Master Conspirator: {_rank_step('Cunning', 'Sovereign')} Once per Envoy Phase, if your non-Cunning Envoy passes or is endorsed, you may instead perform a Cunning action.",
     },
     "Piety": {
-        "Rising":      "Herald of Faith: Faith +1 each Empire Phase.",
-        "Established": "Righteous Zealot: Each Empire Phase: each other non-allied player with a lower Piety value gains Doubt +2.",
-        "Sovereign":   "Supreme Hierophant: If your Public Order would be set below 4, set it to 4. In addition, may use the Sacred War action.",
+        "Rising":      f"Herald of Faith: {_rank_step('Piety', 'Rising')} Faith +1 each Empire Phase.",
+        "Established": f"Righteous Zealot: {_rank_step('Piety', 'Established')} Each Empire Phase: each other non-allied player with a lower Piety value gains Doubt +2.",
+        "Sovereign":   f"Supreme Hierophant: {_rank_step('Piety', 'Sovereign')} If your Public Order would be set below 4, set it to 4. In addition, may use the Sacred War action.",
     },
     # Influence scaling by standing (Untested/Rising/Established/Sovereign):
     "max_influence_per_vote":  dict(STANDING_RANK),
     "innate_influence_own_envoys": dict(STANDING_RANK),
 }
-# the rules print one rank per Standing; if these two rows ever differ, the rules' Standing Rank text needs both numbers
-assert DOMAIN_BOARD["max_influence_per_vote"] == DOMAIN_BOARD["innate_influence_own_envoys"], "Standing rank split: update RULES Standing Rank"
+# each Standing writes one step for both Authority and Max Influence (_rank_step); if these two rows ever differ, it needs two
+assert DOMAIN_BOARD["max_influence_per_vote"] == DOMAIN_BOARD["innate_influence_own_envoys"], "Standing rank split: _rank_step writes one step for both"
 GLOSSARY["Standing"] = ((f"How far you've risen in a Domain, set by its value: Untested, Rising ({_ST['Rising']}+), Established ({_ST['Established']}+), "
-                        f"Sovereign ({_ST['Sovereign']}+). Each has a Standing Rank and its own Domain effects."))
-GLOSSARY["Max Influence"] = ("The most Influence you may spend to Support or Oppose on one Vote: your Standing Rank in that Domain "
-                             "(the Era's rank on Diplomacy Envoys). Max Influence +X raises it.")
-GLOSSARY["Standing Rank"] = (f"Untested {STANDING_RANK['Untested']}, Rising {STANDING_RANK['Rising']}, Established "
-                             f"{STANDING_RANK['Established']}, Sovereign {STANDING_RANK['Sovereign']}. Your Envoys in a Domain start at "
-                             f"Authority equal to your Standing Rank there; on each Vote in that Domain you may Support or Oppose up to your Standing Rank (your Max Influence). "
-                             f"Diplomacy uses the Era's rank.")
+                        f"Sovereign ({_ST['Sovereign']}+). Each Standing past Untested adds Authority and Max Influence on that Domain's Envoys, and has its own Domain effects."))
+GLOSSARY["Max Influence"] = (f"The most Influence you may spend to Support or Oppose on one Vote: {STANDING_RANK['Untested']}, plus the Max Influence your "
+                             "Standings in that Domain give (the Era's rank on Diplomacy Envoys). Max Influence +X raises it.")
+# Dec 2 2026: "Standing Rank" retired as a player term; each Standing writes its Authority / Max Influence step (DOMAIN_BOARD)
 
 # Bandit options: per-game choices the Host makes at Setup › Wild Outlaw Country (beside Hardcore). These are the
 # defaults the Setup boxes start at = the standard rules. Nov 27 2026: standard is now era_standing on, no Spring camps,
@@ -3317,16 +3342,17 @@ TACTICAL_GLOBAL = ["Any player may Fall Back after the first Skirmish."]
 # The Hill's map line uses its battle wording (designer, Nov 29 2026), so the two tables can't disagree
 TERRAIN["Hill"]["Effect"] = TACTICAL_TERRAIN["Hill"]["effect"]
 
+# Influence each Empire Phase: a summary of where Influence +X / -X is written (Dec 2 2026, designer: the rows moved onto their
+# components; the board reads these keys). Cut: "Trade Partners" (+1 per Trade Partner) and "Monuments & Wonders" (+1 per active
+# Monument or Wonder). "Alliances" (+1 per Alliance Member) is now the flat "Alliance".
 INFLUENCE_GAIN = {
     "Era": {"change": "/".join(f"+{e['influence_per_turn']}" for e in sorted(ERAS.values(), key=lambda e: e["renown"])),
             "notes": "Based on the Current Era"},
-    "Trade Partners": {"change": "+1", "notes": "Per Trade Partner."},
-    "Alliances": {"change": "+1", "notes": "Per Alliance Member."},
+    "Alliance": {"change": f"+{ALLIANCE_INFLUENCE}", "notes": "While in an Alliance (Treaties & Alliances)."},
     # "Infrastructure tier completed" removed from play (was +1 per Infrastructure tier fully completed)
-    "Fully Mustered Army": {"change": "+1", "notes": "Per active Army of 25 Retinues."},
-    "Condemned Envoy last turn": {"change": "-4", "notes": "Per Condemned Envoy last turn."},
-    "At War": {"change": "-4", "notes": "While at War."},
-    "Monuments & Wonders": {"change": "+1", "notes": "Per active Monument or Wonder."},
+    "Fully Mustered Army": {"change": f"+{FULL_ARMY_INFLUENCE}", "notes": f"Per Army of {ARMY_MAX_RETINUES} Retinues (Armies Overview)."},
+    "Condemned Envoy last turn": {"change": f"{CONDEMNED_INFLUENCE}", "notes": "Per Envoy Condemned last turn (Envoy Resolution Table)."},
+    "At War": {"change": f"{AT_WAR_INFLUENCE}", "notes": "While At War with any player (Declare War)."},
     "Other sources": {"change": "+X", "notes": "From other effects like Holdings."},
 }
 
@@ -3396,11 +3422,14 @@ ENVOY_OUTCOME_THRESHOLDS = {
 # Outcome glossary entries read the bands above
 _ET = ENVOY_OUTCOME_THRESHOLDS
 GLOSSARY.update({
-    "Net Influence": (f"An Envoy's starting Influence (your Standing Rank) plus every Support, Oppose and Authority X. It sets the outcome: {_ET['Condemned']} or less Condemned, {_ET['Condemned'] + 1} to {_ET['Failed']} Failed (gain Doubt 1), {_ET['Passed']} to {_ET['Endorsed'] - 1} Passed, {_ET['Endorsed']}+ Endorsed. Each Domain's result per outcome is in the Envoy Outcome table."),
+    "Net Influence": (f"An Envoy's starting Authority (from your Standings in its Domain) plus every Support, Oppose and Authority X. It sets the outcome: {_ET['Condemned']} or less Condemned, {_ET['Condemned'] + 1} to {_ET['Failed']} Failed (gain Doubt 1), {_ET['Passed']} to {_ET['Endorsed'] - 1} Passed, {_ET['Endorsed']}+ Endorsed. Each Domain's result per outcome is in the Envoy Outcome table."),
     "Condemned": f"Net Authority {_ET['Condemned']} or less.",
     "Failed":    f"Net Authority {_ET['Condemned'] + 1} to {_ET['Failed']}.",
     "Passed":    f"Net Authority {_ET['Passed']} to {_ET['Endorsed'] - 1}.",
     "Endorsed":  f"Net Authority {_ET['Endorsed']}+.",
+    # Dec 2 2026 (designer wording): "Net Authority must be higher than Prepared X"; the Envoy's own outcome is unchanged
+    f"{PREPARED} [Action] -X": ("Another player's Envoy can perform that action targeting you only if its Net Authority is higher "
+                                "than X. Its outcome doesn't change."),
 })
 # Per-domain effect at each outcome band. Prowess Condemn is a combat penalty
 # (Strained; an Army already Strained gains Blocked) rather than Doubt+Cost,
@@ -3411,17 +3440,20 @@ GLOSSARY.update({
 CUNNING_EXTORT          = 4000
 CUNNING_EXTORT_ENDORSED = 6000
 CUNNING_DOUBT           = 1      # Passed or Endorsed, a Cunning action's target also gains this Doubt
+# Every Condemned outcome carries Influence CONDEMNED_INFLUENCE at the next Empire Phase (defined with AT_WAR_INFLUENCE)
+_COND_INFL              = f"; Influence {CONDEMNED_INFLUENCE} next Empire Phase"
+INDUSTRY_CONDEMN_PAY    = 4000   # Dec 2 2026, designer: flat 4000 (was pay 2000)
 ENVOY_OUTCOMES = { #Note, the condemned.split("+")[-1] is the "cost" for cunning piety and industry
-    "Prowess":   {"condemned": "Doubt 1 + each of your Armies gains Strained; an Army that already has Strained gains Blocked.",
+    "Prowess":   {"condemned": "Doubt 1 + each of your Armies gains Strained; an Army that already has Strained gains Blocked" + _COND_INFL + ".",
                   "failed": "Doubt 1", "passed": "Perform the action", "endorsed": "Perform a Prowess action"},
-    "Cunning":   {"condemned": "Doubt 1 + pay 2000, & you cannot Recoup",
+    "Cunning":   {"condemned": "Doubt 1 + pay 2000, & you cannot Recoup" + _COND_INFL,
                   "failed": "Doubt 1", "passed": f"Perform the action; then its target gains Doubt +{CUNNING_DOUBT} and you Extort {CUNNING_EXTORT} from it",
                   "endorsed": f"Extort {CUNNING_EXTORT_ENDORSED} from its target instead of {CUNNING_EXTORT}"},
-    "Piety":     {"condemned": "Doubt 1 + pay Doubt 1, & you cannot Recoup",
+    "Piety":     {"condemned": "Doubt 1 + pay Doubt 1, & you cannot Recoup" + _COND_INFL,
                   "failed": "Doubt 1", "passed": "Perform the action", "endorsed": "Recoup Doubt"},
-    "Industry":  {"condemned": "Doubt 1 + pay 2000, & you cannot Recoup",
-                  "failed": "Doubt 1", "passed": "Perform the action", "endorsed": "Recoup 2000"},
-    "Diplomacy": {"condemned": "Doubt 1 + you cannot perform or be the target of a diplomacy action this turn or next, unless you are a target of an end treaty action.",
+    "Industry":  {"condemned": f"Doubt 1 + pay {INDUSTRY_CONDEMN_PAY}, & you cannot Recoup" + _COND_INFL,
+                  "failed": "Doubt 1", "passed": "Perform the action", "endorsed": "Perform a Repair action"},   # Dec 2 2026 (designer, after the v_rep sims): was Recoup 2000
+    "Diplomacy": {"condemned": "Doubt 1 + you cannot perform or be the target of a diplomacy action this turn or next, unless you are a target of an end treaty action" + _COND_INFL + ".",
                   "failed": "Doubt 1", "passed": "Perform the action", "endorsed": "Faith 1"},
 }
 
@@ -3597,7 +3629,7 @@ ACTIONS = {
         'cost': "By its tier (see Infrastructure)",
         'requires': '',
         'effect': 'Choose an unlocked, available Infrastructure and set a Build Timer equal to its build time. When it completes, the Infrastructure becomes active in every Settlement in your Province.',
-        'endorsed': 'Recoup 2000.',
+        'endorsed': 'Perform a Repair action.',   # Dec 2 2026: was Recoup 2000
         'notes': ['You must have at least one Infrastructure from the prior tier before building the next tier.', 'A Wonder is built in your capital; you build one Wonder at a time.'],
     },
     'Repair': {
@@ -3605,14 +3637,14 @@ ACTIONS = {
         'cost': '0 gold',
         'requires': '',
         'effect': f'Choose a Damaged Holding or Infrastructure in a Settlement you control and set Repair Timer {TIMERS["Repair Timer"]["default"]}. When it reaches 0, choose one: Restore — reactivate it with all effects; Demolish — remove the Holding tile from your Empire Tableau.',
-        'endorsed': 'Recoup 0.',
+        'endorsed': 'Perform a Repair action.',   # Dec 2 2026: was Recoup 0
     },
     'Expedite': {
         'domain': 'Industry',
         'cost': 'None',
         'requires': '',
         'effect': 'Only when you have no other Industry action to perform (no gold, nothing available to Build, Improve, Repair, Expand or Settle): reduce your highest active Build Timer by 2.',
-        'endorsed': 'Recoup 0.',
+        'endorsed': 'Perform a Repair action.',   # Dec 2 2026: was Recoup 0
         'notes': [],
     },
     'Build': {
@@ -3620,7 +3652,7 @@ ACTIONS = {
         'cost': "By the Holding's Standing (see Holdings & Mastery Chains)",
         'requires': '',
         'effect': f'Choose an inactive Settlement Ward you control, then choose a Holding with one complete line of its {CHAIN_TERM} under your control (and meet its other requirements) and set a Build Timer equal to its build time (usually 1). Only a Root takes an empty Ward; any other Holding must go on a free {CHAIN_TERM} parent in that Settlement. When it completes, place the Holding in an available Ward slot; its effect activates immediately.',
-        'endorsed': 'Recoup 2000.',
+        'endorsed': 'Perform a Repair action.',   # Dec 2 2026: was Recoup 2000
         'notes': ['You may have only 1 Monument Holdings per settlement.',
                   "Build Timer by Standing: Untested " + str(_HTC[None][1]) + ", "
                   + ", ".join(f"{t} {_HTC[t][1]}" for t in _STANDINGS) + "."],
@@ -3630,7 +3662,7 @@ ACTIONS = {
         'cost': "The new Village's tax income (see Settlements)",
         'requires': '',   # Rising Industry requirement removed Nov 24 2026
         'effect': f'Charter a new Village on Grassland in your Province or within the Presence of one of your Armies, range {OUTLAW_BUFFER_RANGE}+ from Outlaw Country, and set a Build Timer 2.',
-        'endorsed': 'Recoup 2000.',
+        'endorsed': 'Perform a Repair action.',   # Dec 2 2026: was Recoup 2000
         'notes': [],
     },
     'Expand': {
@@ -3638,7 +3670,7 @@ ACTIONS = {
         'cost': "The new tier's tax income (see Settlements)",
         'requires': '',   # Rising Industry requirement removed Nov 24 2026
         'effect': "Increase a Settlement by one tier (Village to Town, Town to City, City to Metropolis), raising its Wards, Tax income, Muster Limit and Reach.",
-        'endorsed': 'Recoup 2000.',
+        'endorsed': 'Perform a Repair action.',   # Dec 2 2026: was Recoup 2000
         'notes': ["Set a Build Timer equal to the new tier's build time (" + ", ".join(f"{t} {SETTLEMENTS[t]['build_time']}" for t in ("Town", "City", "Metropolis"))
                   + "). If it would resolve while the Era's City limit (or, for a Metropolis, Titan of Industry) doesn't allow the new tier, it stays at 1 until it does."],
     },
@@ -3668,7 +3700,7 @@ ACTIONS = {
         'domain': 'Diplomacy',
         'cost': 'None',
         'requires': '',
-        'effect': 'Choose a non-allied player you have no NAP or active truce with. You and that player are now At War, and any Trade Agreements between you end. If the target is in a Defensive Alliance, every member is now At War with you.',
+        'effect': 'Choose a non-allied player you have no NAP or active truce with. You and that player are now At War, and any Trade Agreements between you end. If the target is in a Defensive Alliance, every member is now At War with you. While At War, each of you has Influence ' + str(AT_WAR_INFLUENCE) + '.',
         'endorsed': 'Faith +1.',
         'notes': ["Doesn't need the target to agree; it uses one of your agreements.",
                   'If you are in a Military Alliance, then at the start of next turn every member Declares War on the target and sends 1 fewer Envoy that turn.'],
@@ -3684,8 +3716,8 @@ TREATIES = {
     "Peace Treaty":      {"signed_via": "Sign Treaty", "effect": f"Ends war between the two players; sets Truce Timer {TIMERS['Truce Timer']['default']}.", "era": "Any"},
     "Trade Agreement":   {"signed_via": "Sign Treaty", "effect": "Begin trading (Trade Income flows each Spring). Requires a Can Trade effect for each player.", "era": "Any"},
     "Non-Aggression Pact": {"signed_via": "Sign Treaty", "effect": f"Neither player may Declare War on the other. Ending it via End Treaty gives both a Truce Timer {TIMERS['Truce Timer']['default']}.", "era": "Any"},
-    "Military Alliance":  {"signed_via": "Sign Treaty", "effect": "Mutual offensive pact: if a member Declares War, all members Declare War on the target next turn (and send 1 fewer envoy).", "era": "Eminence"},
-    "Defensive Alliance": {"signed_via": "Sign Treaty", "effect": "Mutual defense: attacking one member puts all members at war with the attacker.", "era": "Zenith"},
+    "Military Alliance":  {"signed_via": "Sign Treaty", "effect": f"Mutual offensive pact: if a member Declares War, all members Declare War on the target next turn (and send 1 fewer envoy). Influence +{ALLIANCE_INFLUENCE}.", "era": "Eminence"},
+    "Defensive Alliance": {"signed_via": "Sign Treaty", "effect": f"Mutual defense: attacking one member puts all members at war with the attacker. Influence +{ALLIANCE_INFLUENCE}.", "era": "Zenith"},
 }
 # Most members an Alliance may have, by number of players in the game (Nov 27 2026: at most half the players, rounded down).
 # Vassals don't count: they share their Suzerain's Alliance without joining it.
@@ -3942,6 +3974,7 @@ GLOSSARY.update({
                      "Retinue type and equipment, and gain the benefits of all unlocked keywords that apply to your Armies."),
     "War Weariness":"While At War, Doubt 1 each Empire Phase per consecutive Battle you've lost to another player. A Battle against Bandits neither adds to it nor ends it.",
     "Wavering Devotion": f"While your Public Order is below {FAITH_FICKLE_PO}, you can't send Piety Envoys.",
+    INDUSTRY_OF_PEACE:   "Unless you are At War with the player sending it, you can't Oppose an Industry Envoy.",
     "Settlement Ward": ("A slot in a Settlement that holds one Holding; a Settlement has one Ward per tier (a Hamlet has 3 Wards, Natural Holdings only)."
                         + (" Wards are not placed on the map." if WARD_MODEL == "abstract" else " Each Ward occupies a Territory within Range 1 of the Settlement.")),
     CHAIN_TERM + " X": ((f"On a Holding tile: placed in the same Settlement Ward as X (the Raw Material or Holding named on it), it shares "
@@ -4383,7 +4416,7 @@ GLOSSARY.update({
     "Speed X":         f"An Army's movement in Territories per Prowess action. Base Speed is {RETINUES['Levy']['speed']}.",
     "Pursuit":   (f"A building you Build into a Settlement Ward, or into its {CHAIN_TERM} parent's Ward. Its effect applies while it's active."),
     "Retinue":   "A single unit within an Army, represented by a single die roll for Strikes, Saves, etc.",
-    "At War":    "Two players At War can't trade, and may Battle, Lay Siege on and Pillage each other.",
+    "At War":    f"Two players At War can't trade, and may Battle, Lay Siege on and Pillage each other. While At War with any player, Influence {AT_WAR_INFLUENCE}.",
     "Equipped":  "The weapon chosen for the Skirmish.",
 })
 for _k, _v in TIMERS.items():                      # Build Timer, Repair Timer, Truce Timer, …
@@ -5048,8 +5081,8 @@ GLOSSARY_CATEGORIES = [
     ('Turn & Phases', ['Host', 'Era', 'Season', 'Empire Phase', 'Council Phase', 'Envoy Phase', 'Intrigue Phase', 'Tally Phase',
                        'Rest Phase']),
     ('Envoys & Voting', ['Influence', 'Authority X', 'Envoy', 'Personal Envoy', 'Council Envoy', 'Vote', 'Support X', 'Oppose X',
-                         'Max Influence', 'Abstain', 'Net Influence', 'Condemned', 'Failed', 'Passed', 'Endorsed', EXPOSED + ' X']),
-    ('Domains & Scoring', ['Renown', 'Domain', 'Domain Point', 'Standing', 'Standing Rank', 'Edict']),
+                         'Max Influence', '[Domain] Authority +X', '[Domain] Max Influence +X', 'Abstain', 'Net Influence', 'Condemned', 'Failed', 'Passed', 'Endorsed', EXPOSED + ' X', PREPARED + ' [Action] -X', INDUSTRY_OF_PEACE]),
+    ('Domains & Scoring', ['Renown', 'Domain', 'Domain Point', 'Standing', 'Edict']),
     ('Actions', ['Muster', 'Build', 'Improve', 'Repair', 'Settle', 'Expand', 'Move', 'Diplomacy', 'Convert']),
     ('Treaties', ['Treaty', 'Alliance', 'Vassal', 'Suzerain']),
     ('War', ['At War', 'Lay Siege', 'Siege', 'Capture', 'Sack', 'Pillage', 'Sally Forth']),
@@ -5102,13 +5135,14 @@ GLOSSARY_SEE = {
     SUPPLY_TERM: 'treasury-upkeep', UPKEEP_TERM: 'treasury-upkeep', SHUTTER_TERM: 'insolvency-bankruptcy', 'Craft': 'who-can-trade', 'Can Trade': 'who-can-trade',
     'War Weariness': 'innate-public-order-modifiers',
     'Settlement Ward': 'settlement-wards', CHAIN_TERM: 'mastery-chain', CHAIN_TERM + " X": 'mastery-chain',
-    'Root': 'root', 'Garrison': 'garrisons', 'Standing Rank': 'standing-rank', 'Max Influence': 'standing-rank',
+    'Root': 'root', 'Garrison': 'garrisons', 'Max Influence': 'resolving-an-envoy', PREPARED + ' [Action] -X': 'envoy-resolution-table',
+    '[Domain] Authority +X': 'domain-standings', '[Domain] Max Influence +X': 'domain-standings',
     **{t: 'timers' for t in TIMERS},
     **{t: 'territory-terrain' for t in ('Territory', 'Province', 'Border', 'Controlled', 'Contested', 'Uncontested',
                                          'Uncontrolled', 'Range X', 'Within', 'Adjacent', 'Next to')},
     'Reach X': 'settlement-reach',
     'Bandit': 'bandits', 'Outlaw Country': 'outlaw-country', 'Wild Outlaw Country': 'outlaw-country', 'Siege': 'siege-warfare',
-    'Speed X': 'speed', 'Presence': 'rule-commanding-presence', 'Wavering Devotion': 'rule-wavering-devotion', 'Blocked': 'blocked-armies',
+    'Speed X': 'speed', 'Presence': 'rule-commanding-presence', 'Wavering Devotion': 'rule-wavering-devotion', INDUSTRY_OF_PEACE: 'rule-' + INDUSTRY_OF_PEACE.lower().replace(' ', '-'), 'Blocked': 'blocked-armies',
     'Skirmish': 'the-skirmish-steps', 'Seize the Initiative': 'seize', 'Tactic': 'tactic-matrix', 'Field': 'form-line',
     'Initiative': 'initiative', BLUNDER: 'initiative', 'Strike': 'strike', 'to-Strike number': 'strike',
     'Save': 'defend', 'Panic check': 'panic', 'Endurance': 'fatigue', 'Fatigued': 'fatigue', FATIGUE_TOKEN: 'fatigue',
@@ -5423,7 +5457,6 @@ if PHASE_REFORM:
     GLOSSARY["Envoy"] = "Your means of acting: declare a Domain and spend 1 Envoy, and if it passes, choose and Perform an action of that Domain. Personal Envoys come from your Era."
     GLOSSARY["Host"] = GLOSSARY["Host"].replace("(Council vote, ", "(")
     GLOSSARY["Max Influence"] = GLOSSARY["Max Influence"].replace(" (the Era's rank on Diplomacy Envoys)", "")
-    GLOSSARY["Standing Rank"] = GLOSSARY["Standing Rank"].replace(" Diplomacy uses the Era's rank.", "")
     GLOSSARY["Diplomacy"] = ("Sign Treaty, Negotiate and End Treaty: offers between players in the Diplomacy Phase "
                              "(Spring's Diplomacy Phase, the only one each year), not sent as Envoys.")
     for _e in ERAS.values():

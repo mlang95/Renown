@@ -136,7 +136,7 @@ Many actions set a Timer to a number of turns. Each Empire Phase, every active T
 2. **Empire Phase start** — resolve every effect that happens at the Start of the Empire Phase or Each Empire Phase, including Domain Standing effects (see Domain Standings).
 3. **Season** — apply this turn's Season effect. Then collect the Season's income (each Season has its own, and every bill is paid in Winter; see Treasury & Upkeep): in {{VAL:SEASONAL_ECONOMY.trade_season}}, Trade Income from each Trade Agreement; in {{VAL:SEASONAL_ECONOMY.holding_season}}, Holding income from your Holdings, Infrastructure and Wonders; in Fall, the Holding income of your Holdings in Hamlets; in Winter, tax income from each of your Settlements by tier (see Settlements). Gold that names a Season ("Gold +X in Fall") is gained in that Season, and gold gained Each Empire Phase is gained here. In {{VAL:SEASONAL_ECONOMY.bill_season}}, after tax income, pay the year's {{VAL:UPKEEP_TERM}} for your Holdings and Infrastructure and each Army's {{VAL:SUPPLY_TERM}}, and any other costs. Then resolve every Extort effect; one that names a Season ("In Spring: Extort …") resolves only in that Season. Then check your Treasury for the Wealth Edict condition and your Uncontested Territories for the Imperium Edict condition.
 4. **Bandit Mechanics** (the Host resolves) — grow Bandit Camps by the Era; {{IF:BANDIT_OPTIONS.bandit_armies}}any camp at {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues sends out a Bandit Army; {{ENDIF}}Bandit Camps perform Cunning actions; {{IF:BANDIT_OPTIONS.bandit_armies}}Bandit Armies perform Move actions; {{ENDIF}}spawn new Bandit Camps (from Foster Rebellion or an Uprising). {{IF:!BANDIT_OPTIONS.spring_mechanics}}In Spring, Bandit Mechanics only grows Bandit Camps{{IF:BANDIT_OPTIONS.spring_spawn}}, spawns the Spring camps{{ENDIF}} and spawns Uprising camps.{{ENDIF}}
-5. **Influence & Envoys** — gain Influence from the Era, innate modifiers (Trade Partners, Alliances, At War, etc.), Holdings, and Infrastructure; then gain the Era's Envoys.
+5. **Influence & Envoys** — gain the Era's Influence plus every Influence +X or -X you have (see Influence); then gain the Era's Envoys.
 6. **Public Order** — total every innate Faith / Doubt source in the Public Order tables and adjust your Public Order by the net change. *(Faith and Doubt from actions are applied the moment they're generated; see Public Order.)*
 
 {{IF:PHASE_REFORM}}### Works Phase
@@ -225,13 +225,9 @@ An Age{{IDX:Age}} sets the starting Year and which Domain every player starts Ri
 
 ### Domain Standings
 
-Domains are the identity of your character in Renown. As you gain Renown each turn, you gain a Domain Point, which you may spend in any of the four Domains. Each Domain Point raises your Domain value by 1 in that Domain. When your Domain value reaches *{{VAL:STANDING_THRESHOLDS.Rising}}* you become Rising in that Domain, at *{{VAL:STANDING_THRESHOLDS.Established}}* Established, and at *{{VAL:STANDING_THRESHOLDS.Sovereign}}* Sovereign; each Standing raises your Standing Rank there by 1 (see Standing Rank).
+Domains are the identity of your character in Renown. As you gain Renown each turn, you gain a Domain Point, which you may spend in any of the four Domains. Each Domain Point raises your Domain value by 1 in that Domain. When your Domain value reaches *{{VAL:STANDING_THRESHOLDS.Rising}}* you become Rising in that Domain, at *{{VAL:STANDING_THRESHOLDS.Established}}* Established, and at *{{VAL:STANDING_THRESHOLDS.Sovereign}}* Sovereign. In every Domain you start Untested, at Authority {{VAL:STANDING_RANK.Untested}} and Max Influence {{VAL:STANDING_RANK.Untested}} on its Envoys; each Standing you reach there adds the *[Domain] Authority +X* and *[Domain] Max Influence +X* written at that Standing on the domain board.
 
-Each Standing you gain in a Domain makes you harder to oppose there and lets you oppose others more easily with your Influence. You also gain a unique effect at each Standing that makes it easier to achieve that Domain's objectives. A Standing effect that lets you perform an action (*Perform …*) is one-time: you use it at the Start of the next Empire Phase after you reach that Standing (a Standing you start the game with: the Start of Turn 1 check-in). Every other Standing effect applies for as long as you hold that Standing; its *Each Empire Phase* effects resolve at the Start of the Empire Phase.
-
-### Standing Rank
-
-{{TERM:Standing Rank}}{{IDX:Standing Rank}}{{IDX:Max Influence}}{{IF:!PHASE_REFORM}} Diplomacy has no Standing and uses the Era's rank instead: Founding {{VAL:ERAS.Founding.rank}}, Ascension {{VAL:ERAS.Ascension.rank}}, Eminence {{VAL:ERAS.Eminence.rank}}, Zenith {{VAL:ERAS.Zenith.rank}}.{{ENDIF}}
+Each Standing you gain in a Domain raises your Authority and Max Influence on its Envoys, so you're harder to oppose there and can oppose others more easily with your Influence. You also gain a unique effect at each Standing that makes it easier to achieve that Domain's objectives. A Standing effect that lets you perform an action (*Perform …*) is one-time: you use it at the Start of the next Empire Phase after you reach that Standing (a Standing you start the game with: the Start of Turn 1 check-in). Every other Standing effect applies for as long as you hold that Standing; its *Each Empire Phase* effects resolve at the Start of the Empire Phase.
 
 ### Domain Identities & Traits
 
@@ -249,7 +245,7 @@ Envoys are the currency of actions: to perform an action you send an Envoy durin
 
 ### Resolving an Envoy
 
-Your Envoy begins with Authority equal to your **Standing Rank** in its Domain (see Standing Rank), plus any automatic Authority ±X modifiers. *(These come from your Holdings, Infrastructure, and Faction, and apply on their own; you never spend Influence for them.)*{{IF:!PHASE_REFORM}} Diplomacy has no Standing; a Diplomacy Envoy uses the Era's rank instead.{{ENDIF}}
+Your Envoy begins at Authority {{VAL:STANDING_RANK.Untested}}, plus the Authority your Standings in its Domain give (domain board), plus any automatic Authority ±X modifiers. *(These come from your Holdings, Infrastructure, and Faction, and apply on their own; you never spend Influence for them.)*{{IF:!PHASE_REFORM}} Diplomacy has no Standing; a Diplomacy Envoy uses the Era's rank instead: Founding {{VAL:ERAS.Founding.rank}}, Ascension {{VAL:ERAS.Ascension.rank}}, Eminence {{VAL:ERAS.Eminence.rank}}, Zenith {{VAL:ERAS.Zenith.rank}}.{{ENDIF}}
 
 {{IF:VOTE_BY_DOMAIN}}Then every other player may respond, highest Standing first: by value in the Envoy's Domain, highest first (ties clockwise from the Host), with no talking during the vote:{{ELSE}}Then, clockwise from the Host and skipping the sender, every other player may respond, with no talking during the vote:{{ENDIF}} {{RULE:vote}}
 
@@ -257,7 +253,7 @@ Your Envoy begins with Authority equal to your **Standing Rank** in its Domain (
 - **Oppose X** — spend X of your Influence to lower it.
 - **Abstain** — spend nothing.
 
-You spend Influence only when you **Support** or **Oppose**; abstaining is free. **You can't vote on your own Envoy.** On a single vote, each player may spend up to their Max Influence: their Standing Rank in that Domain{{IF:!PHASE_REFORM}} (on Diplomacy Envoys, the Era's rank){{ENDIF}}. Holdings, Infrastructure, and Factions may raise it (*Max Influence +X*). Unused Influence is discarded in the Rest Phase.
+You spend Influence only when you **Support** or **Oppose**; abstaining is free. **You can't vote on your own Envoy.** On a single vote, each player may spend up to their Max Influence{{IDX:Max Influence}}: {{VAL:STANDING_RANK.Untested}}, plus the Max Influence their Standings in that Domain give{{IF:!PHASE_REFORM}} (on Diplomacy Envoys, the Era's rank){{ENDIF}}. Holdings, Infrastructure, and Factions may raise it (*Max Influence +X*). Unused Influence is discarded in the Rest Phase.
 
 *Each player declares in turn, so the running net Influence is public — later voters can react to it.{{IF:VOTE_BY_DOMAIN}} The strongest in a Domain commit first; the rest of the table answers.{{ENDIF}}*
 
@@ -271,6 +267,8 @@ Add everything together for the net Influence, then read the outcome:
 
 Effects that modify a specific action's Influence — including effects on actions targeting a player — apply after the net Influence is totalled, once the action and its target are chosen. They can raise or lower the result: a would-be pass can become a fail, or be Condemned. On a would-be fail, the player may instead perform a different action of the same Domain targeting the same player or Settlement.
 
+{{TERM:Prepared [Action] -X}}
+
 When you perform an action, pay its cost (gold or Doubt) and follow the pass effect. If the action is **endorsed**, also perform the Domain's endorsed effect.
 
 Each outcome resolves differently by Domain — what Condemned, Failed, Passed, and Endorsed each do:
@@ -281,7 +279,7 @@ Each outcome resolves differently by Domain — what Condemned, Failed, Passed, 
 
 ## Influence
 
-Each Empire Phase, gain Influence from the following sources:
+Each Empire Phase, gain the Era's Influence plus every Influence +X or -X you have. Where they are written:
 
 {{TABLE:influence_gain}}
 
@@ -318,9 +316,9 @@ Every Prowess action moves one of your Armies up to its modified Speed, then doe
 
 {{ACTIONS:Industry}}
 
-### Rule: Ulterior Motive
+### Rule: Industry of Peace
 
-Unless you are At War with the player sending it, you can't Oppose an Industry Envoy.
+{{DEF:Industry of Peace}}
 
 {{COLS:2}}
 
@@ -559,7 +557,7 @@ An Army can't move within a non-allied Presence unless it performs a Battle agai
 
 ### Armies Overview
 
-Armies{{IDX:Army}} are collections of Retinues on the Realm, and are the target of Prowess actions. An Army holds up to {{VAL:ARMY_MAX_RETINUES}} Retinues and up to a single piece of equipment of each type (armor, weapon, shield, and Retinue). Raising an Army pays its Muster cost, and each Army pays {{VAL:SUPPLY_TERM}} each Winter (see Treasury & Upkeep).
+Armies{{IDX:Army}} are collections of Retinues on the Realm, and are the target of Prowess actions. An Army holds up to {{VAL:ARMY_MAX_RETINUES}} Retinues and up to a single piece of equipment of each type (armor, weapon, shield, and Retinue). Each Army of {{VAL:ARMY_MAX_RETINUES}} Retinues gives Influence +{{VAL:FULL_ARMY_INFLUENCE}}. Raising an Army pays its Muster cost, and each Army pays {{VAL:SUPPLY_TERM}} each Winter (see Treasury & Upkeep).
 
 While an Army is engaged in a Battle or Lay Siege action started by another player's Army, neither Army can be the target of any actions until that Battle or Lay Siege resolves.
 

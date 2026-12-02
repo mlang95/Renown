@@ -1008,8 +1008,7 @@ if hasattr(rd, "DOMAIN_BOARD"):
     body="<h1>Domain Board</h1><p>Empire-side standing effects unlocked by raising a Domain. Rows are Domains; columns are Standings.</p>"
     body+=_grid(["Domain"]+TIER_ORDER, rows, u)
     rk=getattr(rd,"STANDING_RANK",{})
-    body+="<h2>Standing Rank</h2><p>Your Envoys start at Authority equal to your rank; you may Support or Oppose up to your rank per vote.</p>"
-    body+=_grid(["Standing","Rank"],[[t, rk.get(t,"")] for t in ["Untested","Rising","Established","Sovereign"]], u)
+    body+=f"<p>Untested in a Domain, your Envoys there start at Authority {rk.get('Untested',1)} and your Max Influence there is {rk.get('Untested',1)}; each Standing adds the [Domain] Authority and [Domain] Max Influence written in its cell.</p>"
     open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Domain Board",body,u))
     search_index.append({"title":"Domain Board","url":u,"text":"domain board standing indomitable grand vizier influence"})
 

@@ -227,7 +227,7 @@ def _standing_headers():
     """Domain-board header row; tier numbers from STANDING_THRESHOLDS, rank from STANDING_RANK."""
     st = getattr(rd, "STANDING_THRESHOLDS", {"Untested": 1, "Rising": 3, "Established": 6, "Sovereign": 10})
     rk = getattr(rd, "STANDING_RANK", {})
-    r = lambda t: f" · Rank {rk[t]}" if t in rk else ""
+    r = lambda t: ""   # Dec 2 2026: no "· Rank N"; each Standing's cell writes its Authority / Max Influence step
     return ["Domain", "Untested" + r("Untested")] + [f"{t} ({st[t]}){r(t)}" for t in ("Rising", "Established", "Sovereign")]
 
 def domain_board():

@@ -32,6 +32,10 @@ try:                                   # player-effect keyword (renown_data EXPO
     from renown_data import EXPOSED as _EXPOSED
 except Exception:
     _EXPOSED = "Exposed"
+try:                                   # Industry rule name (renown_data INDUSTRY_OF_PEACE; was "Ulterior Motive")
+    from renown_data import INDUSTRY_OF_PEACE as _IOP
+except Exception:
+    _IOP = "Industry of Peace"
 _COST = "(?:" + "|".join(sorted({"Upkeep", re.escape(_UPKEEP)})) + ")"
 F = re.I | re.A
 
@@ -44,6 +48,7 @@ REG = {
     # Charnel House: realm-wide, its Doubt rider applies to every player a Piety action gives Doubt. Plague Pit: its Immune Wavering Devotion is owner-only.
     "piety_extra_doubt":   ("clause", "hiwf", r"All Piety actions that give Doubt give an additional \**Doubt \+?(\d+)\**"),
     "wavering_immune":     ("clause", "hiwf", r"Immune Wavering Devotion"),
+    "peace_immune":        ("clause", "hiwfs", r"Immune " + re.escape(_IOP)),   # Grand Vizier (Established Cunning): may Oppose Industry Envoys at peace
     # "When your Piety actions give their target Faith, it gains Faith +1 more; when they give Doubt, it gains Doubt +1 more" (Unforgotten Shrine):
     # whole text (the clause split would cut it at the ";"); m[1] Domain, m[2] extra Faith, m[3] extra Doubt — each only where the action gave it
     "basilica_amp":        ("text", "hiwf", r"When your (\w+) actions give their target \**Faith\**, it gains \**Faith \+(\d+)\** more; when they give \**Doubt\**, it gains \**Doubt \+(\d+)\** more"),

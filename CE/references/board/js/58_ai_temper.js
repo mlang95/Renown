@@ -9,6 +9,7 @@
 //   aiCandidates       Cunning and Piety turned on rivals, wars and who they target, raid vs battle, Bandits, trade, generosity
 //   aiTreatyAccept     trade stance, dislikes, generosity
 // Experiments: env AI_TEMPER='{"on":0}' turns the layer off.
+//   env AI_TEMPER='{"cultures":{"Vorghith":{"targets":["rich"]}}}' overrides one culture's values for a run (troops stay the data's)
 const AI_TEMPER_DEF={on:1};
 function aiTemperCfg(){return Object.assign({},AI_TEMPER_DEF,globalThis.AI_TEMPER_OVERRIDE||{});}
 const aiTOn=()=>!!aiTemperCfg().on&&!!RC.AI_TEMPERAMENT;
@@ -16,7 +17,7 @@ const TEMPER_NUM=["war","cunning_harm","piety_harm","generosity","grudge","kingb
 const TEMPER_NEUTRAL={war:2,targets:["leader"],fights:"battle",bandits:"hunt",cunning:"none",cunning_harm:1,piety:"insulate",piety_harm:1,
   trade:"all",generosity:2,grudge:2,kingbreak:2,spread:0,likes:[],dislikes:[]};
 function aiTemper(p){const x=PT(p),c=(p.board||{}).culture||"";if(x.aiTemper&&x.aiTemper.c===c)return x.aiTemper.v;
-  const base=Object.assign({},TEMPER_NEUTRAL,(RC.AI_TEMPERAMENT||{})[c]||{}),sp=Math.max(0,Math.round(+base.spread||0)),v=Object.assign({},base);
+  const base=Object.assign({},TEMPER_NEUTRAL,(RC.AI_TEMPERAMENT||{})[c]||{},(aiTemperCfg().cultures||{})[c]||{}),sp=Math.max(0,Math.round(+base.spread||0)),v=Object.assign({},base);
   TEMPER_NUM.forEach(k=>{v[k]=Math.max(0,Math.min(5,(+base[k]||0)+(sp?Math.floor(Math.random()*(2*sp+1))-sp:0)));});
   x.aiTemper={c,v};return v;}
 const aiTf=n=>0.2+0.24*n;   // a 0–5 number as a weight: 0 → ×0.2, 5 → ×1.4

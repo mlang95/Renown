@@ -40,6 +40,8 @@ function aiHardFit(p,t){const C=aiHardCfg();if(!C.agenda)return 1;if(((aiProfile
   const u=String((R[t]||{}).unlock_raw||"");return aiDoms(p).some(d=>new RegExp("Sovereign\\s+"+d,"i").test(u))?C.fitDom:C.offMon;}
 function aiHardCfg(){return Object.assign({},AI_HARD_DEF,RC.AI_HARD||{},globalThis.AI_HARD_OVERRIDE||{});}
 function aiHard(p){return !!(p&&p.board&&PT(p).aiLevel==="hard");}
+// a hard seat's culture play (59h_ai_hard_plays.js: conquest, crusade, saints, subvert, financier, builder); none until that layer loads
+function aiHardPlay(p,k){return false;}
 const AI_HARD_C={},AI_HARD_TH={rising:RIS,established:EST,sovereign:SOV};
 const aiHardDom=w=>w[0].toUpperCase()+w.slice(1).toLowerCase();
 // Domain Points this seat can still gain (DOMAIN_MAX less those gained; none once Renown is at its maximum), plus any unspent
@@ -130,7 +132,7 @@ function aiHardPickDomain(p){const b=p.board,A=aiHardStrat(p).A,cur=aiHardCur(p)
     return {dom:d,why:"strategy: "+d+" to "+A[d]+(race(d)===0?" (Sovereign race)":"")};}
   return null;}
 // 4 · gold kept back for the Wealth Edict
-function aiHardReserve(p){const C=aiHardCfg(),W=+RC.WEALTH_EDICT_GOLD||0,b=p.board;if(!C.wealth||!(W>0)||edictClosed(b,"Wealth"))return 0;
+function aiHardReserve(p){const C=aiHardCfg(),W=+RC.WEALTH_EDICT_GOLD||0,b=p.board;if(!(C.wealth||aiHardPlay(p,"financier"))||!(W>0)||edictClosed(b,"Wealth"))return 0;
   const st=!C.agenda?C.wealthStart:aiHardFitEdict(p,"Wealth")?C.wealthStartFit:C.wealthStartOff;
   return (+b.treasury||0)>=W*st||((b.edictTimers||{}).Wealth>0)?W:0;}
 // 5 · a Holding's gold over a year as it is paid (seasonal economy: once a year; per-turn economy: every turn)
@@ -238,7 +240,7 @@ function aiHardRivalDoubt(p,n){const k="h:"+n,rivals=D.players.filter(q=>!sameP(
     if(C.doubtHold&&fitD)L.forEach(c=>{if(c.act!=="Build"||!c.sub)return;const rv=aiHardRivalDoubt(p,c.sub.slice(2));if(!(rv>0))return;
       rescore(c,c=>{c.serves.edicts=Math.max(c.serves.edicts||0,Math.min(1,rv)*C.dhW);c.why+=" · Doubt on rivals "+rv+"/turn (Duress)";});});}
   if(C.agenda&&aiHardFitEdict(p,"Wonder"))L.forEach(c=>{if(c.act==="Improve"&&String(c.sub||"").startsWith("w:"))c.score*=C.wonderFit;});
-  if(C.saints&&!edictClosed(b,"Living Saints")&&(+b.po||0)>=PO_MAX-(C.agenda&&aiHardFitEdict(p,"Living Saints")?C.saintsGapFit:C.saintsGap)){const po=+b.po||0;
+  if((C.saints||aiHardPlay(p,"saints"))&&!edictClosed(b,"Living Saints")&&(+b.po||0)>=PO_MAX-(C.agenda&&aiHardFitEdict(p,"Living Saints")?C.saintsGapFit:C.saintsGap)){const po=+b.po||0;
     L.forEach(c=>{const fg=(c.tags||[]).includes("faith_gain");if(fg)rescore(c,c=>{c.serves.faith=Math.max(c.serves.faith||0,C.saintsW);c.serves.edicts=Math.max(c.serves.edicts||0,0.7*C.saintsW);c.why+=" · Living Saints";});
       if(c.doubt>0||(c.act==="Build"&&aiHoldPO(String(c.sub||"").slice(2))<0))c.score*=po>=PO_MAX?0.2:0.5;});}
   return L.filter(c=>c.score>0).sort((x,y)=>y.score-x.score);};}

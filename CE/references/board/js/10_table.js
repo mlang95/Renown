@@ -111,6 +111,8 @@ function slotLabel(E){return E.bonus?" · Endorsed: "+(E.bonus.dom?"a "+E.bonus.
 function slotOpen(X){const r=((tCur(X.owner).perform)||{})[X.slot>2?X.base.id+"#"+(X.slot-1):X.base.id];return !!r&&(!!r.action||!!r.failAccept)&&!r.edit;}
 function withSlots(L){return L.flatMap(E=>[E].concat(envSlots(E).filter(slotOpen)));}
 // ---- Pursuit / Infrastructure effects on Envoys (parsed server-side into innate_fx / mastery_fx / fx) ----
+// Standing rank steps written on the domain board ("rank": <Domain> Authority / Max Influence +1) are already in
+// STANDING_RANK (innateParts / voteCap base): they count here only for a Standing effect gained without the Standing (x.free)
 const FX_CACHE={};
 function boardFx(p){if(!p)return [];const b=p.board;
   const key=JSON.stringify([b.placed||[],b.infra||{},b.wonders||{},b.facInfra||[],b.domains||{},b.faction||"",(b.tbl||{}).studiumEffects||{}]);
@@ -122,7 +124,7 @@ function boardFx(p){if(!p)return [];const b=p.board;
     Object.keys(S.infra||{}).filter(infraOn).forEach(n=>((INFRA[n]||{}).fx||[]).forEach(f=>L.push(Object.assign({src:n,q:1},f))));
     Object.keys(S.wonders||{}).filter(infraOn).forEach(n=>((WON[n]||{}).fx||[]).forEach(f=>L.push(Object.assign({src:n,q:1},f))));
     ((FAC[S.faction||""]||{}).fx||[]).forEach(f=>L.push(Object.assign({src:S.faction,q:1},f)));
-    dbActive(b).forEach(x=>(((DATA.domainBoardFx||{})[x.dom]||{})[x.tier]||[]).forEach(f=>L.push(Object.assign({src:x.free?"Studium Generale · "+x.name:x.name,q:1},f))));   // unlocked Standing effects
+    dbActive(b).forEach(x=>(((DATA.domainBoardFx||{})[x.dom]||{})[x.tier]||[]).filter(f=>!f.rank||x.free).forEach(f=>L.push(Object.assign({src:x.free?"Studium Generale · "+x.name:x.name,q:1},f))));   // unlocked Standing effects
     return L;});
   FX_CACHE[p.id]={key,fx};return fx;}
 function fxOf(p,k){return boardFx(p).filter(f=>f.k===k);}
@@ -137,7 +139,8 @@ function scopeOk(f,council){return !f.scope||f.scope==="all"||(f.scope==="counci
 function sgn(v){return (v<0?"\u2212":"+")+Math.abs(v);}
 function fxLabel(f){const v=f.val*(f.q||1);
   if(f.k==="envoy")return sgn(v)+" Influence to "+(f.scope==="council"?"Council ":f.scope==="personal"?"Personal ":"")+(f.dom==="All"?"":f.dom+" ")+"Envoys";
-  if(f.k==="cap")return "Max Influence "+sgn(v);
+  if(f.k==="cap")return (f.dom?f.dom+" ":"")+"Max Influence "+sgn(v);
+  if(f.k==="prepared")return "Prepared "+f.action+" −"+f.val;
   if(f.k==="act")return sgn(v)+" Influence to your "+f.dom+" actions (on Perform)";
   if(f.k==="defend")return sgn(v)+" Influence to "+(f.dom?f.dom+" actions":f.action)+" targeting you (on Perform)";
   if(f.k==="pool")return sgn(v)+" Influence/turn "+({Rising:"per Rising+ Domain",Established:"per Established+ Domain",others:"per other player",war:"while At War"}[f.per]||"");
@@ -156,7 +159,8 @@ function fxLabel(f){const v=f.val*(f.q||1);
   return f.k;}
 function atWarPair(a,b){if(!a||!b)return false;return !!effPair(a.id,b.id).war;}
 function opposeBlock(v,E){  // reason v can't Oppose E, or ""
-  if(E.dom==="Industry"&&!atWarPair(v,E.owner))return "Ulterior Motive: only while at war with "+E.owner.name;
+  // Industry of Peace (was Ulterior Motive): no Oppose on an Industry Envoy unless At War with its sender; Immune Industry of Peace lifts it (Grand Vizier)
+  if(E.dom==="Industry"&&!atWarPair(v,E.owner)&&!anyMatch(v.board,"peace_immune").length)return (RC.INDUSTRY_OF_PEACE||"Industry of Peace")+": only while at war with "+E.owner.name;
   {const f=fxOf(E.owner,"noOppose").find(f=>f.dom===E.dom&&(!f.lower||((v.board.domains||{})[f.lower]||0)<((E.owner.board.domains||{})[f.lower]||0)));
    if(f)return f.src+": can't Oppose"+(f.lower?" (lower "+f.lower+")":"");}
   return "";}
@@ -165,7 +169,7 @@ function opposeBlock(v,E){  // reason v can't Oppose E, or ""
 function domAsFx(p,dom){return fxOf(p,"domAs").find(f=>(f.for||"All")===dom||((f.for||"All")==="All"&&dom!=="Diplomacy"))||null;}
 function innateParts(p,dom,council){const f0=domAsFx(p,dom),idom=f0?f0.dom:dom,era=dom==="Diplomacy"&&!f0;
   const parts=[{src:era?currentEra()+" (Era)":tStand(p,idom)+(f0?" "+idom+" ("+f0.src+")":""),val:era?diploInf():((DBOARD.innate_influence_own_envoys||{})[tStand(p,idom)]||0)}];
-  fxOf(p,"envoy").filter(f=>(f.dom==="All"||f.dom===dom)&&scopeOk(f,council)&&!(f.noSpring&&isSpring())).forEach(f=>{const k=f.per==="army"?(p.board.armies||[]).length:1;if(k)parts.push({src:f.src+(f.per==="army"?" ×"+k+" Armies":""),val:f.val*f.q*k});});
+  fxOf(p,"envoy").filter(f=>(f.dom==="All"||f.dom===dom||(f.rank&&f.dom===idom))&&scopeOk(f,council)&&!(f.noSpring&&isSpring())).forEach(f=>{const k=f.per==="army"?(p.board.armies||[]).length:1;if(k)parts.push({src:f.src+(f.per==="army"?" ×"+k+" Armies":""),val:f.val*f.q*k});});
   D.players.forEach(q=>{if(sameP(q,p)||!sameAlliance(String(q.id),String(p.id)))return;fxOf(q,"allyEnvoy").filter(f=>scopeOk(f,council)).forEach(f=>parts.push({src:q.name+": "+f.src,val:f.val*f.q}));});
   Object.values(PT(p).mods).filter(m=>m&&m.kind==="envoy"&&(m.dom==="All"||m.dom===dom)&&scopeOk(m,council)).forEach(m=>parts.push({src:m.label||"manual",val:+m.val||0}));
   return parts;}
@@ -173,7 +177,7 @@ function modSum(p,kind,dom,council){return Object.values(PT(p).mods).filter(m=>m
   .reduce((a,m)=>a+(+m.val||0),0);}
 function innateInf(p,dom,council){return innateParts(p,dom,council).reduce((a,x)=>a+x.val,0);}
 function voteCap(p,dom,council){const ca=fxOf(p,"capAs").find(f=>f.for===dom),base=ca?((DBOARD.max_influence_per_vote||{})[tStand(p,ca.dom)]||0):dom==="Diplomacy"?diploCap():((DBOARD.max_influence_per_vote||{})[tStand(p,dom)]||0);
-  const v=Math.max(0,base+modSum(p,"cap",dom,council)+fxOf(p,"cap").reduce((a,f)=>a+f.val*f.q,0));
+  const v=Math.max(0,base+modSum(p,"cap",dom,council)+fxOf(p,"cap").filter(f=>!f.dom||f.dom===dom||(f.rank&&ca&&f.dom===ca.dom)).reduce((a,f)=>a+f.val*f.q,0));
   const ce=fxOf(p,"capEra").filter(f=>f.era===currentEra()).reduce((a,f)=>Math.max(a,f.val),0);return Math.max(v,ce);}
 function inflPool(p){const c=PT(p).carry;return influenceTotal(p.board)+(+tCur(p).inflAdj||0)+(c&&c.turn===tTurn()?+c.n||0:0);}
 function personalEnvoys(p){if(springDiplo())return 0;const e=eraRec(),nx=PT(p).envNext;return Math.max(0,(+e.personal_envoys||1)+(+tCur(p).envAdj||0)+(nx&&nx.turn===tTurn()?+nx.n||0:0));}
@@ -584,6 +588,9 @@ function pfHardFlags(E,a,target){if(!gameStarted()||ADMIN)return [];const o=E.ow
   if(E.retry&&E.excludeTarget&&target&&String(target)===String(E.excludeTarget))out.push("Forgery Workshop: retry must target a different player");
   {const iv=inviteOf(E);if(iv&&!(qs.length===1&&sameP(qs[0],iv.q)))out.push(iv.src+": must target "+iv.q.name);}
   qs.forEach(q=>{out.push(...actRestrict(o,a,q));if(sp.elig){const why=sp.elig(o,q);if(why)out.push(why);}
+    // Prepared <Action> -X: only from an Envoy whose Net Authority is higher than X; the Envoy's outcome is untouched (an Envoy-less action has no net: not checked)
+    if(typeof E.net==="number")fxOf(q,"prepared").filter(f=>String(f.action).toLowerCase()===String(a).toLowerCase()&&!(E.net>f.val))
+      .forEach(f=>out.push(q.name+" ("+f.src+"): Prepared "+f.action+" −"+f.val+" (Net Authority "+E.net+" isn't higher than "+f.val+")"));
     if(actDom(a,E)==="Diplomacy"&&(isVassal(o.id)||isVassal(q.id)))out.push("Vassal: no Diplomacy actions");
     if(actDom(a,E)==="Cunning"){const gv=grandVizier(q),mine_=(o.board.domains||{}).Cunning||0;
       if(gv&&gv.val>mine_)out.push("Grand Vizier ("+gv.src+"): "+q.name+"'s "+gv.what+" "+gv.val+" > your Cunning "+mine_);}});
@@ -829,7 +836,7 @@ function tSig(R){return [tPhase(),tTurn(),R.waiting||"",R.cur?R.cur.key:"",R.log
 function tName(p){return pTok(p,14)+esc(p.name);}
 function tVoteTxt(v){return v.a==="S"?'<span class="pos">+'+v.x+'</span>':v.a==="O"?'<span class="neg">−'+(v.eff!==undefined&&v.eff!==v.x?v.eff+'</span><span class="note"> (paid '+v.x+')</span>':v.x+'</span>'):'<span class="note">'+(v.timeout?"timeout":v.forced?"skipped":v.broke?"abstain (no Influence)":"abstain")+'</span>';}
 function envBadges(E){const b=[];
-  if(E.dom==="Industry")b.push("Ulterior Motive: Oppose only if at war with "+esc(E.owner.name));
+  if(E.dom==="Industry")b.push(esc(RC.INDUSTRY_OF_PEACE||"Industry of Peace")+": Oppose only if at war with "+esc(E.owner.name));
   fxOf(E.owner,"noOppose").filter(f=>f.dom===E.dom).forEach(f=>b.push(esc(f.src)+": no Oppose"+(f.lower?" (lower "+esc(f.lower)+")":"")));
   fxOf(E.owner,"jester").forEach(f=>b.push(esc(f.src)+": "+(f.n===1?"1st":"2nd")+" Oppose −"+f.val));
   fxOf(E.owner,"failPass").forEach(f=>b.push(esc(f.src)+": Fail → Pass"));

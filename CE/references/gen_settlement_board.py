@@ -160,7 +160,7 @@ def classify(clause):
 _DOMS = "Diplomacy|Prowess|Cunning|Piety|Industry"
 _N = r"([+\-\u2212]\s?\d+)"
 def _iv(x): return int(re.sub(r"\s+", "", x).replace("\u2212", "-"))
-def envoy_fx(raw):
+def envoy_fx(raw, rank=False):
     """Structured Envoy/Influence effects for the Table. Unknown clauses are ignored (text still shows).
     kinds: envoy (own Envoy ±X; scope council/personal/all), cap (vote cap), act (own action ±X, stage 2),
            defend (±X to actions targeting you, stage 2), pool (per-turn Influence), jester, noOppose, failPass."""
@@ -188,6 +188,17 @@ def envoy_fx(raw):
         if not c: continue
         for f in out[pend[0]:]: f.setdefault("t", pend[1])
         pend = (len(out), c)
+        # "Prepared <Action> -X" (Dec 2 2026): the sender of an Envoy that resolved at Net Authority X or less can't perform that
+        # action targeting you (checked per target at Perform: pfHardFlags)
+        m = re.search(r"(?:^|:\s*)Prepared ([A-Za-z' ]+?)\s*[-−]\s?(\d+)$", c, re.I)
+        if m: out.append({"k": "prepared", "action": m.group(1).strip(), "val": int(m.group(2))}); continue
+        # "<Domain> Authority +X" / "<Domain> Max Influence +X": that Domain's Envoys only (Dec 2 2026). Ahead of the patterns below
+        # ("Influence +1 on ..." would read as Authority). rank=True: a Standing's own step on the domain board, which the board
+        # already counts from STANDING_RANK, so it counts again only for a Standing effect gained without the Standing (Studium)
+        m = re.search(r"(?:^|:\s*)(" + _DOMS + r") Authority\s*" + _N + r"$", c, re.I)
+        if m: out.append({"k": "envoy", "val": _iv(m.group(2)), "scope": "all", "dom": m.group(1).title(), **({"rank": True} if rank else {})}); continue
+        m = re.search(r"(?:^|:\s*)(" + _DOMS + r") Max Influence\s*" + _N + r"$", c, re.I)
+        if m: out.append({"k": "cap", "val": _iv(m.group(2)), "dom": m.group(1).title(), **({"rank": True} if rank else {})}); continue
         m = re.search(r"(?:Authority|Influence)\s*" + _N + r"\s+(?:to|on)\s+(?:your\s+)?(non-)?Council Envoys$", c, re.I)
         if m: out.append({"k": "envoy", "val": _iv(m.group(1)), "scope": "personal" if m.group(2) else "council", "dom": "All"}); continue
         m = re.search(r"(?:Authority|Influence)\s*" + _N + r"\s+(?:to|on)\s+(?:your\s+)?(" + _DOMS + r")\s+Envoys$", c, re.I)
@@ -226,11 +237,11 @@ def envoy_fx(raw):
         if m: out.append({"k": "domAs", "dom": m.group(1).title(), "for": "All"}); continue
         m = re.search(r"(" + _DOMS + r") Envoys use your (" + _DOMS + r") Standing for their innate", c, re.I)
         if m: out.append({"k": "domAs", "dom": m.group(2).title(), "for": m.group(1).title()}); continue
-        m = re.search(r"(" + _DOMS + r") Envoys start at Authority equal to your (" + _DOMS + r") rank", c, re.I)
-        if m: out.append({"k": "domAs", "dom": m.group(2).title(), "for": m.group(1).title()}); continue
-        # "your Max Influence on Diplomacy Envoys is your Cunning rank" (The Illusionists): that Domain's rank sets the vote limit
-        m = re.search(r"your Max Influence on (" + _DOMS + r") Envoys is your (" + _DOMS + r") rank", c, re.I)
-        if m: out.append({"k": "capAs", "dom": m.group(2).title(), "for": m.group(1).title()}); continue
+        # "Your Diplomacy Envoys use the Authority and Max Influence your Cunning Standing gives" (Double Speak): that Domain's
+        # Standing sets both the starting Authority and the vote limit (Dec 2 2026: was "... equal to your Cunning rank")
+        m = re.search(r"(" + _DOMS + r") Envoys use the Authority and Max Influence your (" + _DOMS + r") Standing gives", c, re.I)
+        if m: out += [{"k": "domAs", "dom": m.group(2).title(), "for": m.group(1).title()},
+                      {"k": "capAs", "dom": m.group(2).title(), "for": m.group(1).title()}]; continue
         # "can't be in an Alliance" / "cannot form alliances" / "can't join Alliances" / "No Alliances" (flag only)
         if re.search(r"(?:can(?:no|')t|may not) (?:be in an?|be a member of an?|form|join(?: an?)?) Alliances?\b|\bno Alliances\b", c, re.I): out.append({"k": "noAlliance"}); continue
         m = re.search(r"(?:with lower (" + _DOMS + r") (?:value|Standing) )?can't Oppose your (" + _DOMS + r") Envoys", c, re.I)
@@ -742,6 +753,9 @@ def check_rules(ns, rules_path):
     for i, st in enumerate(["Untested", "Rising", "Established", "Sovereign"]):
         add(f"Influence cap: {st}", mip.get(st, "?"), int(m.group(i+1)) if m else None, f"DOMAIN_BOARD.max_influence_per_vote.{st}")
         if not m and "{{VAL:STANDING_RANK." + st in txt and rows[-1][3] == "NOT IN RULES": rows[-1] = rows[-1][:2] + ("{{VAL}}", "templated (auto-synced)")   # rules print STANDING_RANK (= this row)
+        # Dec 2 2026: Rising / Established / Sovereign write their step into the domain board text (from STANDING_RANK)
+        if not m and rows[-1][3] == "NOT IN RULES" and st != "Untested" and all("Max Influence +" in str((v or {}).get(st, "")) for d, v in ns.get("DOMAIN_BOARD", {}).items() if isinstance(v, dict) and d in ("Industry", "Prowess", "Cunning", "Piety")):
+            rows[-1] = rows[-1][:2] + ("{{TABLE}}", "domain board text (auto-synced)")
 
     # Era thresholds (data ERAS vs rules — not present in doc)
     for e, x in ns.get("ERAS", {}).items():
@@ -933,7 +947,7 @@ RULES_CONSTS = ("PHASES", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPL
                 "BLUNDER_THR", "BANDIT_BEHAVIOR", "UPKEEP_TRACKS",
                 "GLOSSARY_CATEGORIES", "KEYWORD_BUNDLES", "STARTING_TREASURY", "EMPIRE_START_TIERS", "TERM_ENVOY_SCORE", "SHUTTER_TERM", "UPKEEP_TERM", "SUPPLY_TERM", "RENOWN_MAX",
                 "CAPITAL_EDGE_RANGE", "AGE_YEAR_SEASON",
-                "PRESENCE_RANGE", "DOMAIN_MAX", "EXPOSED", "EXPOSED_DOMAIN", "FAITH_FICKLE_PO", "WARD_MODEL", "SETUP_HAMLET_HOLDINGS",
+                "PRESENCE_RANGE", "DOMAIN_MAX", "EXPOSED", "EXPOSED_DOMAIN", "INDUSTRY_OF_PEACE", "FAITH_FICKLE_PO", "WARD_MODEL", "SETUP_HAMLET_HOLDINGS",
                 "SETUP_CAPITAL_PICKS", "TWO_PLAYER_NO_ALLIANCES", "ALLIANCE_MAX_MEMBERS", "TWO_PLAYER_NO_VOTES", "TWO_PLAYER_SUZERAIN_WINS", "SETUP_HAMLET_PICKS", "SETUP_HAMLET_STARTER", "HAMLET_NATURAL_ROOTS", "HAMLET_REPEATABLE", "AGE_YEAR_ROLL_MEAN", "AGE_YEAR_ROLL_SD",
                 "AI_DOMAIN_POINTS", "AI_PRIORITIES", "AI_FAITH_AVOID", "AI_DIPLOMACY", "AI_PROFILES",
                 "AI_STYLE", "AI_MUSTER", "AI_ARCHETYPE", "AI_PO_GOLD", "AI_TEMPERAMENT",
@@ -1118,7 +1132,7 @@ def main():
         chainTerm=ns.get("CHAIN_TERM", "Efficient"), pursuitTerm=list(ns.get("PURSUIT_TERM", ("Pursuit", "Pursuits"))),
         infra=infra, wonders=wonders, armySrc=army_src, equip=equip, glossary=glossary,
         domainBoard=ns.get("DOMAIN_BOARD", {}), publicOrder=po,
-        domainBoardFx={d: {t: envoy_fx(x) for t, x in v.items() if isinstance(x, str) and envoy_fx(x)}
+        domainBoardFx={d: {t: envoy_fx(x, rank=True) for t, x in v.items() if isinstance(x, str) and envoy_fx(x)}
                        for d, v in ns.get("DOMAIN_BOARD", {}).items() if isinstance(v, dict)},
         poByEra={e: {str(k): v for k, v in t.items()} for e, t in ns.get("PUBLIC_ORDER_BY_ERA", {}).items()}, wikiBase=a.wiki_base, wikiHome=a.wiki_home,
         tree=tree_payload(ns, os.path.dirname(os.path.abspath(__file__))),

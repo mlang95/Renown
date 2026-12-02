@@ -21,15 +21,16 @@ function influenceRowsBase(b){
   if(IG.Era){const e=ERAS[currentEra()]||{},parts=String(IG.Era.change).split("/").map(x=>parseInt(x,10));add("Era",1,e.influence_per_turn??(parts[eraIdx()]||0));}
   const pairs=pid?D.players.filter(q=>String(q.id)!==pid).map(q=>effPair(pid,q.id)).filter(x=>!x.household):[];
   const tpx=srcMatch(b,"trade_extra").reduce((a,x)=>a+(+x.m[1]),0),tp=pairs.filter(x=>x.trade).length+tpx;
-  add("Trade Partners",tp,tp*igVal("Trade Partners"));
-  const am=pid?D.players.filter(q=>sameAlliance(pid,q.id)).length:0;add("Alliances",am,am*igVal("Alliances"));
+  add("Trade Partners",tp,tp*igVal("Trade Partners"));   // off while INFLUENCE_GAIN has no "Trade Partners" row (Dec 2 2026)
+  // "Alliance": flat while in an Alliance (a Vassal shares its Suzerain's); a Suzerain household alone isn't one
+  const am=pid&&diplo().member[topSuz(pid)]&&D.players.some(q=>sameAlliance(pid,q.id))?1:0;add("Alliance",am,am*igVal("Alliance"));
   dbActive(b).forEach(x=>{const m=/(?:\+(\d+) Influence|(?<!Max )Influence \+(\d+))(?: (?:per turn|each Empire Phase))?/i.exec(x.text);if(m)rows.push({k:x.name+" ("+x.tier+" "+x.dom+")",cnt:1,val:+(m[1]||m[2])});});
   const fa=(b.armies||[]).filter(a=>(a.count||0)>=EQ.army_max).length;add("Fully Mustered Army",fa,fa*igVal("Fully Mustered Army"));
   const ce=+b.condemned||0;add("Condemned Envoy last turn",ce,ce*igVal("Condemned Envoy last turn"));
   const war=playerAtWar(pid)&&!(p&&fxOf(p,"ignoreWar").length)?1:0,noLoss=dbActive(b).find(x=>/No longer lose Influence while at War/i.test(x.text));
   if(IG["At War"])rows.push({k:"At War"+(war&&noLoss&&igVal("At War")<0?" ("+noLoss.name+": no loss)":""),cnt:war,val:(noLoss&&igVal("At War")<0)?0:war*igVal("At War")});
   const mw=withBoard(b,()=>S.placed.filter(q=>pActive(q)&&(R[q.name]||{}).type==="Monument").length+Object.keys(S.wonders).filter(infraOn).length);
-  add("Monuments & Wonders",mw,mw*igVal("Monuments & Wonders"));
+  add("Monuments & Wonders",mw,mw*igVal("Monuments & Wonders"));   // off while INFLUENCE_GAIN has no "Monuments & Wonders" row (Dec 2 2026)
   {const bm=boardMetrics(b),oth=bm.infl,dn=n=>typeof dispName==="function"?dispName(n):n;   // "Other sources": the Holdings / Infrastructure behind it (hover)
    rows.push({k:"Other sources",cnt:oth?1:0,val:oth||0,tip:(bm.inflSrc||[]).map(([n,v])=>dn(n)+" "+(v>0?"+":"")+v).join("\n")});}
   royalMarriage(b).forEach(x=>{if(x.infl)rows.push({k:x.src,cnt:1,val:x.infl});});

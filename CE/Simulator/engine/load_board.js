@@ -32,7 +32,8 @@ function newWorld(seed, file) {
   g.window = g; g.self = g; g.globalThis = g;
   // AI knob overrides for experiments (env AI_SPINE / AI_PATH as JSON, e.g. AI_SPINE='{"engage":1.0}'); read by the board's aiSpine() / aiPathCfg()
   if (process.env.AI_DEBUG) g.AI_DEBUG = true;   // AI decision diagnostics (REC.rejects)
-  for (const k of ["AI_SPINE", "AI_PATH", "AI_HARD", "AI_TEMPER", "AI_WM", "AI_DOM", "AI_RACE", "AI_FX"]) if (process.env[k]) try { g[k + "_OVERRIDE"] = JSON.parse(process.env[k]); } catch (e) { console.log("bad " + k + " JSON", e.message); }
+  if (process.env.SIM_AUTOABSTAIN) g.SIM_AUTOABSTAIN = true;   // seats auto-abstain on every vote (the pre-Dec 2 2026 sims: no AI votes)
+  for (const k of ["AI_SPINE", "AI_PATH", "AI_HARD", "AI_TEMPER", "AI_WM", "AI_DOM", "AI_RACE", "AI_FX", "AI_PLAYS"]) if (process.env[k]) try { g[k + "_OVERRIDE"] = JSON.parse(process.env[k]); } catch (e) { console.log("bad " + k + " JSON", e.message); }
   const ctx = vm.createContext(g);
   script.runInContext(ctx);
   return ctx;

@@ -248,6 +248,9 @@ function unstrainLifted(){D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{
 function empirePhase(ar){ar=ar||{};const P=D.players,done={},log=[];P.forEach(p=>done[p.id]=[]);expireBlocks().forEach(x=>log.push(x));
   // 1. Timers, in order: Build, Repair (boards) · Truce, Siege (realm) · Muster (Armies) · Sack, Capture (realm) · any other realm timer
   P.forEach(p=>empTimers(p.board).forEach(x=>done[p.id].push(x)));wonderRace(done,log);tickRealm(["Build Timer","Repair Timer"]);
+  // Truce Timers live on the treaty pairs (Peace Treaty, a Non-Aggression Pact ended): RULES › Timers counts them down here too
+  // (Dec 2 2026: they only moved by the Realm panel's button, so a truce never ended on its own)
+  Object.keys(diplo().pairs).forEach(k=>{const x=diplo().pairs[k];if(+x.truce>0){x.truce--;if(!x.truce){const nm=k.split("|").map(i=>(pById(i)||{}).name||("Player "+i));log.push("Truce ends: "+nm.join(" and "));}}});
   tickRealm(["Truce Timer","Siege Timer"]);
   P.forEach(p=>musterTick(p).forEach(x=>done[p.id].push(x)));tickRealm(["Muster Timer"]);
   tickRealm(["Sack Timer","Capture Timer"]);
@@ -554,6 +557,9 @@ function eraAllows(t,id){
   if(isCityPlus(t)&&!(id!=null&&isCityPlus(settTier(id)))){const c=eraCap("cities");
     if(c!=null&&cityCount(id)+1>c)return {ok:false,why:currentEra()+" allows "+c+" Cit"+(c===1?"y":"ies")+capSrc("cities")+(c===0?" — reach Ascension (Renown "+((ERAS.Ascension||{}).renown||"?")+") first":"")};}
   if(t==="Metropolis"&&((S.domains||{}).Industry||0)<SOV&&!dbActive(S).some(x=>x.dom==="Industry"&&x.tier==="Sovereign"&&x.free))return {ok:false,why:"Metropolis requires Sovereign Industry"};
+  // SETTLEMENTS.Metropolis: "Capital only" (Titan of Industry: "Your capital may Expand to a Metropolis"). Dec 2 2026: only the
+  // after-the-fact check flagged it, so Expand offered Metropolis on every City and the AI took it (hb_base: Trusteki 3.1 a seat)
+  if(t==="Metropolis"&&id!=null){const s=S.settlements.find(x=>String(x.id)===String(id));if(s&&!s.capital)return {ok:false,why:"Metropolis: capital only"};}
   return {ok:true};
 }
 // flags that point at a rules section (rulebook anchors use the same slug as rules_payload)

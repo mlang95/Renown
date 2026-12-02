@@ -559,12 +559,12 @@ function aiSurvival(p){const b=p.board,why=[];if(!aiCashOutlook(p).ok)why.push("
   return {ok:!why.length,why};}
 // chance an Envoy of `dom` passes: the bot's innate Influence plus how each other player is expected to vote on it
 // (AI seats: their actual vote rule; others: this bot's memory of them)
-function aiPassChance(p,dom){let net=innateInf(p,dom,false);
-  D.players.forEach(q=>{if(sameP(q,p)||!seated().includes(q))return;const cap=Math.max(1,voteCap(q,dom,false));
-    if(aiOn(q)){const v=aiVoteWant(q,{owner:p,dom,council:false});net+=v.a==="S"?v.x:v.a==="O"?-v.x:0;return;}
-    if(effPair(p.id,q.id).war||aiRel(p,q)<=-3)net-=cap;else if(aiFriend(p,q))net+=1;});
+function aiPassChance(p,dom){let net=innateInf(p,dom,false),canOpp=0;const E0={owner:p,dom,council:false};
+  D.players.forEach(q=>{if(sameP(q,p)||!seated().includes(q))return;const cap=Math.max(1,voteCap(q,dom,false)),blk=opposeBlock(q,E0);if(!blk)canOpp++;
+    if(aiOn(q)){const v=aiVoteOk(q,E0,aiVoteWant(q,E0));net+=v.a==="S"?v.x:v.a==="O"?-v.x:0;return;}
+    if(!blk&&(effPair(p.id,q.id).war||aiRel(p,q)<=-3))net-=cap;else if(aiFriend(p,q))net+=1;});
   let c=net>=ETH.Endorsed?1.15:net>=ETH.Passed+1?1:net>=ETH.Passed?0.75:net>ETH.Condemned?0.35:0.1;
-  if(dom==="Industry"&&!D.players.some(q=>!sameP(q,p)&&effPair(p.id,q.id).war))c=Math.max(c,1);   // at peace nobody bothers to Oppose Industry
+  if(!canOpp&&net>=ETH.Passed)c=Math.max(c,1);   // nobody may Oppose it (Industry of Peace, "No Oppose" effects): it Passes
   return {net,c};}
 // ---- Archetype (AI_ARCHETYPE): "<pace> <style>" words merged into one set of multipliers ----
 function aiArch(p){const A=RC.AI_ARCHETYPE||{},w=String((aiProfile(p)||{}).archetype||"").split(/\s+/),out={prio:{},tags:{},reserve:0,lead:1,need_amp:1,vote:1,name:w.join(" ")};
@@ -872,15 +872,17 @@ function aiVoteWant(p,E){if(typeof hbPatron==="function"&&sameP(hbPatron(p),E.ow
     return {a:"A",x:0,w:0,why:"not my treaty"};}
   if(effPair(p.id,o.id).war)return {a:"O",x:cap,w:4,why:"at war with "+o.name};
   if(E.dom==="Prowess"&&aiBanditThreat(o)>=0.4)return {a:"A",x:0,w:0,why:o.name+" is dealing with Bandits"};   // Bandits are everyone's problem
-  const foe=aiFoe(p,o);if(foe&&!(E.dom==="Industry"&&/^hostile/.test(foe)))return {a:"O",x:Math.min(cap,1+Math.max(0,Math.floor(-rel/3))+(edictTotal(o)>edictTotal(p)?1:0)),w:3,why:o.name+" "+foe};
+  const foe=aiFoe(p,o);if(foe&&!opposeBlock(p,E))return {a:"O",x:Math.min(cap,1+Math.max(0,Math.floor(-rel/3))+(edictTotal(o)>edictTotal(p)?1:0)),w:3,why:o.name+" "+foe};
   if(aiFriend(p,o))return {a:"S",x:Math.min(cap,1+Math.max(0,Math.floor(rel/3))),w:2,why:"friend "+o.name+(rel?" ("+rel+")":"")};
   if(aiLike(p,o))return {a:"S",x:1,w:1,why:"like-minded "+o.name};
   if(E.dom==="Cunning"||E.dom==="Piety")return {a:"O",x:1,w:0.5,why:"default: Oppose a non-friend's "+E.dom+" Envoy ("+o.name+")"};   // the Domains that harass
   return {a:"A",x:0,w:0,why:"no stake"};}
+// an Oppose the board would turn into Abstain (opposeBlock: Industry of Peace, "No Oppose" effects) reserves no Influence: Abstain instead
+function aiVoteOk(p,E,v){if(v&&v.a==="O"&&E&&E.owner){const b=opposeBlock(p,E);if(b)return {a:"A",x:0,w:0,why:"can't Oppose ("+b+")"};}return v;}
 // set pre-votes on every Envoy still to come, highest priority first, within the Influence left this phase
 function aiVoteAll(p,R){const pool=Math.max(0,(R.pool[p.id]??inflPool(p))-(R.spent[p.id]||0)),c=tCurW(p),vm=aiArch(p).vote;let room=pool,ch=false;
   Object.keys(c.votes).forEach(id=>{const v=c.votes[id];if(v&&(v.a==="S"||v.a==="O")&&!(R.envoys||[]).some(E=>E.id===id&&E.done))room-=+v.x||0;});
-  const W=(R.plan||[]).filter(E=>!E.council&&!sameP(E.owner,p)&&!E.done&&!c.votes[E.id]).map(E=>({E,v:aiVoteWant(p,E)})).sort((x,y)=>y.v.w-x.v.w);
+  const W=(R.plan||[]).filter(E=>!E.council&&!sameP(E.owner,p)&&!E.done&&!c.votes[E.id]).map(E=>({E,v:aiVoteOk(p,E,aiVoteWant(p,E))})).sort((x,y)=>y.v.w-x.v.w);
   W.forEach(({E,v})=>{let a=v.a,x=v.a==="A"?0:Math.min(Math.max(1,voteCap(p,E.dom||"Prowess",E.council)),Math.ceil(v.x*vm),room);if(a!=="A"&&x<1){a="A";x=0;}room-=x;c.votes[E.id]={a,x,ts:tnow()};ch=true;
     if(a!=="A")aiNote(p,(a==="S"?"Support ":"Oppose ")+x+" on "+E.owner.name+"'s "+E.dom+" Envoy: "+v.why,true);});
   return ch;}

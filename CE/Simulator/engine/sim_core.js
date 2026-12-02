@@ -203,7 +203,10 @@ var SIM = (function () {
       if (age && !age.rising) b.ageRising = (pr.domains || [])[0];
       const fs = [...(cultureFactions(b) || Object.keys(FAC))], fn = cfg.factions && cfg.factions[i] || fs[Math.floor(RNG() * fs.length)];
       const pS = S; S = b; try { setFaction(fn); } finally { S = pS; }
-      PT(p).seat = i; PT(p).ai = true; PT(p).auto = true;
+      // Dec 2 2026: was PT(p).auto = true ("Auto-abstain when nothing is set"). Every seat being AI, nothing ever waited, so each
+      // Envoy resolved on innate Influence before any seat voted (aiVoteAll only sees Envoys not yet done): no AI Support or Oppose on
+      // another player's Envoy in any sim before this. SIM_AUTOABSTAIN=1 restores it, to reproduce older runs.
+      PT(p).seat = i; PT(p).ai = true; PT(p).auto = !!globalThis.SIM_AUTOABSTAIN;
       const pl = cfg.plans && cfg.plans[i]; if (pl && pl.name) PT(p).simPlan = JSON.parse(JSON.stringify(pl));
       PT(p).aiLevel = (cfg.hard || []).includes(i) ? "hard" : "";                            // --hard: this seat plays the hard AI
     });

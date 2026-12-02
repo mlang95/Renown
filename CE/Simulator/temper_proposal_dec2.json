@@ -1,0 +1,10 @@
+{"cultures":{
+ "Kraghs":{"likes":["Sarkopekt"],"dislikes":["different","Drakteni","Vorghith"]},
+ "Drakteni":{"dislikes":["Vorghith","Madekites","Kraghs"]},
+ "Madekites":{"likes":["Lenavorites","Trusteki","Voldrastel"],"dislikes":["Vorghith","Ithiss","Drakteni"]},
+ "Vorghith":{"targets":["rich","weaker","leader"]},
+ "Sarkopekt":{"dislikes":[]},
+ "Ossensteins":{"kingbreak":2,"grudge":3},
+ "Voldrastel":{"kingbreak":5,"targets":["aggressor","leader"],"dislikes":["Vorghith","Prezish","Drakteni"]},
+ "Astravantheliad":{"war":1}
+}}
