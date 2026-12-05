@@ -196,11 +196,13 @@ def settlements():
     return _table(["Tier", "Settlement"] + (["Sea"] if sea else []) + ["Tax", "Cost", "Muster", "Build", "Wards", "Reach"] + (["Aura"] if aura else []) + ["Notes"], rows)
 
 def eras():
+    # PHASE_REFORM: Diplomacy has no Envoys, so no Diplo Authority column (the data keeps it; Dec 5 2026, designer)
+    da = not getattr(rd, "PHASE_REFORM", False)
     rows = [[n, str(v["renown"]), str(v["armies"]), str(v["cities"]), str(v.get("max_settlements", "—")),
-             f"+{v['influence_per_turn']}", str(v["innate_diplomacy_influence"]), v.get("envoys", "") or "—",
+             f"+{v['influence_per_turn']}"] + ([str(v["innate_diplomacy_influence"])] if da else []) + [v.get("envoys", "") or "—",
              v["unlocks"] or "—"]
             for n, v in rd.ERAS.items()]
-    return _table(["Era", "Renown", "Armies", "Cities", "Max Settlements", "Infl/Turn", "Diplo Authority", "Envoys", "Unlocks"], rows)
+    return _table(["Era", "Renown", "Armies", "Cities", "Max Settlements", "Infl/Turn"] + (["Diplo Authority"] if da else []) + ["Envoys", "Unlocks"], rows)
 
 def public_order():
     # X = the band's value in each Era (PO_BANDS / ERAS po_scale_*); bands without a number show "—"
@@ -227,7 +229,7 @@ def _standing_headers():
     """Domain-board header row; tier numbers from STANDING_THRESHOLDS, rank from STANDING_RANK."""
     st = getattr(rd, "STANDING_THRESHOLDS", {"Untested": 1, "Rising": 3, "Established": 6, "Sovereign": 10})
     rk = getattr(rd, "STANDING_RANK", {})
-    r = lambda t: f" · Rank {rk[t]}" if t in rk else ""
+    r = lambda t: ""   # Dec 2 2026: no "· Rank N"; each Standing's cell writes its Authority / Max Influence step
     return ["Domain", "Untested" + r("Untested")] + [f"{t} ({st[t]}){r(t)}" for t in ("Rising", "Established", "Sovereign")]
 
 def domain_board():
@@ -248,7 +250,7 @@ def domain_board():
     return _table([h for h in _standing_headers() if not h.startswith("Untested")], rows)
 
 def envoy_outcomes():
-    DOM = ["Diplomacy"] + DOMAIN_ORDER
+    DOM = ([] if getattr(rd, "PHASE_REFORM", False) else ["Diplomacy"]) + DOMAIN_ORDER   # PHASE_REFORM: no Diplomacy Envoys
     rows = [[d,
              rd.ENVOY_OUTCOMES[d].get("condemned", ""),
              rd.ENVOY_OUTCOMES[d].get("failed", ""),
@@ -389,6 +391,13 @@ def timers():
     rows = [[n + xe_mark(n), ("—" if v.get("default") is None else str(v.get("default"))),
              v.get("where", ""), v.get("tracks", "")] for n, v in rd.TIMERS.items()]
     return _table(["Timer", "Default", "Where", "Tracks"], rows)
+
+def decline():
+    """DECLINE_TABLE: per turn of the Decline (1 = the turn after the Decline Era begins), Doubt gained, Upkeep paid once, Supply paid per Army (Empire Phase)."""
+    up, su = getattr(rd, "UPKEEP_TERM", "Upkeep"), getattr(rd, "SUPPLY_TERM", "Supply")
+    rows = [[str(t), f"+{r.get('doubt', 0)}", f"{r.get('upkeep', 0):,}", f"{r.get('supply', 0):,}"]
+            for t, r in sorted(getattr(rd, "DECLINE_TABLE", {}).items())]
+    return _table(["Turn of the Decline", "Doubt", up, f"{su} per Army"], rows)
 
 def build_timers():
     rows = []
@@ -550,7 +559,7 @@ REGISTRY = {
     "factions": factions, "timers": timers, "build_timers": build_timers, "holding_costs": holding_costs, "infra_tiers": infra_tiers, "siege_calculus": siege_calculus,
     "bandit_cunning": bandit_cunning, "bandit_tactics": bandit_tactics,
     "bandit_armaments": bandit_armaments, "bandit_armaments_hardcore": bandit_armaments_hardcore, "bandits_by_era": bandits_by_era,
-    "holdings": holdings, "tactic_matrix": tactic_matrix, "trade_rules": trade_rules,
+    "holdings": holdings, "tactic_matrix": tactic_matrix, "trade_rules": trade_rules, "decline": decline,
 }
 
 # ── {{ACTIONS:Domain}} — render every ACTIONS entry of a domain as prose ──

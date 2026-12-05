@@ -97,9 +97,11 @@ function eraActions(council){const e=eraRec();if(council&&councilActNow()==="Mus
 // each with its own Perform record, offered once the action before it has been performed
 // actions one Envoy performs: the Diplomacy step's Envoy (PHASE_REFORM) RC.FORUM_ACTIONS, else by Era
 function envActions(E){return E.forum?Math.max(1,+RC.FORUM_ACTIONS||1):eraActions(E.council);}
+// Endorsed applies to each action (Dec 5 2026, designer): every Endorsed action whose effect is "Perform a … action" adds one bonus
+// slot after the Envoy's own actions, in the order they were performed (was: the first action's only)
 function envSlots(E){if(E.slot||!(E.out==="Passed"||E.out==="Endorsed"))return [];const n=envActions(E);
   const L=Array.from({length:n-1},(_,i)=>Object.assign({},E,{id:E.id+"#"+(i+2),slot:i+2,slots:n,base:E}));
-  const b=endorsedBonus(E);if(b)L.push(Object.assign({},E,{id:E.id+"#"+(n+1),slot:n+1,slots:n,base:E,bonus:b,out:"Passed"}));
+  let k=n;[E].concat(L).map(endorsedBonus).filter(Boolean).forEach(b=>{k++;L.push(Object.assign({},E,{id:E.id+"#"+k,slot:k,slots:n,base:E,bonus:b,out:"Passed"}));});
   return L;}
 // Endorsed "Perform a <Domain|action> action" (ENVOY_OUTCOMES / the action's own endorsed text): one more action after the Envoy's own,
 // offered as the next slot once those are performed. It is Passed, never Endorsed again. → {dom} or {act}, or null
@@ -111,6 +113,8 @@ function slotLabel(E){return E.bonus?" · Endorsed: "+(E.bonus.dom?"a "+E.bonus.
 function slotOpen(X){const r=((tCur(X.owner).perform)||{})[X.slot>2?X.base.id+"#"+(X.slot-1):X.base.id];return !!r&&(!!r.action||!!r.failAccept)&&!r.edit;}
 function withSlots(L){return L.flatMap(E=>[E].concat(envSlots(E).filter(slotOpen)));}
 // ---- Pursuit / Infrastructure effects on Envoys (parsed server-side into innate_fx / mastery_fx / fx) ----
+// Standing rank steps written on the domain board ("rank": <Domain> Authority / Max Influence +1) are already in
+// STANDING_RANK (innateParts / voteCap base): they count here only for a Standing effect gained without the Standing (x.free)
 const FX_CACHE={};
 function boardFx(p){if(!p)return [];const b=p.board;
   const key=JSON.stringify([b.placed||[],b.infra||{},b.wonders||{},b.facInfra||[],b.domains||{},b.faction||"",(b.tbl||{}).studiumEffects||{}]);
@@ -122,22 +126,25 @@ function boardFx(p){if(!p)return [];const b=p.board;
     Object.keys(S.infra||{}).filter(infraOn).forEach(n=>((INFRA[n]||{}).fx||[]).forEach(f=>L.push(Object.assign({src:n,q:1},f))));
     Object.keys(S.wonders||{}).filter(infraOn).forEach(n=>((WON[n]||{}).fx||[]).forEach(f=>L.push(Object.assign({src:n,q:1},f))));
     ((FAC[S.faction||""]||{}).fx||[]).forEach(f=>L.push(Object.assign({src:S.faction,q:1},f)));
-    dbActive(b).forEach(x=>(((DATA.domainBoardFx||{})[x.dom]||{})[x.tier]||[]).forEach(f=>L.push(Object.assign({src:x.free?"Studium Generale · "+x.name:x.name,q:1},f))));   // unlocked Standing effects
+    dbActive(b).forEach(x=>(((DATA.domainBoardFx||{})[x.dom]||{})[x.tier]||[]).filter(f=>!f.rank||x.free).forEach(f=>L.push(Object.assign({src:x.free?"Studium Generale · "+x.name:x.name,q:1},f))));   // unlocked Standing effects
     return L;});
   FX_CACHE[p.id]={key,fx};return fx;}
 function fxOf(p,k){return boardFx(p).filter(f=>f.k===k);}
 // "another player within your Province": v's Settlement Reach Contests Territory q Controls
 function inProvinceOf(q,v){if(!q||!v||sameP(q,v))return false;const own=terrOwners(),a=String(q.id),b=String(v.id);return Object.keys(own).some(k=>own[k].has(a)&&own[k].has(b));}
 // fx kind k held by every player whose Province v is within (owner: that player)
-function provFx(v,k){const L=[];D.players.forEach(q=>{if(inProvinceOf(q,v))fxOf(q,k).forEach(f=>L.push(Object.assign({owner:q},f)));});return L;}
+// f.border ("a bordering player": Black Hold, Tenebrous Oubliette): v borders q instead (bordersOf: Province within or Adjacent)
+function provFx(v,k){const L=[];D.players.forEach(q=>{if(!v||sameP(q,v))return;const fs=fxOf(q,k);if(!fs.length)return;let inP=null,bd=null;
+  fs.forEach(f=>{const ok=f.border?(bd??=bordersOf(q).some(x=>sameP(x,v))):(inP??=inProvinceOf(q,v));if(ok)L.push(Object.assign({owner:q},f));});});return L;}
 // Tenebrous Oubliette: v's Support of x counts x minus every cut (notes on E)
 function supCut(E,v,x){const L=provFx(v,"provSupport"),cut=L.reduce((s,f)=>s+f.val*(f.q||1),0);if(!cut||!(x>0))return x;
   const n=Math.max(0,x-cut);(E.notes=E.notes||[]).push(L.map(f=>f.src+" ("+f.owner.name+")").join(", ")+": "+v.name+"'s Support "+x+" counts "+n);return n;}
 function scopeOk(f,council){return !f.scope||f.scope==="all"||(f.scope==="council")===!!council;}
 function sgn(v){return (v<0?"\u2212":"+")+Math.abs(v);}
 function fxLabel(f){const v=f.val*(f.q||1);
-  if(f.k==="envoy")return sgn(v)+" Influence to "+(f.scope==="council"?"Council ":f.scope==="personal"?"Personal ":"")+(f.dom==="All"?"":f.dom+" ")+"Envoys";
-  if(f.k==="cap")return "Max Influence "+sgn(v);
+  if(f.k==="envoy")return sgn(v)+" Influence to "+(f.scope==="council"?"Council ":"")+(f.dom==="All"?"":f.dom+" ")+"Envoys";
+  if(f.k==="cap")return (f.dom?f.dom+" ":"")+"Max Influence "+sgn(v)+(f.per?" per "+f.per+" Standing":"");
+  if(f.k==="prepared")return "Prepared "+(f.action?f.action+" ":"")+f.val;
   if(f.k==="act")return sgn(v)+" Influence to your "+f.dom+" actions (on Perform)";
   if(f.k==="defend")return sgn(v)+" Influence to "+(f.dom?f.dom+" actions":f.action)+" targeting you (on Perform)";
   if(f.k==="pool")return sgn(v)+" Influence/turn "+({Rising:"per Rising+ Domain",Established:"per Established+ Domain",others:"per other player",war:"while At War"}[f.per]||"");
@@ -151,12 +158,13 @@ function fxLabel(f){const v=f.val*(f.q||1);
   if(f.k==="domAs")return "Your "+f.dom+" Standing sets the innate "+SCORE+" of your "+((f.for||"All")==="All"?"Domain":f.for)+" Envoys";
   if(f.k==="instead")return (f.notFrom?"non-"+f.from:f.from)+" Envoy "+f.outs.join(" / ")+": may perform a "+f.to+" action instead"+(f.once?" (once per "+(f.once==="turn"?"turn":T_PHL[f.once]||f.once)+")":"");
   if(f.k==="noAlliance")return "Can't be in an Alliance";
-  if(f.k==="provSupport")return "Supports by players within your Province: −"+v;
-  if(f.k==="provEnvoy")return SCORE+" "+sgn(v)+" on "+(f.scope==="personal"?"Personal ":"")+"Envoys sent by players within your Province";
+  if(f.k==="provSupport")return "Supports by "+(f.border?"bordering players":"players within your Province")+": −"+v;
+  if(f.k==="provEnvoy")return SCORE+" "+sgn(v)+" on Envoys sent by "+(f.border?"bordering players":"players within your Province");
   return f.k;}
 function atWarPair(a,b){if(!a||!b)return false;return !!effPair(a.id,b.id).war;}
 function opposeBlock(v,E){  // reason v can't Oppose E, or ""
-  if(E.dom==="Industry"&&!atWarPair(v,E.owner))return "Ulterior Motive: only while at war with "+E.owner.name;
+  // Industry of Peace (was Ulterior Motive): no Oppose on an Industry Envoy unless At War with its sender; Immune Industry of Peace lifts it (Grand Vizier)
+  if(E.dom==="Industry"&&!atWarPair(v,E.owner)&&!anyMatch(v.board,"peace_immune").length)return (RC.INDUSTRY_OF_PEACE||"Industry of Peace")+": only while at war with "+E.owner.name;
   {const f=fxOf(E.owner,"noOppose").find(f=>f.dom===E.dom&&(!f.lower||((v.board.domains||{})[f.lower]||0)<((E.owner.board.domains||{})[f.lower]||0)));
    if(f)return f.src+": can't Oppose"+(f.lower?" (lower "+f.lower+")":"");}
   return "";}
@@ -165,15 +173,17 @@ function opposeBlock(v,E){  // reason v can't Oppose E, or ""
 function domAsFx(p,dom){return fxOf(p,"domAs").find(f=>(f.for||"All")===dom||((f.for||"All")==="All"&&dom!=="Diplomacy"))||null;}
 function innateParts(p,dom,council){const f0=domAsFx(p,dom),idom=f0?f0.dom:dom,era=dom==="Diplomacy"&&!f0;
   const parts=[{src:era?currentEra()+" (Era)":tStand(p,idom)+(f0?" "+idom+" ("+f0.src+")":""),val:era?diploInf():((DBOARD.innate_influence_own_envoys||{})[tStand(p,idom)]||0)}];
-  fxOf(p,"envoy").filter(f=>(f.dom==="All"||f.dom===dom)&&scopeOk(f,council)&&!(f.noSpring&&isSpring())).forEach(f=>{const k=f.per==="army"?(p.board.armies||[]).length:1;if(k)parts.push({src:f.src+(f.per==="army"?" ×"+k+" Armies":""),val:f.val*f.q*k});});
+  fxOf(p,"envoy").filter(f=>(f.dom==="All"||f.dom===dom||(f.rank&&f.dom===idom))&&scopeOk(f,council)&&!(f.noSpring&&isSpring())).forEach(f=>{const k=f.per==="army"?(p.board.armies||[]).length:1;if(k)parts.push({src:f.src+(f.per==="army"?" ×"+k+" Armies":""),val:f.val*f.q*k});});
   D.players.forEach(q=>{if(sameP(q,p)||!sameAlliance(String(q.id),String(p.id)))return;fxOf(q,"allyEnvoy").filter(f=>scopeOk(f,council)).forEach(f=>parts.push({src:q.name+": "+f.src,val:f.val*f.q}));});
   Object.values(PT(p).mods).filter(m=>m&&m.kind==="envoy"&&(m.dom==="All"||m.dom===dom)&&scopeOk(m,council)).forEach(m=>parts.push({src:m.label||"manual",val:+m.val||0}));
   return parts;}
 function modSum(p,kind,dom,council){return Object.values(PT(p).mods).filter(m=>m&&m.kind===kind&&(m.dom==="All"||m.dom===dom)&&(!m.scope||m.scope==="all"||(m.scope==="council")===!!council))
   .reduce((a,m)=>a+(+m.val||0),0);}
 function innateInf(p,dom,council){return innateParts(p,dom,council).reduce((a,x)=>a+x.val,0);}
+// "Max Influence +X per Established Standing" (Studium Generale): X for each Domain at that Standing or higher
+function capPer(p,f){return f.per?T_DOMS.filter(d=>(p.board.domains||{})[d]>=STAND_THRESH[f.per]).length:1;}
 function voteCap(p,dom,council){const ca=fxOf(p,"capAs").find(f=>f.for===dom),base=ca?((DBOARD.max_influence_per_vote||{})[tStand(p,ca.dom)]||0):dom==="Diplomacy"?diploCap():((DBOARD.max_influence_per_vote||{})[tStand(p,dom)]||0);
-  const v=Math.max(0,base+modSum(p,"cap",dom,council)+fxOf(p,"cap").reduce((a,f)=>a+f.val*f.q,0));
+  const v=Math.max(0,base+modSum(p,"cap",dom,council)+fxOf(p,"cap").filter(f=>!f.dom||f.dom===dom||(f.rank&&ca&&f.dom===ca.dom)).reduce((a,f)=>a+f.val*f.q*capPer(p,f),0));
   const ce=fxOf(p,"capEra").filter(f=>f.era===currentEra()).reduce((a,f)=>Math.max(a,f.val),0);return Math.max(v,ce);}
 function inflPool(p){const c=PT(p).carry;return influenceTotal(p.board)+(+tCur(p).inflAdj||0)+(c&&c.turn===tTurn()?+c.n||0:0);}
 function personalEnvoys(p){if(springDiplo())return 0;const e=eraRec(),nx=PT(p).envNext;return Math.max(0,(+e.personal_envoys||1)+(+tCur(p).envAdj||0)+(nx&&nx.turn===tTurn()?+nx.n||0:0));}
@@ -400,14 +410,18 @@ const AA={
   "Demand Tribute":{tgt:"player",elig:(o,q)=>{const x=effPair(o.id,q.id);return x.household||sameAlliance(String(o.id),String(q.id))?"allied":x.war?"At War":x.nap?"Non-Aggression Pact":"";},
     run:c=>{if(aiOn(c.o)&&aiOn(c.q)){aiTributeResolve(c);return;}c.flag("Negotiate terms with "+c.q.name+"; if refused, Declare War");}},
   "Declare War":{tgt:"player",elig:(o,q)=>{const x=effPair(o.id,q.id);return x.household||sameAlliance(String(o.id),String(q.id))?"allied":x.war?"already at war":x.nap?"Non-Aggression Pact":x.truce>0?"truce "+x.truce:"";},
-    run:c=>{warOn(c,c.o,c.q,true);warOnFac(c);const mil=diplo().member[topSuz(c.o.id)];if(mil&&(diplo().alliances[mil]||{}).type==="Military")c.flag("Military Alliance: next turn each member Declares War on "+c.q.name+" and sends 1 fewer Envoy");}},
+    run:c=>{warOn(c,c.o,c.q,true);warOnFac(c);milJoin(c,c.o,c.q);}},
   "Pillage":{tgt:"player",elig:(o,q)=>pillageOK(o,q)?"":"not at war",
-    sub:(o,q)=>(o.board.armies||[]).flatMap(a=>pillageTargets(o,a).filter(t=>sameP(t.q,q)).map(t=>({v:a.id+"|"+t.s.id,label:(a.label||("Army "+a.id))+" → "+(t.s.name||t.s.tier)}))),
-    run:c=>{followMove(c);const [aid,sid]=c.sub.split("|"),a=(c.o.board.armies||[]).find(x=>String(x.id)===aid);if(!a)return;a.pillage={tp:String(c.q.id),sid};c.log(c.o.name+"'s "+(a.label||"Army "+a.id)+" Pillages "+c.q.name+"'s "+settName(c.q,sid)+" (each Empire Phase)");}},
+    sub:(o,q)=>pillageOpts(o,q).map(x=>({v:x.v,label:x.label})),   // from where the Army stands, or after its Move (Dec 5 2026: the Move was missing)
+    run:c=>{followMove(c);const [aid,sid,h]=c.sub.split("|"),a=(c.o.board.armies||[]).find(x=>String(x.id)===aid);if(!a)return;
+      if(h&&h!==armyHex(c.o,a)&&!aiMoveTo(c.o,a,h)){c.flag("Pillage: "+(a.label||"Army "+a.id)+" can't move to "+h);return;}
+      a.pillage={tp:String(c.q.id),sid};const bad=pillageCheck(c.o,a);if(bad){delete a.pillage;c.flag("Pillage: "+bad);return;}c.log(c.o.name+"'s "+(a.label||"Army "+a.id)+" Pillages "+c.q.name+"'s "+settName(c.q,sid)+" (each Empire Phase)");prowessEndTriggers(c,a);}},
   "Intercept Caravan":{tgt:"player",elig:(o,q)=>BST().ic[q.id]?"already intercepted":"",
     run:c=>{BST().ic[c.q.id]={by:String(c.o.id)};c.log(c.q.name+"'s trade income goes to "+c.o.name+" the next turn they're Host"+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT?" (none: Extort "+DATA.rulesConst.INTERCEPT_EXTORT_PER_CRAFT+" × Craft)":""));}},
   "Foster Rebellion":{tgt:"player",run:c=>{const rk=c.out==="Endorsed"?srcMatch(c.o.board,"foster_endorsed")[0]:null,n=rk?+rk.m[1]:10;
-    BST().foster.push({pid:String(c.q.id),by:String(c.o.id),n});c.log(c.o.name+" fosters rebellion: next Bandit Mechanics, "+n+"-Retinue Bandit "+(banArmyAt(n)?"Army":"Camp")+" in "+c.q.name+"'s Outlaw Country"+(rk?" ("+rk.n+")":""));}},
+    const x={pid:String(c.q.id),by:String(c.o.id),n},what=n+"-Retinue Bandit Camp in "+c.q.name+"'s Outlaw Country"+(rk?" ("+rk.n+")":"");
+    if(mapState().grid){const k=fosterPlace(x);c.log(c.o.name+" fosters rebellion: "+(k?what+" @ "+k:"no open Outlaw Country for "+c.q.name+" (no camp placed)"));}   // Dec 4 2026: at once
+    else{BST().foster.push(x);c.log(c.o.name+" fosters rebellion: "+what+" (place it on the map)");}}},
   "Raze":{tgt:"player",sub:(o,q)=>{const L=[],imm=srcHas(q.board,"immune_raze"),R=razeHoldings(q);
       R.filter(r=>r.k==="h").forEach(({x})=>L.push({v:"h:"+x.id,label:x.name+" · "+settName(q,x.sid)}));
       if(!imm)withBoard(q.board,()=>Object.keys(S.infra||{}).filter(infraOn).forEach(n=>L.push({v:"i:"+n,label:n+" (Infrastructure)"})));
@@ -438,15 +452,16 @@ const AA={
       else (c.al?allyGroup(c.al):[c.q]).forEach(q=>c.doubt(q,2,true));}},
   "Tithe":{tgt:"player",run:c=>{const m=/Extort (\d+)%/i.exec(((DATA.actions||{}).Tithe||{}).effect||""),pct=m?+m[1]:0,amt=Math.floor(Math.max(0,+c.q.board.treasury||0)*pct/100/100)*100,
       t=extortGold({b:c.q.board},{b:c.o.board},amt,"Tithe");c.log(c.o.name+" tithes "+t.toLocaleString()+" from "+c.q.name);}},
-  "Convert":{tgt:"player",run:c=>{const sg=siegeState();sg.mode="Convert";sg.tp=String(c.q.id);sg.sid=null;
-      c.flag("Set the Convert Timer in the Siege calculator (Battle tab): "+c.q.name+"'s closest non-capital Settlement, Public Order −5 or lower");}},
+  "Convert":{tgt:"player",elig:(o,q)=>convertWhyNot(o,q),
+    run:c=>{const r=convertStart(c.o,c.q);if(r.err){c.flag("Convert: "+r.err+" — no effect");return;}
+      c.log(c.o.name+" begins to Convert "+c.q.name+"'s "+(r.st.name||r.st.tier)+" · Convert Timer "+r.n);}},
   "Sacred War":{tgt:"player",elig:(o,q)=>AA["Declare War"].elig(o,q),
     run:c=>{const x=topPair(c.o,c.q);if(x){x.war=true;x.sacredWar=true;x.trade=false;x.nap=false;}c.log(c.o.name+" and "+c.q.name+" are At War (Sacred War); their treaties end");warOnFac(c);
       c.flag("Perform a Prowess action with one of your Armies");c.flag("Sacred War restrictions (no treaties, negotiation or tribute between you) aren't tracked");}},
   "Improve":{tgt:"none",sub:o=>improveOpts(o),run:c=>runImprove(c)},
   "Build":{tgt:"none",sub:o=>buildOpts(o),place:(o,sub)=>buildPlaces(o,sub),run:c=>runBuild(c)},
   "Settle":{tgt:"none",run:c=>runSettle(c)},
-  "Expand":{tgt:"none",sub:o=>expandOpts(o),run:c=>runExpand(c)},
+  "Expand":{tgt:"none",gate:o=>expandEraWhy(),sub:o=>expandOpts(o),run:c=>runExpand(c)},
   "Repair":{tgt:"none",sub:o=>repairOpts(o),run:c=>runRepair(c)},
   "Expedite":{tgt:"none",gate:o=>expediteWhy(o),run:c=>{const T=buildTimersOf(c.o)[0];if(!T){c.flag("Expedite: no active Build Timer");return;}
     const n=+((/by (\d+)/i.exec(((DATA.actions||{}).Expedite||{}).effect||"")||[])[1])||2;c.log(c.o.name+" expedites: "+cutBuildTimer(T.ref,n));}},
@@ -483,7 +498,8 @@ function runMuster(c){const o=c.o,b=o.board,k=c.sub.slice(0,1),v=c.sub.slice(2),
   else{const L=musterLimit(o,a),n=Math.min(MUSTER_DEFAULT,Math.max(0,mx-(a.count||0)));a.muster={n,t:L.lim?Math.ceil(n/L.lim):0};
     c.log((a.label||("Army "+a.id))+": Muster "+n+" · Muster Timer "+a.muster.t+(L.lim?" (limit "+L.lim+")":" · no muster limit in reach"));}
   srcMatch(b,"muster_rush").forEach(h=>{if(!(a.muster&&a.muster.n>0))return;const x=musterStep(o,a);if(x)c.log(h.n+": "+x);});
-  if(!canMuster(b))c.flag("Mustering without an active Muster Field");}
+  if(!canMuster(b))c.flag("Mustering without an active Muster Field");
+  prowessEndTriggers(c,a);}
 // Build: every Holding you may legally start now (pLegal: Scope, Standing, Mastery Chain line or Root, infrastructure_req, Raw
 // Material in Reach), with the Settlement it would go to (smartSid); or place it by hand (pending flag)
 // an option's price on its label, and greyed out once the game is on and the Treasury can't pay it (a no-cost Industry effect frees it)
@@ -521,11 +537,18 @@ function improveOpts(o){return withBoard(o.board,()=>{const L=[],PS=planSteps(S)
   L.push({v:"hand",label:"by hand"});return L;});}
 // Expand: a Settlement up one tier (Village → Town → City → Metropolis), Era and Standing limits shown as flags
 function expandOpts(o){return withBoard(o.board,()=>{const L=[];
-  S.settlements.forEach(s=>{if(s.up||settUnbuilt(s))return;const nt=nextTier(s.tier);if(!nt)return;const ea=eraAllows(nt,s.id)||{ok:true};
+  S.settlements.forEach(s=>{if(s.up||settUnbuilt(s))return;const nt=nextTier(s.tier);if(!nt)return;
+    if(nt==="Metropolis"&&!s.capital)return;
+    if(nt==="Metropolis"){const w=metroWhy(s.id);if(w){L.push({v:"x:"+s.id,dis:true,req:true,label:(s.name||s.tier)+" → "+nt+" · requires Sovereign Industry"});return;}}
+    const ea=eraAllows(nt,s.id)||{ok:true};
     const ct=costTag(o,"Expand","x:"+s.id);L.push({v:"x:"+s.id,dis:ct.poor,label:(s.name||s.tier)+" → "+nt+" · "+ct.txt+" · Build Timer "+settBuildTime(nt)+(ea.ok?"":" · ⚑ "+ea.why)});});
   L.push({v:"hand",label:"by hand"});return L;});}
-function runExpand(c){const o=c.o,b=o.board,v=c.sub.slice(2);if(c.sub==="hand"||!c.sub){c.pend("no Settlement expanded yet");return;}
+// Dec 5 2026 (designer): no Expand before Ascension (ERAS Ascension "unlocks": "May Declare War and Expand")
+function expandEraWhy(){return !gameStarted()||aiEraAllows("Expand")?"":"Expand: not before Ascension";}
+function runExpand(c){const o=c.o,b=o.board,v=c.sub.slice(2);{const w=expandEraWhy();if(w){c.flag(w+" — not expanded");return;}}
+  if(c.sub==="hand"||!c.sub){c.pend("no Settlement expanded yet");return;}
   const s=settById(o,v);if(!s){c.flag("Expand: Settlement not found");return;}const nt=nextTier(s.tier);if(!nt){c.flag("Expand: "+(s.name||s.tier)+" is already a Metropolis");return;}
+  if(nt==="Metropolis"){const w=withBoard(b,()=>metroWhy(s.id));if(w){c.flag("Expand: "+w+" — not expanded");return;}}
   const ea=withBoard(b,()=>eraAllows(nt,s.id))||{ok:true};if(!ea.ok)c.flag("Expand: "+ea.why);
   withBoard(b,()=>settExpand(o,s,nt));c.log(o.name+" expands "+(s.name||s.tier)+" → "+nt+(s.bt>0?" · Build Timer "+s.bt:""));}
 function runImprove(c){const o=c.o,b=o.board,k=c.sub.slice(0,1),v=c.sub.slice(2);if(c.sub==="hand"){c.pend("no Infrastructure placed yet");return;}
@@ -537,14 +560,14 @@ function runImprove(c){const o=c.o,b=o.board,k=c.sub.slice(0,1),v=c.sub.slice(2)
   D.players.forEach(q=>{const h=facHit(q.board,"build_edict");if(h&&h[1]===v&&!sameP(q,o))c.flag(q.name+" ("+q.board.faction+"): must "+h[2]+" "+o.name+"'s "+v+" as an Edict");});}
 function runSettle(c){const o=c.o,b=o.board;b.settlements=b.settlements||[];const s={id:nextId(b.settlements),tier:"Village"};nameSett(o,s);
   const t=withBoard(b,()=>gameStarted()?settBuildTime("Village"):0);if(t>0)s.bt=t;b.settlements.push(s);
-  c.log(o.name+" settles a new Village"+(s.name?" — "+s.name:"")+(t>0?" · Build Timer "+t:""));c.flag("Place the Village on the map (Map ▸ Place ▸ Village)");
-  const cap=withBoard(b,()=>eraCap("max_settlements"));if(cap!=null&&b.settlements.length>cap)c.flag("Settlements "+b.settlements.length+" / "+cap+" allowed in "+currentEra());}
+  c.log(o.name+" settles a new Village"+(s.name?" — "+s.name:"")+(t>0?" · Build Timer "+t:""));c.flag("Place the Village on the map (Map ▸ 📍 place "+(s.name||"Village")+")");
+  const cap=withBoard(b,()=>eraCap("max_settlements")),n=settCount(b);if(cap!=null&&n>cap)c.flag("Settlements "+n+" / "+cap+" allowed in "+currentEra());}
 // Expedite (Industry): only when no other Industry action can be performed — no gold for it, or nothing to Build, Improve, Repair,
 // Expand or Settle — and some Build Timer is running. Returns why not, or "".
 function industryOpen(o){const E={owner:o,dom:"Industry"},ok=a=>!!(DATA.actions||{})[a]&&!pfHardFlags(E,a,null).length,b=o.board;
   const has={Build:()=>buildOpts(o).some(x=>x.v!=="hand"&&!x.dis),Improve:()=>improveOpts(o).some(x=>x.v!=="hand"&&!x.wb),Repair:()=>repairOpts(o).length>0,
-    Expand:()=>expandOpts(o).some(x=>x.v!=="hand"&&!/\u2691/.test(x.label)),
-    Settle:()=>{const cap=withBoard(b,()=>eraCap("max_settlements"));return cap==null||(b.settlements||[]).length<cap;}};
+    Expand:()=>expandOpts(o).some(x=>x.v!=="hand"&&!x.req&&!/\u2691/.test(x.label)),
+    Settle:()=>{const cap=withBoard(b,()=>eraCap("max_settlements"));return (cap==null||settCount(b)<cap)&&aiHasSettleSite(o);}};
   return Object.keys(has).filter(a=>ok(a)&&has[a]());}
 function expediteWhy(o){if(!buildTimersOf(o).length)return "no active Build Timer";const L=industryOpen(o);return L.length?"other Industry actions open ("+L.join(", ")+")":"";}
 // Repair: a Damaged piece stays inactive until Repaired; Repair sets its Repair Timer, which then counts down
@@ -564,6 +587,16 @@ function warOnFac(c){const h=facHit(c.q.board,"war_on_you_doubt");
   if(h)D.players.filter(p=>sameP(p,c.o)||(!sameP(p,c.q)&&sameAlliance(String(p.id),String(c.o.id)))).forEach(p=>{const g=gainDoubt(p.board,+h[1],undefined,[{pid:String(c.q.id),kind:"faction"}]);
     c.log(p.name+": Doubt +"+h[1]+" ("+c.q.name+" · "+c.q.board.faction+")"+(g<+h[1]?" — "+(+h[1]-g)+" reduced (first Doubt)":""));});
   if(facHit(c.q.board,"duke_war"))c.flag(c.q.name+" ("+c.q.board.faction+"): "+c.o.name+"'s Trade Agreements, Non-Aggression Pacts and Defensive Alliances are void; every other player Declares War on "+c.o.name+" and their Military Alliance");}
+// Military Alliance (Dec 5 2026, designer; was: next turn each member Declares War and sends 1 fewer Envoy): when a member Declares War,
+// every other member is at once At War with the target, through a Non-Aggression Pact or Truce Timer (that Pact ends)
+function milJoin(c,o,q){const d=diplo(),g=d.member[topSuz(o.id)];if(!g||(d.alliances[g]||{}).type!=="Military")return;
+  allyGroup(g).forEach(m=>{if(sameP(m,o)||sameP(m,q)||topSuz(m.id)===topSuz(q.id))return;const y=topPair(m,q);if(!y||y.war)return;
+    y.nap=false;y.truce=0;c.log(m.name+" (Military Alliance) joins the war on "+q.name);warOn(c,m,q,true);});}
+// a broken Negotiate promise or a loan Default (Dec 5 2026, designer): Declare War at once, in any phase, through a Non-Aggression Pact
+// or Truce Timer, using no agreement; the Alliance cascades apply as for any Declare War
+function warBreach(o,q,why){if(!o||!q||alliedP(o,q))return false;const x=topPair(o,q);if(!x||x.war)return false;x.nap=false;x.truce=0;
+  const L=[],c={o,q,log:m=>L.push(m),flag:m=>L.push("⚑ "+m)};warOn(c,o,q,true);warOnFac(c);milJoin(c,o,q);
+  [o,q].forEach(p=>noteAdd(p,o.name+" Declares War on "+q.name+" ("+why+"): "+L.join(" · ")));return true;}
 function warOn(c,o,q,cascade){const x=topPair(o,q);if(!x)return;if(!x.war)chron("war",{player:o.name,other:q.name,key:pk(topSuz(o.id),topSuz(q.id))});x.war=true;x.sacredWar=false;x.trade=false;c.log(o.name+" and "+q.name+" are At War"+(x.trade===false?"":""));
   if(!cascade)return;const d=diplo(),g=d.member[topSuz(q.id)];if(g&&(d.alliances[g]||{}).type==="Defensive")allyGroup(g).forEach(m=>{if(sameP(m,q)||sameP(m,o))return;const y=topPair(o,m);if(y&&!y.war){y.war=true;y.sacredWar=false;y.trade=false;c.log(m.name+" (Defensive Alliance) is At War with "+o.name);}});}
 // Grand Vizier: "Players may not target you with Cunning actions if your Cunning value is higher" — a Holding may unlock it
@@ -584,6 +617,10 @@ function pfHardFlags(E,a,target){if(!gameStarted()||ADMIN)return [];const o=E.ow
   if(E.retry&&E.excludeTarget&&target&&String(target)===String(E.excludeTarget))out.push("Forgery Workshop: retry must target a different player");
   {const iv=inviteOf(E);if(iv&&!(qs.length===1&&sameP(qs[0],iv.q)))out.push(iv.src+": must target "+iv.q.name);}
   qs.forEach(q=>{out.push(...actRestrict(o,a,q));if(sp.elig){const why=sp.elig(o,q);if(why)out.push(why);}
+    // Prepared <Action> X: only from an Envoy whose Net Authority is higher than X; the Envoy's outcome is untouched (an Envoy-less action has no net: not checked).
+    // A Domain in place of the action ("Prepared Cunning 1", Chandlery) covers every action of that Domain
+    if(typeof E.net==="number")fxOf(q,"prepared").filter(f=>{const w=String(f.action).toLowerCase();return (!w||w===String(a).toLowerCase()||w===String(actDom(a,E)).toLowerCase())&&!(E.net>f.val);})   // "" = every action (Black Hold)
+      .forEach(f=>out.push(q.name+" ("+f.src+"): Prepared "+(f.action?f.action+" ":"")+f.val+" (Net Authority "+E.net+" isn't higher than "+f.val+")"));
     if(actDom(a,E)==="Diplomacy"&&(isVassal(o.id)||isVassal(q.id)))out.push("Vassal: no Diplomacy actions");
     if(actDom(a,E)==="Cunning"){const gv=grandVizier(q),mine_=(o.board.domains||{}).Cunning||0;
       if(gv&&gv.val>mine_)out.push("Grand Vizier ("+gv.src+"): "+q.name+"'s "+gv.what+" "+gv.val+" > your Cunning "+mine_);}});
@@ -663,7 +700,10 @@ function apLines(ap){const L=(ap.fx||[]).map(x=>'<div>'+esc(x)+'</div>').concat(
   return L.length?'<div class="apl">'+L.join("")+'</div>':'';}
 // ---- resolve one Envoy: outcome Faith / Doubt, cost, action effect, Endorsed effect ----
 function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=(DATA.actions||{})[act]||{},fx=[],flags=[],res={f:0,d:0,fx,flags};
-  if(!E.slot)E.votes.filter(v=>v.a==="O").forEach(v=>srcMatch(o.board,"forge_oppose_extort").forEach(x=>{const t=extortGold({b:v.who.board},{b:o.board},+x.m[1],x.n);if(t)fx.push(o.name+" extorts "+t.toLocaleString()+" from "+v.who.name+" ("+x.n+")");}));
+  // Dark Scriptorium + Forgery Workshop ("Extort [an additional] N anytime a player Opposes an Envoy of yours"): one Extort per
+  // Opposing player, the amounts added together, so a reduction to an Extort (Forgotten Catacombs) applies once (Dec 3 2026)
+  if(!E.slot){const L=srcMatch(o.board,"forge_oppose_extort"),n=L.reduce((a,x)=>a+(+x.m[1]||0),0),src=L.map(x=>x.n).join(" + ");
+    if(n)E.votes.filter(v=>v.a==="O").forEach(v=>{const t=extortGold({b:v.who.board},{b:o.board},n,src);if(t)fx.push(o.name+" extorts "+t.toLocaleString()+" from "+v.who.name+" ("+src+")");});}
   const txt=E.slot?"":outText(E.dom,fin),f=+((txt.match(/Faith (\d+)/)||[])[1]||0),dz=+((txt.match(/Doubt (\d+)/)||[])[1]||0);
   if(f){addFaith(o.board,f);res.f=f;fx.push(o.name+": Faith +"+f+" ("+fin+")");}
   if(dz){const n=gainDoubt(o.board,dz);res.d=dz;fx.push(o.name+": Doubt +"+dz+" ("+fin+")"+(n<dz?" — "+(dz-n)+" reduced (first Doubt)":""));}
@@ -692,6 +732,9 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
     if(/Recoup Doubt/i.test(end))recoup.push({src:"Endorsed",doubt:true});{const m=/Recoup (\d+)/i.exec(end);if(m)recoup.push({src:"Endorsed",gold:+m[1]});}
     if(act==="Build"&&gameStarted()&&/^b:/.test(pe.rec.sub||"")&&buildTarget(o,pe.rec.sub,pe.rec.place)==null){   // no free Ward: not built, nothing paid
       flags.push("Build: no free Ward for "+pe.rec.sub.slice(2)+" — not built, no cost");return res;}
+    if(act==="Settle"&&gameStarted()&&!aiHasSettleSite(o)){flags.push("Settle: no legal Village site — not settled, no cost");return res;}   // Dec 5 2026: placement needs a legal site
+    if(act==="Expand"&&gameStarted()&&/^x:/.test(pe.rec.sub||"")){const s=settById(o,pe.rec.sub.slice(2)),w=s&&nextTier(s.tier)==="Metropolis"?withBoard(o.board,()=>metroWhy(s.id)):"";   // Metropolis needs Sovereign Industry: not started, nothing paid
+      if(w){flags.push("Expand: "+w+" — not expanded, no cost");return res;}}
     pay(actCost(act,pe&&pe.rec&&pe.rec.sub,o),act,recoup);
     const markActionTarget=p=>{if(p&&p.id!=null)actionTargets.set(String(p.id),p);};
     const ctx={o,q,al,sub:pe.rec.sub||"",place:pe.rec.place||"",E,out:fin,log:x=>fx.push(x),flag:x=>flags.push(x),
@@ -711,9 +754,10 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
       D.players.forEach(h=>SM(h.board,"piety_extra_doubt").forEach(x=>gaveDoubt.forEach(p=>ctx.doubt(p,+x.m[1],true,x.n+" · "+h.name))));
     }
     // Heritage riders: Influence next Empire Phase for a Piety action; "may give you N gold instead" of Doubt (Missionaries / Spread Truth)
+    if(AD==="Cunning")SM(o.board,"cunning_act_faith").forEach(x=>{addFaith(o.board,+x.m[1]);fx.push(o.name+": Faith +"+x.m[1]+" ("+act+" · "+x.n+")");});   // Smuggler's Nook
     if(AD==="Piety")SM(o.board,"piety_influence_next").forEach(x=>{const b=o.board,pi=b.pietyInfl&&b.pietyInfl.turn===tTurn()?b.pietyInfl:{turn:tTurn(),n:0};pi.n+=+x.m[1];b.pietyInfl=pi;fx.push(o.name+": Influence +"+x.m[1]+" next Empire Phase ("+x.n+")");});
     if(/^(Send Missionaries|Spread Truth)$/.test(act))SM(o.board,"doubt_buyout").forEach(x=>D.players.forEach(p=>{if(rawTo[p.id]>0&&!sameP(p,o))flags.push(p.name+" may instead give "+o.name+" "+(+x.m[1]).toLocaleString()+" gold ("+x.n+") — undo their Doubt and move the gold by hand");}));
-    if(q&&tributeShielded(o,q,AD)){const m=tributeShieldOf(q),t=extortGold({b:o.board},{b:q.board},+m.m[3],m.n);fx.push(o.name+" pays "+q.name+" "+t.toLocaleString()+" to target them ("+m.n+")");}
+    if(q&&tributeShielded(o,q,AD)){const m=tributeShieldOf(q),t=extortGold({b:o.board},{b:q.board},+m.m[3],m.n,{pay:true});fx.push(o.name+" pays "+q.name+" "+t.toLocaleString()+" to target them ("+m.n+")");}
     // "…give their target Faith, it gains Faith +N more; …give Doubt, it gains Doubt +N more": only what the action itself gave, per player it gave it to
     SM(o.board,"basilica_amp").forEach(x=>{if(x.m[1].toLowerCase()!==AD.toLowerCase())return;const gf=Object.assign({},faithTo),gd=Object.assign({},rawTo);
       D.players.forEach(p=>{if(gf[p.id]>0)ctx.faith(p,+x.m[2],x.n);
@@ -723,7 +767,7 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
       if(m&&q){const t=extortGold({b:q.board},{b:o.board},n,"Endorsed "+E.dom);fx.push("Endorsed: extort "+t.toLocaleString()+" from "+q.name);}
       else if(m&&campTgt(pe))fx.push("Endorsed: extort "+campExtort(campTgt(pe),o,n,"Endorsed "+E.dom).toLocaleString()+" from the Bandit Army @ "+campTgt(pe));
       else if(m)flags.push("Endorsed: Extort "+n+" — no player target");
-      const bn=!E.slot&&endorsedBonus(E);if(bn)flags.push("Endorsed: perform "+(bn.dom?"a "+bn.dom:"a "+bn.act)+" action — offered as the next action");}
+      const bn=!E.bonus&&endorsedBonus(E);if(bn)flags.push("Endorsed: perform "+(bn.dom?"a "+bn.dom:"a "+bn.act)+" action — offered as the next action");}
     if(fin==="Passed"&&AD==="Cunning"&&+RC.CUNNING_EXTORT){const n=+RC.CUNNING_EXTORT+cunningExtortMore();   // a Passed Cunning action Extorts from its target (Endorsed: the action's Extort instead)
       if(q){const t=extortGold({b:q.board},{b:o.board},n,"Passed "+AD);fx.push("Passed: extort "+t.toLocaleString()+" from "+q.name);}
       else if(campTgt(pe))fx.push("Passed: extort "+campExtort(campTgt(pe),o,n,"Passed "+AD).toLocaleString()+" from the Bandit Army @ "+campTgt(pe));
@@ -734,12 +778,17 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
 function campTgt(pe){const s=String((pe&&pe.rec&&pe.rec.sub)||"");return s.startsWith("b:")&&mapState().camps[s.slice(2)]?s.slice(2):"";}
 function campExtort(k,o,n,why){const M=mapState(),c0=M.camps[k],cp=c0&&c0.home&&M.camps[c0.home]?M.camps[c0.home]:c0,t=Math.min(+n||0,Math.max(0,+(cp&&cp.gold)||0));if(!t)return 0;cp.gold-=t;tGold(o.board,t,"Extort from Bandit Army ("+why+")");return t;}
 function autoRes(){return TB().auto!==false;}   // default on
-function tApply(R){if(!autoRes())return;let ch=false;
-  R.log.forEach(l=>{if(l.kind!=="envoy")return;withSlots([l.E]).forEach(E=>{const p=E.owner;
-    if(!(HOTSEAT||(lockOn()?mine(p):sameP(meP(),p))||(aiOn(p)&&aiDriver())))return;   // AI seats: resolved by the device that drives them
-    const c=tCurW(p);c.applied=c.applied||{};if(c.applied[E.id])return;
+// RULES › Resolve: "resolve each Envoy in the same order: choose and perform its action". Dec 4 2026: Envoys resolve strictly in that
+// order — the first one not yet resolved (still waiting for its Perform, or for the device that drives its owner) holds every later one.
+function resolveNext(R){for(const l of (R&&R.log)||[]){if(l.kind!=="envoy")continue;for(const E of withSlots([l.E])){
+  if((tCur(E.owner).applied||{})[E.id]||!resolveOpen(R,E))continue;return E;}}return null;}
+function tApply(R){if(!autoRes())return;let ch=false,hold=false;
+  R.log.forEach(l=>{if(l.kind!=="envoy"||hold)return;withSlots([l.E]).forEach(E=>{if(hold)return;const p=E.owner;
+    if((tCur(p).applied||{})[E.id])return;
     if(!resolveOpen(R,E))return;                                                       // Resolve waits for the end of the Tally Phase
-    const pe=performEval(E);if(!pe&&(E.out==="Passed"||E.out==="Endorsed"))return;   // wait for Perform
+    if(!(HOTSEAT||(lockOn()?mine(p):sameP(meP(),p))||(aiOn(p)&&aiDriver()))){hold=true;return;}   // AI seats: resolved by the device that drives them
+    const c=tCurW(p);c.applied=c.applied||{};
+    const pe=performEval(E);if(!pe&&(E.out==="Passed"||E.out==="Endorsed")){hold=true;return;}   // wait for Perform (later Envoys wait too)
     const fin=pe?pe.out:E.out;c.applied[E.id]={out:fin,f:0,d:0,fx:[],flags:[],dom:E.dom+(E.council?" ("+cTag()+")":""),act:pe&&pe.rec&&pe.rec.action||"",sub:pe&&pe.rec&&pe.rec.sub?pfSubLabel(p,pe.rec.action,pe.rec.target,pe.rec.sub):""};    // marked first: never applied twice
     if(E.slot)c.applied[E.id].dom+=slotLabel(E);if(pe&&pe.rec&&pe.rec.target)c.applied[E.id].tgt=String(pe.rec.target);
     Object.assign(c.applied[E.id],resolveEnvoy(E,pe,fin));recAct(p,E,c.applied[E.id]);ch=true;});});
@@ -789,7 +838,7 @@ function grantDP(){const t=TB();if(t.dpGiven===tTurn())return false;const add=D.
 function restOpen(){const t=TB();if(t.restDone===tTurn())return;t.restDone=tTurn();t.rec=boardEndOn()?restArmies():null;
   const log=[];if(typeof aiSallies==="function")aiSallies(log);t.restLog=log;}
 function dpOwed(){return D.players.filter(p=>(p.board.dp||0)>0);}
-function tEndTurn(){{const g=grantDP(),ow=dpOwed();
+function tEndTurn(){{restOpen();const g=grantDP(),ow=dpOwed();   // RULES › Rest Phase: Recover and Sally Forth (restOpen) before the Domain Point (Dec 5 2026; End turn from another phase granted it first)
     if(ow.length&&!(ADMIN&&confirm("Domain Points unspent ("+ow.map(p=>p.name).join(", ")+"). End the turn anyway?"))){
       flash("Spend Domain Points first: "+ow.map(p=>p.name+" "+p.board.dp).join(", "));if(g||tPhase()!=="rest")TB().phase="rest";save();render();return;}}
   const t=TB(),ord=tOrder();
@@ -797,6 +846,7 @@ function tEndTurn(){{const g=grantDP(),ow=dpOwed();
   {const vz=vassalizeDue();if(vz.length){t.restLog=(t.restLog||[]).concat(vz);vz.forEach(x=>flash(x));}}   // end of the Rest Phase: Vassalization
   const endedSeason=curSeason(),r0=D.renown||1;
   D.renown=Math.min(+RC.RENOWN_MAX||30,r0+(DATA.renownPerTurn??1));            // Rest Phase 3: gain Renown (stops at RENOWN_MAX)
+  syncCollapse(tTurn()+1);                                                      // reaching the Decline Era: it begins with the next turn
   // Rest Phase 4: Domain Points were granted when the Rest Phase opened (grantDP); End turn is held above until they're spent
   restOpen();const rec=t.rec||null;                                             // Rest Phase Recover + Sally Forth (restOpen; already run if the Rest Phase opened)
   stepSeason(1);                                                                // new turn's Season: its Empire Phase income applies below
@@ -808,7 +858,7 @@ function tEndTurn(){{const g=grantDP(),ow=dpOwed();
     t.hist=t.hist||{};t.hist[ended]={turn:ended,season:endedSeason,next:curSeason(),renown:[r0,D.renown],rows:E.rows,realm:(t.restLog||[]).concat(E.log),sum:(t.hist[ended]||{}).sum||[]};
     Object.keys(t.hist).map(Number).sort((a,b)=>b-a).slice(6).forEach(k=>delete t.hist[k]);}
   else if(banditAuto()){expireBlocks();BST()._t=tTurn();const sk=banditSkims();if(sk.length)creditSkims(sk);provinceCampExtort().forEach(x=>bLog(x));runBanditMechanics();delete BST()._t;}   // Season step, then Bandits
-  negPayments();   // Winter: Negotiate payments and the Suzerain's Extort, after the bill; payments and promises then lapse
+  negPayments();   // already paid inside empirePhase's Season step; this covers a turn without the Season step (boards not run)
   save();render();}
 // change the seat count; never below the lobby's players (or those seated). Shrinking removes empty seats first —
 // the highest-numbered empty seat each time — shifting later seats down, so the clockwise order is kept and no one is unseated
@@ -829,7 +879,7 @@ function tSig(R){return [tPhase(),tTurn(),R.waiting||"",R.cur?R.cur.key:"",R.log
 function tName(p){return pTok(p,14)+esc(p.name);}
 function tVoteTxt(v){return v.a==="S"?'<span class="pos">+'+v.x+'</span>':v.a==="O"?'<span class="neg">−'+(v.eff!==undefined&&v.eff!==v.x?v.eff+'</span><span class="note"> (paid '+v.x+')</span>':v.x+'</span>'):'<span class="note">'+(v.timeout?"timeout":v.forced?"skipped":v.broke?"abstain (no Influence)":"abstain")+'</span>';}
 function envBadges(E){const b=[];
-  if(E.dom==="Industry")b.push("Ulterior Motive: Oppose only if at war with "+esc(E.owner.name));
+  if(E.dom==="Industry")b.push(esc(RC.INDUSTRY_OF_PEACE||"Industry of Peace")+": Oppose only if at war with "+esc(E.owner.name));
   fxOf(E.owner,"noOppose").filter(f=>f.dom===E.dom).forEach(f=>b.push(esc(f.src)+": no Oppose"+(f.lower?" (lower "+esc(f.lower)+")":"")));
   fxOf(E.owner,"jester").forEach(f=>b.push(esc(f.src)+": "+(f.n===1?"1st":"2nd")+" Oppose −"+f.val));
   fxOf(E.owner,"failPass").forEach(f=>b.push(esc(f.src)+": Fail → Pass"));

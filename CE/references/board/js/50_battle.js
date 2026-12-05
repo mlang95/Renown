@@ -41,6 +41,8 @@ function banditArmy(camp){camp.army=camp.army||{retinue:"",endurance:0,fatigue:0
 const BANDIT_DEFAULT_RETINUE="Levy";   // ruling: bandits default to Levies, changeable per battle
 // the era whose Bandit loadout this camp uses: the current era, unless an era was picked for it during this era
 // a new Bandit Camp's Treasury (Nov 22 2026): empty
+// Spoils of War (Dec 5 2026, designer): a flat SPOILS_OF_WAR_PLAYER from a player; from Bandits, their Retinue type's Spoils value (its cost)
+function spoilsVs(player,rt){return player&&RC.SPOILS_OF_WAR_PLAYER!=null?+RC.SPOILS_OF_WAR_PLAYER:+((rt&&rt.cost)||0);}
 function campStartGold(){return +((DATA.bandits||{}).campGold)||0;}   // BANDIT_CAMP_GOLD (0: a camp holds only what it steals; its Spoils of War are paid fresh from the bank when it falls)
 function banditEra(a){const cur=currentEra();return a.eraPick&&a.eraPickAt===cur&&banLO()[a.eraPick]?a.eraPick:cur;}
 function armBandits(camp){const a=banditArmy(camp),era=banditEra(a),lo=banLO()[era],tag=era+(hardcore()?"/hc":"");
@@ -83,7 +85,9 @@ function sideUnlocks(p){const u=sideUnlocks0(p);u.outEvery=u.mods.some(m=>m.tok=
 // Outrider reveal read from the Holding text ("Every Skirmish, you may force your opponent to reveal…" / "First Skirmish, …")
 function sideUnlocks0(p){return p?withBoard(p.board,()=>{const have=new Set(Object.keys(PC));const {earned}=computeEarned(have);
     // "Gain Immune Awkward" (List Yard) comes with the other Holding tokens (holding_combat_tags)
-    return {mods:armyUnlocks(earned).mods.concat(facCombat(p.board)),outEvery:false,outFirst:false};})
+    // an active Wonder's "Gain Immune Panic" (Colossus, Dec 4 2026: was Immune Blunder) applies to your Armies
+    const won=Object.keys(S.wonders||{}).filter(n=>S.wonders[n]&&infraOn(n)&&/Gain Immune Panic/i.test(String((WON[n]||{}).effect_raw||""))).map(n=>({tok:"Immune Panic",node:n,via:"wonder"}));
+    return {mods:armyUnlocks(earned).mods.concat(facCombat(p.board),won),outEvery:false,outFirst:false};})
     :{mods:[],outEvery:false,outFirst:false};}
 // combat standing effects (STANDING_EFFECTS) by Domain value; bandits use their camp's Domain value (Prowess = Cunning = banditDomain)
 function sideDomains(sd,p){if(sd.kind==="bandit"){const cp=mapState().camps[sd.camp],v=cp?banditDomain(cp.n):0;return {Prowess:v,Cunning:v};}return (p&&p.board.domains)||{};}
@@ -761,8 +765,8 @@ function resultHTML(oc){const B=battle(),nm=X=>esc(sideNm(X));let h='<div class=
   const pl=X=>B[X].kind==="bandit",reasons=["A","B"].filter(X=>oc.why[X]).map(X=>nm(X)+' '+(pl(X)?{"Routs":"Rout","is wiped out":"are wiped out"}[oc.why[X]]:oc.why[X]));
   {
     h+='<div class="bcmd-t">'+(oc.win?nm(oc.win)+' wins the Battle':'No winner')+'</div><div>'+reasons.join(' · ')+'</div>';
-    if(oc.win){const L=oc.win==="A"?"B":"A",lc=sideCalc(L),lp=sideArmy(B[L]).p,cost=lp&&lc?armySupplyGross(lp.board,lc.a):+((lc&&lc.rt&&lc.rt.cost)||0);
-      if(B[L].kind!=="bandit")h+='<div>Spoils of War: '+nm(oc.win)+' Extorts up to '+cost.toLocaleString()+' ('+esc((lc&&lc.a.retinue)||"")+' cost)</div>';
+    if(oc.win){const L=oc.win==="A"?"B":"A",lc=sideCalc(L),cost=spoilsVs(B[L].kind!=="bandit",lc&&lc.rt);
+      if(B[L].kind!=="bandit")h+='<div>Spoils of War: '+nm(oc.win)+' Extorts up to '+cost.toLocaleString()+'</div>';
       else{const M=mapState(),cp=M.camps[B[L].camp]||{},home=cp.home&&M.camps[cp.home]&&M.camps[cp.home].out===cp.uid?M.camps[cp.home]:null,
           gold=(+cp.gold||0)+(home?(+home.gold||0):0);
         h+='<div>The Bandits are destroyed: '+nm(oc.win)+' gains Spoils of War '+cost.toLocaleString()+' ('+esc((lc&&lc.a.retinue)||"")+' cost) and Extorts their whole Treasury ('+gold.toLocaleString()+')'+(home?', and their camp @ '+esc(cp.home)+' goes with them':'')+'</div>';}}
@@ -1054,10 +1058,10 @@ function endBattle(win){
         const cap=+((EQ.retinues[a.retinue]||{}).max_size)||+RC.ARMY_MAX_RETINUES||25,add=Math.max(0,Math.min(+x.m[2],cap-(+a.count||0)));
         if(add){a.count=(+a.count||0)+add;blog(sd.name+" · "+x.n+": Reinforces "+add+" "+(a.retinue||"")+" Retinues");}});};
     let wSpoils=0;
-    if(oc&&W&&L){const cost=L.b?armySupplyGross(L.b,oc.a):(+oc.rt.cost||0);   // Spoils of War = the defeated Army's Supply: Retinue type + every "Supply +X" of its owner (not reductions)
+    if(oc&&W&&L){const cost=spoilsVs(!!L.b,oc.rt);   // Spoils of War: SPOILS_OF_WAR_PLAYER flat from a player (Dec 5 2026); the Retinue type's value for Bandits
       if(L.camp&&W.b){tGold(W.b,cost,"Spoils of War (Bandits)");wSpoils=cost;blog(W.name+" won — Spoils of War: "+(oc.a.retinue||"")+" cost, gain "+cost.toLocaleString());}   // Bandits: gained, not Extorted (their Treasury is what they stole)
       else{const t=extortGold(L,W,cost,"Spoils of War");wSpoils=t;
-      blog(W.name+" won — Spoils of War: "+(oc.a.retinue||"")+" cost, extort "+t.toLocaleString()+(t<cost?" (of "+cost.toLocaleString()+")":""));}
+      blog(W.name+" won — Spoils of War: extort "+t.toLocaleString()+(t<cost?" (of "+cost.toLocaleString()+")":""));}
       // winning a Battle against Bandits destroys them and Extorts their Treasury. A Bandit Camp takes its Outlaw Country
       // Territory with it; a Bandit Army doesn't take its camp (Nov 25 2026): the camp stays, emptied, and re-musters by growth
       if(L.camp){const M=mapState(),k=Object.keys(M.camps).find(k=>M.camps[k]===L.camp),hk=L.camp.home,
@@ -1076,7 +1080,7 @@ function endBattle(win){
     if(pvp){W.b.lossStreak=0;W.b.lastBattle="won";L.b.lossStreak=(+L.b.lossStreak||0)+1;L.b.lastBattle="lost";}
     if(W&&W.b&&L&&L.b)chron("battle",{winner:W.name,loser:L.name});
     const wc=sideCalc(win);if(L&&L.b&&W&&wc&&srcHas(L.b,"spoils_always")){
-      const t2=extortGold(W,L,W.b?armySupplyGross(W.b,wc.a):(+wc.rt.cost||0),"Spoils of War");if(t2){blog(L.name+" also collects Spoils of War: "+t2.toLocaleString());if(oc)reinf(L,O,oc.a,"spoils_reinforce");}}
+      const t2=extortGold(W,L,spoilsVs(!!W.b,wc.rt),"Spoils of War");if(t2){blog(L.name+" also collects Spoils of War: "+t2.toLocaleString());if(oc)reinf(L,O,oc.a,"spoils_reinforce");}}
     if(wSpoils>0&&wc)reinf(W,win,wc.a,"spoils_reinforce");
     // "If your Army wins a Battle, it Reinforces N Retinues of its current type at once" (Fleet Anchorage): no cost or Muster Timer, up to the cap
     // "If your Army of <Retinue> wins …" (m[1]) only for Armies of that Retinue (singular or plural name); m[2] = N
@@ -1096,13 +1100,15 @@ function endBattle(win){
   if(banditSiege){const T=realmTimers(),i=T.findIndex(t=>t.kind==="siege"&&t.bandit&&String(t.bandit)===String(siegeUid));
     if(i>=0){const t=T[i];if(win==="A"){blog(banditSack(t));endSettlementSieges(t.tp,t.sid);}else T.splice(i,1);}}
   // a player's Siege Battle: won → Capture or Sack (Timer row; an AI besieger chooses); lost → the Siege is broken
+  const sgRet=[];   // besieging Armies whose Siege this Battle broke: they retreat (siegeRetreat) once the Battle is settled
   if(playerSiege){const T=realmTimers(),i=T.findIndex(t=>t.kind==="siege"&&String(t.by)===String(queued.A.pid)&&String(t.aid)===String(queued.A.aid)&&+t.n<=0);
-    if(i>=0){const t=T[i];delete t.sbq;if(win==="A"){t.won=true;blog("Siege Battle won — Capture or Sack");}else{T.splice(i,1);blog("Siege broken");}}}
+    if(i>=0){const t=T[i];delete t.sbq;if(win==="A"){t.won=true;blog("Siege Battle won — Capture or Sack");}else{T.splice(i,1);blog("Siege broken");sgRet.push({pid:String(t.by),aid:String(t.aid),why:"lost the Siege Battle"});}}}
   // RULES › Beginning a Siege 3: a besieging Army that loses a Battle, Falls Back, Routs or is wiped out breaks its Siege (a Sally Forth too)
   {const fellBack=X=>!!(B.endRep&&B.endRep.sk===B.sk&&B.endRep.rows.some(r=>r.X===X&&r.fb));
     ["A","B"].forEach(X=>{const sd=B[X];if(!sd||sd.kind==="bandit"||sd.pid==null||String(sd.aid||"").startsWith("g:"))return;
       const a=sideArmy(sd).a,lost=(win&&win!==X)||fellBack(X)||!!routedNow[X]||!a||!(+a.count>0);if(!lost)return;
-      const T=realmTimers();for(let i=T.length-1;i>=0;i--){const t=T[i];if(t.kind==="siege"&&String(t.by)===String(sd.pid)&&String(t.aid)===String(sd.aid)){T.splice(i,1);blog("Siege broken: "+(t.label||""));}}});}
+      const T=realmTimers();for(let i=T.length-1;i>=0;i--){const t=T[i];if(t.kind==="siege"&&String(t.by)===String(sd.pid)&&String(t.aid)===String(sd.aid)){T.splice(i,1);blog("Siege broken: "+(t.label||""));sgRet.push({pid:String(sd.pid),aid:String(sd.aid),why:fellBack(X)?"Fall Back":"lost a Battle"});}}});}
+  sgRet.filter((r,i)=>sgRet.findIndex(x=>x.pid===r.pid&&x.aid===r.aid)===i).forEach(r=>{const p=pById(r.pid),a=p&&(p.board.armies||[]).find(x=>String(x.id)===r.aid);const m=a?siegeRetreat(p,a,r.why):"";if(m)blog(m);});
   // a Bandit Army goes home after every Battle (survivors re-join its camp); if it was destroyed, its camp stays and re-musters
   bHome.forEach(h=>{const M=mapState();if(M.camps[h.k])banditReturn(h.k);else{const c=M.camps[h.home];if(c&&c.out===h.uid){delete c.out;blog("Bandit Camp @ "+h.home+" stays and re-musters (its Army was destroyed)");}}});
   if(escOn())try{escAfterBattle(win,B);}catch(e){console.warn("escalation",e);}
@@ -1178,9 +1184,21 @@ function edictChoices(name,pi){const e=EDICTS[name]||{};
   if(/wonder/i.test(name))return Object.keys(WON||{});
   if(e.type==="Conquest")return D.players.filter((q,j)=>j!==pi).map(q=>q.name);
   return null;}
-function edictTotal(p){const L=p.board.edictLog||{};return EDICT_NAMES.reduce((a,k)=>a+((L[k]||[]).length),0);}
+// held Edicts (EDICTS[*].held; Monument and Wonder, Dec 3 2026, designer): each counts for the player who controls its Settlement
+// (a Wonder stands in its builder's capital and goes with it when Captured: 70_rules.js captureTransfer), while it isn't Damaged.
+// It is scored (announced, Renown +1) once, the first time; after that it counts wherever it is held.
+function edictHeldNow(b,name){
+  if(/monument/i.test(name))return [...new Set((b.placed||[]).filter(q=>!q.fac&&R[q.name]&&R[q.name].monument&&!(q.bt>0)&&!(q.dmg>0)).map(q=>q.name))];
+  if(/wonder/i.test(name))return Object.keys(b.wonders||{}).filter(n=>b.wonders[n]&&!((b.itimer||{})[n]>0)&&!((b.idmg||{})[n]>0)&&!(b.facInfra||[]).includes(n));
+  return [];}
+function edictScored(name,l){return D.players.some(q=>((q.board.edictLog||{})[name]||[]).includes(l));}
+function edictCount(p,name){const b=p.board;if((EDICTS[name]||{}).held)return edictHeldNow(b,name).filter(l=>edictScored(name,l)).length;
+  return (((b.edictLog||{})[name])||[]).length;}
+function edictTotal(p){return EDICT_NAMES.reduce((a,k)=>a+edictCount(p,k),0);}
 function edictOwners(name,label){const o=[];D.players.forEach((q,j)=>{if(((q.board.edictLog||{})[name]||[]).includes(label))o.push("P"+(j+1));});return o;}
-function bumpRenown(d){D.renown=Math.max(1,Math.min(+RC.RENOWN_MAX||30,(D.renown||1)+d));}
+function bumpRenown(d){D.renown=Math.max(1,Math.min(+RC.RENOWN_MAX||30,(D.renown||1)+d));syncCollapse(tTurn());}
+// Edicts add Renown only while EDICT_RENOWN is on (Dec 4 2026 toggle)
+function edictRenown(d){if(+RC.EDICT_RENOWN)bumpRenown(d);}
 // Edicts the board can see are checked when they trigger and held as pending; the Rest Phase adds them (+1 Renown each) and announces them.
 // Each player completes each Edict once; a "unique" Edict (Imperium) once per game, for the first player.
 // Sovereign Standing / Monument / Wonder: noted the moment one is held (every save); with EDICT_UNIQUE, a Domain / Monument /
@@ -1189,7 +1207,7 @@ function bumpRenown(d){D.renown=Math.max(1,Math.min(+RC.RENOWN_MAX||30,(D.renown
 // Duress: its own timers (below). Vassalize: at the end of the Rest Phase (70_rules.js vassalizeDue → vassalizeBy). Last Alliance Standing stays manual.
 function edictCond(name,b){const e=EDICTS[name]||{};
   if(name==="Wealth")return +RC.WEALTH_EDICT_GOLD>0&&(b.treasury||0)>=+RC.WEALTH_EDICT_GOLD;
-  if(name==="Living Saints")return (b.po||0)>=PO_MAX;
+  if(name==="Living Saints")return (b.po||0)>=PO_MAX&&!poImmune(b);   // Ossuary Crypt (no Public Order effects): no Living Saints (Dec 5 2026, designer)
   if(e.by_players){const g=mapState().grid,p=(D.players||[]).find(q=>q.board===b),pct=edictPlayersPct(e);if(!g||!p||!(pct>0))return null;
     return uncontestedCount(p)*100>=pct*g.width*g.height;}   // Realm = every hex on the map
   return null;}
@@ -1231,13 +1249,18 @@ function srcKind(n){return R[n]?"holding":"faction";}
 function duressCounts(kind){return String(RC.DURESS_SOURCES||"cunning")==="any"||kind==="cunning"||kind==="holding";}
 function duressMark(b,by){if(!EDICTS.Duress)return;const v=playerOfBoard(b);if(!v)return;
   (by||[]).forEach(x=>{if(!x||x.pid==null||String(x.pid)===String(v.id)||!duressCounts(x.kind))return;(b.duressBy=b.duressBy||{})[String(x.pid)]=tTurn();});}
-function duressStart(b){if(!EDICTS.Duress)return;const t=tTurn();
+// Duress scores once for each player held under Duress for the first time, as Vassalize (EDICTS.Duress.per "target", Dec 3 2026, designer):
+// b.wasDuress marks a player whose Duress Edict was scored; no Timer starts on them again. Two players completing it on the same
+// player in the same turn: no one scores it (the Edict tie rule), and that player is spent.
+function duressStart(b){if(!EDICTS.Duress||b.wasDuress||poImmune(b))return;const t=tTurn();   // Ossuary Crypt: can't be held under Duress (Dec 5 2026, designer)
   Object.keys(b.duressBy||{}).forEach(id=>{if(b.duressBy[id]<t-1)return;const q=pById(id);
     if(!q||edictClosed(q.board,"Duress"))return;b.duress=b.duress||{};if(b.duress[q.id]==null)b.duress[q.id]=0;});duressShow();}
 function duressTick(b){if(!EDICTS.Duress||!b.duress)return;const v=playerOfBoard(b),tl=edictTimerLen(EDICTS.Duress);
-  if((b.po||0)>PO_MIN)b.duress={};
-  else Object.keys(b.duress).forEach(id=>{const q=pById(id);if(!q||edictClosed(q.board,"Duress")){delete b.duress[id];return;}
-    b.duress[id]++;if(tl&&b.duress[id]>=tl){edictPend(q.board,"Duress",v?v.name:"");delete b.duress[id];}});
+  if((b.po||0)>PO_MIN||b.wasDuress)b.duress={};
+  else{const done=[];Object.keys(b.duress).forEach(id=>{const q=pById(id);if(!q||edictClosed(q.board,"Duress")){delete b.duress[id];return;}
+    b.duress[id]++;if(tl&&b.duress[id]>=tl){done.push(q);delete b.duress[id];}});
+    if(done.length){b.wasDuress=true;b.duress={};if(done.length===1)edictPend(done[0].board,"Duress",v?v.name:"");
+      else flash("Edict tied — no one scores it: Duress · "+(v?v.name:""));}}
   duressShow();}
 function duressShow(){D.players.forEach(q=>{let m=0;D.players.forEach(v=>{const t=+(((v.board||{}).duress||{})[q.id])||0;if(t>m)m=t;});
   q.board.edictTimers=q.board.edictTimers||{};q.board.edictTimers.Duress=m;});}
@@ -1257,7 +1280,7 @@ function edictWatch(){const P=D.players||[];P.forEach(p=>{const b=p.board;if(!b)
     const per=edictPer(name);
     if(per){held.forEach(l=>{if(edictTaken(b,name,l)||edictSpent(name,l))return;if(per==="first"&&P.some(q=>q.board&&q.board!==b&&((q.board.edictLog||{})[name]||[]).includes(l)))return;edictPend(b,name,l);});return;}
     const l=held.find(l=>!(RC.EDICT_UNIQUE&&P.some(q=>q.board&&edictTaken(q.board,name,l))));if(l!=null)edictPend(b,name,l);});});}
-// Rest Phase: pending Edicts are added, Renown +1 each, and announced
+// Rest Phase: pending Edicts are added, Renown +1 each (EDICT_RENOWN), and announced
 function checkEdicts(){edictWatch();const news=[];
   // a race (unique, or a "first" Domain / Wonder) two or more players complete this turn: no one scores it, and it's spent
   {const cnt={};D.players.forEach(p=>(p.board.edictPending||[]).forEach(x=>{const e=EDICTS[x.name]||{};if(!(e.unique||edictPer(x.name)==="first"))return;const k=x.name+"|"+(x.lab||"");cnt[k]=(cnt[k]||0)+1;}));
@@ -1267,7 +1290,7 @@ function checkEdicts(){edictWatch();const news=[];
   D.players.forEach(p=>{const b=p.board;b.edictLog=b.edictLog||{};
     (b.edictPending||[]).forEach(x=>{(b.edictLog[x.name]=b.edictLog[x.name]||[]).push(x.lab);news.push({p:p.name,name:x.name,lab:x.lab});});
     b.edictPending=[];});
-  if(news.length)bumpRenown(news.length);
+  if(news.length)edictRenown(news.length);
   TB().edictNews={turn:tTurn(),list:news};
   if(news.length)flash("Edict completed: "+news.map(edictNewsText).join(" · "));
   return news;}
@@ -1280,15 +1303,16 @@ function edictBoardHTML(){
     '</tr></thead><tbody>';
   EDICT_NAMES.forEach((name,ek)=>{const e=EDICTS[name],tl=edictTimerLen(e);
     h+='<tr><td title="'+esc(e.requirement||"")+'"><b>'+esc(name)+'</b><div class="note">'+esc(e.type||"")+(tl?' · '+tl+'-turn timer':'')+'</div></td>';
-    P.map((p,pi)=>{const L=(p.board.edictLog||{})[name]||[],ch=edictChoices(name,pi);
-      let c='<div style="display:flex;align-items:center;gap:6px"><span class="edn">'+L.length+'</span>';
+    P.map((p,pi)=>{const L=(p.board.edictLog||{})[name]||[],ch=edictChoices(name,pi),hv=e.held?edictHeldNow(p.board,name).filter(l=>edictScored(name,l)):null;
+      let c='<div style="display:flex;align-items:center;gap:6px"><span class="edn">'+edictCount(p,name)+'</span>';
       if(ch){c+='<select class="edsel" data-pi="'+pi+'" data-ek="'+ek+'" style="max-width:120px"><option value="">+ add…</option>'+
         ch.map(o=>{const own=edictOwners(name,o);return '<option value="'+esc(o)+'">'+esc(o)+(own.length?' ('+own.join(',')+')':'')+'</option>';}).join('')+'</select>';}
       else c+='<button class="edb-act" data-act="add" data-pi="'+pi+'" data-ek="'+ek+'">+</button>';
       c+='</div>';
       {const pd=(p.board.edictPending||[]).filter(x=>x.name===name);if(pd.length)c+='<div class="note" style="margin-top:4px" title="added at the Rest Phase">pending: '+pd.map(x=>esc(x.lab||"✓")).join(", ")+'</div>';}
       if(L.length)c+='<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px">'+
-        L.map((lab,ix)=>'<span class="badge tier">'+esc(lab||"✓")+' <a href="#" class="edb-act" data-act="del" data-pi="'+pi+'" data-ek="'+ek+'" data-ix="'+ix+'" style="color:var(--upkeep);text-decoration:none">×</a></span>').join('')+'</div>';
+        L.map((lab,ix)=>'<span class="badge tier"'+(hv&&!hv.includes(lab)?' style="text-decoration:line-through;opacity:.6"':'')+'>'+esc(lab||"✓")+' <a href="#" class="edb-act" data-act="del" data-pi="'+pi+'" data-ek="'+ek+'" data-ix="'+ix+'" style="color:var(--upkeep);text-decoration:none">×</a></span>').join('')+'</div>';
+      if(hv&&hv.some(l=>!L.includes(l)))c+='<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px">'+hv.filter(l=>!L.includes(l)).map(l=>'<span class="badge tier">'+esc(l)+'</span>').join('')+'</div>';
       if(tl){const t=(p.board.edictTimers||{})[name]||0,done=t>=tl;
         c+='<div style="display:flex;align-items:center;gap:4px;margin-top:4px;font-size:11px">'+
           '<span class="note" style="color:'+(done?'var(--income)':'var(--dim)')+'">timer '+t+'/'+tl+'</span>'+
@@ -1304,12 +1328,12 @@ function edictBoardHTML(){
 function wireEdicts(host){
   const log=(pi,name)=>{const b=D.players[pi].board;b.edictLog=b.edictLog||{};return b.edictLog[name]=b.edictLog[name]||[];};
   host.querySelectorAll("select.edsel").forEach(sel=>{sel.onchange=()=>{if(!sel.value)return;
-    log(+sel.dataset.pi,EDICT_NAMES[+sel.dataset.ek]).push(sel.value);bumpRenown(1);save();render();};});
+    log(+sel.dataset.pi,EDICT_NAMES[+sel.dataset.ek]).push(sel.value);edictRenown(1);save();render();};});
   host.querySelectorAll(".edb-act").forEach(el=>{el.onclick=ev=>{ev.preventDefault();
     const pi=+el.dataset.pi,name=EDICT_NAMES[+el.dataset.ek],b=D.players[pi].board,act=el.dataset.act;
     b.edictTimers=b.edictTimers||{};
-    if(act==="add"||act==="claim"){log(pi,name).push("");bumpRenown(1);}
-    else if(act==="del"){log(pi,name).splice(+el.dataset.ix,1);bumpRenown(-1);}
+    if(act==="add"||act==="claim"){log(pi,name).push("");edictRenown(1);}
+    else if(act==="del"){log(pi,name).splice(+el.dataset.ix,1);edictRenown(-1);}
     else if(act==="tadd"){b.edictTimers[name]=(b.edictTimers[name]||0)+1;}
     else if(act==="treset"){b.edictTimers[name]=0;}
     save();render();};});

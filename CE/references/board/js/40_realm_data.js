@@ -21,15 +21,19 @@ function influenceRowsBase(b){
   if(IG.Era){const e=ERAS[currentEra()]||{},parts=String(IG.Era.change).split("/").map(x=>parseInt(x,10));add("Era",1,e.influence_per_turn??(parts[eraIdx()]||0));}
   const pairs=pid?D.players.filter(q=>String(q.id)!==pid).map(q=>effPair(pid,q.id)).filter(x=>!x.household):[];
   const tpx=srcMatch(b,"trade_extra").reduce((a,x)=>a+(+x.m[1]),0),tp=pairs.filter(x=>x.trade).length+tpx;
-  add("Trade Partners",tp,tp*igVal("Trade Partners"));
-  const am=pid?D.players.filter(q=>sameAlliance(pid,q.id)).length:0;add("Alliances",am,am*igVal("Alliances"));
-  dbActive(b).forEach(x=>{const m=/(?:\+(\d+) Influence|(?<!Max )Influence \+(\d+))(?: (?:per turn|each Empire Phase))?/i.exec(x.text);if(m)rows.push({k:x.name+" ("+x.tier+" "+x.dom+")",cnt:1,val:+(m[1]||m[2])});});
-  const fa=(b.armies||[]).filter(a=>(a.count||0)>=EQ.army_max).length;add("Fully Mustered Army",fa,fa*igVal("Fully Mustered Army"));
+  add("Trade Partners",tp,tp*igVal("Trade Partners"));   // off while INFLUENCE_GAIN has no "Trade Partners" row (Dec 2 2026)
+  // "Alliance": flat while in an Alliance (a Vassal shares its Suzerain's); a Suzerain household alone isn't one. Off while INFLUENCE_GAIN has no "Alliance" row (Dec 2 2026)
+  const am=pid&&diplo().member[topSuz(pid)]&&D.players.some(q=>sameAlliance(pid,q.id))?1:0;add("Alliance",am,am*igVal("Alliance"));
+  // Standing "Influence +X" (Clandestine Councilor, Grand Vizier, Master Conspirator). "Influence +X while at War" (Indomitable Warmonger)
+  // is the "pool" effect (per war, below), so it's skipped here
+  dbActive(b).forEach(x=>{const m=/(?:\+(\d+) Influence|(?<!Max )Influence \+(\d+))( while at War)?(?: (?:per turn|each Empire Phase))?/i.exec(x.text);
+    if(m&&!m[3])rows.push({k:x.name+" ("+x.tier+" "+x.dom+")",cnt:1,val:+(m[1]||m[2])});});
+  const fa=(b.armies||[]).filter(a=>(a.count||0)>=EQ.army_max).length;add("Fully Mustered Army",fa,fa*igVal("Fully Mustered Army"));   // off while INFLUENCE_GAIN has no "Fully Mustered Army" row (Dec 2 2026)
   const ce=+b.condemned||0;add("Condemned Envoy last turn",ce,ce*igVal("Condemned Envoy last turn"));
   const war=playerAtWar(pid)&&!(p&&fxOf(p,"ignoreWar").length)?1:0,noLoss=dbActive(b).find(x=>/No longer lose Influence while at War/i.test(x.text));
   if(IG["At War"])rows.push({k:"At War"+(war&&noLoss&&igVal("At War")<0?" ("+noLoss.name+": no loss)":""),cnt:war,val:(noLoss&&igVal("At War")<0)?0:war*igVal("At War")});
   const mw=withBoard(b,()=>S.placed.filter(q=>pActive(q)&&(R[q.name]||{}).type==="Monument").length+Object.keys(S.wonders).filter(infraOn).length);
-  add("Monuments & Wonders",mw,mw*igVal("Monuments & Wonders"));
+  add("Monuments & Wonders",mw,mw*igVal("Monuments & Wonders"));   // off while INFLUENCE_GAIN has no "Monuments & Wonders" row (Dec 2 2026)
   {const bm=boardMetrics(b),oth=bm.infl,dn=n=>typeof dispName==="function"?dispName(n):n;   // "Other sources": the Holdings / Infrastructure behind it (hover)
    rows.push({k:"Other sources",cnt:oth?1:0,val:oth||0,tip:(bm.inflSrc||[]).map(([n,v])=>dn(n)+" "+(v>0?"+":"")+v).join("\n")});}
   royalMarriage(b).forEach(x=>{if(x.infl)rows.push({k:x.src,cnt:1,val:x.infl});});
@@ -60,10 +64,11 @@ function poModRows(b,next){b.poMods=b.poMods||{};const p=playerOfBoard(b),pid=p?
   const auto={"State of Alarm":()=>playerAtWar(pid)&&!(p&&fxOf(p,"ignoreWar").length)&&!anyMatch(b,"immune_state_of_alarm").length?1:0,
     "War Weariness":()=>srcHas(b,"immune_war_weariness")||!playerAtWar(pid)?0:(+b.lossStreak||0),"Victory Rush":()=>b.lastBattle==="won"&&playerAtWar(pid)?1:0,
     "Insolvent":()=>next?((+b.treasury||0)+nx<0||b.insolvent?(+b.insolv||0)+1:0):(+b.insolv||0),"Mounting Panic":()=>p&&!srcHas(b,"immune_mounting_panic")?besiegedCount(p):0,
-    "Local Unrest":()=>p?unrestCamps(p).length:0,
+    "Local Unrest":()=>p&&!srcHas(b,"immune_local_unrest")?unrestCamps(p).length:0,
     "Border Tension":()=>p?intrudersOf(p).filter(x=>!x.ally).length:0,"Invasion":()=>p&&!srcHas(b,"immune_invasion")?intrudersOf(p).filter(x=>x.war).length:0};
   ["faith","doubt"].forEach(side=>Object.keys(POM[side]||{}).forEach(k=>{const a=auto[k];
     const n=a?a():(+b.poMods[k]||0);rows.push({side,k,desc:POM[side][k],auto:!!a,n,by:side==="doubt"&&n>0?poModBy(p,k):null});}));
+  {const t=tTurn()+(next?1:0),dr=declineRow(t);if(dr&&+dr.doubt)rows.push({side:"doubt",k:"Decline",desc:"Decline, turn "+declineTurn(t),auto:true,n:+dr.doubt});}
   royalMarriage(b).forEach(x=>{if(x.faith)rows.push({side:"faith",k:x.src,desc:"Royal Marriage Alliance member",auto:true,n:x.faith});});
   // faction "Gain Faith|Doubt +N per Empire Phase" (own faction only; "for every …" variants are counted in calcMetrics)
   if(b.faction)srcMatch(b,"fd_per_empire").filter(x=>x.n===b.faction).forEach(x=>
@@ -103,7 +108,7 @@ const EP_SELF=/(Faith|Doubt)\s*\+(\d+)\s+each Empire Phase/i,EP_LOW=/Each Empire
 function epSources(b){const out=[],dv=b.domains||{},TIERS=[["Rising",RIS],["Established",EST],["Sovereign",SOV]];
   DOMAINS.forEach(d=>{const e=DBOARD[d];if(!e||typeof e!=="object")return;TIERS.forEach(([t,th])=>{const tx=e[t];if(!tx||(dv[d]||0)<th)return;
     const nm=String(tx).split(":")[0].trim(),m1=tx.match(EP_LOW),m2=!m1&&tx.match(EP_SELF),m3=tx.match(EP_FLOOR);
-    if(m1)out.push({src:nm,kind:"lower",dom:m1[1],side:m1[2].toLowerCase(),val:+m1[3]});
+    if(m1)out.push({src:nm,kind:"lower",dom:m1[1],side:m1[2].toLowerCase(),val:+m1[3],once:/from only one /i.test(tx)});   // once: "gains this Doubt from only one <Standing> each Empire Phase" (Righteous Zealot, Dec 2 2026)
     if(m2)out.push({src:nm,kind:"self",side:m2[1].toLowerCase(),val:+m2[2]});
     if(m3)out.push({src:nm,kind:"floor",below:+m3[1],to:+m3[2]});});});
   dbActive(b).filter(x=>x.free&&x.tier==="Sovereign").forEach(x=>{const m=String(x.text).match(EP_FLOOR);if(m)out.push({src:"Studium Generale · "+x.name,kind:"floor",below:+m[1],to:+m[2]});});
@@ -129,8 +134,11 @@ function applyPOFloor(b,v){const f=poFloor(b);if(f&&v<f.below)v=f.to;const c=poC
 function epRows(b){const rows=[],me=playerOfBoard(b),mid=me?String(me.id):null,dv=b.domains||{};
   epSources(b).filter(x=>x.kind==="self").forEach(x=>rows.push({side:x.side,k:x.src,desc:x.side[0].toUpperCase()+x.side.slice(1)+" +"+x.val+" each Empire Phase",auto:true,n:x.val}));
   if(mid)D.players.forEach(q=>{if(String(q.id)===mid||sameAlliance(String(q.id),mid))return;const qv=q.board.domains||{};
-    epSources(q.board).filter(x=>x.kind==="lower"&&(dv[x.dom]||0)<(qv[x.dom]||0)).forEach(x=>
-      rows.push({side:x.side,k:x.src+" · "+q.name,desc:q.name+"'s "+x.dom+" "+(qv[x.dom]||0)+" > your "+(dv[x.dom]||0)+", not allied",auto:true,n:x.val,by:[{pid:String(q.id),kind:x.hold?"holding":"standing"}]}));});
+    epSources(q.board).filter(x=>x.kind==="lower"&&(dv[x.dom]||0)<(qv[x.dom]||0)).forEach(x=>{
+      const r={side:x.side,k:x.src+" · "+q.name,desc:q.name+"'s "+x.dom+" "+(qv[x.dom]||0)+" > your "+(dv[x.dom]||0)+", not allied",auto:true,n:x.val,by:[{pid:String(q.id),kind:x.hold?"holding":"standing"}]};
+      // a once-only Standing (Righteous Zealot): one row counts, the largest; the others are listed in it
+      const o=x.once&&rows.find(y=>y.once===x.src);if(!o){if(x.once)r.once=x.src;rows.push(r);return;}
+      if(r.n>o.n){r.once=x.src;r.desc+="; also "+o.k.split(" · ").pop();r.by=r.by.concat(o.by);rows[rows.indexOf(o)]=r;}else{o.desc+="; also "+q.name+" (counts once)";o.by=o.by.concat(r.by);}});});
   if(mid)D.players.forEach(q=>{if(String(q.id)===mid)return;          // other players' Holdings aimed at you
     withBoard(q.board,()=>Object.keys(PC).filter(n=>PC[n]>0))
     .forEach(n=>{let m=hitOf("h:"+n,"fd_others_without");
@@ -273,7 +281,7 @@ function wireDashExtras(host){const $=id=>host.querySelector("#"+id),sg=siegeSta
       conv?{}:{kind:"siege",tp:c.p.id,sid:c.st?c.st.id:null,by,aid:sg.aid||null}));save();render();});
   on("rtType","onchange",e=>{const d=(TMR[e.target.value]||{}).default;$("rtN").value=d==null?1:d;});
   on("rtAdd","onclick",()=>{const p=D.players[D.active]||{};realmTimers().push({type:$("rtType").value,label:($("rtLabel").value||"")+(p.name?" — "+p.name:""),pid:p.id,n:Math.round(+$("rtN").value)||0});save();render();});
-  on("rtTick","onclick",()=>{const w=curSeason()==="Winter";realmTimers().forEach(t=>stepRealmTimer(t,w));resolveRealm().forEach(x=>flash(x));save();render();});
+  on("rtTick","onclick",()=>{const w=curSeason()==="Winter";realmTimers().forEach(t=>stepRealmTimer(t,w));siegeRouts().forEach(x=>flash(x));resolveRealm().forEach(x=>flash(x));save();render();});
   host.querySelectorAll(".rtd").forEach(b=>b.onclick=()=>{const t=realmTimers()[+b.dataset.i];t.n=Math.max(0,t.n+(+b.dataset.d));resolveRealm().forEach(x=>flash(x));save();render();});
   host.querySelectorAll(".rtCap").forEach(b=>b.onclick=()=>{const T=realmTimers(),t=T[+b.dataset.i];if(!t)return;
     if(siegeDefenderHolds(t)){flash("A defender is inside: win the Siege Battle first");return;}
@@ -282,7 +290,8 @@ function wireDashExtras(host){const $=id=>host.querySelector("#"+id),sg=siegeSta
     resolveRealm().forEach(x=>flash(x));save();render();});
   host.querySelectorAll(".rtSack").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,c=host.querySelector('.rtSkW[data-i="'+i+'"]:checked'),k=c?+c.value:-1;
     if(siegeDefenderHolds(realmTimers()[i])){flash("A defender is inside: win the Siege Battle first");return;}
-    if(!confirm("Sack: raze the top Holding of each Ward, remove the chosen Ward, drop a tier, extort and set a Sack Timer?"))return;sackApply(i,k);save();render();});
+    const t0=realmTimers()[i],q0=t0&&pById(t0.tp),s0=q0&&settById(q0,t0.sid),vil=!!s0&&s0.tier==="Village"&&!s0.capital;
+    if(!confirm(vil?"Sack: extort, destroy the Village and set a Sack Timer?":"Sack: raze the top Holding of each Ward, remove the chosen Ward, drop a tier, extort and set a Sack Timer?"))return;sackApply(i,k);save();render();});
   host.querySelectorAll(".rtx").forEach(b=>b.onclick=()=>{realmTimers().splice(+b.dataset.i,1);save();render();});
   host.querySelectorAll(".rtBsb").forEach(b=>b.onclick=()=>{const t=realmTimers()[+b.dataset.i];if(!t)return;const M=mapState(),ck=Object.keys(M.camps).find(k=>M.camps[k].uid===t.bandit),q=pById(t.tp),s=q&&settById(q,t.sid);
     if(!ck||!s){flash("Bandit Army or Settlement gone");return;}const def=armiesInside(q,s)[0],gs=garrisonOf(q,s.id);
@@ -406,7 +415,7 @@ function wireDiplo(host){
   host.querySelectorAll(".dpa").forEach(b=>b.onclick=()=>{const x=cur();
     const act=b.dataset.act;
     if(act==="war"){x.war=true;x.sacredWar=false;x.trade=false;}   // declaring war ends trade
-    if(act==="peace"){x.war=false;x.sacredWar=false;x.truce=TRUCE_LEN;}
+    if(act==="peace"){x.war=false;x.sacredWar=false;x.truce=TRUCE_LEN;{const [pa,pb]=DIPLO_SEL.split("|");peaceEndSieges(pById(pa),pById(pb)).forEach(m=>flash(m));}}
     if(act==="trade")x.trade=true;
     if(act==="endtrade")x.trade=false;
     if(act==="nap")x.nap=true;

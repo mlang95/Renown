@@ -32,6 +32,10 @@ try:                                   # player-effect keyword (renown_data EXPO
     from renown_data import EXPOSED as _EXPOSED
 except Exception:
     _EXPOSED = "Exposed"
+try:                                   # Industry rule name (renown_data INDUSTRY_OF_PEACE; was "Ulterior Motive")
+    from renown_data import INDUSTRY_OF_PEACE as _IOP
+except Exception:
+    _IOP = "Industry of Peace"
 _COST = "(?:" + "|".join(sorted({"Upkeep", re.escape(_UPKEEP)})) + ")"
 F = re.I | re.A
 
@@ -44,6 +48,7 @@ REG = {
     # Charnel House: realm-wide, its Doubt rider applies to every player a Piety action gives Doubt. Plague Pit: its Immune Wavering Devotion is owner-only.
     "piety_extra_doubt":   ("clause", "hiwf", r"All Piety actions that give Doubt give an additional \**Doubt \+?(\d+)\**"),
     "wavering_immune":     ("clause", "hiwf", r"Immune Wavering Devotion"),
+    "peace_immune":        ("clause", "hiwfs", r"Immune " + re.escape(_IOP)),   # Grand Vizier (Established Cunning): may Oppose Industry Envoys at peace
     # "When your Piety actions give their target Faith, it gains Faith +1 more; when they give Doubt, it gains Doubt +1 more" (Unforgotten Shrine):
     # whole text (the clause split would cut it at the ";"); m[1] Domain, m[2] extra Faith, m[3] extra Doubt — each only where the action gave it
     "basilica_amp":        ("text", "hiwf", r"When your (\w+) actions give their target \**Faith\**, it gains \**Faith \+(\d+)\** more; when they give \**Doubt\**, it gains \**Doubt \+(\d+)\** more"),
@@ -55,7 +60,7 @@ REG = {
     "doubt_backlash_t":    ("clause", "hiwf", r"(Players whose actions targeting you would cause Doubt(?: \(before modifiers\))? gain Doubt \+\d+)"),
     "cant_target":         ("clause", "hiwf", r"(?:(?:can.t|cannot) be the target of (?:a |an )?(?=[\w ]+? action)|^(?=[\w ]+? actions can.t target you))([\w ]+?) action"),
     # ---- Envoys / actions ----
-    "foster_endorsed":     ("clause", "hiwf", r"Endorsed Foster Rebellion instead places Bandit Armies with (\d+) retinues"),
+    "foster_endorsed":     ("clause", "hiwf", r"Endorsed Foster Rebellion (?:instead )?places (?:Bandit Armies with|a Bandit Camp of) (\d+) [Rr]etinues"),
     "grand_vizier_alt":    ("clause", "hiwf", r"Unlocks Grand Vizier which uses your (Piety Value|Public Order)"),
     "no_envoy_cost":       ("clause", "hiwf", r"no longer pay cost for (\w+) Envoys"),
     "recoup_envoy":        ("clause", "hiwf", r"(Passed|Endorsed) (\w+) envoys \**Recoup (\d+) Gold"),
@@ -71,14 +76,16 @@ REG = {
     # Outlaw Rookery: in the Extort step, every Bandit Camp in its owner's Province is emptied into their Treasury
     "province_camp_extort":("clause", "hiwf", r"(?:Each Empire Phase|In (?:Spring|Summer|Fall|Winter))[,:] Extort the whole Treasury of every Bandit Camp within your Province"),
     "syndicate_camp_extort":("clause", "hiwf",r"Whenever a Bandit Camp within your Province Extorts, you Extort the Bandit Camp for half the amount"),
-    "forge_oppose_extort":("clause", "hiwf", r"Extort (\d+) anytime a player Opposes an Envoy of yours"),
+    "forge_oppose_extort":("clause", "hiwf", r"Extort (?:an additional )?(\d+) anytime a player Opposes an Envoy of yours"),   # Dec 3 2026: + Forgery Workshop's "an additional"
     "forge_retry":         ("clause", "hiwf", r"Once per Envoy Phase: attempt another Cunning Envoy if your Cunning Envoy Failed|(?:At the end of the Tally Phase,|Tally Phase end:) if a Cunning Envoy you sent Failed, you may send another Cunning Envoy"),
     # Jewelry Foundry / Polish House / Spice Merchant: m[1] Domain, m[2] Authority; aimed at declaration, target locked at Perform
     # Exposed X keyword: the same effect, Domain from DATA.rulesConst.EXPOSED_DOMAIN, m[1] = X (stacks)
     "exposed":             ("clause", "hiwf", r"^" + re.escape(_EXPOSED) + r" (\d+)$"),
     "envoy_invite":        ("text", "hiwf", r"a player may target you with a (\w+) Envoy\. If they do, that Envoy gains Authority \+(\d+)\. If it Passes or is Endorsed, the action must target you"),
-    "whisper_declare":   ("clause", "hiwf", r"Once per Personal Envoy Phase when a player sends an Envoy: that player must declare the specific Action & target they would Perform if the Envoy passes \(including sub-Actions\)|(?:In the )?Intrigue Phase[,:] choose a Personal Envoy: its sender must declare the specific action & target they would Perform if it passes \(including sub-Actions\)"),
+    "whisper_declare":   ("clause", "hiwf", r"Once per Personal Envoy Phase when a player sends an Envoy: that player must declare the specific Action & target they would Perform if the Envoy passes \(including sub-Actions\)|(?:In the )?Intrigue Phase[,:] choose (?:a Personal|an) Envoy: its sender must declare the specific action & target they would Perform if it passes \(including sub-Actions\)"),
     "envoy_next_fewer":    ("clause", "hiwf", r"send (\d+) fewer Envoys? next turn"),
+    # Black Hold (Dec 4 2026): each Winter every other player's Settlement inside the holder's Reach pays its tax to the holder (60_map.js blackHoldBy)
+    "bh_drain":            ("clause", "hiwf", r"^In Winter,? Destabilize every other player's Settlement within your Reach$"),
     "courier_defer":       ("clause", "hiwf", r"successfully Performed Personal Envoy can be Performed next turn|select a Personal Action you performed this turn"),
     "courier_auth_minus":  ("clause", "hiwf", r"(?:Once per (?:turn|Envoy Phase)(?: before voting)?|(?:In the )?Intrigue Phase): Authority (?:−|-)1 on (?:Target|one) Envoy"),
     "senate_intervene":    ("clause", "hiwf", r"Once per Envoy Phase: before players vote on an Envoy you choose, you may Condemn it if it's an At War player's Envoy, or Endorse it if it's an Ally's Envoy|(?:In the )?Intrigue Phase[,:] you may Condemn an At War player's Envoy or Endorse an Ally's Envoy"),
@@ -102,7 +109,7 @@ REG = {
     "siege_ignore_walls":  ("clause", "hiwf", r"Siege Timers ignore ([\w &]+?) Walls"),
     "siege_winter":        ("clause", "hiwf", r"Sieges Increment in Winter|Siege Timers count down in Winter"),
     "siege_double":        ("clause", "hiwf", r"Siege Timers (?:increment|count down) twice each turn"),
-    # Sacristy Redoubt: each count-down step of a Siege Timer on the owner's Settlement gives the sieging Army m[1] Fatigue tokens
+    # Sacristy Redoubt: each count-down step of a Siege Timer on the owner's Settlement worsens the sieging Army's Morale by m[1] (Dec 5 2026)
     "siege_fatigue":       ("clause", "hiwf", r"Whenever a Siege Timer against a Settlement you Control counts down, the sieging Army gains Fatigue \+(\d+)"),
     "immune_raze":         ("clause", "hiwf", r"Your Settlements gain Immune Raze"),
     # Fortified Church: the owner's Garrisons are never Fatigued (no Break check, no Fatigue token)
@@ -126,12 +133,17 @@ REG = {
     "spoils_reinforce":    ("clause", "hiwf", r"When your Army(?: of ([A-Z][\w' -]*?))? collects Spoils of War, it Reinforces (\d+) Retinues"),
     "toll_extort":         ("clause", "hiwf", r"Extort (\d+) when non-allied Army ends a (?:Move|Prowess) action within your Province"),
     "toll_diplomacy":      ("clause", "hiwf", r"when an Army ends a (?:Move|Prowess) action within your Province,? Perform a Diplomacy action targeting that army.s player"),
+    # Beacon Towers (Dec 3 2026): any March action by a player you're at War with lets you perform a Prowess action
+    "march_war_act":       ("clause", "hiwf", r"Whenever an at-War player performs a March action, you may (?:immediately )?perform a Prowess action"),
     "beacon_move":         ("clause", "hiwf", r"Whenever a non-allied Army ends a (?:Move|Prowess) action within your Province, you may immediately perform a (?:Move|Prowess) action"),
-    "beacon_start_move":   ("clause", "hiwf", r"(?:At the Start of the Empire Phase,|Empire Phase start:) you may select an Army within your Province and move it up to its modified Speed"),
+    # m[1] = the season it is limited to ("In Spring: Empire Phase start: …", Caravanery Dec 3 2026), none = every turn
+    "beacon_start_move":   ("clause", "hiwf", r"(?:In (Spring|Summer|Fall|Winter):\s*)?(?:At the Start of the Empire Phase,|Empire Phase start:) you may select an Army within your Province and move it up to its modified Speed"),
     "start_empire_move":   ("clause", "hiwf", r"(?:At the Start of the Empire Phase,|Empire Phase start:) you may perform a Move action"),
     "follow_move":         ("clause", "hiwf", r"Once per turn: when one of your Armies performs a Prowess action, that Army may perform another Prowess action"),   # Baggage Train (Nov 27 2026)
     "start_empire_spread": ("clause", "hiwf", r"(?:At the Start of the Empire Phase,|Empire Phase start:) you may perform an Endorsed Spread Truth"),
     # High Quartermaster (Sovereign Prowess): one of your Armies, anywhere, gains N Retinues of its type (no cost or Muster Timer, up to its cap)
+    # High Quartermaster (Sovereign Prowess, Dec 2 2026): Muster pays the Army's Supply after every flat Supply -X (never below 0)
+    "muster_supply_cut":   ("clause", "hiwfs", r"Supply -X also lowers your Muster cost"),
     "start_reinforce":     ("clause", "hiwfs", r"(?:At the Start of the Empire Phase,|Empire Phase start:) one of your Armies Reinforces (\d+) Retinues"),
     # Cipher Chamber: "choose one" of the two each Start of the Empire Phase (the board offers both until one is used)
     "cipher_block_army":   ("text", "hiwf", r"(?:At the Start of the Empire Phase,?|Empire Phase start:) (?:choose one: )?select an army you did not select last turn; that army gains Blocked"),
@@ -146,6 +158,7 @@ REG = {
     "immune_state_of_alarm":("clause", "hiwfs", r"Immune State of Alarm"),   # Warlord (Established Prowess)
     "immune_mounting_panic":("clause", "hiwf", r"Immune Mounting Panic"),
     "immune_invasion":     ("clause", "hiwf", r"Immune Invasion"),
+    "immune_local_unrest": ("clause", "hiwf", r"Immune Local Unrest"),   # Rogue Network (Dec 3 2026)
     # Baggage Train: your Armies never have Blocked (Siege, Sack, Sabotage, Cipher Chamber, a condemned Prowess Envoy)
     "immune_blocked":      ("clause", "hiwf", r"^(?:Gain |Your Armies gain )?Immune Blocked"),
     "fd_per_empire":       ("clause", "hiwf", r"^(?:[^:]+:\s*)?(?:Gain )?(Faith|Doubt) \+(\d+) (?:per|each) Empire Phase$"),
@@ -154,6 +167,7 @@ REG = {
     "faith_war":           ("clause", "hiwf", r"Faith \+(\d+) while (not )?at War"),
     "faith_sacred_war":    ("clause", "hiwf", r"While a Sacred War is active, gain (\d+) Faith during each Empire Phase"),
     "faith_per_war":       ("clause", "hiwf", r"Faith \+(\d+) for every player you.re At War with"),
+    "faith_army_inside":   ("clause", "hiwf", r"Faith \+(\d+) per Army within (?:its |this )?Settlement"),   # Castle Hall (Dec 4 2026): your Armies inside its Settlement
     "trade_partner_faith": ("clause", "hiwf", r"Faith \+(\d+) per Trade Partner with Craft (\d+)\+, and (?:each of those partners gains|those Trade Partners gain) Faith \+(\d+)"),
     # ---- economy ----
     "gold_per_craft":      ("clause", "hiwf", r"(?:Gain \+?|Gold \+)(\d+)(?: gold)? per (?:total )?Craft"),
@@ -175,7 +189,7 @@ REG = {
     # m[1] gold, m[2] "non-allied " when only non-allies pay, m[3] the value compared (Treasury, a Domain, Public Order)
     "extort_lower_treasury":("clause", "hiwf", r"Each Empire Phase[,:]? Extort (\d+) from each (non-allied )?player with a lower (Treasury|Piety|Prowess|Cunning|Industry|Public Order)(?: value)?"),
     # Diplomacy Phase (PHASE_REFORM): Embassy makes one Diplomacy action fail; Aristocratic Court Extorts both parties of others' actions
-    "embassy_fail":        ("clause", "hiwf", r"Once per Diplomacy (?:step|Phase)[,:] you may cause a Diplomacy action to fail"),
+    "embassy_fail":        ("clause", "hiwf", r"Once per Diplomacy (?:step|Phase)[,:] you may cause a (?:Diplomacy|Sign Treaty) action to fail"),
     "diplo_extort":        ("clause", "hiwf", r"Whenever another player performs a Diplomacy action targeting another player, Extort (\d+) from both players"),
     # Aristocratic Court: m[1] outcome word (Endorsed / Passed, default Passed), m[2] Domain
     "ep_action":           ("clause", "hiwf", r"Each Empire Phase[,:] perform an? (?:(Endorsed|Passed) )?(Diplomacy|Prowess|Cunning|Piety|Industry) action"),
@@ -192,15 +206,15 @@ REG = {
     "first_doubt":         ("text", "h", r"first\s+(?:(one|two|three|four|five|\d+)\s+)?\**Doubt\**\s+(?:(?:per|each) turn|each Empire Phase) reduced by (\d+)|reduce the first instance of Doubt[^.;]*?by (\d+)"),
     "extort_slot":         ("craw", "h", r"^\s*(?:In (?:Spring|Summer|Fall|Winter)[,:]\s*)?Extort\s*(\d+)(\s+twice)?\.?\s*$"),
     "no_upkeep_tier":      ("all", "h", r"No " + _COST + r" on (\w+) Infrastructure"),
-    "tax_double":          ("text", "h", r"Tax Income is Doubled"),
+    "tax_plus":            ("clause", "hiwf", r"^Tax\s*([+\-−])\s?(\d+)$"),   # keyword Tax +X / Tax -X (Dec 4 2026): each tax-paying Settlement
     "po_immune":           ("text", "h", r"No longer affected by all Public Order effects"),
     "po_band_double":      ("text", "h", r"^(.+?) effects are doubled for all players"),
     "immune_uprising":     ("text", "h", r"Immune Uprising"),
     "fd_others_without":   ("text", "h", r"each other player without (?:an? )?([^.;]+?) gains (Faith|Doubt)\s*\+(\d+)"),
     "fd_per_treaty":       ("text", "h", r"Other non-vassal players gain (Faith|Doubt)\s*\+(\d+) per Signed Treaty with you besides Peace"),
     "ep_lower":            ("text", "hM", r"Each Empire Phase[,:] each (?:other )?non-allied player with a lower (\w+) value gains (Faith|Doubt)\s*\+(\d+)"),
-    "build_timer":         ("all", "hM", "Build Timer\\s*([+\\-−])\\s?(\\d+)"),
-    "repair_timer":        ("all", "hM", "Repair Timer\\s*([+\\-−])\\s?(\\d+)"),
+    "build_timer":         ("all", "hiwM", "Build Timer\\s*([+\\-−])\\s?(\\d+)"),
+    "repair_timer":        ("all", "hiwM", "Repair Timer\\s*([+\\-−])\\s?(\\d+)"),
     "reach_plus":          ("text", "hMF", r"Reach\s*\+\s*(\d+)"),
     "reach_plus_rec":      ("json", "iw", r"Reach\s*\+\s*(\d+)"),
     "garrison":            ("text", "i", r"Your Settlements gain Garrisons"),
@@ -241,7 +255,10 @@ REG = {
     "faith_full_army":     ("clause", "hiwf", r"Each Empire Phase[,:] gain Faith \+(\d+) per Army with (\d+) Retinues"),
     "faith_first_improve": ("clause", "hiwf", r"Faith \+(\d+) the first time you perform an Improve action"),
     "piety_influence_next":("clause", "hiwf", r"Whenever you perform a Piety action, gain Influence \+(\d+) next Empire Phase"),
+    "cunning_act_faith":   ("clause", "hiwf", r"Whenever you perform a Cunning [Aa]ction, gain Faith \+(\d+)"),   # Smuggler's Nook (Dec 3 2026)
+    "extort_reduce":       ("clause", "hiwf", r"Whenever you are the target of an Extort, reduce the Extort amount by (\d+)"),   # Forgotten Catacombs (Dec 3 2026)
     "convert_rising":      ("clause", "hiwf", r"You may Convert at Rising Piety"),
+    "convert_immune":      ("clause", "hiwf", r"Immune Convert|Convert actions can.t target you"),
 }
 
 # ---- once-per / "may" tracker rows (the board's Once-per card) ----
@@ -415,7 +432,7 @@ def build_efx(ns, records, infra, wonders, strip_md):
             once = [{"c": c, "ph": once_phase(c), "game": bool(re.search(r"Once per game", c, F)), "x": None, "w": window_of(c)}
                     for c in _clauses(body) if c and re.search(r"\bOnce per\b", c, F) and once_phase(c)]
             if once: e["_once"] = once
-        if kind in ("h", "i"):
+        if kind in ("h", "i", "w"):   # Dec 4 2026: Wonders too (Colossus Speed +2 was never applied)
             sp = _speed_rows(text)
             if sp: e["_sp"] = sp
         if kind == "F":

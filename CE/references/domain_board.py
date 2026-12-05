@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # domain_board.py - landscape Domain Standing Board.
 #   * 4 Domain tracks 1-10 (tier marks: Rising 3, Established 6, Sovereign 10)
-#   * Renown track 0-30 with Era demarcations (Founding/Ascension/Eminence/Zenith)
+#   * Renown track 0-RENOWN_MAX with Era demarcations (Founding/Ascension/Eminence/Zenith/Collapse)
 #   * Domain standing definitions + Era standing table
 # Data-driven from renown_data. Usage: python domain_board.py [out.pdf]
 import sys, os
@@ -31,7 +31,7 @@ for face, fn in [("EBG", "EBGaramond-Regular.ttf"), ("EBG-B", "EBGaramond-Bold.t
 
 DOMAINS = ["Industry", "Prowess", "Cunning", "Piety"]
 DOMC = {"Industry": "#2E5A8C", "Prowess": "#9E2B25", "Cunning": "#3a3a42", "Piety": "#C6A024"}
-ERA_COL = ["#7d7566", "#6f7a52", "#5f7360", "#5a4f72"]
+ERA_COL = ["#7d7566", "#6f7a52", "#5f7360", "#5a4f72", "#6e3a34"]   # Founding … Zenith, Collapse (Dec 5 2026)
 INK = HexColor("#2b2620"); MUTE = HexColor("#6f6f77"); TAG = HexColor("#8a8072")
 PARCH = HexColor("#f4efe4"); FRAME = HexColor("#c9bfa8"); LINE = HexColor("#e6e2d8")
 
@@ -317,7 +317,9 @@ def build(out):
         ["Cities"] + [str(e["cities"]) for _, e in eras],
         ["Max Settlements"] + [str(e.get("max_settlements", "")) for _, e in eras],
         ["Influence / turn"] + [str(e["influence_per_turn"]) for _, e in eras],
+    ] + ([] if getattr(rd, "PHASE_REFORM", False) else [   # PHASE_REFORM: no Diplomacy Envoys, no Diplo Authority row
         ["Diplo Authority"] + [f"+{e.get('innate_diplomacy_influence', 0)}" for _, e in eras],
+    ]) + [
         ["Envoys"] + [str(e.get("envoys", "") or "").strip() for _, e in eras],
         ["Unlocks"] + [str(e.get("unlocks", "") or "—") for _, e in eras],
     ]

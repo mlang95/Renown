@@ -1,7 +1,7 @@
 // ---- Bandit camps (Nov 24 2026): every AI seat clears the camps in its Province while they are small, and walls its
 // Settlements against their Cunning actions. Levies beat a camp of up to ~20 Retinues before Eminence (aiWinChance), so
 // the window is the opening: a Muster Field and a first Army before the first Spring's camps, then Move onto every camp it
-// beats — urgently once one nears the Bandit Army threshold. Wooden Walls / Stone Walls (Authority -1 each on Bandit
+// beats — urgently once one nears the Bandit Army threshold. Wooden Walls / Stone Walls (Bolstered 1 each: Authority -1 on Bandit
 // Cunning actions targeting you) cut the Razes that otherwise keep a seat's Works actions on Repair.
 // Each lift raises a candidate to a share of the seat's best candidate score this turn (never lowers one).
 const AI_CAMP={first:2,urgentN:15,top:1.2,move:1.05,reinforce:0.9,walls:0.85};
@@ -62,5 +62,5 @@ function aiSoften(p,dry){const T=aiSoftenTargets(p);if(!T.size)return "";const M
     const serves={bandits:1},c={dom:"Prowess",act:"Move",cost:0,doubt:0,bandit:true,soften:true,serves,score:top*(big>=20?1.0:0.8),prio:"bandits",net:0,why:"wear down a camp ("+big+") — a full Army that would otherwise stand idle"};
     L.push(c);}
   lift(L.find(c=>c.act==="Build"&&c.sub==="b:Outlaw Rookery"),AI_CAMP.top,"Outlaw Rookery: the camps in its Province turn on others");
-  if(cm.some(x=>x.n>=(+BAN.cunningMin||10)))lift(L.find(c=>c.act==="Build"&&c.sub==="b:Chandlery"),AI_CAMP.walls,"Chandlery: Authority -1 on Bandit Cunning");
+  if(cm.some(x=>x.n>=(+BAN.cunningMin||10)))lift(L.find(c=>c.act==="Build"&&c.sub==="b:Chandlery"),AI_CAMP.walls,"Chandlery: Bolstered 1");
   return L.sort((x,y)=>y.score-x.score);};}

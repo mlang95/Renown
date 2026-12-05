@@ -67,7 +67,7 @@ function hudPopFill(){const pop=document.getElementById("hudPop");if(!pop||!HPOP
     '<div class="hp-r tot"><span>Influence this turn</span><b>'+inflPool(p)+'</b></div>';
   else if(k==="env"){const e=eraRec(),c=tCur(p),nx=PT(p).envNext;body='<div class="hp-r"><span>'+esc(currentEra())+' (Era)</span><b>'+(+e.personal_envoys||1)+'</b></div>'+
     (+c.envAdj?'<div class="hp-r"><span>adjust</span><b>'+(+c.envAdj>0?'+':'')+c.envAdj+'</b></div>':'')+(nx&&nx.turn===tTurn()?'<div class="hp-r"><span>'+esc(nx.src||"next turn")+'</span><b>'+nx.n+'</b></div>':'')+
-    '<div class="hp-r tot"><span>Personal Envoys</span><b>'+personalEnvoys(p)+'</b></div><div class="note">'+esc(e.envoys||"")+'</div>';}
+    '<div class="hp-r tot"><span>Envoys</span><b>'+personalEnvoys(p)+'</b></div><div class="note">'+esc(e.envoys||"")+'</div>';}
   else if(k==="po")body='<div class="hp-r"><span>Public Order</span><b>'+(h.po>0?'+':'')+h.po+' · '+esc(h.band)+'</b></div>'+
     '<div class="hp-r"><span>Pieces</span><b>Faith +'+h.pieceF+' / Doubt +'+h.pieceD+'</b></div>'+
     h.fRows.map(r=>'<div class="hp-r"><span>'+kwify(r.k)+'</span><b class="pos">Faith +'+r.n+'</b></div>').join("")+

@@ -8,8 +8,11 @@ SIMPLE = True
 # build_all_CE.bat: set PHASES=1|0. On: no Council vote: the Council Phase is the Works Phase (each player performs the Era's
 # Industry actions, no Envoy); in Spring the Diplomacy Phase (offers between players) replaces the Works Phase, the only one
 PHASE_REFORM = _os.environ.get("RENOWN_PHASES", "1") == "1"
+# Toggle (Dec 4 2026): True = completing an Edict raises the Renown tracker by 1 (Edicts speed up the Era);
+# False = Renown comes from the Rest Phase only, so each Era opens on a fixed turn (ERAS thresholds unchanged).
+EDICT_RENOWN = False
 vS = "-S"
-VERSION = f"0.5.0.1"
+VERSION = f"0.5.0.2"
 # ── DICE ─────────────────────────────────────────────────────────────────────
 # Single source for die size, shared with the combat engines. Every threshold
 # string below is an f-string built from these, so changing the die rewrites the
@@ -42,8 +45,27 @@ DICE_PROVENANCE = (f"d{FACES} | Focused {FOCUSED_THR}+ | Parry {PARRY_BASE}+ | "
                    f"Recover {RECOVER_BASE}+ | src {DICE_SOURCE}")
 # ── Balance constants (rules text + data strings read these) ─────────────────
 SACK_EXTORT_PER_TIER = 4000
+SPOILS_OF_WAR_PLAYER = 10000   # Dec 5 2026 (designer): a Battle won against another player Extorts this flat (was the losing Army's Supply); Bandits keep the Retinue type's value
 INTERCEPT_EXTORT_PER_CRAFT = 100   # Intercept Caravan: Extort this x target's Craft when they have no Trade Income
 WEALTH_EDICT_GOLD    = 50000
+# Grand Auctions (Dec 3 2026, designer) — back end only: not in the rules text or the board yet.
+# Every Summer from turn GRAND_AUCTION_FROM_TURN, at the start of Summer (before the Muster Phase and every other step), each prize
+# below that no player has won yet is auctioned, one at a time in the order listed; each prize is won once per game.
+# Open ascending: the first bid is at least GRAND_AUCTION_MIN, each raise at least GRAND_AUCTION_RAISE, and bidding ends when every
+# other player has passed. The winner pays the bid, split evenly among all other players (each share rounds down to the nearest 100).
+# A prize no one bids on stays for next Summer.
+GRAND_AUCTION_FROM_TURN = 34   # a Summer turn (turns 2, 6, 10, ... are Summer)
+GRAND_AUCTION_MIN    = 50000
+GRAND_AUCTION_RAISE  = 1000
+GRAND_AUCTION_DOMAIN_POINTS = 4
+GRAND_AUCTION_PRIZES = {
+    "Second Heritage":       "Gain a second Heritage that no player holds; you keep your own. You don't gain its starting pieces.",
+    "Extra Monument":        "Choose a Monument you don't have (another player may have completed it): place it in a Ward of its own, "
+                             "active at once. It doesn't score a Monument Edict. One no player has completed now counts as taken.",
+    "Domain Points":         f"Gain {GRAND_AUCTION_DOMAIN_POINTS} Domain Points and spend them at once.",
+    "Additional Settlement": "May have an additional Settlement.",
+    "Additional Army":       "May have an additional Army.",
+}
 MUSTER_RANGE         = 2
 MUSTER_NEEDS_FIELD   = False   # Nov 24 2026: anyone may Muster; the Muster Field is Muster Limit +5 (True = Muster needs an active Muster Field)
 MARCH_MULTIPLIER     = 2
@@ -130,6 +152,25 @@ CRUSADER        = "Righteous Fervour"
 # +X and, if it Passes or is Endorsed, its action must target you. Stacks: every Exposed X you have adds its X.
 EXPOSED         = "Exposed"
 EXPOSED_DOMAIN  = "Cunning"
+# Prepared [Action] X (player effect, designer Dec 2 2026): another player's Envoy can perform that action targeting you only
+# if its Net Authority is higher than X; its own outcome, Endorsed included, doesn't change.
+# Players only: Bandit actions never check it. Replaces the walls' "Authority -2 on Raze / Destabilize actions from players
+# targeting you"; both walls carry 1 (net 2+ clears it).
+PREPARED        = "Prepared"
+# Bolstered X (player effect, designer Dec 2 2026): Exposed's counterpart. Bandit Cunning actions targeting you have Authority -X;
+# every Bolstered X you have adds its X. On the walls in place of "Authority -1 on Bandit Cunning actions targeting you".
+BOLSTERED       = "Bolstered"
+# Industry of Peace (rule, designer Dec 2 2026; was "Ulterior Motive"): unless you're At War with the player sending it, you can't
+# Oppose an Industry Envoy. Immune Industry of Peace (Grand Vizier, Established Cunning) lifts it from its holder.
+INDUSTRY_OF_PEACE = "Industry of Peace"
+# Influence -X while At War with another player, flat (Dec 2 2026: written on Declare War and the At War definition; was an
+# INFLUENCE_GAIN row). Bandits don't count: everyone is always At War with them.
+AT_WAR_INFLUENCE = -4
+# Alliance Influence cut (Dec 2 2026, designer): was +1 per other Alliance member (INFLUENCE_GAIN), then briefly a flat +1 on the
+# Military and Defensive Alliance treaties
+# Every Condemned outcome: Influence -X at the next Empire Phase (Dec 2 2026: written on each Domain's Condemned outcome in
+# ENVOY_OUTCOMES; was the INFLUENCE_GAIN row "Condemned Envoy last turn")
+CONDEMNED_INFLUENCE = -4
 
 IMMUNE = "Immune"
 def immune(keyword):
@@ -245,16 +286,19 @@ GLOSSARY = {
     "Tactic":        "A choice both players make secretly and reveal together each Skirmish; it can shift Initiative, Strike, and Save rolls.",
     RANGER:         "Your Armies may carry a Ranged Weapon as their secondary weapon, as well as a Melee Weapon.",
     ADVANCED_RANGER: f"Your Armies may carry a {ONE_SHOT} Ranged Weapon and a second Ranged Weapon instead of a Melee Weapon: the {ONE_SHOT} weapon in the first Skirmish, the other Ranged Weapon after it.",
-    "Monument":      "A Domain's capstone Holding, one per game. Having one completes the Monument Edict.",
+    "Monument":      "A Domain's capstone Holding. Each Monument is unique: one per game, no duplicates. Its Monument Edict counts for the player who controls its Settlement, while it isn't Damaged.",
 
     # ── Empire keywords (referenced by Pursuits/Factions; DRAFTED — review wording) ──
     "Faith X":       "Gain X Faith: each Faith raises your Public Order track by 1 when resolved.",
     "Doubt X":       "Gain X Doubt: each Doubt lowers your Public Order track by 1 when resolved.",
     "Extort X":      "Take X from the stated source: the gold goes to you instead of its owner. One effect resolving is one Extort of the total it takes, however many players or times it names.",
     "Recoup X":      "Undo up to X of the cost you paid (refund gold, or remove Doubt gained).",
+    "Tax +X":        "Each of your Settlements that pays tax income gains X more tax income each Winter (Tax -X: X less).",   # Dec 4 2026 (designer)
 
     # ── Council, Influence & Envoys (from Rules; the political loop) ──
-    "Influence":     "The political currency: spend it to Support or Oppose Envoys. You gain it each Empire Phase from your Era, Trade Partners, Alliances, war, Holdings and Infrastructure.",
+    "Influence":     "The political currency: spend it to Support or Oppose Envoys. Each Empire Phase you gain your Era's Influence plus every Influence +X or -X you have.",
+    "[Domain] Authority +X":     "Your Envoys of that Domain start at Authority X higher.",
+    "[Domain] Max Influence +X": "Your Max Influence on that Domain's Envoys is X higher.",
     "Authority X":   "An automatic change to an Envoy's Authority from a Holding, Infrastructure or Faction, applied while it's sent and resolved (once the action and target are chosen, if it depends on them).",
     "Envoy":         "The currency of actions: send an Envoy to Perform an action during the Envoy Phase. Council Envoys act on the voted Domain; Personal Envoys are sent by Era progression.",
     "Vote":          "On each Envoy, every player except the sender, in clockwise order from the Host, must Support, Oppose, or Abstain. No talking during a vote.",
@@ -287,7 +331,7 @@ GLOSSARY = {
     "Domain":        "One of the four Domains: Industry, Prowess, Cunning, Piety. Spend Domain Points to raise its value; the value sets your Standing there.",
     "Domain Point":  "Gain {DOMAIN_POINTS_PER_TURN} each Rest Phase; spend to raise a Domain value by 1.",
     "Public Order":  f"A track from {PO_MIN} to {PO_MAX}, adjusted each turn by Faith minus Doubt; its band applies cumulative effects (see the Public Order table).",
-    "Edict":         "A scoring achievement. Grants the Realm +1 Renown every time one is achieved.",
+    "Edict":         "A scoring achievement." + (" Grants the Realm +1 Renown every time one is achieved." if EDICT_RENOWN else ""),
 
     # ── World ──
     "Bandit":        "Neutral hostile force; Bandit Camps spawn in Outlaw Country and on low Public Order.",
@@ -344,6 +388,8 @@ MORALE_GLOSSARY = {
 # Caps that the rules prose previously hard-coded. Pull these via {{VAL:...}} so
 # the rulebook can never drift from canon.
 ARMY_MAX_RETINUES   = 25   # maximum retinues a single Army may hold
+# Full-Army Influence cut (Dec 2 2026, designer: Influence comes from Holdings and Standings): was +1 per Army of ARMY_MAX_RETINUES
+# Retinues (INFLUENCE_GAIN "Fully Mustered Army")
 FRONT_LINE_MAX      = 10   # retinues placed in the front line per Skirmish (one Strike die each)
 RESERVE_MAX         = 5    # retinues held in reserve to replace front-line losses
 MORALE_DICE_MAX     = 5    # dice rolled on a Break or Panic check
@@ -351,12 +397,12 @@ ENDURANCE_REGAIN    = 2    # +Endurance restored to non-Strained armies in the R
 
 
 
-RETINUES = {
-    "Levy":           {"cost": 2000, "to_hit": 6, "endurance": 3, "shaking": 6, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
-    "Man-at-Arms":    {"cost": 4000, "to_hit": 5, "endurance": 4, "shaking": 5, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
-    "Marines":        {"cost": 6000, "to_hit": 5, "endurance": 4, "shaking": 4, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},   # Nov 28 2026: Endurance 3 -> 4
-    "Sergeant":       {"cost": 8000, "to_hit": 3, "endurance": 3, "shaking": 4, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
-    "Knight Templar": {"cost": 10000,"to_hit": 4, "endurance": 3, "shaking": 3, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
+RETINUES = {   # Dec 2 2026 (designer): costs halved (Muster and Winter Supply both read cost)
+    "Levy":           {"cost": 1000, "to_hit": 6, "endurance": 3, "shaking": 6, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
+    "Man-at-Arms":    {"cost": 2000, "to_hit": 5, "endurance": 4, "shaking": 5, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
+    "Marines":        {"cost": 3000, "to_hit": 5, "endurance": 4, "shaking": 4, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},   # Nov 28 2026: Endurance 3 -> 4
+    "Sergeant":       {"cost": 4000, "to_hit": 3, "endurance": 3, "shaking": 4, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
+    "Knight Templar": {"cost": 5000, "to_hit": 4, "endurance": 3, "shaking": 3, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
 }
 
 WEAPONS = {
@@ -372,14 +418,14 @@ WEAPONS = {
     "Flail":          {"ap": -2, "init":  1, "tier": "Wrought", "tags": [UNWIELDY, UNSTOPPABLE, CLEAVE, NO_PARRY]},
     "Halberd":        {"ap": -2, "init":  3, "tier": "Wrought", "tags": [TWO_H, HOOK_1]},
     "Battle Axe":     {"ap": -4, "init":  1, "tier": "Wrought", "tags": [TWO_H, STEADY, UNSTOPPABLE, CLEAVE, HOOK_2]},
-    "Cavalry Spear":  {"ap": -2, "init":  3, "tier": "Wrought", "tags": [UNWIELDY, UNSTOPPABLE, NO_PARRY], 'note': "Needs Stable; no Tower Shield or Florentine or Ranged Weapon; can't use the Defensive Formation Tactic.", 'tactics_banned': ["Defensive Formation"]},   # Nov 28 2026: AP -2 -> -1 (First Charge adds AP -1 while Charging)
+    "Cavalry Spear":  {"ap": -2, "init":  3, "tier": "Wrought", "tags": [UNWIELDY, UNSTOPPABLE, NO_PARRY], 'note': "Needs Stable; no Tower Shield or Florentine or Ranged Weapon; can't use the Defensive Formation Tactic.", 'tactics_banned': ["Defensive Formation"]},   # AP -2 (Nov 27 build: -1); Cavalry Charge adds AP -1 while Charging. Values confirmed by designer Dec 5 2026
     "Pike":           {"ap": -3, "init":  4, "tier": "Forged",  "tags": [TWO_H, UNWIELDY, DEADLY, UNSTOPPABLE, NO_PARRY]},   # Nov 28 2026: AP -4 -> -3
     "Morningstar":    {"ap": -3, "init":  1, "tier": "Forged",  "tags": [CLEAVE]},   # Nov 8 2026: Unwieldy dropped; Destroy Shield is thrown weapons only
     "Bastard Sword":  {"ap": -2, "init":  2, "tier": "Forged",  "tags": [STEADY, DEADLY, "Parry +1"], 'note': 'At the beginning of each equipment step, you may choose the 1H or 2H profile. Cannot Florentine.'},
     "2HBastard":      {"ap": -2, "init":  2, "tier": "Forged",  "tags": [TWO_H, UNSTOPPABLE, CLEAVE, "Parry +1"]},
     "War Hammer":     {"ap":-10, "init":  1, "tier": "Forged",  "tags": [TWO_H, STEADY, UNSTOPPABLE, HOOK_3]},   # Nov 8 2026: Destroy Shield is thrown weapons only
-    "Lance":          {"ap": -5, "init":  3, "tier": "Crafted", "tags": [STEADY, UNWIELDY, UNSTOPPABLE, NO_PARRY, DEADLY], 'note': "Needs Saddlery; no Tower Shield, Florentine, Ranged weapon; can't use the Defensive Formation Tactic.", 'tactics_banned': ["Defensive Formation"]},   # Nov 28 2026: AP -5 -> -4 (First Charge adds AP -1 while Charging)
-    "Falchion":       {"ap": -3, "init":  2, "tier": "Crafted", "tags": [STEADY, CLEAVE, "Parry +1"]},   # Nov 28 2026: was the "Estoc" id shown as Falchion; AP -3 -> -2, Unstoppable dropped
+    "Lance":          {"ap": -5, "init":  3, "tier": "Crafted", "tags": [STEADY, UNWIELDY, UNSTOPPABLE, NO_PARRY, DEADLY], 'note': "Needs Saddlery; no Tower Shield, Florentine, Ranged weapon; can't use the Defensive Formation Tactic.", 'tactics_banned': ["Defensive Formation"]},   # AP -5 (unchanged); Cavalry Charge adds AP -1 while Charging. Values confirmed by designer Dec 5 2026
+    "Falchion":       {"ap": -3, "init":  2, "tier": "Crafted", "tags": [STEADY, CLEAVE, "Parry +1"]},   # Nov 28 2026: was the "Estoc" id shown as Falchion; Unstoppable dropped, AP stays -3 (values confirmed by designer Dec 5 2026)
     "Estoc":          {"ap": -3, "init":  2, "tier": "Crafted", "tags": [STEADY, DEADLY, UNSTOPPABLE, "Parry +1", NEGATE_GUSSETED]},   # Nov 28 2026: new; Negate GUSSETED
     "Poleaxe":        {"ap": -5, "init":  3, "tier": "Crafted", "tags": [TWO_H, DEADLY, UNSTOPPABLE, HOOK_2]},   # Nov 8 2026: Destroy Shield is thrown weapons only
     "Claymore":       {"ap": -3, "init":  3, "tier": "Crafted", "tags": [TWO_H, CLEAVE, UNSTOPPABLE, "Parry +2"]},   # Nov 8 2026: Destroy Shield is thrown weapons only
@@ -958,7 +1004,7 @@ NODES = {
     "Chandlery": {
         "group": "g_devotion",
         "unlock": "-",
-        "innate": "Craft +1; Authority -1 on Cunning actions targeting you",
+        "innate": f"Craft +1; {PREPARED} Cunning 1; {BOLSTERED} 1",   # Dec 2 2026: was Authority -1 on Cunning actions targeting you (players and Bandits)
         "efficient": "Forestry",
         "monument": False},
     "Tannery": {
@@ -1094,7 +1140,7 @@ NODES = {
         "monument": False},
     "Market Square": {
         "group": "g_commerce",
-        "unlock": "Rising Industry",
+        "unlock": "1 Rising",   # Dec 4 2026 (designer): was Rising Industry (opens Senate Hall / Inquisitorial Palace lines without Industry)
         #"infrastructure_req": "Town Square",
         "innate": "Gold +1000; Craft +2",
         "efficient": "Courtyard",
@@ -1131,7 +1177,7 @@ NODES = {
     "Money Lending": {
         "group": "g_commerce",
         "unlock": "Established Industry",
-        "innate": "Once per Empire Phase: you may loan money to another player at 100 per 1000/turn interest (minimum 100); on Default: you may Declare War on them; Extort 1000",
+        "innate": "Once per Empire Phase: you may loan money to another player at 100 per 1000/turn interest (minimum 100); on Default: you may Declare War on them at once (ignoring Non-Aggression Pacts and Truce Timers); Extort 1000",
         "efficient": ["Merchant Quarter"],
         "monument": False},
     "Esteemed Bank": {
@@ -1151,7 +1197,7 @@ NODES = {
         "group": "g_logistics",
         "unlock": "-",
         "natural": True,
-        "innate": "Authority -2 on Intercept Caravan actions targeting you; Speed -2 to non-allied Armies in your Province",
+        "innate": f"Speed +2; In Spring: Extort 1000; {PREPARED} Intercept Caravan 1; Speed -2 to non-allied Armies in your Province; In Spring: Empire Phase start: you may select an Army within your Province and move it up to its modified Speed",   # Dec 3 2026 (designer): was Authority -2 on Intercept Caravan actions targeting you; + the Empire Phase start move (from Beacon Towers), Spring only
         "efficient": ["Courier Network"],
         "monument": False},
     "Stable": {
@@ -1164,13 +1210,13 @@ NODES = {
     "Ropewalk": {
         "group": "g_logistics",
         "unlock": "Rising Prowess",
-        "innate": "Unlocks Marines for Muster; gain Beachhead Assault",#Gold +500; Supply -200   (Nov 23 2026: was "Import Marines Supply +2000")
+        "innate": "Unlocks Marines for Muster; gain Steady",#Gold +500; Supply -200   (Nov 23 2026: was "Import Marines Supply +2000")
         "efficient": "Harbor",
         "monument": False},
     "Sail Loft": {
         "group": "g_logistics",
         "unlock": "Established Prowess",
-        "innate": "Speed +3; gain Ferry Reinforcements", #Gold +500; Upkeep -500
+        "innate": "Speed +3; gain Reinforce 5", #Gold +500; Upkeep -500
         "efficient": "Ropewalk",
         "monument": False},
     "Shipyard": {
@@ -1207,7 +1253,7 @@ NODES = {
         "group": "g_logistics",
         "unlock": "Rising Prowess",
         #"infrastructure_req": "Muster Field",
-        "innate": "Faith +1 while at War; Unlocks Man-at-Arms for Muster", #; Armies gain Immune Strained
+        "innate": "Faith +2 while at War; Unlocks Man-at-Arms for Muster",   # Dec 3 2026 (designer): Faith +1 -> +2 #; Armies gain Immune Strained
         "efficient": "Conditioning Field",
         "monument": False},
     "Interrogation Chambers": {
@@ -1231,7 +1277,7 @@ NODES = {
     "Abbey": {
         "group": "g_devotion",
         "unlock": "Established Piety",
-        "innate": "Upkeep -1500; Authority -2 on Piety actions targeting you", #Once per Envoy Phase: Authority +2 another player's Piety Envoy;
+        "innate": f"Upkeep -1500; {PREPARED} Piety 1",   # Dec 3 2026 (designer): was Authority -2 on Piety actions targeting you #Once per Envoy Phase: Authority +2 another player's Piety Envoy;
         "efficient": "Priory",
         "monument": False},
     "Reliquary": {
@@ -1244,13 +1290,13 @@ NODES = {
         "group": "g_devotion",
         "unlock": "Established Piety",
         #"infrastructure_req": "Chapel",
-        "innate": "Influence +2; Your Settlements gain Reach +2", #Other players with lower Piety value can't Oppose your Piety Envoys
+        "innate": "Faith +2; Influence +2; Reach +2",   # Dec 4 2026 (designer): Faith +2 added   #Other players with lower Piety value can't Oppose your Piety Envoys
         "efficient": ["Abbey"],
         "monument": False},
     "Execution Dock": {
         "group": "g_devotion",
         "unlock": "Established Piety",
-        "innate": "Authority -2 on Foster Rebellion actions targeting you; Players whose actions targeting you would cause Doubt (before modifiers) gain Doubt +1",
+        "innate": f"{PREPARED} Foster Rebellion 1; Players whose actions targeting you would cause Doubt (before modifiers) gain Doubt +1",   # Dec 3 2026 (designer): was Authority -2 on Foster Rebellion actions targeting you
         "efficient": "Interrogation Chambers",
         "monument": False},
     "Hospitaller": {
@@ -1270,14 +1316,14 @@ NODES = {
     "Bell Tower": {
         "group": "g_court",
         "unlock": "Rising Piety",
-        "innate": "Influence +1; Upkeep -1500",
+        "innate": "Faith +1; Influence +1; Upkeep -1500",   # Dec 4 2026 (designer): Faith +1 added
         "efficient": "Jester's Court",
         "monument": False},
     "Embassy": {
         "group": "g_court",
         "unlock": "Established Piety",
         #"infrastructure_req": "Library",
-        "innate": "Once per Diplomacy Phase: you may cause a Diplomacy action to fail; Other non-vassal players gain Faith +1 per Signed Treaty with you besides Peace",
+        "innate": "Once per Diplomacy Phase: you may cause a Sign Treaty action to fail; Other non-vassal players gain Faith +1 per Signed Treaty with you besides Peace",
         "efficient": "Bell Tower",
         "monument": False},
     "Granary": {
@@ -1313,13 +1359,13 @@ NODES = {
     "Conditioning Field": {
         "group": "g_logistics",
         "unlock": "Rising Prowess",
-        "innate": "Faith +1 while not at War; Armies gain Nimble; gain Immune Unwieldy",
+        "innate": "Armies gain Nimble; gain Immune Unwieldy",   # Dec 3 2026 (designer): Faith +1 while not at War moved to Grand Tournament (+2)
         "efficient": ["Courtyard"],
         "monument": False},
     "Grand Tournament": {
         "group": "g_logistics",
         "unlock": "Established Prowess",
-        "innate": "Reach +1; Armies gain Riposte", #3x in the Intrigue Phase: exchange 500 gold for Influence +1; ; Parry +1
+        "innate": "Faith +2 while not at War; Armies gain Riposte",   # Dec 3 2026 (designer): peace Faith moved here from Conditioning Field; Reach +1 dropped #3x in the Intrigue Phase: exchange 500 gold for Influence +1; ; Parry +1
         "efficient": ["Coliseum"],
         "monument": False},
     "Apothecary": {
@@ -1376,14 +1422,14 @@ NODES = {
         "group": "g_court",
         "unlock": "-",
         "natural": True,
-        "innate": "Intrigue Phase: Authority -1 on one Envoy", # Once per Envoy Phase: select a Personal Action you performed this turn. Next turn, you may perform that action in the Empire Phase, but you send 1 fewer Envoy next turn.
+        "innate": "In Spring: Extort 1000; Intrigue Phase: Authority -1 on one Envoy", # Once per Envoy Phase: select a Personal Action you performed this turn. Next turn, you may perform that action in the Empire Phase, but you send 1 fewer Envoy next turn.
         "efficient": ["Inn","Animal Husbandry"],
         "monument": False},
     "Toll House": {
         "group": "g_secrecy",
         "unlock": "Rising Cunning",
         "natural": True,
-        "innate": "Extort 2000 when non-allied Army ends a Prowess action within your Province", # Once per turn: when an Army ends a Move action within your Province, Perform a Diplomacy action targeting that army's player; 
+        "innate": "In Spring: Extort 1000; Extort 2000 when non-allied Army ends a Prowess action within your Province", # Once per turn: when an Army ends a Move action within your Province, Perform a Diplomacy action targeting that army's player; 
         "efficient": ["Caravanery"],
         "monument": False},
     "College of Engineering": {
@@ -1408,19 +1454,19 @@ NODES = {
     "Smuggler's Nook": {
         "group": "g_secrecy",
         "unlock": "Established Cunning",
-        "innate": "Whenever a Bandit Camp within your Province Extorts, you Extort the Bandit Camp for half the amount",
+        "innate": "Whenever you perform a Cunning Action, gain Faith +1",
         "efficient": ["Secret Cellar"],
         "monument": False},
     "Syndicate Hub": {
         "group": "g_secrecy",
         "unlock": "Established Cunning",
-        "innate": "Both Bandit Camps & you have Authority +1 on Personal Cunning Envoys; Endorsed Foster Rebellion instead places Bandit Armies with 25 retinues",
+        "innate": "Both Bandit Camps & you have Authority +1 on Cunning Envoys; Endorsed Foster Rebellion places a Bandit Camp of 25 Retinues instead",   # Dec 4 2026 (designer): a camp, not an Army
         "efficient": ["Rogue Network"],
         "monument": False},
     "Rogue Network": {
         "group": "g_secrecy",
         "unlock": "Established Cunning",
-        "innate": "Whenever any player or Bandit performs a Cunning action, it Extorts 1000 more from its target",
+        "innate": "Immune Local Unrest; Whenever any player or Bandit performs a Cunning action, it Extorts 1000 more from its target",   # Dec 3 2026 (designer): + Immune Local Unrest
         "efficient": ["Smuggler's Nook"],
         "monument": False},
     "Black Market": {
@@ -1432,13 +1478,13 @@ NODES = {
     "Dark Scriptorium": {
         "group": "g_secrecy",
         "unlock": "Rising Cunning",
-        "innate": "Extort 500 anytime a player Opposes an Envoy of yours",
+        "innate": "Influence +1; Extort 500 anytime a player Opposes an Envoy of yours",
         "efficient": ["Alchemy"],
         "monument": False},
     "Forgery Workshop": {
         "group": "g_secrecy",
         "unlock": "Established Cunning",
-        "innate": "Tally Phase end: if a Cunning Envoy you sent Failed, you may send another Cunning Envoy",
+        "innate": "Extort an additional 500 anytime a player Opposes an Envoy of yours; Tally Phase end: if a Cunning Envoy you sent Failed, you may send another Cunning Envoy",
         "efficient": ["Dark Scriptorium"],
         "monument": False},
     "Toxicarium": {
@@ -1456,14 +1502,14 @@ NODES = {
     "Plague Pit": {
         "group": "g_secrecy",
         "unlock": "Established Cunning",
-        "innate": "Indecisive, Aimless, & Recession effects are doubled for all players; Immune Wavering Devotion",#Cunning actions give an additional Doubt +1 to Target; 
+        "innate": "Indecisive, Aimless, & Impoverished effects are doubled for all players; Immune Wavering Devotion",#Cunning actions give an additional Doubt +1 to Target; 
         "efficient": ["Charnel House"],
         "monument": False},
     "Ossuary Crypt": {
         "group": "g_secrecy",
         "unlock": "Sovereign Cunning + Established Piety",
         #"infrastructure_req": "Chapel",
-        "innate": "No longer affected by all Public Order effects (positive or negative); Convert actions can't target you",#Convert actions can't target you
+        "innate": "No longer affected by all Public Order effects (positive or negative): no Uprisings, Living Saints or Duress; Gain Immune Convert",   # Dec 4 2026 (designer): was "Convert actions can't target you"
         "efficient": ["Plague Pit"],
         "monument": True},
     "Pilgrimage Site": {
@@ -1483,13 +1529,13 @@ NODES = {
         "unlock": "Established Cunning",
         #"infrastructure_req": "Dirt Roads",
         "natural": True,
-        "innate": "Empire Phase start: you may select an Army within your Province and move it up to its modified Speed; Whenever a non-allied Army ends a Prowess action within your Province, you may immediately perform a Prowess action",
+        "innate": "Supply -1000; Whenever an at-War player performs a March action, you may perform a Prowess action",   # Dec 3 2026 (designer): was "Empire Phase start: … move it up to its modified Speed (now Caravanery); Whenever a non-allied Army ends a Prowess action within your Province, you may immediately perform a Prowess action"
         "efficient": "Toll House",
         "monument": False},
     "Forgotten Catacombs": {
         "group": "g_secrecy",
         "unlock": "Rising Cunning",
-        "innate": "Cunning actions targeting you can't be Endorsed",
+        "innate": "Whenever you are the target of an Extort, reduce the Extort amount by 500", #Cunning actions targeting you can't be Endorsed
         "efficient": "Inn",
         "monument": False},
     "Charcoal Burner": {
@@ -1517,7 +1563,7 @@ NODES = {
         "group": "g_works",
         "unlock": "Rising Cunning",
         "natural": True,
-        "innate": "Faith +1; Upkeep -1500",
+        "innate": "Faith +1; Upkeep -4000",
         "efficient": ["Workyard"],
         "monument": False},
     "Levy Hall": {
@@ -1562,7 +1608,7 @@ NODES = {
         "monument": False},
     "Citadel": {
         "group": "g_works",
-        "unlock": "Established Industry",
+        "unlock": "Rising Industry",   # Dec 4 2026 (designer): was Established Industry; the fork (one Citadel, one rider) keeps the fortress Monuments rare
         #"infrastructure_req": "Stone Walls",
         "innate": "Siege Timer +4; May Muster an Army in a Settlement under Siege and its Muster Timers count down",
         "efficient": ["Supply Depot"],
@@ -1570,13 +1616,13 @@ NODES = {
     "Tenebrous Oubliette": {
         "group": "g_works",
         "unlock": "Established Cunning",
-        "innate": "Reach +1; Whenever another player within your Province Supports, reduce that Support by 2",
+        "innate": "Reach +2; Whenever a bordering player Supports, reduce that Support by 2",   # Dec 4 2026 (designer): was "another player within your Province"; Reach +1 -> +2
         "efficient": ["Citadel"],
         "monument": False},
     "Black Hold": {
         "group": "g_works",
-        "unlock": "Sovereign Cunning + Established Industry",
-        "innate": "Reach +2; Whenever another player within your Province sends a Personal Envoy, it gains Authority -2",
+        "unlock": "Sovereign Cunning + Rising Industry",   # Dec 4 2026 (designer): was Sovereign Cunning + Established Industry
+        "innate": "Reach +3; In Winter, Destabilize every other player's Settlement within your Reach; Whenever a bordering player sends an Envoy, it gains Authority -1",   # Dec 4 2026 (designer): Reach +2 -> +3; + the Winter Destabilize (vampire: it feeds on what its Reach covers); bordering Envoys Authority -2 -> -1 (Prepared -2 tried, reverted)
         "efficient": ["Tenebrous Oubliette"],
         "monument": True},
     "Fortified Church": {
@@ -1587,7 +1633,7 @@ NODES = {
         "monument": False},
     "Sacristy Redoubt": {
         "group": "g_works",
-        "unlock": "Sovereign Piety + Established Industry",
+        "unlock": "Sovereign Piety + Rising Industry",   # Dec 4 2026 (designer): was Sovereign Piety + Established Industry
         #"infrastructure_req": "Keep",
         "innate": "Whenever a Siege Timer against a Settlement you Control counts down, the sieging Army gains Fatigue +1; Your Settlements gain Immune Raze",
         "efficient": ["Fortified Church"],
@@ -1595,7 +1641,7 @@ NODES = {
     "Castle Hall": {
         "group": "g_works",
         "unlock": "Established Prowess",
-        "innate": "Doubt +1; Upkeep -2000; Tax Income is Doubled; Your Settlements gain Reach +2",
+        "innate": "Doubt +1; Faith +1 per Army within Settlement; Upkeep -2000; Tax +2000; Reach +2",   # Dec 4 2026 (designer): Faith per Army added (Prowess passive Faith); was Tax Income is Doubled; Tax +1000 -> +2000
         "efficient": ["Citadel"],
         "monument": False},
     "War College": {
@@ -1632,7 +1678,7 @@ NODES = {
     "List Yard": {                # Nov 8 2026: moved to the tournament branch
         "group": "g_arms",
         "unlock": "Established Prowess",
-        "innate": "Gain Florentine",
+        "innate": "Faith +1; Gain Florentine",
         "efficient": "Grand Tournament",
         "monument": False},
     "Fighting School": {          # DEPRECATED Nov 8 2026: replaced by Skirmish Field
@@ -1680,19 +1726,19 @@ NODES = {
     "College of Arms": {
         "group": "g_arms",
         "unlock": "Sovereign Industry",
-        "innate": "Unlocks Heater Shield; Unlocks Chainmail",   # Nov 16 2026: + Phalanx. Nov 8 2026: "Shields gain Immune Destroy Shield" removed (the Heater carries it)
+        "innate": "Supply -1000; Unlocks Heater Shield; Unlocks Chainmail",   # Nov 16 2026: + Phalanx. Nov 8 2026: "Shields gain Immune Destroy Shield" removed (the Heater carries it)
         "efficient": "Pavisiers' Yard",
         "monument": True},
     "Imperial Palace": {
         "group": "g_works",
-        "unlock": "Sovereign Prowess + Established Industry",
+        "unlock": "Sovereign Prowess + Rising Industry",   # Dec 4 2026 (designer): was Sovereign Prowess + Established Industry
         #"infrastructure_req": "Keep",
         "innate": "If your Envoy would fail, it passes instead; Each Empire Phase: each non-allied player with a lower Prowess value gains Doubt +2",
         "efficient": "Castle Hall",
         "monument": True},
     "Artillery Park": {
         "group": "g_logistics",
-        "unlock": "Sovereign Prowess + Established Industry",
+        "unlock": "Sovereign Prowess + Rising Industry",   # Dec 4 2026 (designer): was Sovereign Prowess + Established Industry
         ##"infrastructure_req": "Magistrate's Hall",
         "innate": "Siege Timers ignore Wooden & Stone Walls; Unlocks Arquebus",
         "efficient": "Abatis Field",
@@ -1707,7 +1753,7 @@ NODES = {
     "Thieves' Guild": {
         "group": "g_secrecy",
         #"infrastructure_req": "Stone Roads",
-        "unlock": "Sovereign Cunning + Established Industry",
+        "unlock": "Sovereign Cunning",   # Dec 4 2026 (designer): was Sovereign Cunning + Established Industry
         "innate": "Whenever you Extort 500 or more, Gold +500",
         "efficient": ["Black Market"],
         "monument": True},
@@ -1720,7 +1766,7 @@ NODES = {
         "monument": True},
     "Papal Palace": {
         "group": "g_devotion",
-        "unlock": "Sovereign Piety + Established Industry",
+        "unlock": "Sovereign Piety",   # Dec 4 2026 (designer): was Sovereign Piety + Established Industry
         #"infrastructure_req": "Cathedral",
         "innate": "In Fall: you may perform Tithe on each other player with lower Piety; You no longer pay cost for Piety Envoys",
         "efficient": ["Monastery"],
@@ -1743,7 +1789,7 @@ NODES = {
         "group": "g_devotion",
         "unlock": "Sovereign Piety",
         #"infrastructure_req": "Cathedral",
-        "innate": "Gold +100 per Faith; Empire Phase start: you may perform an Endorsed Spread Truth",
+        "innate": "Faith +2; Gold +500 per Faith; Empire Phase start: you may perform an Endorsed Spread Truth",   # Dec 4 2026 (designer): was Gold +100 per Faith, no Faith
         "efficient": "Unforgotten Shrine",
         "monument": True},
     "Manor House": {
@@ -1751,7 +1797,7 @@ NODES = {
         "unlock": "Sovereign Industry",
         #"infrastructure_req": "Aqueducts",
         "natural": True,
-        "innate": "Gold +200 per active Holding in your Hamlets",   # Nov 27 2026: was per active Natural Holding
+        "innate": "Gold +100 per active Holding in your Hamlets",   # Nov 27 2026: was per active Natural Holding; Dec 4 2026: +200 -> +100 (scaling gold now repeats in Fall)
         "efficient": ["Spice Merchant", "Winery", "Cidery", "Meadery", "Mill"],
         "hamlet_only": True,   # Nov 28 2026: built only in a Hamlet (rules: HAMLET_ONLY_TEXT; board: canPlace; only all-Natural routes lead to it)
         "monument": True},
@@ -1791,7 +1837,7 @@ NODES = {
     "Whispering Undercroft": {
         "group": "g_secrecy",
         "unlock": "Sovereign Cunning",
-        "innate": "Intrigue Phase: choose a Personal Envoy: its sender must declare the specific action & target they would Perform if it passes (including sub-Actions). If it passes, they must Perform that declared action at the declared target; You cast all of your votes in the Tally Phase",
+        "innate": "You cast all of your votes in the Tally Phase; Intrigue Phase: choose an Envoy: its sender must declare the specific action & target they would Perform if it passes (including sub-Actions). If it passes, they must Perform that declared action at the declared target",
         "efficient": "Cipher Chamber",
         "monument": True},
     "Outrider Intercept Post": {
@@ -1998,7 +2044,7 @@ MONUMENT_TRACK_OBJECTIVE = {
 # One-line Wonder summaries (playstyle reference). The gist of each Wonder's
 # empire_bonus, for choosing a playstyle (no numbers) — edit the Wonder first, then this line.
 WONDER_SUMMARY = {
-    "Colossus":              "Backs Its Own Prowess Envoys, Faster Armies & Sieges, Immune Blunder",
+    "Colossus":              "Backs Its Own Prowess Envoys, Faster Armies & Sieges, Immune Panic",
     "The Grand Exchange":    "Trades with More Players, Double Trade Income",
     "The Eternal Sepulchre": "Public Order Never Falls Low, Wider Reach",
     "High Chancery":         "Endorses One of Its Own Envoys",
@@ -2052,8 +2098,8 @@ FACTIONS = {
         'strength': 'Medium',
         'mechanic_name': 'The Monarch',
         'deprecated': True,   # its Council-vote mechanic has nothing to act on under PHASE_REFORM
-        'summary': "Chooses every Council Envoy's Domain; abstains every Personal Envoy",
-        'mechanic': "Each Council Phase, you choose every Council Envoy's Domain. You abstain every Personal Envoy.",
+        'summary': "Chooses every Council Envoy's Domain; abstains every Envoy",
+        'mechanic': "Each Council Phase, you choose every Council Envoy's Domain. You abstain every Envoy.",
         'pair': 'Senate Hall, Aristocratic Court',
         'complement': 'Royal Pavilion',
     },
@@ -2137,8 +2183,8 @@ FACTIONS = {
         'difficulty': 'Low',
         'strength': 'Low',
         'mechanic_name': 'Independent, but Ambitious',
-        'summary': 'Always Abstains; 2 Influence to sway your Envoys by 1; Personal Envoys +1; no votes or Council Envoys',
-        'mechanic': "You Abstain on every vote on other players' Envoys, and other players must spend 2 Influence to affect your Envoys by 1. Your Personal Envoys have Authority +1. You can't vote nor send Council Envoys.",
+        'summary': 'Always Abstains; 2 Influence to sway your Envoys by 1; Envoys +1; no votes or Council Envoys',
+        'mechanic': "You Abstain on every vote on other players' Envoys, and other players must spend 2 Influence to affect your Envoys by 1. Your Envoys have Authority +1. You can't vote nor send Council Envoys.",
         'pair': 'Studium Generale, Whispering Undercroft',
         'complement': 'Manor House',
     },
@@ -2306,7 +2352,7 @@ FACTIONS = {
         'strength': 'Medium',
         'mechanic_name': 'Palatine',
         'summary': "Allies' Envoys +1; may spend allies' Influence",
-        'mechanic': "Each player allied with you has Authority +1 on their Personal Envoys. Once per Envoy Phase, you may spend 1 of an ally's Influence, targeting your own Envoys if you wish.",
+        'mechanic': "Each player allied with you has Authority +1 on their Envoys. Once per Envoy Phase, you may spend 1 of an ally's Influence, targeting your own Envoys if you wish.",
         'pair': 'Senate Hall, Studium Generale',
         'complement': 'Aristocratic Court',
     },
@@ -2366,7 +2412,7 @@ FACTIONS = {
         'strength': 'Medium',
         'mechanic_name': 'Friends in High Places',
         'summary': 'Rewards players who support your Envoys',
-        'mechanic': 'When a player Supports a Personal Envoy you sent and it passes, they gain Faith +1; if that Personal Envoy is Endorsed, they Extort 500 gold from you.',
+        'mechanic': 'When a player Supports an Envoy you sent and it passes, they gain Faith +1; if that Envoy is Endorsed, they Extort 500 gold from you.',
         'pair': 'Aristocratic Court, Senate Hall',
         'complement': 'Imperial Palace',
     },
@@ -2378,7 +2424,7 @@ FACTIONS = {
         'strength': 'Low',
         'mechanic_name': 'Pestilence',
         'summary': 'Neighbours gain Doubt; Retinues have Poison',
-        'mechanic': "Each bordering player gains Doubt +1 each Empire Phase. Your Settlements have Reach +2, and all your Retinues have Poison. You can't build an Apothecary, Infirmary, or Hospitaller.",
+        'mechanic': "Each bordering player gains Doubt +1 each Empire Phase. Reach +2. All your Retinues have Poison. You can't build an Apothecary, Infirmary, or Hospitaller.",
         'pair': 'Ossuary Crypt, Inquisitorial Palace',
         'complement': 'Outlaw Rookery',
     },
@@ -2390,7 +2436,7 @@ FACTIONS = {
         'strength': 'Low',
         'mechanic_name': 'The Highest Bidder',
         'summary': "Can't war or be warred on; allied to the highest bidder",
-        'mechanic': "You can't Declare War and can't be the target of a Declare War action, and you sign an Alliance only as below (the usual Alliance limits don't apply to it). Each Winter Negotiation Phase you must accept the highest Negotiate that offers you a Military or Defensive Alliance plus gold next Winter. Until that gold is paid you are its mercenary: you must Support each of its Envoys with at least 1 Influence. Leaving that Alliance before then puts you At War with it.",   # Dec 2 2026: the Winter bid
+        'mechanic': "You can't Declare War and can't be the target of a Declare War action, and you sign an Alliance only as below (the usual Alliance limits don't apply to it). Each Winter Negotiation Phase you must accept the highest Negotiate that offers you a Military or Defensive Alliance plus gold per turn until next Winter. Until next Winter you are its mercenary: you must Support each of its Envoys with at least 1 Influence. Leaving that Alliance before then puts you At War with it.",   # Dec 2 2026: the Winter bid
         'pair': 'Aristocratic Court, Manor House',
         'complement': 'Baggage Train',
     },
@@ -2428,7 +2474,7 @@ FACTIONS = {
         'strength': 'High',
         'mechanic_name': 'Double Speak',
         'summary': 'Diplomacy Envoys run on Cunning Standing and may become Cunning actions; no wars or Alliances',
-        'mechanic': "Your Diplomacy Envoys start at Authority equal to your Cunning rank, and your Max Influence on Diplomacy Envoys is your Cunning rank. Whenever your Personal Diplomacy Envoy passes or is endorsed, you may instead perform a Cunning action. You can't perform Declare War or Sacred War actions, and you can't be a member of an Alliance.",
+        'mechanic': "Your Diplomacy Envoys use the Authority and Max Influence your Cunning Standing gives. Whenever your Diplomacy Envoy passes or is endorsed, you may instead perform a Cunning action. You can't perform Declare War or Sacred War actions, and you can't be a member of an Alliance.",
         'pair': "Aristocratic Court, Whispering Undercroft",
         'complement': 'Artillery Park',
     },
@@ -2779,7 +2825,7 @@ INFRASTRUCTURE = {'Dirt Roads': {'upkeep': 0,
                   'requirement': 'None'},
  'Wooden Walls': {'upkeep': 500,
                   'upkeep_frequency': 'each Winter',
-                  'empire_bonus': "Siege Timer +1; Authority -2 on Raze actions from players targeting you; Authority -1 on Bandit Cunning actions targeting you",
+                  'empire_bonus': f"Siege Timer +1; {PREPARED} Raze 1; {BOLSTERED} 1",   # Dec 2 2026: was Authority -2 on Raze actions from players targeting you
                   'tier': 'Primitive',
                   'build_time': 1,
                   'requirement': 'None'},
@@ -2791,7 +2837,7 @@ INFRASTRUCTURE = {'Dirt Roads': {'upkeep': 0,
                  'requirement': 'Dirt Roads'},
  'Town Hall': {'upkeep': 1000,
                'upkeep_frequency': 'each Winter',
-               'empire_bonus': 'Upkeep -500',
+               'empire_bonus': 'Upkeep -3000',
                'tier': 'Developed',
                'build_time': 2,
                'requirement': 'Town Square'},
@@ -2803,7 +2849,7 @@ INFRASTRUCTURE = {'Dirt Roads': {'upkeep': 0,
                   'requirement': 'Muster Field'},
  'Stone Walls': {'upkeep': 1000,
                  'upkeep_frequency': 'each Winter',
-                 'empire_bonus': "Siege Timer +1; Authority -2 on Destabilize actions from players targeting you; Authority -1 on Bandit Cunning actions targeting you",
+                 'empire_bonus': f"Siege Timer +1; {PREPARED} Destabilize 1; {BOLSTERED} 1",   # Dec 2 2026: was Authority -2 on Destabilize actions from players targeting you
                  'tier': 'Developed',
                  'build_time': 2,
                  'requirement': 'Wooden Walls'},
@@ -2815,8 +2861,7 @@ INFRASTRUCTURE = {'Dirt Roads': {'upkeep': 0,
                'requirement': 'Garrison'},
 'Bridges': {'upkeep': 0,
              'upkeep_frequency': '—',
-             'empire_bonus': 'Armies cross Water Territory at full movement within your Province; Stone Roads may be built over '
-                             'Water',
+             'empire_bonus': 'Armies cross Water Territory at full movement within your Province; If you start a Prowess action within your Province, gain additional Speed +1',   # Dec 5 2026 (designer): was "Stone Roads may be built over Water" (from physical road pieces)
              'tier': 'Sophisticated',
              'build_time': 3,
              'requirement': 'Stone Roads'},
@@ -2834,7 +2879,7 @@ INFRASTRUCTURE = {'Dirt Roads': {'upkeep': 0,
              'requirement': 'Stone Walls'}, #One Tier Developed
  "Magistrate's Hall": {'upkeep': 2000,
                  'upkeep_frequency': 'each Winter',
-                 'empire_bonus': "Tax Income +1000 per Settlement",
+                 'empire_bonus': "Tax +1000",   # Dec 4 2026: keyword Tax +X (was Tax Income +1000 per Settlement)
                  'tier': 'Prodigious',
                  'build_time': 4,
                  'requirement': 'Library'},
@@ -2846,7 +2891,7 @@ INFRASTRUCTURE = {'Dirt Roads': {'upkeep': 0,
           'requirement': 'March-Tower'},
  'Aqueducts': {'upkeep': 2000,
           'upkeep_frequency': 'each Winter',
-          'empire_bonus': "Reach +2; Build Timer -1; Supply -300; Upkeep -1000",
+          'empire_bonus': "Reach +2; Build Timer -1; Supply -500; Upkeep -5000",
           'tier': 'Prodigious',
           'build_time': 4,
           'requirement': 'Bridges'},#One Tier Sophisticated
@@ -2859,7 +2904,7 @@ INFRASTRUCTURE = {'Dirt Roads': {'upkeep': 0,
  # ── Wondrous tier (Wonders): Realm Scope, one per game, built in your capital
  'Colossus': {'upkeep': 2500,
               'upkeep_frequency': 'per Wonder',
-              'empire_bonus': "Speed +2; Siege Timer -2; Gain Immune Blunder; Intrigue Phase: you may support your own Personal Prowess Envoys before other players vote",
+              'empire_bonus': "Speed +2; Siege Timer -2; Gain Immune Panic; Intrigue Phase: you may support your own Prowess Envoys before other players vote",
               'tier': 'Wondrous',
               'build_time': 10,
               'requirement': 'Keep'},
@@ -2871,13 +2916,13 @@ INFRASTRUCTURE = {'Dirt Roads': {'upkeep': 0,
                         'requirement': 'Aqueducts'},
  'The Eternal Sepulchre': {'upkeep': 2500,
                         'upkeep_frequency': 'per Wonder',
-                        'empire_bonus': "If your Public Order would ever be less than 6, set it to 6 instead; Your Settlements gain Reach +2",
+                        'empire_bonus': "If your Public Order would ever be less than 6, set it to 6 instead; Reach +2",
                         'tier': 'Wondrous',
                         'build_time': 10,
                         'requirement': 'Cathedral'},
  'High Chancery': {'upkeep': 2500,
                    'upkeep_frequency': 'per Wonder',
-                   'empire_bonus': "Upkeep -2000; Tally Phase: you may Endorse one Envoy you sent",
+                   'empire_bonus': "Upkeep -4000; Tally Phase: you may Endorse one Envoy you sent",
                    'tier': 'Wondrous',
                    'build_time': 10,
                    'requirement': "Magistrate's Hall"}
@@ -2890,21 +2935,24 @@ INFRA_TIERS = ["Primitive", "Developed", "Sophisticated", "Prodigious", "Wondrou
 for _n, _v in INFRASTRUCTURE.items():
     _v.setdefault("scope", "Realm" if _v.get("tier") == "Wondrous" else "Empire")
 # ── EMPIRE RULES (ingested from Rules.docx — new data, nothing replaced) ─────
+HAMLET_RANGE        = 1   # exact range a Hamlet sits from the capital (Dec 1 2026: was 2; adjacent, its Wards may touch the capital)
 # Settlement tiers: tax is the WINTER collection (once per 4 turns); wards =
 # pursuit slots (1 per tier; Hamlet exception); muster = retinues/turn.
 # Presence (PRESENCE_RANGE, below SETTLEMENTS) replaced the per-tier / per-Retinue "aura" values: one flat range for every
 # Settlement, Army and Bandit Army (Bandit Camps have none).
 SETTLEMENTS = {
-    # tax_income doubled Nov 27 2026 (was 2000 / 3000 / 4000 / 5000); Settle / Expand cost the new tier's tax income
-    "Hamlet":     {"tier": 0, "garrison": 0,  "siege_timer": 0, "sea_variant": None, "tax_income": 0,     "muster_limit":  0, "build_time": 1, "wards": 3, "reach": 1, "notes": "Natural holdings only; Placed at start of game Range 2 from capital."},
-    "Village":    {"tier": 1, "garrison": 5,  "siege_timer": 1, "sea_variant": None, "tax_income": 4000,  "muster_limit":  5, "build_time": 2, "wards": 1, "reach": 2, "notes": ""},
-    "Town":       {"tier": 2, "garrison": 10, "siege_timer": 2, "sea_variant": None, "tax_income": 6000,  "muster_limit": 10, "build_time": 4, "wards": 2, "reach": 4, "notes": ""},
-    "City":       {"tier": 3, "garrison": 15, "siege_timer": 3, "sea_variant": None, "tax_income": 8000,  "muster_limit": 25, "build_time": 6, "wards": 3, "reach": 6, "notes": ""},
-    "Metropolis": {"tier": 4, "garrison": 20, "siege_timer": 4, "sea_variant": None, "tax_income": 10000,  "muster_limit": 50, "build_time": 8, "wards": 4, "reach": 8, "notes": "Capital only, requires Sovereign Industry (Titan of Industry)"},
+    # tax_income doubled Nov 27 2026 (was 2000 / 3000 / 4000 / 5000), halved back Dec 4 2026 (designer; Settle / Expand costs follow);
+    # Settle / Expand cost the new tier's tax income. Dec 4 2026 (designer): Hamlet tax 1000, and Tax +X applies to Hamlets too
+    "Hamlet":     {"tier": 0, "garrison": 0,  "siege_timer": 0, "sea_variant": None, "tax_income": 1000,  "muster_limit":  0, "build_time": 1, "wards": 3, "reach": 1, "notes": f"Natural holdings only; Placed at start of game Range {HAMLET_RANGE} from capital; part of its capital: doesn't count toward Max Settlements, can't be targeted by Lay Siege or Convert or given in a Negotiate, and goes with its capital."},
+    "Village":    {"tier": 1, "garrison": 5,  "siege_timer": 1, "sea_variant": None, "tax_income": 2000,  "muster_limit":  5, "build_time": 2, "wards": 1, "reach": 2, "notes": ""},
+    "Town":       {"tier": 2, "garrison": 10, "siege_timer": 2, "sea_variant": None, "tax_income": 3000,  "muster_limit": 10, "build_time": 4, "wards": 2, "reach": 4, "notes": ""},
+    "City":       {"tier": 3, "garrison": 15, "siege_timer": 3, "sea_variant": None, "tax_income": 4000,  "muster_limit": 25, "build_time": 6, "wards": 3, "reach": 6, "notes": ""},
+    "Metropolis": {"tier": 4, "garrison": 20, "siege_timer": 4, "sea_variant": None, "tax_income": 5000,  "muster_limit": 50, "build_time": 8, "wards": 4, "reach": 8, "notes": "Capital only, requires Sovereign Industry (Titan of Industry)"},
 }
 
 # Presence (Prowess rule): an Army can't move within PRESENCE_RANGE of a non-allied Army (Bandit Armies included, Bandit
 # Camps not) or a non-allied Settlement whose owner has a Garrison, unless that Move performs a Battle or Lay Siege against it.
+# Dec 5 2026: the Presence of a player At War with the mover is open (entered freely; Intercept may follow).
 # Presence +N (Keep) raises the Range of its owner's Settlement Presence. Board: DATA.rulesConst.PRESENCE_RANGE; Garrison / Keep via effect_registry.
 PRESENCE_RANGE = 1
 # Settlement Wards. "abstract": Wards are slots inside the Settlement, never placed on the map.
@@ -2926,13 +2974,14 @@ FAITH_FICKLE_PO = 0
 # Era progression: shared-Renown thresholds; caps on armies/cities; influence.
 # council_actions_per_envoy = the Era's Works actions in Fall's Works Phase (Nov 30 2026: 1 / 2 / 3 / 4, the only Works Phase)
 ERAS = {
-    "Founding":  {"renown": 1,  "armies": 2, "cities": 0, "max_settlements": 2, "influence_per_turn": 1, "rank": 1, "council_envoys": 1, "council_actions_per_envoy": 1, "personal_envoys": 1, "actions_per_envoy": 1, "po_scale_neg": 1, "po_scale_pos": 1, "unlocks": ""},
-    "Ascension": {"renown": 8,  "armies": 3, "cities": 1, "max_settlements": 3, "influence_per_turn": 2, "rank": 2, "council_envoys": 1, "council_actions_per_envoy": 2, "personal_envoys": 1, "actions_per_envoy": 1, "po_scale_neg": 2, "po_scale_pos": 1, "unlocks": "May Declare War"},
-    "Eminence":  {"renown": 18, "armies": 4, "cities": 2, "max_settlements": 4, "influence_per_turn": 3, "rank": 3, "council_envoys": 1, "council_actions_per_envoy": 3, "personal_envoys": 1, "actions_per_envoy": 2, "po_scale_neg": 3, "po_scale_pos": 1, "unlocks": "May form Military Alliances"},
-    "Zenith":    {"renown": 30, "armies": 5, "cities": 3, "max_settlements": 5, "influence_per_turn": 4, "rank": 4, "council_envoys": 1, "council_actions_per_envoy": 4, "personal_envoys": 2, "actions_per_envoy": 2, "po_scale_neg": 4, "po_scale_pos": 1, "unlocks": "May form Defensive Alliances"},
+    "Founding":  {"renown": 1,  "armies": 2, "cities": 0, "max_settlements": 1, "influence_per_turn": 1, "rank": 1, "council_envoys": 1, "council_actions_per_envoy": 1, "personal_envoys": 1, "actions_per_envoy": 1, "po_scale_neg": 1, "po_scale_pos": 1, "unlocks": ""},
+    "Ascension": {"renown": 8,  "armies": 3, "cities": 1, "max_settlements": 2, "influence_per_turn": 2, "rank": 2, "council_envoys": 1, "council_actions_per_envoy": 2, "personal_envoys": 1, "actions_per_envoy": 1, "po_scale_neg": 2, "po_scale_pos": 1, "unlocks": "May Declare War and Expand"},
+    "Eminence":  {"renown": 18, "armies": 4, "cities": 2, "max_settlements": 3, "influence_per_turn": 3, "rank": 3, "council_envoys": 1, "council_actions_per_envoy": 3, "personal_envoys": 1, "actions_per_envoy": 2, "po_scale_neg": 3, "po_scale_pos": 1, "unlocks": "May form Military Alliances"},
+    "Zenith":    {"renown": 30, "armies": 5, "cities": 3, "max_settlements": 4, "influence_per_turn": 4, "rank": 4, "council_envoys": 1, "council_actions_per_envoy": 4, "personal_envoys": 2, "actions_per_envoy": 2, "po_scale_neg": 4, "po_scale_pos": 1, "unlocks": "May form Defensive Alliances"},
+    "Collapse":  {"renown": 40, "armies": 5, "cities": 3, "max_settlements": 4, "influence_per_turn": 4, "rank": 4, "council_envoys": 1, "council_actions_per_envoy": 4, "personal_envoys": 2, "actions_per_envoy": 2, "po_scale_neg": 4, "po_scale_pos": 1, "unlocks": "Begin Decline"},
 }
 # PHASE_REFORM, Spring's Diplomacy Phase: how many agreements a player may complete (each with a different partner)
-for _en, _n in {"Founding": 1, "Ascension": 1, "Eminence": 2, "Zenith": 2}.items():
+for _en, _n in {"Founding": 1, "Ascension": 1, "Eminence": 2, "Zenith": 2, "Collapse": 1}.items():   # Collapse 1: Dec 5 2026 (designer)
     ERAS[_en]["diplomacy_agreements"] = _n
 for _e in ERAS.values():
     # Diplomacy has no Standing: its Envoys use the Era's rank (start Authority, and the cap per Diplomacy vote)
@@ -2947,16 +2996,16 @@ for _e in ERAS.values():
 # (set po_scale_pos > 1 to scale the positive bands too). {s} = plural "s" when n != 1. A band with no {n} never scales.
 PO_BANDS = {
     # bands every 2 steps (values between bands sit in the band nearer Neutral; bands stack toward Neutral)
-   -10: ("Uprising",      "Next Spring, spawn {n} Bandit Camp{s} in your Outlaw Country", 1),
-    -8: ("Recession",     "Tax Income -{n} per Settlement", 1000),
-    -6: ("Aimless",       "Speed -{n}", 2),
+   -10: ("Uprising",      "Next Spring, spawn a Bandit Camp in your Outlaw Country", None),   # Dec 3 2026 (designer): always one camp, no Era scaling (was 1 x po_scale_neg = 1-4)
+    -8: ("Impoverished",  UPKEEP_TERM + " +{n}", 2000),   # Dec 4 2026 (designer): was Recession, Tax Income -{n} (500) per Settlement
+    -6: ("Aimless",       "Speed -{n}", 1),   # Dec 3 2026 (designer): base 2 -> 1 (Speed -1 per Era; q25 neutral in sims)
     -4: ("Indecisive",    "Influence -{n}", 1),
     -2: ("Shaken",        "No effect", None),
      0: ("Neutral",       "No effect", None),
      2: ("Confident",     "Influence +{n}", 1),
      4: ("Motivated",     "Speed +{n}", 1),
-     6: ("Economic Boom", "Tax Income +{n} per Settlement", 500),
-     8: ("Eureka",        "Select an active Build Timer within a Settlement under your control, reduce that Timer by 2", None),
+     6: ("Prosperous",    UPKEEP_TERM + " -{n}", 2000),   # Dec 4 2026 (designer): was Economic Boom, Tax Income +{n} (500) per Settlement
+     8: ("Eureka",        "Each Empire Phase: select an active Build Timer within a Settlement under your control, reduce that Timer by 2", None),   # Dec 5 2026 (designer): every Public Order evaluation at 8+
      #6: ("Devout",        "Influence +1", None),
      #7: ("Pious",         "Immune Deficit", None),
      #8: ("Holy",          "Immune to Spread Gospel", None),
@@ -3007,47 +3056,55 @@ PO_MODIFIERS = {
 }
 
 # Domain board: empire-side standing effects (combat-side lives in STANDING_EFFECTS).
+# Dec 2 2026: every Standing writes out its Standing Rank step ("<Domain> Authority +1; <Domain> Max Influence +1"), which
+# was only a "Rank N" in the table header. The step is STANDING_RANK's, and the board still counts it from STANDING_RANK; the
+# written step counts on its own only where a Standing's effect is gained without the Standing (Studium Generale's free
+# Sovereign effect, which now carries it: designer, Dec 2 2026).
+_RANK_PREV = {"Rising": "Untested", "Established": "Rising", "Sovereign": "Established"}
+def _rank_step(dom, tier):
+    n = STANDING_RANK[tier] - STANDING_RANK[_RANK_PREV[tier]]
+    return f"{dom} Authority +{n}; {dom} Max Influence +{n}."
 DOMAIN_BOARD = {
     "Industry": {
-        "Rising":      "Trade Secrets: Perform endorsed Build.",
-        "Established": "Grand Architect: May have an additional Settlement. Perform endorsed Settle.",
-        "Sovereign":   "Titan of Industry: Your capital may Expand to a Metropolis. Perform endorsed Expand.",
+        "Rising":      f"Trade Secrets: {_rank_step('Industry', 'Rising')} Perform endorsed Build.",
+        "Established": f"Grand Architect: {_rank_step('Industry', 'Established')} May have an additional Settlement. Perform endorsed Settle.",
+        "Sovereign":   f"Titan of Industry: {_rank_step('Industry', 'Sovereign')} Your capital may Expand to a Metropolis. Perform endorsed Expand.",
     },
     "Prowess": {
-        "Rising":      "Indomitable: No longer lose Influence while at War. Tally Phase: you may Support one of your own Prowess Envoys.",
-        "Established": "Warlord: May have an additional Army. Immune State of Alarm.",
-        "Sovereign":   "High Quartermaster: Supply -1000. Empire Phase start: one of your Armies Reinforces 5 Retinues.",
+        "Rising":      f"Indomitable Warmonger: {_rank_step('Prowess', 'Rising')} Influence +2 while at War. Tally Phase: you may Support one of your own Prowess Envoys.",
+        "Established": f"Magister Militum: {_rank_step('Prowess', 'Established')} Players may not Oppose your Industry Envoys if your Prowess value is higher. Immune State of Alarm. No longer lose Influence while at War.",
+        "Sovereign":   f"High Quartermaster: {_rank_step('Prowess', 'Sovereign')} Supply -2000. Supply -X also lowers your Muster cost.",   # Dec 2 2026 (designer): replaces "Empire Phase start: one of your Armies Reinforces 5 Retinues"
     },
     "Cunning": {
-        "Rising":      "Clandestine Councilor: Intrigue Phase: target an Envoy and a player with a lower Cunning value - that player Abstains that Envoy.",
-        "Established": "Grand Vizier: Influence +1. Players may not target you with Cunning actions if your Cunning value is higher.",
-        "Sovereign":   "Master Conspirator: Once per Envoy Phase, if your non-Cunning Envoy passes or is endorsed, you may instead perform a Cunning action.",
+        "Rising":      f"Clandestine Councilor: {_rank_step('Cunning', 'Rising')} Influence +1. Intrigue Phase: target an Envoy and a player with a lower Cunning value - that player Abstains that Envoy.",
+        "Established": f"Grand Vizier: {_rank_step('Cunning', 'Established')} Influence +1. {immune(INDUSTRY_OF_PEACE)}. Players may not target you with Cunning actions if your Cunning value is higher.",   # Dec 2 2026: + Immune Industry of Peace
+        "Sovereign":   f"Master Conspirator: {_rank_step('Cunning', 'Sovereign')} Influence +1. Once per Envoy Phase, if your non-Cunning Envoy passes or is endorsed, you may instead perform a Cunning action.",
     },
     "Piety": {
-        "Rising":      "Herald of Faith: Faith +1 each Empire Phase.",
-        "Established": "Righteous Zealot: Each Empire Phase: each other non-allied player with a lower Piety value gains Doubt +2.",
-        "Sovereign":   "Supreme Hierophant: If your Public Order would be set below 4, set it to 4. In addition, may use the Sacred War action.",
+        "Rising":      f"Herald of Faith: {_rank_step('Piety', 'Rising')} Influence +1. Faith +1 each Empire Phase.",
+        "Established": f"Righteous Zealot: {_rank_step('Piety', 'Established')} Each Empire Phase: each other non-allied player with a lower Piety value gains Doubt +1. A player gains this Doubt from only one Righteous Zealot each Empire Phase.",   # Dec 2 2026 (designer): one Righteous Zealot a player, not one per Zealot
+        "Sovereign":   f"Supreme Hierophant: {_rank_step('Piety', 'Sovereign')} Influence +2. If your Public Order would be set below 4, set it to 4. In addition, may use the Sacred War action.",
     },
     # Influence scaling by standing (Untested/Rising/Established/Sovereign):
     "max_influence_per_vote":  dict(STANDING_RANK),
     "innate_influence_own_envoys": dict(STANDING_RANK),
 }
-# the rules print one rank per Standing; if these two rows ever differ, the rules' Standing Rank text needs both numbers
-assert DOMAIN_BOARD["max_influence_per_vote"] == DOMAIN_BOARD["innate_influence_own_envoys"], "Standing rank split: update RULES Standing Rank"
+# each Standing writes one step for both Authority and Max Influence (_rank_step); if these two rows ever differ, it needs two
+assert DOMAIN_BOARD["max_influence_per_vote"] == DOMAIN_BOARD["innate_influence_own_envoys"], "Standing rank split: _rank_step writes one step for both"
+# Rules flag {{IF:TALLY_SUPPORT}}: the Tally Phase "Supports" step is printed only while a Standing grants a Tally Phase self-Support
+# (Dec 4 2026: Indomitable Warmonger has it again; the Industry clause moved to Magister Militum, which lost its additional Army)
+TALLY_SUPPORT = any("Tally Phase: you may Support one of your own" in _x for _v in DOMAIN_BOARD.values() if isinstance(_v, dict) for _x in _v.values() if isinstance(_x, str))
 GLOSSARY["Standing"] = ((f"How far you've risen in a Domain, set by its value: Untested, Rising ({_ST['Rising']}+), Established ({_ST['Established']}+), "
-                        f"Sovereign ({_ST['Sovereign']}+). Each has a Standing Rank and its own Domain effects."))
-GLOSSARY["Max Influence"] = ("The most Influence you may spend to Support or Oppose on one Vote: your Standing Rank in that Domain "
-                             "(the Era's rank on Diplomacy Envoys). Max Influence +X raises it.")
-GLOSSARY["Standing Rank"] = (f"Untested {STANDING_RANK['Untested']}, Rising {STANDING_RANK['Rising']}, Established "
-                             f"{STANDING_RANK['Established']}, Sovereign {STANDING_RANK['Sovereign']}. Your Envoys in a Domain start at "
-                             f"Authority equal to your Standing Rank there; on each Vote in that Domain you may Support or Oppose up to your Standing Rank (your Max Influence). "
-                             f"Diplomacy uses the Era's rank.")
+                        f"Sovereign ({_ST['Sovereign']}+). Each Standing past Untested adds Authority and Max Influence on that Domain's Envoys, and has its own Domain effects."))
+GLOSSARY["Max Influence"] = (f"The most Influence you may spend to Support or Oppose on one Vote: {STANDING_RANK['Untested']}, plus the Max Influence your "
+                             "Standings in that Domain give (the Era's rank on Diplomacy Envoys). Max Influence +X raises it.")
+# Dec 2 2026: "Standing Rank" retired as a player term; each Standing writes its Authority / Max Influence step (DOMAIN_BOARD)
 
 # Bandit options: per-game choices the Host makes at Setup › Wild Outlaw Country (beside Hardcore). These are the
 # defaults the Setup boxes start at = the standard rules. Nov 27 2026: standard is now era_standing on, no Spring camps,
 # no Bandit Armies, Outlaw Country doesn't clear (the settings the sims have run on).
 BANDIT_OPTIONS = {
-    "outlaw_grows": True,       # new Outlaw Country Territories are placed (Spring with none open, Uprising, Foster Rebellion); off: a Province keeps its OUTLAW_COUNTRY_START
+    "outlaw_grows": False,      # Dec 4 2026 (designer): off — Foster Rebellion piled 40+ camps on one seat in sims. New Outlaw Country Territories are placed (Spring with none open, Uprising, Foster Rebellion); off: a Province keeps its OUTLAW_COUNTRY_START
     "outlaw_clearable": False,  # destroying a Bandit Camp clears its Outlaw Country Territory; off: the Territory stays Outlaw Country
     "era_standing": True,       # a camp's Standing follows the Era (BANDIT_ERA_STANDING), not its size ("Bandit Domain Value")
     "spring_spawn": False,      # Bandit Camps Spawn in Spring
@@ -3067,7 +3124,7 @@ _SPRING_SPAWN = ("Bandit Camps Spawn." if BANDIT_OPTIONS["spring_spawn"]
 _SUMMER_PH, _FALL_PH, _WINTER_PH = ("Muster Phase. ", "Works Phase. ", "Negotiation Phase. ") if PHASE_REFORM else ("", "", "")
 SEASONS = {
     "Winter": {"name": "Freezing",    "effect": f"{_WINTER_PH}All Armies gain Speed -5; Siege Timers don't count down. Tax income collected."},
-    "Spring": {"name": "Planting",    "effect": f"{_SPRING_NO} {_SPRING_SPAWN} Trade Income collected."},
+    "Spring": {"name": "Planning",    "effect": f"{_SPRING_NO} {_SPRING_SPAWN} Trade Income collected."},
     "Summer": {"name": "Campaigning", "effect": f"{_SUMMER_PH}All Armies gain Speed +5"},
     "Fall":   {"name": "Harvest",     "effect": f"{_FALL_PH}Income from Holdings in Hamlets is doubled."},
 }
@@ -3111,13 +3168,14 @@ BANDIT_CAMP_START = 10
 BANDIT_CAMP_GOLD = 0       # gold in a Bandit Camp's Treasury when it spawns (Nov 27 2026: 0, as the board always played it; was 2000,
                            # never read). Its Spoils of War come from the bank; its Treasury is only gold it Extorted
 BANDIT_ARMY_THRESHOLD = 25
-BANDIT_GROWTH_PER_ERA = {"Founding": 1, "Ascension": 2, "Eminence": 3, "Zenith": 4}   # Nov 25 2026: back to 1/2/3/4 with per-Territory Outlaw Country (Nov 24: 0/1/2/3)
-BANDIT_EQUIPMENT_PER_ERA = {"Founding": "Levy: Farm Tools + Cloth", "Ascension": "Levy: Spears + Gambeson", "Eminence": "Levy: Arming Sword + Kite Shield + Leather", "Zenith": "Man-at-Arms: Bastard Sword + Chainmail"}   # Eminence Levies, Zenith Warriors (Nov 24 2026; was Man-at-Arms Flail / Sergeant 2HBastard)
+BANDIT_GROWTH_PER_ERA = {"Founding": 1, "Ascension": 2, "Eminence": 3, "Zenith": 4, "Collapse": 4}   # Nov 25 2026: back to 1/2/3/4 with per-Territory Outlaw Country (Nov 24: 0/1/2/3)
+BANDIT_EQUIPMENT_PER_ERA = {"Founding": "Levy: Farm Tools + Cloth", "Ascension": "Levy: Spears + Gambeson", "Eminence": "Levy: Arming Sword + Kite Shield + Leather", "Zenith": "Levy: Bastard Sword + Chainmail", "Collapse": "Man-at-Arms: Bastard Sword + Chainmail"}   # Eminence and Zenith Levies (Dec 3 2026, designer; Nov 24 2026: Zenith Warriors; was Man-at-Arms Flail / Sergeant 2HBastard)
 # Hardcore (a per-game choice the Host makes at Setup › Wild Outlaw Country): Wild Outlaw Country follows
 # HARDCORE_WILD_OUTLAW instead of WILD_OUTLAW, Bandits are armed from HARDCORE_BANDIT_EQUIPMENT_PER_ERA, and Bandit
 # Armies Move by BANDIT_BEHAVIOR["Hardcore Army Behavior"].
 HARDCORE_BANDIT_EQUIPMENT_PER_ERA = {"Founding": "Levy: Pitchfork + Gambeson", "Ascension": "Man-at-Arms: Spears + Targe Shield + Leather",
-                                    "Eminence": "Man-at-Arms: Halberd + Chainmail", "Zenith": "Sergeant: Bastard Sword + Tower Shield + Full Plate"}
+                                    "Eminence": "Man-at-Arms: Halberd + Chainmail", "Zenith": "Sergeant: Bastard Sword + Tower Shield + Full Plate",
+                                    "Collapse": "Sergeant: Bastard Sword + Tower Shield + Full Plate"}   # Collapse (Dec 5 2026): as Zenith in every Bandit table
                                     
 HARDCORE_WILD_OUTLAW = {
     "count": "fill",      # "formula" | "fill"
@@ -3133,7 +3191,7 @@ HARDCORE_WILD_OUTLAW = {
 # With spring_spawn off, Bandit Camps start on the board instead: at the end of Setup, each player places this many on open
 # Territories of their Outlaw Country, and each Wild zone gains this many.
 BANDIT_SETUP_CAMPS = 1
-BANDIT_ERA_STANDING = {"Founding": "Untested", "Ascension": "Rising", "Eminence": "Established", "Zenith": "Sovereign"}
+BANDIT_ERA_STANDING = {"Founding": "Untested", "Ascension": "Rising", "Eminence": "Established", "Zenith": "Sovereign", "Collapse": "Sovereign"}
 BANDITS = {
     "Bandit Domain Value": (f"Every Bandit Camp and Army has the Era's Standing in every Domain: {', '.join(f'{v} in {k}' for k, v in BANDIT_ERA_STANDING.items())}."
                             if BANDIT_OPTIONS["era_standing"] else "For every 5 Retinues in the Bandit Camp or Army, the Bandit Camp has +2 Cunning and +2 Prowess."),
@@ -3151,16 +3209,17 @@ TIMERS = {
                       "tracks": "Turns until a Truce ends; until then neither player may Declare War on the other or End a Treaty with them."},
     "Siege Timer":   {"where": "Lay Siege", "default": None, "tracks": "Turns until a Siege resolves; it doesn't count down in Winter."},
     "Muster Timer":  {"where": "Muster action", "default": 1, "tracks": "Turns until a Muster completes; each turn it counts down, the Army gains Retinues up to the combined Muster Limit."},
-    "Sack Timer":    {"where": "After Sacking a Settlement", "default": 2, "tracks": "Turns until the sacking Army may Move or Lay Siege again."},
+    "Sack Timer":    {"where": "After Sacking a Settlement", "default": 2, "tracks": "Turns until the sacked Settlement may be besieged again and the sacking Army may Move again."},
     "Capture Timer": {"where": "Capturing a Settlement after Siege", "default": 1, "tracks": "Turns until a Captured Settlement comes under your Control."},
-    "Convert Timer": {"where": "Convert (Piety action)", "default": None, "tracks": "Turns until a Convert attempt resolves; it fails early if conditions change."},
+    "Convert Timer": {"where": "Convert (Piety action)", "default": 4,   # Dec 4 2026 (designer): fixed, one year (was Settlement Size + Citadel)
+                      "tracks": "Turns until a Convert attempt resolves (it counts down in Winter); it succeeds only if the target is still in Uprising then."},
 }
 
 # ── Chartering / map placement constants (prose-only before; tunable balance) ──
 CHARTER_MIN_RANGE   = 4   # map generator spacing for start-zone Towns (Settle itself needs Grassland)
+SETTLE_MIN_RANGE    = 4   # Dec 4 2026 (designer): a new Village at least Range 4 from every Settlement, so a Town (Reach 4) can Settle on its own Province edge (the pre-Oct 24 2026 rule; 5 tried first)
 OUTLAW_BUFFER_RANGE = 2   # new settlements must be at least this far from Outlaw Country
-HAMLET_RANGE        = 1   # exact range a Hamlet sits from the capital (Dec 1 2026: was 2; adjacent, its Wards may touch the capital)
-OUTLAW_COUNTRY_START = 3  # Outlaw Country territories demarcated at game start
+OUTLAW_COUNTRY_START = 4  # Outlaw Country territories demarcated at game start (Dec 4 2026, designer: 3 -> 4 with outlaw_grows off)
 
 # Wild Outlaw Country: neutral zones scattered over the unclaimed board as the last Setup step (after Deploy).
 # Each zone is OUTLAW_COUNTRY_START connected Territories (no Water / Mountains), at least Range border_range from every
@@ -3201,6 +3260,9 @@ BANDIT_CAMP_REACH = "province"
 VASSAL_EXCHANGE_CAP = 5000  # retired Dec 1 2026: the Vassal "mutual exchange" became the allies' once-per-turn Negotiate (no cap)
 VASSAL_INFLUENCE_TAKE = 3   # first N Influence the vassal generates each turn goes to Suzerain
 VASSAL_WINTER_EXTORT = 5000   # Dec 2 2026: the Suzerain Extorts up to this from each Vassal in Winter's Season step (was half its trade)
+# Dec 4 2026 (designer, a toggle): True = Controlling a player's capital is enough to Vassalize them at the end of the Rest Phase;
+# False = also needs them to Control no other Settlement and no Army (the Dec 1 2026 rule)
+VASSAL_CAPITAL_ONLY = True
 
 
 # Build durations in turns. Infrastructure keyed by its tier name.
@@ -3237,10 +3299,11 @@ HOLDING_BUILD_COST = {None: 1000, "Rising": 2000, "Established": 3000, "Sovereig
 INFRA_TIER_COST = {"Primitive": 1000, "Developed": 2000, "Sophisticated": 3000, "Prodigious": 4000, "Wondrous": 5000}
 
 def holding_standing(node):
-    """Standing tier from an unlock string ('1 Rising', '4 Established', '-')."""
+    """Standing tier from an unlock string ('1 Rising', '4 Established', '-'). Two Standings: the highest sets cost and
+    Build Timer (Dec 5 2026, designer; was the first listed tier found, i.e. the lower)."""
     n = NODES.get(node, {}) if isinstance(node, str) else (node or {})
     u = str(n.get("unlock", "") or "")
-    return next((t for t in _STANDINGS if t in u), None)
+    return next((t for t in reversed(_STANDINGS) if t in u), None)
 
 def holding_cost(node):
     """(upkeep, build timer) for a Holding — name or node dict."""
@@ -3317,17 +3380,17 @@ TACTICAL_GLOBAL = ["Any player may Fall Back after the first Skirmish."]
 # The Hill's map line uses its battle wording (designer, Nov 29 2026), so the two tables can't disagree
 TERRAIN["Hill"]["Effect"] = TACTICAL_TERRAIN["Hill"]["effect"]
 
+# Influence each Empire Phase: a summary of where Influence +X / -X is written (Dec 2 2026, designer: the rows moved onto their
+# components; the board reads these keys). Cut the same day: "Trade Partners" (+1 per Trade Partner), "Monuments & Wonders" (+1 per
+# active Monument or Wonder), "Alliances" (+1 per Alliance Member) and "Fully Mustered Army" (+1 per Army of 25 Retinues): Influence
+# now comes from the Era, Holdings and Standings.
 INFLUENCE_GAIN = {
     "Era": {"change": "/".join(f"+{e['influence_per_turn']}" for e in sorted(ERAS.values(), key=lambda e: e["renown"])),
             "notes": "Based on the Current Era"},
-    "Trade Partners": {"change": "+1", "notes": "Per Trade Partner."},
-    "Alliances": {"change": "+1", "notes": "Per Alliance Member."},
     # "Infrastructure tier completed" removed from play (was +1 per Infrastructure tier fully completed)
-    "Fully Mustered Army": {"change": "+1", "notes": "Per active Army of 25 Retinues."},
-    "Condemned Envoy last turn": {"change": "-4", "notes": "Per Condemned Envoy last turn."},
-    "At War": {"change": "-4", "notes": "While at War."},
-    "Monuments & Wonders": {"change": "+1", "notes": "Per active Monument or Wonder."},
-    "Other sources": {"change": "+X", "notes": "From other effects like Holdings."},
+    "Condemned Envoy last turn": {"change": f"{CONDEMNED_INFLUENCE}", "notes": "Per Envoy Condemned last turn (Envoy Resolution Table)."},
+    "At War": {"change": f"{AT_WAR_INFLUENCE}", "notes": "While At War with any player (Declare War)."},
+    "Other sources": {"change": "+X", "notes": "From other effects like Holdings and Standings."},
 }
 
 # --- Glossary additions (map/spatial, action, and outcome terms) ---
@@ -3346,6 +3409,7 @@ GLOSSARY.update({
     "Within": "Range 0.",
     "Range X": "The amount of Territories you must move in order to get from your current position to the specific Territory.",
     "Reach X": "How far a Settlement controls, set by its tier: every Territory within Range X of it is in your Province.",
+    "Reach +X": "Each of your Settlements gains Reach +X.",
 	"Host": "The player holding the Host token: goes first in every clockwise order, runs the Empire Phase administration and breaks ties. The token passes clockwise each Rest Phase.",
     "Targeting you": "An effect or action targeting you also targets what you own: your Settlements, Armies and Holdings.",
     "Perform": "When you Perform an action, immediately do the description of the action. Pay the action's normal Cost.",
@@ -3355,6 +3419,7 @@ GLOSSARY.update({
                  f"or of a Settlement while its owner has a Garrison. Presence +N raises the Range of its owner's Settlement Presence by N."),
     f"{EXPOSED} X": (f"In the Envoy Phase, a player may target you with a {EXPOSED_DOMAIN} Envoy. If they do, that Envoy gains "
                      f"Authority +X. If it Passes or is Endorsed, its action must target you. Stacks: add together every {EXPOSED} X you have."),
+    f"{BOLSTERED} X": f"Bandit Cunning actions targeting you have Authority -X. Stacks: add together every {BOLSTERED} X you have.",
     "Can Trade": "You may take part in trade (you still need a signed Trade Agreement). Required by both players of a Trade Agreement.",
     "Body of Water": ("A group of Water Territories that each touch another one in the group. Your Harbor's Body of Water is any "
                       "Body of Water with a Territory within Reach of a Settlement where you have a Harbor."),
@@ -3365,7 +3430,7 @@ GLOSSARY.update({
 # the Holding's own text said it (effect_registry expands "gain <keyword>" before matching its patterns).
 HOLDING_KEYWORDS = {
     "Beachhead Assault":    "Each Skirmish, your Army gains Initiative +1 while it is on or adjacent to your Harbor's Body of Water.",
-    "Ferry Reinforcements": "When your Army of Marines collects Spoils of War, it Reinforces 5 Retinues.",
+    "Reinforce 5": "When your Army collects Spoils of War, it Reinforces 5 Retinues.",   # Dec 3 2026 (designer): any Retinue (was Army of Marines)
     "Sea Lanes":            "Water Territory treated as Grassland for movement by your Armies.",
     "Corsair Fleet":        ("If your Army begins a Move on or adjacent to a Body of Water, it may end that Move adjacent to any "
                              "Territory of that Body of Water."),
@@ -3396,11 +3461,15 @@ ENVOY_OUTCOME_THRESHOLDS = {
 # Outcome glossary entries read the bands above
 _ET = ENVOY_OUTCOME_THRESHOLDS
 GLOSSARY.update({
-    "Net Influence": (f"An Envoy's starting Influence (your Standing Rank) plus every Support, Oppose and Authority X. It sets the outcome: {_ET['Condemned']} or less Condemned, {_ET['Condemned'] + 1} to {_ET['Failed']} Failed (gain Doubt 1), {_ET['Passed']} to {_ET['Endorsed'] - 1} Passed, {_ET['Endorsed']}+ Endorsed. Each Domain's result per outcome is in the Envoy Outcome table."),
+    "Net Influence": (f"An Envoy's starting Authority (from your Standings in its Domain) plus every Support, Oppose and Authority X. It sets the outcome: {_ET['Condemned']} or less Condemned, {_ET['Condemned'] + 1} to {_ET['Failed']} Failed (gain Doubt 1), {_ET['Passed']} to {_ET['Endorsed'] - 1} Passed, {_ET['Endorsed']}+ Endorsed. Each Domain's result per outcome is in the Envoy Outcome table."),
     "Condemned": f"Net Authority {_ET['Condemned']} or less.",
     "Failed":    f"Net Authority {_ET['Condemned'] + 1} to {_ET['Failed']}.",
     "Passed":    f"Net Authority {_ET['Passed']} to {_ET['Endorsed'] - 1}.",
     "Endorsed":  f"Net Authority {_ET['Endorsed']}+.",
+    # Dec 2 2026 (designer wording): "Net Authority must be higher than Prepared X"; the Envoy's own outcome is unchanged
+    f"{PREPARED} [Action] X": ("Another player's Envoy can perform that action targeting you only if its Net Authority is higher "
+                                "than X. Its outcome doesn't change. A Domain in place of the action covers every action of that Domain; "
+                                f"{PREPARED} X with no action named covers every action."),
 })
 # Per-domain effect at each outcome band. Prowess Condemn is a combat penalty
 # (Strained; an Army already Strained gains Blocked) rather than Doubt+Cost,
@@ -3408,20 +3477,23 @@ GLOSSARY.update({
 # Cunning actions Extort from their target once, after the action (and its target) is chosen: CUNNING_EXTORT when
 # Passed, CUNNING_EXTORT_ENDORSED in place of it when Endorsed. The Extort lives only in ENVOY_OUTCOMES; the actions
 # themselves don't repeat it (Nov 18 2026: 4000 / 6000, was 2000 / 2000 and printed twice).
-CUNNING_EXTORT          = 4000
-CUNNING_EXTORT_ENDORSED = 6000
+CUNNING_EXTORT          = 3000
+CUNNING_EXTORT_ENDORSED = 5000
 CUNNING_DOUBT           = 1      # Passed or Endorsed, a Cunning action's target also gains this Doubt
+# Every Condemned outcome carries Influence CONDEMNED_INFLUENCE at the next Empire Phase (defined with AT_WAR_INFLUENCE)
+_COND_INFL              = f"; Influence {CONDEMNED_INFLUENCE} next Empire Phase"
+INDUSTRY_CONDEMN_PAY    = 4000   # Dec 2 2026, designer: flat 4000 (was pay 2000)
 ENVOY_OUTCOMES = { #Note, the condemned.split("+")[-1] is the "cost" for cunning piety and industry
-    "Prowess":   {"condemned": "Doubt 1 + each of your Armies gains Strained; an Army that already has Strained gains Blocked.",
+    "Prowess":   {"condemned": "Doubt 1 + each of your Armies gains Strained; an Army that already has Strained gains Blocked" + _COND_INFL + ".",
                   "failed": "Doubt 1", "passed": "Perform the action", "endorsed": "Perform a Prowess action"},
-    "Cunning":   {"condemned": "Doubt 1 + pay 2000, & you cannot Recoup",
+    "Cunning":   {"condemned": "Doubt 1 + pay 2000, & you cannot Recoup" + _COND_INFL,
                   "failed": "Doubt 1", "passed": f"Perform the action; then its target gains Doubt +{CUNNING_DOUBT} and you Extort {CUNNING_EXTORT} from it",
                   "endorsed": f"Extort {CUNNING_EXTORT_ENDORSED} from its target instead of {CUNNING_EXTORT}"},
-    "Piety":     {"condemned": "Doubt 1 + pay Doubt 1, & you cannot Recoup",
+    "Piety":     {"condemned": "Doubt 1 + pay Doubt 1, & you cannot Recoup" + _COND_INFL,
                   "failed": "Doubt 1", "passed": "Perform the action", "endorsed": "Recoup Doubt"},
-    "Industry":  {"condemned": "Doubt 1 + pay 2000, & you cannot Recoup",
-                  "failed": "Doubt 1", "passed": "Perform the action", "endorsed": "Recoup 2000"},
-    "Diplomacy": {"condemned": "Doubt 1 + you cannot perform or be the target of a diplomacy action this turn or next, unless you are a target of an end treaty action.",
+    "Industry":  {"condemned": f"Doubt 1 + pay {INDUSTRY_CONDEMN_PAY}, & you cannot Recoup" + _COND_INFL,
+                  "failed": "Doubt 1", "passed": "Perform the action", "endorsed": "Perform a Repair action"},   # Dec 2 2026 (designer, after the v_rep sims): was Recoup 2000
+    "Diplomacy": {"condemned": "Doubt 1 + you cannot perform or be the target of a diplomacy action this turn or next, unless you are a target of an end treaty action" + _COND_INFL + ".",
                   "failed": "Doubt 1", "passed": "Perform the action", "endorsed": "Faith 1"},
 }
 
@@ -3437,9 +3509,7 @@ ENVOY_OUTCOMES = { #Note, the condemned.split("+")[-1] is the "cost" for cunning
 # Nov 27 2026 Prowess rework: every Prowess action moves one of your Armies, then does its effect (Raise excepted); the old Move
 # (March / Battle / Lay Siege modes) became three actions, Pillage and Muster include the move, Declare War moved to Diplomacy
 # (the Diplomacy Phase, no Prowess requirement) and Demand Tribute is retired. Deprecated actions stay written and leave play below.
-_PROWESS_NOTES = ["Unless the action was Endorsed, an Army may be the target of only one Prowess action per turn.",
-                  "Presence limits where the Army may move (see Rule: Commanding Presence).",
-                  "While an Army's Battle or Siege Timer is active, it can't be the target of actions."]
+_PROWESS_NOTES = ["Presence limits where the Army may move (see Rule: Commanding Presence)."]   # Dec 5 2026 (designer): the one-Prowess-target-per-turn and Battle/Siege-Timer-untargetable notes removed
 ACTIONS = {
     'Battle': {
         'domain': 'Prowess',
@@ -3480,7 +3550,7 @@ ACTIONS = {
         'domain': 'Prowess',
         'cost': 'None',
         'requires': 'Rising Prowess',
-        'effect': "Move one of your Armies up to its Speed in Territories, ending within Reach of an at-war player's Settlement without an active Siege Timer. While that Army remains within Reach of that Settlement and doesn't Battle, Lay Siege or March, it may Extort that Settlement's Holding income in the Season step of each Summer. A Settlement may be Pillaged once per Empire Phase. Pillage ends if [war ends / army leaves Reach / Settlement is besieged].",
+        'effect': "Move one of your Armies up to its Speed in Territories, ending within Reach of an at-war player's Settlement without an active Siege Timer. While that Army remains within Reach of that Settlement and doesn't Battle, Lay Siege or March, it may Extort that Settlement's Holding income (the gold its Holdings give in Summer) in the Season step of every Season. A Settlement may be Pillaged once per Empire Phase. Pillage ends if [war ends / army leaves Reach / Settlement is besieged].",
         'endorsed': 'Perform a Prowess action.',
         'notes': list(_PROWESS_NOTES),
     },
@@ -3511,7 +3581,7 @@ ACTIONS = {
     },
     'Intercept Caravan': {
         'domain': 'Cunning',
-        'cost': '2000 gold',
+        'cost': '1000 gold',
         'requires': '',
         'effect': f'Choose a player. Next Spring, Extort their Trade Income. If they have no Trade Income that Spring, instead Extort {INTERCEPT_EXTORT_PER_CRAFT} per their Craft.',
         'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
@@ -3519,15 +3589,18 @@ ACTIONS = {
     },
     'Foster Rebellion': {
         'domain': 'Cunning',
-        'cost': '2000 gold',
+        'cost': '1000 gold',
         'requires': '',
-        'effect': f'Choose a player, then a Territory at least Range {OUTLAW_BUFFER_RANGE} from every Settlement. At the next Bandit Mechanics step, it becomes Outlaw Country and a Bandit Camp of {BANDIT_CAMP_START} Retinues is placed on it.',
+        # Dec 4 2026 (designer): the camp is placed at once (was: at the next Bandit Mechanics step)
+        'effect': (f'Choose a player, then a Territory at least Range {OUTLAW_BUFFER_RANGE} from every Settlement: it becomes Outlaw Country and a Bandit Camp of {BANDIT_CAMP_START} Retinues is placed on it.'
+                   if BANDIT_OPTIONS.get("outlaw_grows") else
+                   f'Choose a player: place a Bandit Camp of {BANDIT_CAMP_START} Retinues on an open Territory of their Outlaw Country. With none open, no camp is placed.'),
         'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
         'notes': [],
     },
     'Raze': {
         'domain': 'Cunning',
-        'cost': '2000 gold',
+        'cost': '1000 gold',
         'requires': '',
         'effect': f"Choose another player's Settlement, then choose active Infrastructure in it, or the top-most Holding of one of its Wards that isn't Damaged or under a Build Timer: it becomes Damaged, and its effects are inactive until Repaired. If the top-most Holding of a Ward is under a Build Timer, you may choose it instead and increase that Build Timer by 2.",
         'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
@@ -3535,7 +3608,7 @@ ACTIONS = {
     },
     'Destabilize': {
         'domain': 'Cunning',
-        'cost': '2000 gold',
+        'cost': '1000 gold',
         'requires': '',
         'effect': f"Choose a player. Next Winter, in the Season step, Extort one settlement's tax income. Each settlement can only be Destabilized once per Winter.",
         'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
@@ -3543,7 +3616,7 @@ ACTIONS = {
     },
     'Sabotage': {
         'domain': 'Cunning',
-        'cost': '2000 gold',
+        'cost': '1000 gold',
         'requires': '',
         'effect': f'Choose an Army; that Army gains Blocked.',
         'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
@@ -3575,9 +3648,9 @@ ACTIONS = {
         'domain': 'Piety',
         'cost': 'Doubt 1',
         'requires': 'Sovereign Piety',
-        'effect': f"Choose another player's closest non-capital Settlement; its Public Order must be {PO_MIN} or lower. Lay Siege using only Settlement-type Siege modifiers (Settlement Size and Citadel) and set a Convert Timer. When it reaches 0, the Settlement joins your empire (see Capture).",
+        'effect': f"Choose another player's Settlement closest to your Province that isn't their capital or a Hamlet, isn't besieged and has no Convert Timer on it; their Public Order must be {PO_MIN} or lower. Set a Convert Timer {TIMERS['Convert Timer']['default']}; it doesn't count down while that Settlement is besieged. When it reaches 0, if their Public Order is still {PO_MIN} or lower, the Settlement joins your empire (see Capture); otherwise the Convert fails.",
         'endorsed': 'Recoup Doubt.',
-        'notes': ["If the target's Public Order rises to 1 or higher before the timer reaches 0, the Convert fails and the timer is removed."],
+        'notes': [],   # Dec 4 2026 (designer): checked when the Convert Timer resolves (was: fails early if Public Order rises to 1 or higher)
     },
     'Sacred War': {
         'domain': 'Piety',
@@ -3597,7 +3670,7 @@ ACTIONS = {
         'cost': "By its tier (see Infrastructure)",
         'requires': '',
         'effect': 'Choose an unlocked, available Infrastructure and set a Build Timer equal to its build time. When it completes, the Infrastructure becomes active in every Settlement in your Province.',
-        'endorsed': 'Recoup 2000.',
+        'endorsed': 'Perform a Repair action.',   # Dec 2 2026: was Recoup 2000
         'notes': ['You must have at least one Infrastructure from the prior tier before building the next tier.', 'A Wonder is built in your capital; you build one Wonder at a time.'],
     },
     'Repair': {
@@ -3605,14 +3678,14 @@ ACTIONS = {
         'cost': '0 gold',
         'requires': '',
         'effect': f'Choose a Damaged Holding or Infrastructure in a Settlement you control and set Repair Timer {TIMERS["Repair Timer"]["default"]}. When it reaches 0, choose one: Restore — reactivate it with all effects; Demolish — remove the Holding tile from your Empire Tableau.',
-        'endorsed': 'Recoup 0.',
+        'endorsed': 'Perform a Repair action.',   # Dec 2 2026: was Recoup 0
     },
     'Expedite': {
         'domain': 'Industry',
         'cost': 'None',
         'requires': '',
         'effect': 'Only when you have no other Industry action to perform (no gold, nothing available to Build, Improve, Repair, Expand or Settle): reduce your highest active Build Timer by 2.',
-        'endorsed': 'Recoup 0.',
+        'endorsed': 'Perform a Repair action.',   # Dec 2 2026: was Recoup 0
         'notes': [],
     },
     'Build': {
@@ -3620,17 +3693,16 @@ ACTIONS = {
         'cost': "By the Holding's Standing (see Holdings & Mastery Chains)",
         'requires': '',
         'effect': f'Choose an inactive Settlement Ward you control, then choose a Holding with one complete line of its {CHAIN_TERM} under your control (and meet its other requirements) and set a Build Timer equal to its build time (usually 1). Only a Root takes an empty Ward; any other Holding must go on a free {CHAIN_TERM} parent in that Settlement. When it completes, place the Holding in an available Ward slot; its effect activates immediately.',
-        'endorsed': 'Recoup 2000.',
-        'notes': ['You may have only 1 Monument Holdings per settlement.',
-                  "Build Timer by Standing: Untested " + str(_HTC[None][1]) + ", "
+        'endorsed': 'Perform a Repair action.',   # Dec 2 2026: was Recoup 2000
+        'notes': ["Build Timer by Standing: Untested " + str(_HTC[None][1]) + ", "
                   + ", ".join(f"{t} {_HTC[t][1]}" for t in _STANDINGS) + "."],
     },
     'Settle': {
         'domain': 'Industry',
         'cost': "The new Village's tax income (see Settlements)",
         'requires': '',   # Rising Industry requirement removed Nov 24 2026
-        'effect': f'Charter a new Village on Grassland in your Province or within the Presence of one of your Armies, range {OUTLAW_BUFFER_RANGE}+ from Outlaw Country, and set a Build Timer 2.',
-        'endorsed': 'Recoup 2000.',
+        'effect': f'Charter a new Village on Grassland in your Province or within the Presence of one of your Armies, range {SETTLE_MIN_RANGE}+ from every Settlement and range {OUTLAW_BUFFER_RANGE}+ from Outlaw Country, and set a Build Timer 2.',
+        'endorsed': 'Perform a Repair action.',   # Dec 2 2026: was Recoup 2000
         'notes': [],
     },
     'Expand': {
@@ -3638,40 +3710,38 @@ ACTIONS = {
         'cost': "The new tier's tax income (see Settlements)",
         'requires': '',   # Rising Industry requirement removed Nov 24 2026
         'effect': "Increase a Settlement by one tier (Village to Town, Town to City, City to Metropolis), raising its Wards, Tax income, Muster Limit and Reach.",
-        'endorsed': 'Recoup 2000.',
-        'notes': ["Set a Build Timer equal to the new tier's build time (" + ", ".join(f"{t} {SETTLEMENTS[t]['build_time']}" for t in ("Town", "City", "Metropolis"))
-                  + "). If it would resolve while the Era's City limit (or, for a Metropolis, Titan of Industry) doesn't allow the new tier, it stays at 1 until it does."],
+        'endorsed': 'Perform a Repair action.',   # Dec 2 2026: was Recoup 2000
+        'notes': ["Not before Ascension.",   # Dec 5 2026 (designer); ERAS Ascension "unlocks" carries it for the board
+                  "Set a Build Timer equal to the new tier's build time (" + ", ".join(f"{t} {SETTLEMENTS[t]['build_time']}" for t in ("Town", "City", "Metropolis"))
+                  + "). Only your capital may Expand to a Metropolis, and only while you have Titan of Industry."   # Dec 5 2026: can't start without it
+                  + " If it would resolve while the Era's City limit (or, for a Metropolis, Titan of Industry) doesn't allow the new tier, it stays at 1 until it does."],
     },
     'Sign Treaty': {
         'domain': 'Diplomacy',
         'cost': 'None',
         'requires': '',
-        'effect': f'Ask players to agree, then choose one and both sign it: Peace Treaty — end the war, set Truce Timer {TIMERS["Truce Timer"]["default"]}; Trade Agreement — begin trading next turn; Non-Aggression Pact — no Declare War (ending it via End Treaty gives both Truce Timer {TIMERS["Truce Timer"]["default"]}); Alliance — join, form, or invite to a Defensive or Military Alliance.',
-        'endorsed': 'Faith +1.',
+        'effect': f'Ask players to agree, then choose one and both sign it: Peace Treaty — end the war and every Siege between you, set Truce Timer {TIMERS["Truce Timer"]["default"]}; Trade Agreement — begin trading (its first Trade Income comes next Spring); Non-Aggression Pact — no Declare War (ending it via End Treaty gives both Truce Timer {TIMERS["Truce Timer"]["default"]}); Alliance — join, form, or invite to a Defensive or Military Alliance.',
         'notes': ['When acting on behalf of an Alliance, End Treaty requires all allies to agree.', "A player can't be in more than one Alliance."],
     },
     'Negotiate': {
         'domain': 'Diplomacy',
         'cost': 'None',
         'requires': '',
-        'effect': 'Propose a deal to a player; they accept or decline. A deal may include gold (now or per turn), Settlements, Armies, signing or ending Treaties, and promises (non-binding). See Negotiate.',
-        'endorsed': 'Faith +1.',
-        'notes': ['If a promise goes unfulfilled, the affected player may Declare War on the promiser.', 'Also used to resolve Siege surrenders.'],
+        'effect': 'Propose a deal to a player; they accept or decline. A deal may include gold (now, and/or per turn until next Winter), Settlements (not a capital or Hamlet), Armies, signing or ending Treaties, and promises (non-binding). See Negotiate.',
+        'notes': ['If a promise goes unfulfilled, the affected player may Declare War on the promiser at once, in any phase: it ignores Non-Aggression Pacts and Truce Timers and uses none of their agreements.', 'Also used to resolve Siege surrenders.'],
     },
     'End Treaty': {
         'domain': 'Diplomacy',
         'cost': 'None',
         'requires': '',
         'effect': "Choose a target with whom you have an active Treaty and no active Truce Timer; remove that Treaty. The target doesn't need to agree.",
-        'endorsed': 'Faith +1.',
     },    'Declare War': {
         'domain': 'Diplomacy',
         'cost': 'None',
         'requires': '',
-        'effect': 'Choose a non-allied player you have no NAP or active truce with. You and that player are now At War, and any Trade Agreements between you end. If the target is in a Defensive Alliance, every member is now At War with you.',
-        'endorsed': 'Faith +1.',
+        'effect': 'Choose a non-allied player you have no NAP or active truce with. You and that player are now At War, and any Trade Agreements between you end. If the target is in a Defensive Alliance, every member is now At War with you. While At War, each of you has Influence ' + str(AT_WAR_INFLUENCE) + '.',
         'notes': ["Doesn't need the target to agree; it uses one of your agreements.",
-                  'If you are in a Military Alliance, then at the start of next turn every member Declares War on the target and sends 1 fewer Envoy that turn.'],
+                  "If you are in a Military Alliance, every other member is at once At War with the target too, even through a Non-Aggression Pact or Truce Timer (that Pact ends)."],
     },
 }
 # Deprecated actions ('deprecated': True) stay written above but leave play (as DEPRECATED_NODES / DEPRECATED_FACTIONS)
@@ -3681,11 +3751,11 @@ DEPRECATED_ACTIONS = {_a: ACTIONS.pop(_a) for _a in [_k for _k, _v in ACTIONS.it
 # The standing agreements players can hold. signed_via is the action; ended_via
 # notes how it ends; era is when it unlocks (alliances scale with Era).
 TREATIES = {
-    "Peace Treaty":      {"signed_via": "Sign Treaty", "effect": f"Ends war between the two players; sets Truce Timer {TIMERS['Truce Timer']['default']}.", "era": "Any"},
-    "Trade Agreement":   {"signed_via": "Sign Treaty", "effect": "Begin trading (Trade Income flows each Spring). Requires a Can Trade effect for each player.", "era": "Any"},
+    "Peace Treaty":      {"signed_via": "Sign Treaty", "effect": f"Ends war between the two players and every Siege between them (the besieging Armies retreat: see Breaking off a Siege); sets Truce Timer {TIMERS['Truce Timer']['default']}.", "era": "Any"},   # Dec 5 2026 (designer): Peace ends Sieges
+    "Trade Agreement":   {"signed_via": "Sign Treaty", "effect": "Begin trading (Trade Income flows each Spring, the first next Spring). Requires a Can Trade effect for each player.", "era": "Any"},
     "Non-Aggression Pact": {"signed_via": "Sign Treaty", "effect": f"Neither player may Declare War on the other. Ending it via End Treaty gives both a Truce Timer {TIMERS['Truce Timer']['default']}.", "era": "Any"},
-    "Military Alliance":  {"signed_via": "Sign Treaty", "effect": "Mutual offensive pact: if a member Declares War, all members Declare War on the target next turn (and send 1 fewer envoy).", "era": "Eminence"},
-    "Defensive Alliance": {"signed_via": "Sign Treaty", "effect": "Mutual defense: attacking one member puts all members at war with the attacker.", "era": "Zenith"},
+    "Military Alliance":  {"signed_via": "Sign Treaty", "effect": "Mutual offensive pact: when a member Declares War, every member is at once At War with the target, even through a Non-Aggression Pact or Truce Timer (that Pact ends).", "era": "Eminence"},   # Dec 5 2026 (designer): was next turn, 1 fewer Envoy
+    "Defensive Alliance": {"signed_via": "Sign Treaty", "effect": f"Mutual defense: attacking one member puts all members at war with the attacker.", "era": "Zenith"},
 }
 # Most members an Alliance may have, by number of players in the game (Nov 27 2026: at most half the players, rounded down).
 # Vassals don't count: they share their Suzerain's Alliance without joining it.
@@ -3703,7 +3773,7 @@ ALLIANCE_RULES = [
 ]
 
 # ── EDICTS / WIN CONDITIONS ──────────────────────────────────────────────────
-# Completing an Edict raises the Renown tracker by 1. Each player may complete each
+# Completing an Edict raises the Renown tracker by 1 while EDICT_RENOWN is on. Each player may complete each
 # Edict once ("unique": once per game, first player only). Whoever has completed the most when the Last Alliance Standing
 # condition is met wins.
 EDICT_STREAK_TURNS = 5      # consecutive-turn Edicts (Wealth, Living Saints, Imperium, Duress)
@@ -3712,16 +3782,40 @@ EDICT_STREAK_TURNS = 5      # consecutive-turn Edicts (Wealth, Living Saints, Im
 DURESS_SOURCES = "cunning"
 _DURESS_BY = ("one of your Cunning actions or one of your Holdings' effects" if DURESS_SOURCES == "cunning" else "an action or effect of yours")
 GAME_TURN_LIMIT = 50        # the game ends after this turn if Last Alliance Standing hasn't ended it first
+# Decline (Dec 4 2026, designer): the late game grows costly every turn so gold saved earlier decides the end. Toggle with DECLINE.
+# Dec 5 2026 (designer): the Decline begins with the Era whose unlocks name it (Collapse, Renown 40). DECLINE_TABLE rows count
+# the turns of the Decline: 1 is the turn after the Collapse Era begins. Renown rises 1 a turn (EDICT_RENOWN off), so Collapse
+# begins on turn 40 and the rows fall on turns 41-50 as before. Each Empire Phase of a listed Decline turn, every player gains
+# that row's Doubt, pays its Upkeep once and pays its Supply once for each Army they hold (every Season, on top of the Winter
+# bill). Edit the rows to change the ramp; a Decline turn not listed has none.
+DECLINE = True
+DECLINE_ERA = next((_e for _e, _v in ERAS.items() if "Decline" in (_v.get("unlocks") or "")), None)
+DECLINE_RENOWN = ERAS[DECLINE_ERA]["renown"] if DECLINE_ERA else None
+DECLINE_TABLE = {
+    # turn of the Decline: Doubt, Upkeep (gold), Supply (gold per Army)
+    1:  {"doubt": 1,  "upkeep": 1000,  "supply": 500},
+    2:  {"doubt": 2,  "upkeep": 2000,  "supply": 1000},
+    3:  {"doubt": 3,  "upkeep": 3000,  "supply": 1500},
+    4:  {"doubt": 4,  "upkeep": 4000,  "supply": 2000},
+    5:  {"doubt": 5,  "upkeep": 5000,  "supply": 2500},
+    6:  {"doubt": 6,  "upkeep": 6000,  "supply": 3000},
+    7:  {"doubt": 7,  "upkeep": 7000,  "supply": 3500},
+    8:  {"doubt": 8,  "upkeep": 8000,  "supply": 4000},
+    9:  {"doubt": 9,  "upkeep": 9000,  "supply": 4500},
+    10: {"doubt": 10, "upkeep": 10000, "supply": 5000},
+}
+DECLINE_START = min(DECLINE_TABLE) if DECLINE_TABLE else None   # the first Decline turn with a row
 # Toggle: a Domain / Monument / Wonder counts toward an Edict once per game (first player) or once per player
 # (build_all_CE.bat: set EDICT_UNIQUE=1|0).
 EDICT_UNIQUE = _os.environ.get("RENOWN_EDICT_UNIQUE", "0") == "1"
-# Sovereign Standing, Monument and Wonder score once per Domain / Monument / Wonder (EDICTS[*]["per"]): "first" = only the first
+# Sovereign Standing, Monument and Wonder score once per Domain / Monument / Wonder (EDICTS[*]["per"]; Monument "first" since Dec 3 2026): "first" = only the first
 # player to complete it; "each" = every player who completes it. EDICT_UNIQUE (the old toggle) no longer changes this.
 # Nov 26 2026: every other Edict scores once per game, for the first player (races); Vassalize once per player Vassalized for the
 # first time; two or more players completing the same one in the same turn: no one scores it, and it can't be scored later.
 EDICT_UNIQUE_RULE = ("Sovereign Standing, Monument and Wonder can be completed many times: each Domain's Sovereign Standing scores for the first "
-                     "player to reach it, each Monument scores for every player who completes it, and each Wonder scores for the first player to complete it. "
-                     "Vassalize scores once for each player Vassalized for the first time. Every other Edict scores once per game, for the first player to "
+                     "player to reach it, each Monument scores for the player who completes it (each Monument is unique), and each Wonder scores for the first player to complete it. "
+                     "A Monument or Wonder Edict counts for the player who controls its Settlement (a Wonder stands in its builder's capital); a Monument's doesn't count while it's Damaged. "
+                     "Vassalize and Duress score once for each player Vassalized or held under Duress for the first time. Every other Edict scores once per game, for the first player to "
                      "complete it. If two or more players complete the same one in the same turn, no one scores it, and it can't be scored later.")
 _NUMWORD = {1:"one",2:"two",3:"three",4:"four",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten"}
 
@@ -3736,16 +3830,16 @@ _IMPERIUM_TEXT = (" / ".join(str(v) for v in IMPERIUM_REQUIREMENT.values()) + "%
                   + " / ".join(IMPERIUM_REQUIREMENT) + " players)")
 EDICTS = {
     "Sovereign Standing": {"type": "Standing",  "per": "first", "requirement": f"Be the first player to reach a Sovereign Standing (Domain value {_ST['Sovereign']}) in a Domain. One Edict per Domain."},
-    "Monument":           {"type": "Build",     "per": "each",  "requirement": "Complete a Monument Holding. One Edict per Monument, for every player who completes it."},
-    "Wonder":             {"type": "Improve",   "per": "first", "requirement": "Be the first player to complete a Wonder. One Edict per Wonder."},
+    "Monument":           {"type": "Build",     "per": "first", "held": True, "requirement": "Complete a Monument Holding. One Edict per Monument. It counts for the player who controls its Settlement, while the Monument isn't Damaged."},   # Dec 3 2026 (designer): Monuments are unique, the Edict is tied to each   # Dec 3 2026 (designer): held — Captured with its Settlement, off while Damaged
+    "Wonder":             {"type": "Improve",   "per": "first", "held": True, "requirement": "Be the first player to complete a Wonder (built in your capital). One Edict per Wonder. It counts for the player who controls that Settlement."},   # Dec 3 2026 (designer): held with the capital
     "Wealth":             {"type": "Economy",   "turns": EDICT_STREAK_TURNS, "unique": True, "requirement": f"Hold {WEALTH_EDICT_GOLD:,} gold in your Treasury for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns. Only the first player to complete it scores it."},
-    "Vassalize":          {"type": "Conquest",  "per": "target", "requirement": "Vassalize a rival player (control their capital with no other settlements/armies under them). One Edict for each player Vassalized for the first time."},
-    "Living Saints":      {"type": "Piety",     "turns": EDICT_STREAK_TURNS, "unique": True, "requirement": f"Sustain Public Order {PO_MAX} (Living Saints) for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns (Pious Timer). Only the first player to complete it scores it."},
+    "Vassalize":          {"type": "Conquest",  "per": "target", "requirement": "Vassalize a rival player (control their capital" + ("" if VASSAL_CAPITAL_ONLY else " with no other settlements/armies under them") + "). One Edict for each player Vassalized for the first time."},
+    "Living Saints":      {"type": "Piety",     "turns": EDICT_STREAK_TURNS, "unique": True, "requirement": f"Sustain Public Order {PO_MAX} (Living Saints) for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns (Pious Timer). Only the first player to complete it scores it."},   # Dec 4 2026 (designer): once per game, first player (was each player once)   # Dec 3 2026 (designer): per player (was first player only)
     "Imperium":           {"type": "Control",   "turns": EDICT_STREAK_TURNS, "unique": True, "by_players": IMPERIUM_REQUIREMENT,
                            "requirement": f"Have at least {_IMPERIUM_TEXT} for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns. Only the first player to complete it scores it."},
-    "Duress":             {"type": "Cunning",   "turns": EDICT_STREAK_TURNS, "unique": True,
-                           "requirement": f"When another player reaches Public Order {PO_MIN} (Uprising) and {_DURESS_BY} gave them Doubt this turn or last turn, start a Duress Timer on them. Keep them at {PO_MIN} for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns; if their Public Order rises above {PO_MIN}, the timer is removed. Only the first player to complete it scores it."},
-    "Last Alliance Standing": {"type": "Endgame", "requirement": "Be the last alliance standing — the game-ending stop condition."},
+    "Duress":             {"type": "Cunning",   "turns": EDICT_STREAK_TURNS, "per": "target",   # Dec 3 2026 (designer): once per rival, as Vassalize (was first player only)
+                           "requirement": f"When another player reaches Public Order {PO_MIN} (Uprising) and {_DURESS_BY} gave them Doubt this turn or last turn, start a Duress Timer on them. Keep them at {PO_MIN} for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns; if their Public Order rises above {PO_MIN}, the timer is removed. One Edict for each player held under Duress for the first time (if two players complete it on the same player in the same turn, no one scores it)."},
+    "Last Alliance Standing": {"type": "Endgame", "requirement": "Every remaining player is in one Alliance (a Vassal counts with its Suzerain) — the game-ending stop condition."},
 }
 # Note: consecutive-turn Edicts require the timer to advance each turn; if it
 # fails to advance for any reason, remove the timer until restarted.
@@ -3916,11 +4010,7 @@ SIEGE_CALCULUS = {
         "attacker_sources": True,      # Siege Works, Siege Camp, army effects
         "floor": 1,
     },
-    "Convert": {
-        "settlement_sources": ["Settlement Size", "Citadel"],
-        "attacker_sources": False,     # settlement-type modifiers only
-        "floor": 1,
-    },
+    # "Convert" removed Dec 4 2026: its Convert Timer is fixed (TIMERS["Convert Timer"])
 }
 
 # Where each listed source's value lives. Every other defender source is its own "Siege Timer +X" text (Infrastructure,
@@ -3937,11 +4027,12 @@ GLOSSARY.update({
     "Sally Forth":  "In the Rest Phase (step 3, after Recover): while a Settlement you control is besieged and you have an Army or Garrison inside it, you may Sally Forth: Battle the besieger at once, without performing an action.",
     "Garrison":     ("An Army that exists within each of your Settlements while you have the Garrison Infrastructure, sized by that Settlement's Garrison value ("
                      + ", ".join(f"{t} {v['garrison']}" for t, v in SETTLEMENTS.items() if v.get("garrison")) + " Retinues). "
-                     "Garrisons can't Perform actions or be targeted by actions, and may Sally Forth while their Settlement is under Siege. "
+                     "Garrisons can't Perform actions or be targeted by actions, but fight an Intercept's free Battle (see Intercept) and may Sally Forth while their Settlement is under Siege. "
                      f"Garrisons have cost and {SUPPLY_TERM} 0 and don't count toward your Army limit. All your Garrisons share the same "
                      "Retinue type and equipment, and gain the benefits of all unlocked keywords that apply to your Armies."),
     "War Weariness":"While At War, Doubt 1 each Empire Phase per consecutive Battle you've lost to another player. A Battle against Bandits neither adds to it nor ends it.",
     "Wavering Devotion": f"While your Public Order is below {FAITH_FICKLE_PO}, you can't send Piety Envoys.",
+    INDUSTRY_OF_PEACE:   "Unless you are At War with the player sending it, you can't Oppose an Industry Envoy.",
     "Settlement Ward": ("A slot in a Settlement that holds one Holding; a Settlement has one Ward per tier (a Hamlet has 3 Wards, Natural Holdings only)."
                         + (" Wards are not placed on the map." if WARD_MODEL == "abstract" else " Each Ward occupies a Territory within Range 1 of the Settlement.")),
     CHAIN_TERM + " X": ((f"On a Holding tile: placed in the same Settlement Ward as X (the Raw Material or Holding named on it), it shares "
@@ -3977,9 +4068,13 @@ NAME_DISPLAY = {
     "Artillery Park": "Ordnance Yard",
     #"Coliseum": "Drill Yard",
     "List Yard": "Festival & Games",
+    "Send Missionaries": "Send Disciples",   # Dec 3 2026 (designer)
+    "Missionaries": "Disciples",
     "Forestry": "Carpentry",       # Nov 8 2026: Forestry took Carpentry's place
     "Javelin": "Throwing Axe",
     "Crafted" : "Tempered",
+    "Full Plate": "Plate",                 # Dec 4 2026 (designer): key stays Full Plate
+    "Gothic Plate": "Articulated Plate",   # Dec 4 2026 (designer): armour key stays Gothic Plate (engines, loadouts)
     #"Gambeson": "Padded",
     #"to-hit", "to-Strike",
     #"Recover", "Heal",
@@ -3989,6 +4084,7 @@ NAME_DISPLAY = {
     "Levy":"Levies",
     "Man-at-Arms":"Warriors",
     "Sergeant":"Men-at-Arms",
+    "Sergeants":"Men-at-Arms",   # plural (War College "Unlocks Sergeants")
     "Recover": "Heal",
     "RECOVER": "HEAL",
     "Recovered" : "Healed",
@@ -4383,7 +4479,7 @@ GLOSSARY.update({
     "Speed X":         f"An Army's movement in Territories per Prowess action. Base Speed is {RETINUES['Levy']['speed']}.",
     "Pursuit":   (f"A building you Build into a Settlement Ward, or into its {CHAIN_TERM} parent's Ward. Its effect applies while it's active."),
     "Retinue":   "A single unit within an Army, represented by a single die roll for Strikes, Saves, etc.",
-    "At War":    "Two players At War can't trade, and may Battle, Lay Siege on and Pillage each other.",
+    "At War":    f"Two players At War can't trade, and may Battle, Lay Siege on and Pillage each other. While At War with any player, Influence {AT_WAR_INFLUENCE}.",
     "Equipped":  "The weapon chosen for the Skirmish.",
 })
 for _k, _v in TIMERS.items():                      # Build Timer, Repair Timer, Truce Timer, …
@@ -4426,7 +4522,7 @@ GLOSSARY["Root"] = (f"A Holding with no {CHAIN_TERM} requirement: you may start 
 
 
 # ── Rest Phase gains (turn strip / Table End turn) ─────────────────────────────────────────────
-RENOWN_MAX = 30              # Renown stops here; the game continues but no more Renown is gained
+RENOWN_MAX = 40              # Renown stops here; the game continues but no more Renown is gained (Dec 5 2026: 30 -> 40 for the Collapse Era)
 RENOWN_PER_TURN = 1          # Rest Phase step 4 "Gain Renown" — the rules don't state an amount; set here
 DOMAIN_POINTS_PER_TURN = 1   # Rest Phase step 4 / Key Resources: "Domain Points — earned 1 per turn"
 # Most Domain Points one player gains over the game (independent of Renown, which also rises with Edicts).
@@ -4455,7 +4551,7 @@ AI_PRIORITIES = [
 # Public Order band (PO_BANDS key) to stay above, and when: always, or only while that band's effect matters to the plan
 AI_FAITH_AVOID = [
     (-10, "always"),
-    (-8,  "economy"),      # Recession: tax income — avoid when it keeps the economy priority met
+    (-8,  "economy"),      # Impoverished: Upkeep +X — avoid when it keeps the economy priority met
     (-6,  "speed"),        # Aimless: Speed — when the plan needs Armies to move
     (-4,  "influence"),    # Indecisive: Influence — when the plan needs Influence
     (-2,  "battle"),       # Shaken — before Battle actions
@@ -5012,7 +5108,7 @@ _ALIAS_RE = _re_disp.compile(
 # Constant-keyed terms use their constants.
 # ── Glossary: turn, war, economy and empire terms (after ERAS, SEASONS, SETTLEMENTS, INFRA_TIERS) ──
 GLOSSARY.update({
-    "Renown":          (f"The shared progress track. Gain {RENOWN_PER_TURN} per Rest Phase; thresholds raise the Era ("
+    "Renown":          (f"The shared progress track. Gain {RENOWN_PER_TURN} per Rest Phase" + (", and 1 for each Edict completed" if EDICT_RENOWN else "") + "; thresholds raise the Era ("
                         + ", ".join(f"{k} {v['renown']}" for k, v in ERAS.items() if v["renown"] > 1) + ")."),
     "Era":             f"The stage of the game, set by Renown: {', '.join(ERAS)}. It sets Envoys, Influence and other limits.",
     "Season":          f"{', '.join(SEASONS)}: one per turn, each with its own effect; the Rest Phase advances it.",
@@ -5029,7 +5125,7 @@ GLOSSARY.update({
     "Trade Partner":   "A player you have a Trade Agreement with and can trade with.",
     "Settlement":      ("A Village, Town, City or Metropolis (or your Hamlet). It earns Tax Income each Winter, holds Holdings in its Wards, "
                         "has a Muster Limit, and controls Territory by its Reach."),
-    "Hamlet":          f"Your farmland Settlement, placed at setup: no Tax Income or Muster Limit, {SETTLEMENTS['Hamlet']['wards']} Wards for Natural Holdings only.",
+    "Hamlet":          f"Your farmland Settlement, placed at setup: Tax Income {SETTLEMENTS['Hamlet']['tax_income']}, no Muster Limit, {SETTLEMENTS['Hamlet']['wards']} Wards for Natural Holdings only. It can't be targeted by Lay Siege or Convert; whoever Controls your capital Controls your Hamlet.",
     "Army":            f"Retinues on the map under your Control. Armies Move, Battle and Lay Siege, and pay {SUPPLY_TERM} by Retinue type.",
     "Infrastructure":  (f"An empire-wide building that applies to every Settlement you have. {len(INFRA_TIERS)} tiers, {INFRA_TIERS[0]} "
                         f"to {INFRA_TIERS[-1]}; each needs one active Infrastructure of the tier below."),
@@ -5040,7 +5136,7 @@ GLOSSARY.update({
     "Sack":            (f"When a Siege resolves in your favor: Damage the top Holding of each Ward, Extort {SACK_EXTORT_PER_TIER} per "
                         "Settlement tier, reduce it one tier and remove one Ward."),
     "Pillage":         ("A Prowess action: while your Army stays within Reach of an at-war Settlement, it Extorts that "
-                        "Settlement's Holding income each Summer, until it Battles, Lays Siege or Marches."),
+                        "Settlement's Holding income each Season, until it Battles, Lays Siege or Marches."),
 })
 
 GLOSSARY_CATEGORIES = [
@@ -5048,19 +5144,19 @@ GLOSSARY_CATEGORIES = [
     ('Turn & Phases', ['Host', 'Era', 'Season', 'Empire Phase', 'Council Phase', 'Envoy Phase', 'Intrigue Phase', 'Tally Phase',
                        'Rest Phase']),
     ('Envoys & Voting', ['Influence', 'Authority X', 'Envoy', 'Personal Envoy', 'Council Envoy', 'Vote', 'Support X', 'Oppose X',
-                         'Max Influence', 'Abstain', 'Net Influence', 'Condemned', 'Failed', 'Passed', 'Endorsed', EXPOSED + ' X']),
-    ('Domains & Scoring', ['Renown', 'Domain', 'Domain Point', 'Standing', 'Standing Rank', 'Edict']),
+                         'Max Influence', '[Domain] Authority +X', '[Domain] Max Influence +X', 'Abstain', 'Net Influence', 'Condemned', 'Failed', 'Passed', 'Endorsed', EXPOSED + ' X', BOLSTERED + ' X', PREPARED + ' [Action] X', INDUSTRY_OF_PEACE]),
+    ('Domains & Scoring', ['Renown', 'Domain', 'Domain Point', 'Standing', 'Edict']),
     ('Actions', ['Muster', 'Build', 'Improve', 'Repair', 'Settle', 'Expand', 'Move', 'Diplomacy', 'Convert']),
     ('Treaties', ['Treaty', 'Alliance', 'Vassal', 'Suzerain']),
     ('War', ['At War', 'Lay Siege', 'Siege', 'Capture', 'Sack', 'Pillage', 'Sally Forth']),
     # Nov 28 2026: split; the Public Order bands and modifiers (PO_GLOSS_TERMS) live in the Public Order tables, not the glossary lists
     ('Public Order', ['Public Order', 'Faith X', 'Doubt X', 'Wavering Devotion']),
-    ('Treasury & Trade', ['Treasury', 'Tax Income', SUPPLY_TERM, UPKEEP_TERM, 'Insolvent', 'Bankrupt', SHUTTER_TERM, 'Extort X', 'Recoup X',
+    ('Treasury & Trade', ['Treasury', 'Tax Income', 'Tax +X', SUPPLY_TERM, UPKEEP_TERM, 'Insolvent', 'Bankrupt', SHUTTER_TERM, 'Extort X', 'Recoup X',
                           'Trade Agreement', 'Trade Partner', 'Craft', 'Can Trade']),
     ('Settlements & Holdings', ['Settlement', 'Hamlet', 'Settlement Ward', 'Pursuit', 'Root', 'Natural', 'Monument', CHAIN_TERM,
                                 CHAIN_TERM + " X", 'Infrastructure', 'Wonder', 'Damaged']),
     ('Timers', list(TIMERS)),
-    ('Map & Range', ['Realm', 'Region', 'Territory', 'Province', 'Border', 'Controlled', 'Contested', 'Uncontested', 'Uncontrolled', 'Range X', 'Within', 'Adjacent', 'Next to', 'Reach X', 'Body of Water']),
+    ('Map & Range', ['Realm', 'Region', 'Territory', 'Province', 'Border', 'Controlled', 'Contested', 'Uncontested', 'Uncontrolled', 'Range X', 'Within', 'Adjacent', 'Next to', 'Reach X', 'Reach +X', 'Body of Water']),
     ('World', ['Bandit', 'Outlaw Country', 'Wild Outlaw Country']),
     ('Army States', ['Army', 'Retinue', 'Garrison', 'Speed X', 'Presence', 'Blocked', 'Strained']),
     ('Holding Keywords', list(HOLDING_KEYWORDS)),
@@ -5102,13 +5198,15 @@ GLOSSARY_SEE = {
     SUPPLY_TERM: 'treasury-upkeep', UPKEEP_TERM: 'treasury-upkeep', SHUTTER_TERM: 'insolvency-bankruptcy', 'Craft': 'who-can-trade', 'Can Trade': 'who-can-trade',
     'War Weariness': 'innate-public-order-modifiers',
     'Settlement Ward': 'settlement-wards', CHAIN_TERM: 'mastery-chain', CHAIN_TERM + " X": 'mastery-chain',
-    'Root': 'root', 'Garrison': 'garrisons', 'Standing Rank': 'standing-rank', 'Max Influence': 'standing-rank',
+    'Root': 'root', 'Garrison': 'garrisons', 'Max Influence': 'resolving-an-envoy', PREPARED + ' [Action] X': 'envoy-resolution-table',
+    '[Domain] Authority +X': 'domain-standings', '[Domain] Max Influence +X': 'domain-standings',
     **{t: 'timers' for t in TIMERS},
     **{t: 'territory-terrain' for t in ('Territory', 'Province', 'Border', 'Controlled', 'Contested', 'Uncontested',
                                          'Uncontrolled', 'Range X', 'Within', 'Adjacent', 'Next to')},
     'Reach X': 'settlement-reach',
+    'Reach +X': 'settlement-reach',
     'Bandit': 'bandits', 'Outlaw Country': 'outlaw-country', 'Wild Outlaw Country': 'outlaw-country', 'Siege': 'siege-warfare',
-    'Speed X': 'speed', 'Presence': 'rule-commanding-presence', 'Wavering Devotion': 'rule-wavering-devotion', 'Blocked': 'blocked-armies',
+    'Speed X': 'speed', 'Presence': 'rule-commanding-presence', 'Wavering Devotion': 'rule-wavering-devotion', INDUSTRY_OF_PEACE: 'rule-' + INDUSTRY_OF_PEACE.lower().replace(' ', '-'), 'Blocked': 'blocked-armies',
     'Skirmish': 'the-skirmish-steps', 'Seize the Initiative': 'seize', 'Tactic': 'tactic-matrix', 'Field': 'form-line',
     'Initiative': 'initiative', BLUNDER: 'initiative', 'Strike': 'strike', 'to-Strike number': 'strike',
     'Save': 'defend', 'Panic check': 'panic', 'Endurance': 'fatigue', 'Fatigued': 'fatigue', FATIGUE_TOKEN: 'fatigue',
@@ -5414,21 +5512,22 @@ if PHASE_REFORM:
     if "Council Phase" in GLOSSARY_SEE: GLOSSARY_SEE["Council Phase"] = "works-phase"
     # no Council Envoys: the Works Phase performs actions directly
     GLOSSARY.pop("Council Envoy", None); GLOSSARY_SEE.pop("Council Envoy", None)
-    GLOSSARY_CATEGORIES = [(c, [t for t in L if t != "Council Envoy"]) for c, L in GLOSSARY_CATEGORIES]
+    # every Envoy is sent in the Envoy Phase, so "Personal Envoy" names nothing apart (Dec 4 2026)
+    GLOSSARY.pop("Personal Envoy", None); GLOSSARY_SEE.pop("Personal Envoy", None)
+    GLOSSARY_CATEGORIES = [(c, [t for t in L if t not in ("Council Envoy", "Personal Envoy")]) for c, L in GLOSSARY_CATEGORIES]
     GLOSSARY["Diplomacy Phase"] = ("Spring's phase after the Empire Phase: players make Diplomacy offers to one another. "
                                    "The only time Diplomacy actions happen.")
     GLOSSARY_SEE["Diplomacy Phase"] = "diplomacy-phase"
     GLOSSARY_CATEGORIES = [(c, (lambda i: L[:i + 1] + ["Diplomacy Phase", "Muster Phase"] + L[i + 1:])(L.index("Council Phase")) if "Council Phase" in L else L) for c, L in GLOSSARY_CATEGORIES]   # beside the Works Phase
     # no Council vote and no Diplomacy Envoys
-    GLOSSARY["Envoy"] = "Your means of acting: declare a Domain and spend 1 Envoy, and if it passes, choose and Perform an action of that Domain. Personal Envoys come from your Era."
+    GLOSSARY["Envoy"] = "Your means of acting: declare a Domain and spend 1 Envoy, and if it passes, choose and Perform an action of that Domain. How many you get, and how many actions each Performs, rise with the Era."
     GLOSSARY["Host"] = GLOSSARY["Host"].replace("(Council vote, ", "(")
     GLOSSARY["Max Influence"] = GLOSSARY["Max Influence"].replace(" (the Era's rank on Diplomacy Envoys)", "")
-    GLOSSARY["Standing Rank"] = GLOSSARY["Standing Rank"].replace(" Diplomacy uses the Era's rank.", "")
     GLOSSARY["Diplomacy"] = ("Sign Treaty, Negotiate and End Treaty: offers between players in the Diplomacy Phase "
                              "(Spring's Diplomacy Phase, the only one each year), not sent as Envoys.")
     for _e in ERAS.values():
         _e["envoys"] = (f"{_e['council_actions_per_envoy']} Works action{'s' if _e['council_actions_per_envoy'] > 1 else ''} in Fall"
-                        f" + {_e['personal_envoys']} Personal Envoy{'s' if _e['personal_envoys'] > 1 else ''}"
+                        f" + {_e['personal_envoys']} Envoy{'s' if _e['personal_envoys'] > 1 else ''}"
                         f" ({_e['actions_per_envoy']} action{'s' if _e['actions_per_envoy'] > 1 else ''} each) per turn")
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -5445,9 +5544,10 @@ if PHASE_REFORM:
 #           Wonder's Upkeep (Masonry / Trade Guild / College of Engineering and faction Infrastructure still pay none), less every
 #           Upkeep -X once; and each Army still held pays its Retinue type's Winter Supply, plus its import Supply (Import X Supply +Y),
 #           plus Supply +X, minus its Supply -X, never below 0.
-# Muster pays the "muster" value up front (plus import Supply and every Supply +X). Spoils of War use the
-# per-turn Supply (RETINUES cost). Season-only gold ("Gold +X in Summer" …) stays in its own Season. Pillage takes the
-# Settlement's Summer Holding income in pillage_season only; Intercept Caravan takes the target's Spring Trade Income.
+# Muster pays the "muster" value up front (plus import Supply and every Supply +X). Spoils of War from Bandits use the
+# per-turn Supply (RETINUES cost); from a player, SPOILS_OF_WAR_PLAYER. Season-only gold ("Gold +X in Summer" …) stays in its
+# own Season. A player's Pillage takes the Settlement's Holding income in every pillage_seasons_player Season (Dec 5 2026,
+# designer: was Summer only); a Bandit Army's Pillage in pillage_season only; Intercept Caravan takes the target's Spring Trade Income.
 # ════════════════════════════════════════════════════════════════════════════
 SEASONAL_ECONOMY = {
     # Nov 27 2026: the seasonal economy is the only economy (no Setup toggle). Its Winter costs are written where they are
@@ -5455,7 +5555,8 @@ SEASONAL_ECONOMY = {
     "trade_season": "Spring",
     "holding_season": "Summer",
     "bill_season": "Winter",
-    "pillage_season": "Summer",
+    "pillage_season": "Summer",                                          # Bandit Armies' Pillage
+    "pillage_seasons_player": ["Spring", "Summer", "Fall", "Winter"],    # players' Pillage (Dec 5 2026, designer)
     # the game starts in this Season, at start_phase of turn 1 (None = the usual opener, STARTING_TURN_PHASE_OPENER:
     # the Envoy Phase, after Spring's Diplomacy Phase)
     "start_season": "Spring",

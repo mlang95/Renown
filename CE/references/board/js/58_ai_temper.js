@@ -9,6 +9,7 @@
 //   aiCandidates       Cunning and Piety turned on rivals, wars and who they target, raid vs battle, Bandits, trade, generosity
 //   aiTreatyAccept     trade stance, dislikes, generosity
 // Experiments: env AI_TEMPER='{"on":0}' turns the layer off.
+//   env AI_TEMPER='{"cultures":{"Vorghith":{"targets":["rich"]}}}' overrides one culture's values for a run (troops stay the data's)
 const AI_TEMPER_DEF={on:1};
 function aiTemperCfg(){return Object.assign({},AI_TEMPER_DEF,globalThis.AI_TEMPER_OVERRIDE||{});}
 const aiTOn=()=>!!aiTemperCfg().on&&!!RC.AI_TEMPERAMENT;
@@ -16,7 +17,7 @@ const TEMPER_NUM=["war","cunning_harm","piety_harm","generosity","grudge","kingb
 const TEMPER_NEUTRAL={war:2,targets:["leader"],fights:"battle",bandits:"hunt",cunning:"none",cunning_harm:1,piety:"insulate",piety_harm:1,
   trade:"all",generosity:2,grudge:2,kingbreak:2,spread:0,likes:[],dislikes:[]};
 function aiTemper(p){const x=PT(p),c=(p.board||{}).culture||"";if(x.aiTemper&&x.aiTemper.c===c)return x.aiTemper.v;
-  const base=Object.assign({},TEMPER_NEUTRAL,(RC.AI_TEMPERAMENT||{})[c]||{}),sp=Math.max(0,Math.round(+base.spread||0)),v=Object.assign({},base);
+  const base=Object.assign({},TEMPER_NEUTRAL,(RC.AI_TEMPERAMENT||{})[c]||{},(aiTemperCfg().cultures||{})[c]||{}),sp=Math.max(0,Math.round(+base.spread||0)),v=Object.assign({},base);
   TEMPER_NUM.forEach(k=>{v[k]=Math.max(0,Math.min(5,(+base[k]||0)+(sp?Math.floor(Math.random()*(2*sp+1))-sp:0)));});
   x.aiTemper={c,v};return v;}
 const aiTf=n=>0.2+0.24*n;   // a 0–5 number as a weight: 0 → ×0.2, 5 → ×1.4
@@ -165,7 +166,7 @@ const AI_HARM_PIE=new Set(["Send Missionaries","Spread Truth","Convert","Tithe"]
   for(let i=L.length-1;i>=0;i--)if(L[i].act==="Declare War")L.splice(i,1);
   if(T.war>0&&aiWarReady(p,T)&&aiEraAllows("Declare War")){const hunt=aiCapHunt(p);
     const W=seated().filter(q=>{if(sameP(q,p))return false;const x=effPair(p.id,q.id);return !alliedP(p,q)&&!x.war&&!x.nap&&!(+x.truce>0)&&!actRestrict(p,"Declare War",q).length;})
-      .map(q=>{const o=hunt?aiCapitalOdds(p,q):null,e=aiWarEdge(p,q);return {q,why:aiFoe(p,q),e:o?Math.max(e,o.win):e,s:o?o.score:e,o};}).filter(x=>x.why&&x.e>=AI_WAR_EDGE)
+      .map(q=>{const o=hunt?aiCapitalOdds(p,q):null,e=aiWarEdge(p,q);return {q,why:aiFoe(p,q),e:o?Math.max(e,o.win):e,s:o?o.score:e,o};}).filter(x=>x.why&&x.e>=AI_WAR_EDGE&&aiWarHomeOk(p,x.q))   // and home holds while it marches (59g_ai_war_effort.js)
       .sort((x,y)=>y.s-x.s);   // a soft_capital seat: the capital it can most likely take first
     if(W.length){const w=W[0],police=/aggressor|hostile/.test(w.why),soft=(T.fights==="defend"||T.fights==="proxy")&&!police;
       const serves={diplomacy:0.9*T.war/5*(soft?0.3:1),edicts:0.3},pc=aiPassChance(p,"Prowess")||{c:1,net:0};
@@ -174,7 +175,7 @@ const AI_HARM_PIE=new Set(["Send Missionaries","Spread Truth","Convert","Tithe"]
   // a war culture (war 3+) without an Army raises one first and saves for it: other gold spending that would leave it short of
   // the cheapest raise counts half
   const noArmy=T.war>=3&&!(b.armies||[]).some(x=>(+x.count||0)>0||(x.muster&&x.muster.n>0));
-  const raiseAt=noArmy?Math.min(...Object.keys(EQ.retinues).map(n=>raiseCost(b,n)).filter(x=>x>0),Infinity):0;
+  const raiseAt=noArmy?Math.min(...Object.keys(EQ.retinues).map(n=>raiseCost(b,n)).filter(x=>x>=0),Infinity):0;   // a free raise (High Quartermaster) counts: nothing to save for
   if(noArmy)L.forEach(c=>{if(c.act==="Muster"&&String(c.sub||"").startsWith("n:"))mul(c,1+0.4*T.war,"war "+T.war+": raise an Army first");
     else if((+c.cost||0)>0&&(+b.treasury||0)-(+c.cost||0)<raiseAt)mul(c,0.5,"saving for an Army");});
   // a war culture arms first: a Build that improves its Army kit, or is a step on its gear chain, counts more; when such a

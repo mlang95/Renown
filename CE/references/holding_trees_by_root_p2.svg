@@ -116,8 +116,8 @@
 <rect x="890" y="244" width="5" height="24" fill="#1c1c20"/>
 <text x="899" y="259" font-size="8.2" fill="#2b2620">Ossuary Crypt</text>
 <polygon points="1000.0,252.4 1003.6,256.0 1000.0,259.6 996.4,256.0" fill="#8a6d1a"/>
-<rect x="890" y="64" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#2E5A8C" stroke-width="2.2"/>
-<rect x="890" y="64" width="5" height="24" fill="#2E5A8C"/>
+<rect x="890" y="64" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#C6A024" stroke-width="2.2"/>
+<rect x="890" y="64" width="5" height="24" fill="#C6A024"/>
 <text x="899" y="79" font-size="8.2" fill="#2b2620">Papal Palace</text>
 <polygon points="1000.0,72.4 1003.6,76.0 1000.0,79.6 996.4,76.0" fill="#8a6d1a"/>
 <rect x="890" y="100" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#2E5A8C" stroke-width="2.2"/>
@@ -246,8 +246,8 @@
 <rect x="890" y="306" width="5" height="24" fill="#9E2B25"/>
 <text x="899" y="321" font-size="8.2" fill="#2b2620">Outrider Intercept Post</text>
 <polygon points="1000.0,314.4 1003.6,318.0 1000.0,321.6 996.4,318.0" fill="#8a6d1a"/>
-<rect x="890" y="450" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#2E5A8C" stroke-width="2.2"/>
-<rect x="890" y="450" width="5" height="24" fill="#2E5A8C"/>
+<rect x="890" y="450" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#1c1c20" stroke-width="2.2"/>
+<rect x="890" y="450" width="5" height="24" fill="#1c1c20"/>
 <text x="899" y="465" font-size="8.2" fill="#2b2620">Thieves' Guild</text>
 <polygon points="1000.0,458.4 1003.6,462.0 1000.0,465.6 996.4,462.0" fill="#8a6d1a"/>
 </svg>

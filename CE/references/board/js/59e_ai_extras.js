@@ -76,7 +76,7 @@ function aiEmpireExtras(p){const b=p.board,pt=PT(p);pt.holdingActs=pt.holdingAct
     const pick=T.filter(x=>x.n<=k).sort((a,c)=>c.n-a.n)[0]||T[0];if(pick){const r=cutBuildTimer(pick.ref,k);if(r){used.eureka=t;aiNote(p,"Eureka: "+r);n++;}}}
   // Empire Phase start Moves
   srcMatch(b,"start_empire_move").forEach(m=>{const key="move:"+m.n;if(+used[key]===t||!aiMovable(p).length)return;used[key]=t;aiFreeMove(p,false,m.n+" (Move)");n++;});
-  srcMatch(b,"beacon_start_move").forEach(m=>{const key="beacon:"+m.n;if(+used[key]===t)return;const prov=provinceOf(p);if(!aiMovable(p).some(a=>prov.has(armyHex(p,a))))return;
+  srcMatch(b,"beacon_start_move").forEach(m=>{const key="beacon:"+m.n;if(+used[key]===t||(m.m[1]&&curSeason()!==m.m[1]))return;const prov=provinceOf(p);if(!aiMovable(p).some(a=>prov.has(armyHex(p,a))))return;
     used[key]=t;aiFreeMove(p,true,m.n+" (Move in Province)");n++;});
   // Exalted Basilica: an endorsed Spread Truth (as DO.basilicaSpread)
   if(srcMatch(b,"start_empire_spread").length&&+used.exaltedSpread!==t){

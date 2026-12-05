@@ -1,0 +1,316 @@
+{
+ "_about": "Monument trial (Dec 2 2026): one plan per Monument (target = its key; lean = the Domains its unlock names, Sovereign first; fits = the Sovereign Domain; unique), and four empty controls (Ctrl-*: the culture AI unchanged). Run with --plans all --plans-file plans_monuments.json; read with monument_trial.py.",
+ "Marshal Tiltyard": {
+  "target": "Marshal Tiltyard",
+  "lean": [
+   "Prowess"
+  ],
+  "fits": [
+   "Prowess"
+  ],
+  "unique": true
+ },
+ "Polish House": {
+  "target": "Polish House",
+  "lean": [
+   "Industry"
+  ],
+  "fits": [
+   "Industry"
+  ],
+  "unique": true
+ },
+ "Ossuary Crypt": {
+  "target": "Ossuary Crypt",
+  "lean": [
+   "Cunning",
+   "Piety"
+  ],
+  "fits": [
+   "Cunning"
+  ],
+  "unique": true
+ },
+ "Baggage Train": {
+  "target": "Baggage Train",
+  "lean": [
+   "Prowess"
+  ],
+  "fits": [
+   "Prowess"
+  ],
+  "unique": true
+ },
+ "Black Hold": {
+  "target": "Black Hold",
+  "lean": [
+   "Cunning",
+   "Industry"
+  ],
+  "fits": [
+   "Cunning"
+  ],
+  "unique": true
+ },
+ "Sacristy Redoubt": {
+  "target": "Sacristy Redoubt",
+  "lean": [
+   "Piety",
+   "Industry"
+  ],
+  "fits": [
+   "Piety"
+  ],
+  "unique": true
+ },
+ "Court Armoury": {
+  "target": "Court Armoury",
+  "lean": [
+   "Industry"
+  ],
+  "fits": [
+   "Industry"
+  ],
+  "unique": true
+ },
+ "Serfdom": {
+  "target": "Serfdom",
+  "lean": [
+   "Cunning"
+  ],
+  "fits": [
+   "Cunning"
+  ],
+  "unique": true
+ },
+ "Office of Works": {
+  "target": "Office of Works",
+  "lean": [
+   "Industry"
+  ],
+  "fits": [
+   "Industry"
+  ],
+  "unique": true
+ },
+ "Royal Pavilion": {
+  "target": "Royal Pavilion",
+  "lean": [
+   "Prowess"
+  ],
+  "fits": [
+   "Prowess"
+  ],
+  "unique": true
+ },
+ "Ballistarium": {
+  "target": "Ballistarium",
+  "lean": [
+   "Prowess"
+  ],
+  "fits": [
+   "Prowess"
+  ],
+  "unique": true
+ },
+ "College of Arms": {
+  "target": "College of Arms",
+  "lean": [
+   "Industry"
+  ],
+  "fits": [
+   "Industry"
+  ],
+  "unique": true
+ },
+ "Imperial Palace": {
+  "target": "Imperial Palace",
+  "lean": [
+   "Prowess",
+   "Industry"
+  ],
+  "fits": [
+   "Prowess"
+  ],
+  "unique": true
+ },
+ "Ordnance Yard": {
+  "target": "Artillery Park",
+  "lean": [
+   "Prowess",
+   "Industry"
+  ],
+  "fits": [
+   "Prowess"
+  ],
+  "unique": true
+ },
+ "Ministry of Military Strategy": {
+  "target": "Ministry of Military Strategy",
+  "lean": [
+   "Prowess"
+  ],
+  "fits": [
+   "Prowess"
+  ],
+  "unique": true
+ },
+ "Thieves' Guild": {
+  "target": "Thieves' Guild",
+  "lean": [
+   "Cunning",
+   "Industry"
+  ],
+  "fits": [
+   "Cunning"
+  ],
+  "unique": true
+ },
+ "Senate Hall": {
+  "target": "Senate Hall",
+  "lean": [
+   "Piety"
+  ],
+  "fits": [
+   "Piety"
+  ],
+  "unique": true
+ },
+ "Papal Palace": {
+  "target": "Papal Palace",
+  "lean": [
+   "Piety",
+   "Industry"
+  ],
+  "fits": [
+   "Piety"
+  ],
+  "unique": true
+ },
+ "Inquisitorial Palace": {
+  "target": "Inquisitorial Palace",
+  "lean": [
+   "Piety",
+   "Cunning"
+  ],
+  "fits": [
+   "Piety"
+  ],
+  "unique": true
+ },
+ "Sacred Preceptory": {
+  "target": "Preceptory of the Knight's Templar",
+  "lean": [
+   "Piety",
+   "Prowess"
+  ],
+  "fits": [
+   "Piety"
+  ],
+  "unique": true
+ },
+ "Eternal Sepulchre": {
+  "target": "Exalted Basilica",
+  "lean": [
+   "Piety"
+  ],
+  "fits": [
+   "Piety"
+  ],
+  "unique": true
+ },
+ "Manor House": {
+  "target": "Manor House",
+  "lean": [
+   "Industry"
+  ],
+  "fits": [
+   "Industry"
+  ],
+  "unique": true
+ },
+ "Aristocratic Court": {
+  "target": "Aristocratic Court",
+  "lean": [
+   "Industry",
+   "Cunning"
+  ],
+  "fits": [
+   "Industry"
+  ],
+  "unique": true
+ },
+ "Studium Generale": {
+  "target": "Studium Generale",
+  "lean": [],
+  "fits": [],
+  "unique": true
+ },
+ "Outlaw Rookery": {
+  "target": "Outlaw Rookery",
+  "lean": [
+   "Cunning"
+  ],
+  "fits": [
+   "Cunning"
+  ],
+  "unique": true
+ },
+ "Advanced Blast Furnace": {
+  "target": "Advanced Blast Furnace",
+  "lean": [
+   "Industry",
+   "Prowess"
+  ],
+  "fits": [
+   "Industry"
+  ],
+  "unique": true
+ },
+ "Whispering Undercroft": {
+  "target": "Whispering Undercroft",
+  "lean": [
+   "Cunning"
+  ],
+  "fits": [
+   "Cunning"
+  ],
+  "unique": true
+ },
+ "Outrider Intercept Post": {
+  "target": "Outrider Intercept Post",
+  "lean": [
+   "Cunning",
+   "Prowess"
+  ],
+  "fits": [
+   "Cunning"
+  ],
+  "unique": true
+ },
+ "Port Authority": {
+  "target": "Port Authority",
+  "lean": [
+   "Industry"
+  ],
+  "fits": [
+   "Industry"
+  ],
+  "unique": true
+ },
+ "Merchant Armoury": {
+  "target": "Fleet Anchorage",
+  "lean": [
+   "Prowess",
+   "Industry"
+  ],
+  "fits": [
+   "Prowess"
+  ],
+  "unique": true
+ },
+ "Ctrl-A": {},
+ "Ctrl-B": {},
+ "Ctrl-C": {},
+ "Ctrl-D": {}
+}

@@ -187,8 +187,22 @@ for _dom, _tiers in getattr(rd, "DOMAIN_BOARD", {}).items():
             if _name and len(_name) > 2:
                 TERMS.setdefault(_name, ("domain-board-ref.html", None))
 
+# Glossary keys written as patterns ("Bolstered X", "Prepared [Action] X", "Immune [keyword]", "[Domain] Authority +X") never
+# appear verbatim in the text, so they never linked. Their stem links to the key's entry where the text fills the slot: a number
+# (or X) after it for a value slot ("Bolstered 1", "Faith +2", "Speed -1"), a capitalised word for a [keyword] / [Action] slot
+# ("Immune Local Unrest", "Prepared Raze 1"). A stem that is already a term of its own is left alone. (Dec 3 2026)
+TERM_ALIAS, _ALIAS_LOOK = {}, {}
+for _k in sorted(GLOSS_ALL, key=lambda k: k.startswith("[")):          # "Authority X" before "[Domain] Authority +X"
+    _m = re.match(r"^(?:\[[^\]]+\]\s+)?(.+?)\s+(\[[^\]]+\]|[+\-−]?X)(?:\s|$)", _k)
+    if not _m: continue
+    _stem, _slot = _m.group(1).strip(), _m.group(2)
+    if _stem in TERMS or _stem.lower() in {t.lower() for t in TERMS} or _stem in TERM_ALIAS: continue
+    TERM_ALIAS[_stem] = _k
+    TERMS[_stem] = ("glossary.html", slug(_k))
+    _ALIAS_LOOK[_stem] = r"(?=\s+(?-i:[A-Z]))" if _slot.startswith("[") else r"(?=\s+(?:[+\-−]\s*)?(?:\d|X\b))"
+
 TERM_LIST = sorted(TERMS, key=lambda t:-len(t))
-TERM_RE = re.compile(r"\b(" + "|".join(re.escape(t) for t in TERM_LIST) + r")\b", re.IGNORECASE)
+TERM_RE = re.compile(r"\b(" + "|".join(re.escape(t) + _ALIAS_LOOK.get(t, "") for t in TERM_LIST) + r")\b", re.IGNORECASE)
 # ── term links: once per section, never to the page / section being read, quiet, with a hover definition ──
 # A term links at its first mention in each heading section (and once per table); later mentions stay plain.
 # Mentions that share a target or a singular (Settlement / Settlements) count as one. Headings are never linked.
@@ -215,7 +229,7 @@ def _term_def(key, url):
     ck = (key, url)
     if ck in _DEF_CACHE: return _DEF_CACHE[ck]
     d = None
-    if url == "glossary.html" and key in GLOSS_ALL: d = (GLOSS_ALL[key], "Glossary")
+    if url == "glossary.html" and TERM_ALIAS.get(key, key) in GLOSS_ALL: d = (GLOSS_ALL[TERM_ALIAS.get(key, key)], "Glossary")
     elif url.startswith("type-"):
         n = key if key in rd.NODES else next((x for x in rd.NODES if rd.display(x) == key), None)
         if n: d = (rd.NODES[n].get("innate") or "", "Holding")
@@ -819,7 +833,7 @@ if hasattr(rd, "ACTIONS"):
 # Envoy Outcomes — data-driven from rd.ENVOY_OUTCOMES + rd.ENVOY_OUTCOME_THRESHOLDS
 if hasattr(rd, "ENVOY_OUTCOMES"):
     u="envoy-outcomes-ref.html"
-    DOM_ORDER=["Prowess","Cunning","Piety","Industry","Diplomacy"]
+    DOM_ORDER=["Prowess","Cunning","Piety","Industry"]+([] if getattr(rd,"PHASE_REFORM",False) else ["Diplomacy"])   # PHASE_REFORM: no Diplomacy Envoys
     th=getattr(rd,"ENVOY_OUTCOME_THRESHOLDS",{})
     body="<h1>Envoy Outcomes</h1>"
     body+=("<p>How a Sent Envoy resolves by <strong>Net Influence</strong>: "
@@ -969,10 +983,11 @@ if hasattr(rd, "SETTLEMENTS"):
 if hasattr(rd, "ERAS"):
     u="eras-ref.html"
     items=sorted(rd.ERAS.items(), key=lambda kv: kv[1].get("renown",0))
-    rows=[[n, d.get("renown",""), d.get("armies",""), d.get("cities",""), d.get("max_settlements",""), d.get("influence_per_turn",""), d.get("innate_diplomacy_influence",""), d.get("envoys",""), d.get("unlocks","")] for n,d in items]
+    _da=not getattr(rd,"PHASE_REFORM",False)   # PHASE_REFORM: no Diplo Authority column (Dec 5 2026, designer)
+    rows=[[n, d.get("renown",""), d.get("armies",""), d.get("cities",""), d.get("max_settlements",""), d.get("influence_per_turn","")]+([d.get("innate_diplomacy_influence","")] if _da else [])+[d.get("envoys",""), d.get("unlocks","")] for n,d in items]
     body=f"<h1>Eras <span class='count'>{len(items)}</span></h1>"
     body+="<p>Shared-Renown thresholds raise everyone's Era, lifting army/city caps and influence.</p>"
-    body+=_grid(["Era","Renown","Armies","Cities","Max Settlements","Influence/Turn","Diplo Authority","Envoys","Unlocks"], rows, u)
+    body+=_grid(["Era","Renown","Armies","Cities","Max Settlements","Influence/Turn"]+(["Diplo Authority"] if _da else [])+["Envoys","Unlocks"], rows, u)
     open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Eras",body,u))
     search_index.append({"title":"Eras","url":u,"text":"eras founding ascension eminence zenith renown army cap"})
 
@@ -1008,8 +1023,7 @@ if hasattr(rd, "DOMAIN_BOARD"):
     body="<h1>Domain Board</h1><p>Empire-side standing effects unlocked by raising a Domain. Rows are Domains; columns are Standings.</p>"
     body+=_grid(["Domain"]+TIER_ORDER, rows, u)
     rk=getattr(rd,"STANDING_RANK",{})
-    body+="<h2>Standing Rank</h2><p>Your Envoys start at Authority equal to your rank; you may Support or Oppose up to your rank per vote.</p>"
-    body+=_grid(["Standing","Rank"],[[t, rk.get(t,"")] for t in ["Untested","Rising","Established","Sovereign"]], u)
+    body+=f"<p>Untested in a Domain, your Envoys there start at Authority {rk.get('Untested',1)} and your Max Influence there is {rk.get('Untested',1)}; each Standing adds the [Domain] Authority and [Domain] Max Influence written in its cell.</p>"
     open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Domain Board",body,u))
     search_index.append({"title":"Domain Board","url":u,"text":"domain board standing indomitable grand vizier influence"})
 
@@ -1271,7 +1285,7 @@ if FACTIONS:
     fi=["<h1>Factions</h1><dl class='gloss'>"]
     for f in sorted(FACTIONS, key=lambda k: rd.display(k)):
         fd=FACTIONS[f]; desc=fd if isinstance(fd,str) else ((getattr(rd,"faction_body",None) and rd.faction_body(f)) or fd.get("mechanic") or fd.get("feel") or "")
-        fi.append(f"<dt id='{slug(f)}'>{html.escape(f)}</dt><dd>{md_inline(str(desc))}</dd>")
+        fi.append(f"<dt id='{slug(f)}'>{html.escape(f)}</dt><dd>{autolink(md_inline(str(desc)),'factions.html',slug(f))}</dd>")   # Dec 3 2026: terms link here too
     fi.append("</dl>")
     open(os.path.join(OUTDIR,"factions.html"),"w",encoding="utf-8").write(page("Factions","".join(fi),"factions.html"))
 

@@ -217,6 +217,9 @@ if not exist "%DATA_SRC%" (
   echo ERROR: %DATA_SRC% not found in %CE_ROOT%  ^(DIE=%DIE%^)
   pause & exit /b 1
 )
+REM Dec 4 2026: dev only - if this VERSION is already a commit ("v<VERSION> ...") or tag, raise its last number
+REM (0.5.0.21 -> 0.5.0.22) in %DATA_SRC% first. Alpha keeps the version it was promoted with.
+if /i "%CHANNEL%"=="dev" %PY% bump_version.py "%DATA_SRC%" %GIT%
 copy /y "%DATA_SRC%" "renown_data.py" >nul
 
 REM sheets\ scripts import renown_data from combatv4

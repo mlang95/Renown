@@ -131,6 +131,9 @@ function buildTimerMod(){return timerMod("build_timer");}
 function timerMod(cat){return withBoard(S,()=>{const have=new Set(Object.keys(PC)),{earned}=computeEarned(have);let mod=0;const src=[];
   Object.keys(PC).forEach(n=>{[["h:",true,""],["hm:",!!earned[n]," (M)"]].forEach(([k,on,tag])=>{if(!on)return;
     efxOf(k+n,cat).forEach(x=>{const v=(x[1]==="+"?1:-1)*(+x[2]);mod+=v;src.push(n+tag+" "+(v>0?"+":"\u2212")+Math.abs(v));});});});
+  // Infrastructure and Wonders too (Aqueducts: Build Timer -1; Dec 5 2026)
+  [["i:",S.infra],["w:",S.wonders]].forEach(([k,o])=>Object.keys(o||{}).filter(infraOn).forEach(n=>efxOf(k+n,cat).forEach(x=>{
+    const v=(x[1]==="+"?1:-1)*(+x[2]);mod+=v;src.push(n+" "+(v>0?"+":"−")+Math.abs(v));})));
   return {mod,src};});}
 function withBuildMod(base){if(!(base>0))return {t:base||0,base:base||0,mod:0,src:[]};const m=buildTimerMod();return {t:Math.max(0,base+m.mod),base,mod:m.mod,src:m.src};}
 function pursuitBaseTime(n){const r=R[n]||{};if(r.build_time!=null)return r.build_time;const t=r.type;return t==="Power"?(BTM["Power Pursuit"]??BTM.Pursuit):t==="Monument"?(BTM["Monument Pursuit"]??BTM.Pursuit):(BTM.Pursuit||0);}
@@ -183,7 +186,7 @@ function boardOwnerName(b){const p=(D.players||[]).find(q=>q.board===b);return p
 // across every board so realm-wide steps (Siege / Muster / Sack / Capture timers, Bandits, Extort) fall in sequence.
 function empTimers(b){b.turn=(b.turn||0)+1;return tickTimers(b);}                        // Build, Repair
 function empEconomy(b){const sn=seasonNet(b),net=Math.round(sn.net||0),g0=b.treasury||0;
-  if(b.autoNet){const sea=curSeason(),part=[["Season income",Math.round(sn.base||0)],[sea+" (Season)",Math.round(sn.seasonal||0)],["Winter tax",Math.round(sn.tax||0)],["Trade",Math.round(sn.trade||0)]];
+  if(b.autoNet){const sea=curSeason(),part=[["Season income",Math.round(sn.base||0)],[sea+" (Season)",Math.round(sn.seasonal||0)],["Winter tax",Math.round(sn.tax||0)],["Trade",Math.round(sn.trade||0)],["Decline",-Math.round(sn.decline||0)]];
     part[0][1]+=net-part.reduce((t,x)=>t+x[1],0);part.forEach(([k,v])=>tGold(b,v,k));}   // Winter tax, income, trade, upkeep (if auto-apply is on)
   insolvent(b);
   b.insolv=b.insolvent?(+b.insolv||0)+1:0;   // "Insolvent" Doubt (PO_MODIFIERS): consecutive Empire Phases still Insolvent after Seasonal Yields
@@ -227,13 +230,33 @@ function boardEndTurn(b){const ar=empArmies(b),done=empTimers(b);{const p=player
   const ec=empEconomy(b);empEdicts(b);const po=empPO(b,done);return endRow(b,done,ec,po,ar);}
 // realm timers of the given types count down (Siege Timers don't in Winter)
 // one realm-timer step: Siege Timers skip Winter (unless the besieger counts down in Winter) and count down twice for a siege_double besieger
-function stepRealmTimer(x,w){if(x.type==="Siege Timer"){if(w&&!siegeWinterOK(x))return;const n0=+x.n||0;if(x.n>0)x.n=Math.max(0,x.n-(siegeDoubleOK(x)?2:1));siegeFatigue(x,n0-(+x.n||0));return;}if(x.n>0)x.n--;}
+function stepRealmTimer(x,w){if(x.type==="Convert Timer"&&x.tp!=null&&siegeOn(x.tp,x.sid))return;   // a Convert Timer waits while its Settlement is besieged (Dec 5 2026, designer)
+  if(x.type==="Siege Timer"){if(w&&!siegeWinterOK(x))return;const n0=+x.n||0;if(x.n>0)x.n=Math.max(0,x.n-(siegeDoubleOK(x)?2:1));siegeFatigue(x,n0-(+x.n||0));return;}if(x.n>0)x.n--;}
 // Sacristy Redoubt: each count-down step of a Siege Timer on the defender's Settlement gives the sieging Army Fatigue +N
 function siegeFatigue(t,steps){const q=pById(t.tp);if(!(steps>0)||!q)return;const n=srcMatch(q.board,"siege_fatigue").reduce((s,x)=>s+(+x.m[1]||0),0);if(!n)return;
   let a=null;if(t.bandit){const M=mapState(),ck=Object.keys(M.camps||{}).find(k=>M.camps[k].uid===t.bandit);a=ck?banditArmy(M.camps[ck]):null;}
   else{const by=pById(t.by);a=by&&t.aid!=null?(by.board.armies||[]).find(x=>String(x.id)===String(t.aid)):null;}
-  if(a)a.fatigue=(a.fatigue||0)+n*steps;}
-function tickRealm(types){const w=curSeason()==="Winter";realmTimers().forEach(x=>{if(types.includes(x.type))stepRealmTimer(x,w);});}
+  if(a){a.fatigue=(a.fatigue||0)+n*steps;SG_ROUT.push({t,a});}}
+// Dec 5 2026 (designer): Siege Fatigue Routs an Army outside a Battle once its modified Morale reaches the Rout value. A Routed
+// Army is destroyed (Rout: Casualties equal to its remaining Retinues) and its Siege is broken, as in endBattle.
+let SG_ROUT=[];
+function siegeRouts(){const L=SG_ROUT;SG_ROUT=[];const out=[],T=realmTimers(),M=mapState();
+  L.forEach(({t,a})=>{if(!isRouted(a))return;const mv=effMorale(a),q=pById(t.tp),st=q&&settById(q,t.sid),where=st?(st.name||st.tier):(t.label||"a Settlement");
+    if(t.bandit){const ck=Object.keys(M.camps||{}).find(k=>M.camps[k].uid===t.bandit);if(ck==null)return;const cp=M.camps[ck],hk=cp.home,home=hk&&M.camps[hk]&&M.camps[hk].out===cp.uid?M.camps[hk]:null;
+      delete M.camps[ck];if(home)delete home.out;
+      for(let i=T.length-1;i>=0;i--)if(T[i].bandit&&String(T[i].bandit)===String(t.bandit))T.splice(i,1);
+      const msg="Siege Fatigue: the Bandit Army besieging "+(q?q.name+"'s ":"")+where+" Routs (Morale "+mv+"+) and is destroyed"+(home?"; its camp @ "+hk+" re-musters":"");
+      bLog(msg,ck);if(q)noteAdd(q,msg);out.push(msg);return;}
+    const by=pById(t.by);if(!by||!(by.board.armies||[]).includes(a))return;
+    Object.keys(M.cells).forEach(k=>{const c=M.cells[k];if(c.type==="Army"&&String(c.player)===String(by.id)&&String(c.aid)===String(a.id))delete M.cells[k];});
+    by.board.armies=by.board.armies.filter(x=>x!==a);
+    D.bqueue=bq().filter(o=>![o.A,o.B].some(s=>s&&String(s.pid)===String(by.id)&&String(s.aid)===String(a.id)));
+    for(let i=T.length-1;i>=0;i--){const x=T[i];if(x.kind==="siege"&&String(x.by)===String(by.id)&&String(x.aid)===String(a.id))T.splice(i,1);}
+    if(SEL&&String(SEL.pid)===String(by.id)&&String(SEL.aid)===String(a.id))SEL=null;
+    const msg="Siege Fatigue: "+by.name+"'s "+armyName(a)+" besieging "+(q?q.name+"'s ":"")+where+" Routs (Morale "+mv+"+) and is destroyed — Siege broken";
+    noteAdd(by,msg);if(q)noteAdd(q,msg);out.push(msg);});
+  return out;}
+function tickRealm(types){const w=curSeason()==="Winter";realmTimers().forEach(x=>{if(types.includes(x.type))stepRealmTimer(x,w);});return siegeRouts();}
 const TIMER_ORDER=["Build Timer","Repair Timer","Truce Timer","Siege Timer","Muster Timer","Sack Timer","Capture Timer"];
 // Sabotage: "gains Blocked until the end of next turn" — set in turn T, gone when turn T+2's Empire Phase begins
 // Blocked is one-shot (spent by the next Move), so nothing expires here any more; kept as the Empire Phase hook
@@ -248,7 +271,10 @@ function unstrainLifted(){D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{
 function empirePhase(ar){ar=ar||{};const P=D.players,done={},log=[];P.forEach(p=>done[p.id]=[]);expireBlocks().forEach(x=>log.push(x));
   // 1. Timers, in order: Build, Repair (boards) · Truce, Siege (realm) · Muster (Armies) · Sack, Capture (realm) · any other realm timer
   P.forEach(p=>empTimers(p.board).forEach(x=>done[p.id].push(x)));wonderRace(done,log);tickRealm(["Build Timer","Repair Timer"]);
-  tickRealm(["Truce Timer","Siege Timer"]);
+  // Truce Timers live on the treaty pairs (Peace Treaty, a Non-Aggression Pact ended): RULES › Timers counts them down here too
+  // (Dec 2 2026: they only moved by the Realm panel's button, so a truce never ended on its own)
+  Object.keys(diplo().pairs).forEach(k=>{const x=diplo().pairs[k];if(+x.truce>0){x.truce--;if(!x.truce){const nm=k.split("|").map(i=>(pById(i)||{}).name||("Player "+i));log.push("Truce ends: "+nm.join(" and "));}}});
+  tickRealm(["Truce Timer","Siege Timer"]).forEach(x=>log.push(x));
   P.forEach(p=>musterTick(p).forEach(x=>done[p.id].push(x)));tickRealm(["Muster Timer"]);
   tickRealm(["Sack Timer","Capture Timer"]);
   tickRealm(Object.keys(TMR).filter(k=>!TIMER_ORDER.includes(k)));
@@ -265,6 +291,9 @@ function empirePhase(ar){ar=ar||{};const P=D.players,done={},log=[];P.forEach(p=
   // "Whenever a player who isn't your Trade Partner receives Trade Income, they gain Doubt +N" (Corsair Haven)
   P.forEach(h=>srcMatch(h.board,"trade_doubt").forEach(x=>P.forEach(q=>{if(sameP(q,h)||effPair(h.id,q.id).trade||!(Math.round(ec[q.id].sn.trade||0)>0))return;
     const g=gainDoubt(q.board,+x.m[1],undefined,[{pid:String(h.id),kind:srcKind(x.n)}]);log.push(q.name+": Doubt +"+x.m[1]+" ("+x.n+" · "+h.name+")"+(g<+x.m[1]?" — "+(+x.m[1]-g)+" reduced (first Doubt)":""));})));
+  // 3 (cont.). Negotiate gold owed per turn (in Winter, the bill's last item: then the Suzerain's Extort), before the Extorts and the
+  // Edict check, so the Wealth check counts gold already paid (Dec 5 2026, designer; was after the whole Empire Phase)
+  negPayments();
   // 3 (cont.). Extorts ("In Spring: …" only in their Season; one effect resolving = one Extort: Black Market / Extort bonuses fire once per effect, when the step closes)
   extortGroup(()=>{runAutoExtort().forEach(x=>log.push(x));runLoans().forEach(x=>log.push(x));runPillage().forEach(x=>log.push(x));if(skims.length)creditSkims(skims).forEach(x=>log.push(x));provinceCampExtort().forEach(x=>log.push(x));});
   P.forEach(p=>empEdicts(p.board));   // ... then the Edict check
@@ -547,22 +576,31 @@ const DB_CAP={cities:/additional City/i,max_settlements:/additional Settlement/i
 function capBonus(k,b){const re=DB_CAP[k];return re?dbActive(b).filter(x=>re.test(x.text)):[];}
 function eraCapBase(k){const E=ERAS[currentEra()]||{};return typeof E[k]==="number"?E[k]:null;}
 function eraCap(k){const c=eraCapBase(k);return c==null?null:c+capBonus(k).length;}
+// Settlements counted against Max Settlements: a Hamlet is part of its capital and doesn't count (Dec 5 2026, designer)
+function settCount(b){return ((b||S).settlements||[]).filter(s=>s.tier!=="Hamlet").length;}
 function capSrc(k){const b=capBonus(k);return b.length?" (+"+b.length+" "+b.map(x=>x.name).join(", ")+")":"";}
 function cityCount(exceptId){return S.settlements.filter(s=>isCityPlus(s.up?s.up.to:s.tier)&&s.id!==exceptId).length;}
 // can a settlement (id, or new when id==null) become tier t under the current Era?
 function eraAllows(t,id){
   if(isCityPlus(t)&&!(id!=null&&isCityPlus(settTier(id)))){const c=eraCap("cities");
     if(c!=null&&cityCount(id)+1>c)return {ok:false,why:currentEra()+" allows "+c+" Cit"+(c===1?"y":"ies")+capSrc("cities")+(c===0?" — reach Ascension (Renown "+((ERAS.Ascension||{}).renown||"?")+") first":"")};}
-  if(t==="Metropolis"&&((S.domains||{}).Industry||0)<SOV&&!dbActive(S).some(x=>x.dom==="Industry"&&x.tier==="Sovereign"&&x.free))return {ok:false,why:"Metropolis requires Sovereign Industry"};
+  if(t==="Metropolis"){const w=metroWhy(id);if(w)return {ok:false,why:w};}
   return {ok:true};
 }
+// SETTLEMENTS.Metropolis: "Capital only, requires Sovereign Industry" (Titan of Industry: "Your capital may Expand to a Metropolis").
+// Dec 2 2026: only the after-the-fact check flagged it, so Expand offered Metropolis on every City and the AI took it (hb_base: Trusteki 3.1 a seat).
+// Dec 5 2026 (designer): without them a Metropolis Expand can't be started at all ("" = allowed)
+function metroWhy(id){
+  if(((S.domains||{}).Industry||0)<SOV&&!dbActive(S).some(x=>x.dom==="Industry"&&x.tier==="Sovereign"&&x.free))return "Metropolis requires Sovereign Industry";
+  if(id!=null){const s=S.settlements.find(x=>String(x.id)===String(id));if(s&&!s.capital)return "Metropolis: capital only";}
+  return "";}
 // flags that point at a rules section (rulebook anchors use the same slug as rules_payload)
 const FLAG_RULE=[[/^Treasury negative|^Insolvent|^INSOLVENT/,"Insolvency & Bankruptcy"],[/^Settle:/,"Chartering Settlements"],[/Muster Field/,"Mustering"]];
 function rslug(t){return "rb-"+String(t).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
 function boardFlags(){
   const f=[],era=currentEra();
   const cc=cityCount(),cCap=eraCap("cities");if(cCap!=null&&cc>cCap)f.push("Cities "+cc+" / "+cCap+" allowed in "+era+capSrc("cities"));
-  const sCap=eraCap("max_settlements");if(sCap!=null&&S.settlements.length>sCap)f.push("Settlements "+S.settlements.length+" / "+sCap+" allowed in "+era+capSrc("max_settlements"));
+  // Max Settlements (Dec 5 2026, designer): a Capture may take you over it, so being over isn't flagged here; Settle flags it (runSettle)
   {const pl=playerOfBoard(S);if(pl)(S.settlements||[]).forEach(st=>{const n=armiesInside(pl,st).length;if(n>1)f.push((st.name||st.tier)+": "+n+" Armies inside (1 allowed)");});}
   pendingOf(S).forEach(x=>f.push(x.act+" performed (turn "+x.turn+") — "+x.msg));
   const aCap=eraCap("armies");if(aCap!=null&&S.armies.length>aCap)f.push("Armies "+S.armies.length+" / "+aCap+" allowed in "+era+capSrc("armies"));
