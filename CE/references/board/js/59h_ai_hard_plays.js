@@ -63,7 +63,7 @@ function aiSWMay(p){return !actReqFlag(p,"Sacred War")&&!actRestrict(p,"Sacred W
 function aiSWTarget(p){const C=aiPlayCfg(),T=aiTemper(p),hunt=aiCapHunt(p);
   return seated().filter(q=>!sameP(q,p)&&!AA["Sacred War"].elig(p,q)&&!actRestrict(p,"Sacred War",q).length&&!isVassal(q.id))
     .map(q=>{const o=hunt?aiCapitalOdds(p,q):null,e=aiWarEdge(p,q);return {q,why:aiFoe(p,q),e:o?Math.max(e,o.win):e,s:o?o.score:e};})
-    .filter(x=>x.why&&x.e>=C.swEdge).sort((x,y)=>y.s-x.s)[0]||null;}
+    .filter(x=>x.why&&x.e>=C.swEdge&&aiWarHomeOk(p,x.q)).sort((x,y)=>y.s-x.s)[0]||null;}   // home holds (59g_ai_war_effort.js)
 {const _run=AA["Sacred War"].run;AA["Sacred War"].run=function(c){_run(c);const x=topPair(c.o,c.q);if(x)x.swBy=String(c.o.id);
   // "then immediately perform a Prowess action with one of your Armies": an AI seat moves on its new enemy at once
   if(aiOn(c.o)){let m="";try{m=aiMove(c.o);}catch(e){m="";}if(m&&!/^no /.test(m))c.log(c.o.name+" (Sacred War): "+m);}};}

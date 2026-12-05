@@ -315,6 +315,18 @@
         "C:/Users/Matt/OneDrive/Desktop/Game/CE/references"
       ],
       "port": 8790
+    },
+    {
+      "name": "wiki-dec3",
+      "runtimeExecutable": "C:/Users/Matt/anaconda3/envs/kotr/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8792",
+        "--directory",
+        "C:/Users/Matt/AppData/Local/Temp/claude/81c890be81f46cb9/97e9af5d-f516-4df6-ac0c-712e7263fbc9/scratchpad/wiki_dec3"
+      ],
+      "port": 8792
     }
   ]
 }

@@ -285,7 +285,7 @@ function hudData(p){const b=p.board,sn=seasonNet(b),m=sn.m,rows=poModRows(b,true
   return {gold:b.treasury||0,net:sn.net,infl:influenceTotal(b),env:personalEnvoys(p),po,
     faith:(m.faith||0)+fRows.reduce((a,r)=>a+r.n,0)*dbl,doubt:(m.doubt||0)+dRows.reduce((a,r)=>a+r.n,0)*dbl,pieceF:m.faith||0,pieceD:m.doubt||0,fRows,dRows,dbl,
     craft:m.craft||0,band:(poBandName(po)||[])[0]||"",armies:(b.armies||[]).length,armyCap:caps.a,
-    setts:(b.settlements||[]).length,settCap:caps.s,wu,dom:b.domains||{},edicts:edictTotal(p),flags:p===D.players[D.active]?boardFlags().length:0};}
+    setts:settCount(b),settCap:caps.s,wu,dom:b.domains||{},edicts:edictTotal(p),flags:p===D.players[D.active]?boardFlags().length:0};}
 // descriptor lines per HUD value for any player (HUD title, player table hover)
 function hudTips(p,h){h=h||hudData(p);const b=p.board,sg=v=>(v>0?"+":"")+v;
   const po=["Public Order "+h.po+" · "+h.band,"Faith +"+h.faith+" / Doubt +"+h.doubt+" at the next Empire Phase"+(h.dbl>1?" (modifiers ×2)":""),
@@ -294,7 +294,7 @@ function hudTips(p,h){h=h||hudData(p);const b=p.board,sg=v=>(v>0?"+":"")+v;
   const W=withBoard(b,()=>(b.settlements||[]).map(s=>{const w=wardUse(s.id);return "  "+(s.capital?"★ ":"")+(s.name?s.name+" · ":"")+s.tier+" · Wards "+w.used+"/"+w.cap;}));
   return {gold:goldBreakTxt(goldBreak(b)),
     infl:["Influence this turn "+inflPool(p)].concat(infl).join("\n"),
-    env:["Personal Envoys "+h.env,"  "+currentEra()+" (Era) "+(+eraRec().personal_envoys||1)].join("\n"),
+    env:["Envoys "+h.env,"  "+currentEra()+" (Era) "+(+eraRec().personal_envoys||1)].join("\n"),
     po:po.join("\n"),
     armies:["Armies "+h.armies+(h.armyCap!=null?" / "+h.armyCap+" ("+currentEra()+")":"")].concat((b.armies||[]).map(a=>"  "+(a.label||("Army "+a.id))+" · "+(a.retinue||"")+" ×"+(a.count||0))).join("\n"),
     setts:["Settlements "+h.setts+(h.settCap!=null?" / "+h.settCap:"")+" · Wards "+h.wu.u+"/"+h.wu.c].concat(W).join("\n"),
@@ -312,7 +312,7 @@ function renderHUD(){const el=document.getElementById("hud");if(!el)return;const
   el.innerHTML='<div class="hrow">'+
     cell("--order","Gold",fmtG(h.gold)+' <small class="'+cls(h.net)+'">'+hudSign(h.net)+'</small>',"gold","Treasury · this Season's net (income, Winter tax, trade, upkeep) — click for the breakdown")+
     cell("--influence","Influence",(left!=null?left:hudSign(h.infl).replace("\u00b1","")),"infl","Influence you have this turn"+(left!=null?" (gain "+h.infl+")":""))+
-    cell("--envoy","Envoys",h.env+'<span class="hapx"><i>'+cTag()[0]+eraActions(true)+'</i><i>P'+eraActions(false)+'</i></span>',"env","Personal Envoys this turn · "+(RFM?"Works actions (W)":"actions per Council Envoy (C)")+" / actions per Personal Envoy (P)")+
+    cell("--envoy","Envoys",h.env+'<span class="hapx"><i>'+cTag()[0]+eraActions(true)+'</i><i>P'+eraActions(false)+'</i></span>',"env","Envoys this turn · "+(RFM?"Works actions (W)":"actions per Council Envoy (C)")+" / actions per Envoy (P)")+
     cell("--income wide","Public Order",(h.po>0?"+":"")+h.po+' <small>'+esc(h.band)+'</small> <small class="up">F'+h.faith+'</small><small class="dn">D'+h.doubt+'</small>',"po",poTip)+
     cell("--craft","Craft",h.craft,"craft","Craft X")+
     '<div class="hc wide'+(HPOP==="dom"?' on':'')+'" style="--hcol:var(--build)" data-pop="dom" title="Domain values (colour = Standing)"><span class="hl">Domains</span><span class="hv hdom">'+dom+'</span></div>'+
@@ -443,7 +443,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("#turnStrip [data
     if(ys&&k==="sea+"&&curSeason()===ys)D.yearsGone=(+D.yearsGone||0)+1;
     else if(ys&&k==="sea-"&&was===ys)D.yearsGone=Math.max(0,(+D.yearsGone||0)-1);
     save();render();}
-  else if(k==="rn-"||k==="rn+"){D.renown=Math.max(1,Math.min(+RC.RENOWN_MAX||30,(D.renown||1)+(k==="rn+"?1:-1)));save();render();}
+  else if(k==="rn-"||k==="rn+"){D.renown=Math.max(1,Math.min(+RC.RENOWN_MAX||30,(D.renown||1)+(k==="rn+"?1:-1)));syncCollapse(tTurn());save();render();}
   else if(k==="ph"){tSetPhase(tNext(tPhase()));}
   else if(k==="start"){startGame();}
   else if(k==="ready"){const mc=myClaimP();if(!mc)return;const t=TB();t.ready=t.ready||{};

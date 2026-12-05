@@ -178,20 +178,25 @@ def envoy_fx(raw, rank=False):
                         "outs": ["Passed", "Endorsed"] if m.group(4) else ["Passed"],
                         "once": (om.group(1).lower() if om and om.group(1) else "turn" if om else ""), "t": sen.strip()})
         # "another player within your Province": a player whose Settlement Reach Contests Territory you Control (Tenebrous Oubliette, Black Hold)
-        m = re.search(r"Whenever another player within your Province Supports, reduce that Support by (\d+)", sen, re.I)
-        if m: out.append({"k": "provSupport", "val": int(m.group(1)), "t": sen.strip()})
-        m = re.search(r"Whenever another player within your Province sends an? (Personal )?Envoy, it gains (?:Authority|Influence)\s*" + _N, sen, re.I)
-        if m: out.append({"k": "provEnvoy", "val": _iv(m.group(2)), "scope": "personal" if m.group(1) else "all", "t": sen.strip()})
+        # "a bordering player" (Dec 4 2026, both Holdings): Border, their Province within or Adjacent to yours → border: True
+        m = re.search(r"Whenever (another player within your Province|a bordering player) Supports, reduce that Support by (\d+)", sen, re.I)
+        if m: out.append({"k": "provSupport", "val": int(m.group(2)), "t": sen.strip(), **({"border": True} if "border" in m.group(1).lower() else {})})
+        m = re.search(r"Whenever (another player within your Province|a bordering player) sends an? (Personal )?Envoy, it gains (?:Authority|Influence)\s*" + _N, sen, re.I)
+        if m: out.append({"k": "provEnvoy", "val": _iv(m.group(3)), "scope": "personal" if m.group(2) else "all", "t": sen.strip(), **({"border": True} if "border" in m.group(1).lower() else {})})
     pend = (len(out), None)
     for c in re.split(r"[;,]|\.\s+", raw):
         c = c.strip().rstrip(".")
         if not c: continue
         for f in out[pend[0]:]: f.setdefault("t", pend[1])
         pend = (len(out), c)
-        # "Prepared <Action> -X" (Dec 2 2026): the sender of an Envoy that resolved at Net Authority X or less can't perform that
-        # action targeting you (checked per target at Perform: pfHardFlags)
-        m = re.search(r"(?:^|:\s*)Prepared ([A-Za-z' ]+?)\s*[-−]\s?(\d+)$", c, re.I)
-        if m: out.append({"k": "prepared", "action": m.group(1).strip(), "val": int(m.group(2))}); continue
+        # "Prepared <Action> X" (Dec 2 2026; written -X until Dec 5 2026, the old minus still reads): the sender of an Envoy that resolved
+        # at Net Authority X or less can't perform that action targeting you (checked per target at Perform: pfHardFlags)
+        # no action named ("Prepared 2", Black Hold, Dec 4 2026): every action — action ""
+        m = re.search(r"(?:^|:\s*)Prepared(?: ([A-Za-z' ]+?))?\s*[-−]?\s?(\d+)$", c, re.I)
+        if m: out.append({"k": "prepared", "action": (m.group(1) or "").strip(), "val": int(m.group(2))}); continue
+        # "Bolstered X" (Dec 2 2026): Bandit Cunning actions targeting you have Authority -X (the walls); stacks like the clause it replaced
+        m = re.search(r"(?:^|:\s*)Bolstered (\d+)$", c, re.I)
+        if m: out.append({"k": "bandit", "val": -int(m.group(1))}); continue
         # "<Domain> Authority +X" / "<Domain> Max Influence +X": that Domain's Envoys only (Dec 2 2026). Ahead of the patterns below
         # ("Influence +1 on ..." would read as Authority). rank=True: a Standing's own step on the domain board, which the board
         # already counts from STANDING_RANK, so it counts again only for a Standing effect gained without the Standing (Studium)
@@ -223,6 +228,9 @@ def envoy_fx(raw, rank=False):
         if re.search(r"additional Influence per Support or Oppose", c, re.I): out.append({"k": "cap", "val": 1}); continue
         m = re.search(r"Max Influence\s*" + _N + r" on every Envoy", c, re.I)
         if m: out.append({"k": "cap", "val": _iv(m.group(1))}); continue
+        # plain "Max Influence +X" (Library) and "Max Influence +X per Established Standing" (Studium Generale): every Envoy (Dec 5 2026)
+        m = re.search(r"^Max Influence\s*" + _N + r"(?: per (Rising|Established|Sovereign) Standing)?$", c, re.I)
+        if m: out.append({"k": "cap", "val": _iv(m.group(1)), **({"per": m.group(2).title()} if m.group(2) else {})}); continue
         m = re.search(r"(First|Second) Oppose on your Envoy(?: each turn| per turn| each Envoy Phase)?: reduce by (\d+)", c, re.I)
         if m: out.append({"k": "jester", "n": 1 if m.group(1).lower() == "first" else 2, "val": int(m.group(2))}); continue
         m = re.search(r"First and second Oppose on (?:an Envoy of yours|your Envoys?)(?: each turn| per turn| each Envoy Phase)?: reduce by (\d+)", c, re.I)
@@ -249,6 +257,9 @@ def envoy_fx(raw, rank=False):
             f = {"k": "noOppose", "dom": m.group(2).title()}
             if m.group(1): f["lower"] = m.group(1).title()   # only players with a lower <Domain> value are blocked
             out.append(f); continue
+        # "Players may not Oppose your Industry Envoys if your Prowess value is higher" (Magister Militum, Established Prowess; Dec 4 2026)
+        m = re.search(r"may not Oppose your (" + _DOMS + r") Envoys if your (" + _DOMS + r") value is higher", c, re.I)
+        if m: out.append({"k": "noOppose", "dom": m.group(1).title(), "lower": m.group(2).title()}); continue
         if re.search(r"If your Envoy would fail", c, re.I): out.append({"k": "failPass"}); continue
         # "If your Piety Envoy would be Condemned, it Fails instead" (Priory); the comma split leaves the first half here
         m = re.search(r"If your (?:(" + _DOMS + r") )?Envoy would be Condemned$", c, re.I)
@@ -261,7 +272,7 @@ def envoy_fx(raw, rank=False):
         if m: out.append({"k": "envoy", "val": _iv(m.group(1)), "scope": "all", "dom": "All"}); continue
         m = re.search(r"Every Envoy you send has (?:Authority|Influence)\s*" + _N + r"(,?\s*except in Spring)?", c, re.I)
         if m: out.append({"k": "envoy", "val": _iv(m.group(1)), "scope": "all", "dom": "All", "noSpring": bool(m.group(2))}); continue
-        m = re.search(r"Your Personal Envoys have (?:Authority|Influence)\s*" + _N + r"(,?\s*except in Spring)?", c, re.I)
+        m = re.search(r"Your (?:Personal )?Envoys have (?:Authority|Influence)\s*" + _N + r"(,?\s*except in Spring)?", c, re.I)
         if m: out.append({"k": "envoy", "val": _iv(m.group(1)), "scope": "personal", "dom": "All", "noSpring": bool(m.group(2))}); continue
         m = re.search(r"Your (" + _DOMS + r") Envoys have (?:Authority|Influence)\s*" + _N + r" when targeting a player with Public Order (?:above|greater than) (-?\d+)", c, re.I)
         if m: out.append({"k": "act", "val": _iv(m.group(2)), "dom": m.group(1).title(), "tgtPOabove": int(m.group(3))}); continue
@@ -285,7 +296,7 @@ def envoy_fx(raw, rank=False):
         if m: out.append({"k": "capEra", "era": m.group(1).title(), "val": int(m.group(2))}); continue
         if re.search(r"unspent Influence isn't discarded", c, re.I): out.append({"k": "carry"}); continue
         if re.search(r"You Abstain on every vote on other players' Envoys", c, re.I): out.append({"k": "alwaysAbstain"}); continue
-        if re.search(r"You abstain (?:on )?every Personal Envoy", c, re.I): out.append({"k": "alwaysAbstain"}); continue   # Council Envoys take no votes
+        if re.search(r"You abstain (?:on )?every (?:Personal )?Envoy\b", c, re.I): out.append({"k": "alwaysAbstain"}); continue   # Council Envoys take no votes
         if re.search(r"You can't vote nor send Council Envoys", c, re.I): out += [{"k": "noVote"}, {"k": "noCouncil"}]; continue
         m = re.search(r"other players must spend (\d+) Influence to affect your Envoys by 1", c, re.I)
         if m: out.append({"k": "voteCost", "val": int(m.group(1))}); continue
@@ -942,8 +953,8 @@ def bandit_loadouts(ns, equip, key="BANDIT_EQUIPMENT_PER_ERA"):
 
 # Rule constants passed through to the board as DATA.rulesConst (plumbing for mechanics the board
 # shows or flags; anything the board hard-codes should read from here instead).
-RULES_CONSTS = ("PHASES", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPLIER", "MUSTER_RANGE", "CHARTER_MIN_RANGE", "HAMLET_RANGE",
-                "OUTLAW_BUFFER_RANGE", "SACK_EXTORT_PER_TIER", "INTERCEPT_EXTORT_PER_CRAFT", "WEALTH_EDICT_GOLD", "EDICT_UNIQUE", "DURESS_SOURCES", "CUNNING_EXTORT", "CUNNING_DOUBT", "GAME_TURN_LIMIT", "VASSAL_EXCHANGE_CAP",
+RULES_CONSTS = ("PHASES", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPLIER", "MUSTER_RANGE", "CHARTER_MIN_RANGE", "SETTLE_MIN_RANGE", "HAMLET_RANGE",
+                "OUTLAW_BUFFER_RANGE", "SACK_EXTORT_PER_TIER", "SPOILS_OF_WAR_PLAYER","INTERCEPT_EXTORT_PER_CRAFT", "WEALTH_EDICT_GOLD", "EDICT_UNIQUE", "DURESS_SOURCES", "CUNNING_EXTORT", "CUNNING_DOUBT", "GAME_TURN_LIMIT", "VASSAL_EXCHANGE_CAP",
                 "BLUNDER_THR", "BANDIT_BEHAVIOR", "UPKEEP_TRACKS",
                 "GLOSSARY_CATEGORIES", "KEYWORD_BUNDLES", "STARTING_TREASURY", "EMPIRE_START_TIERS", "TERM_ENVOY_SCORE", "SHUTTER_TERM", "UPKEEP_TERM", "SUPPLY_TERM", "RENOWN_MAX",
                 "CAPITAL_EDGE_RANGE", "AGE_YEAR_SEASON",
@@ -951,7 +962,7 @@ RULES_CONSTS = ("PHASES", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPL
                 "SETUP_CAPITAL_PICKS", "TWO_PLAYER_NO_ALLIANCES", "ALLIANCE_MAX_MEMBERS", "TWO_PLAYER_NO_VOTES", "TWO_PLAYER_SUZERAIN_WINS", "SETUP_HAMLET_PICKS", "SETUP_HAMLET_STARTER", "HAMLET_NATURAL_ROOTS", "HAMLET_REPEATABLE", "AGE_YEAR_ROLL_MEAN", "AGE_YEAR_ROLL_SD",
                 "AI_DOMAIN_POINTS", "AI_PRIORITIES", "AI_FAITH_AVOID", "AI_DIPLOMACY", "AI_PROFILES",
                 "AI_STYLE", "AI_MUSTER", "AI_ARCHETYPE", "AI_PO_GOLD", "AI_TEMPERAMENT",
-                "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "COUNCIL_SEASON", "WINTER_NEGOTIATIONS", "VASSAL_WINTER_EXTORT", "MUSTER_PHASE_ACTIONS", "VOTE_BY_DOMAIN", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
+                "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "COUNCIL_SEASON", "WINTER_NEGOTIATIONS", "VASSAL_WINTER_EXTORT", "VASSAL_CAPITAL_ONLY", "EDICT_RENOWN", "DECLINE", "DECLINE_TABLE", "MUSTER_PHASE_ACTIONS", "VOTE_BY_DOMAIN", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
                 "GUSSETED", "NEGATE_GUSSETED", "UNBALANCED", "NO_PARRY", "WEDGE", "CHARGE_TACTIC", "HARDENED", "FLUTED")
 
 def effects_report(ns, records, infra, wonders, out_md):

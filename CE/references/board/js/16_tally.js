@@ -36,7 +36,7 @@ function intrigueRun(R,ord,runSlot){R.stage="intrigue";
       R.spent[p.id]+=x;(R.selfSup[id]=R.selfSup[id]||[]).push({x,src:cs.n});});});
   R.stage="vote";return true;}
 function tallyRun(R,ord,runSlot,applyVote,finish,envoyRun){R.stage="tally";const main=R.plan.filter(E=>!E.retry);
-  // 5.1 Supports: Indomitable — one of your own Envoys of its Domain, its own per-vote limit
+  // 5.1 Supports: Indomitable Warmonger — one of your own Envoys of its Domain, its own per-vote limit
   for(const p of ord){const o=tallySupportOf(p);if(!o)continue;const own=main.filter(E=>sameP(E.owner,p)&&!E.council&&!E.fixed&&E.dom.toLowerCase()===o.dom.toLowerCase());if(!own.length)continue;
     const r=runSlot("TS:"+p.id,p,tCur(p).tallySup);if(!r){R.waiting="tally-support";R.tallyWho=p;R.tallyOpt=Object.assign({own},o);return false;}
     const rec=r.rec||{},E=own.find(x=>x.id===rec.envoy);

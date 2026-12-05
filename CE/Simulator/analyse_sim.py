@@ -309,7 +309,11 @@ def main():
     if games.empty: print("no games in", run); return
     S = seat_table(games, seats, turns, ledger, envoys, battles, events)
     games.to_csv(run / "games.csv", index=False); S.to_csv(run / "seats.csv", index=False)
-    turns.to_parquet(run / "turns.parquet", index=False)
+    try: turns.to_parquet(run / "turns.parquet", index=False)
+    except Exception:   # list-valued columns (doubtMods) don't convert: store them as JSON text
+        tp = turns.copy()
+        for c in tp.columns[tp.dtypes == object]: tp[c] = tp[c].map(lambda v: v if v is None or isinstance(v, str) else json.dumps(v))
+        tp.to_parquet(run / "turns.parquet", index=False)
     if len(ledger): ledger.groupby(["game", "pid", "cat"]).v.sum().reset_index().to_csv(run / "ledger.csv", index=False)
     report(run, games, S, turns, ledger, envoys, battles, events, flags, stuck)
     endscreens(run, games, S, turns, battles, events, a.end_screens)

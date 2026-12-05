@@ -42,17 +42,16 @@ function dsCourt(p,q){const took=[];D.players.forEach(h=>{if(sameP(h,p)||sameP(h
   return took;}
 function dsCourtRefund(took){(took||[]).forEach(x=>{const h=pById(x.h),v=pById(x.v);if(!h||!v)return;const back=Math.min(x.t,Math.max(0,+h.board.treasury||0));
   tGold(h.board,-back,x.src+" · refund (failed)");tGold(v.board,back,x.src+" · refund (failed)");dsLog(x.src+": "+back.toLocaleString()+" returned to "+v.name+" — the action failed",[h,v]);});}
-// Embassy: once per Diplomacy step, make one Diplomacy action fail (its Treaty change is undone; both players have still used it)
+// Embassy: once per Diplomacy step, make one Sign Treaty fail (its Treaty change is undone; both players have still used it)
 function dsEmb(){return D.players.filter(h=>srcMatch(h.board,"embassy_fail").length>0);}
-function dsFailable(){const S=DS();return S.offers.filter(o=>o.status==="accepted"&&o.prev).map(o=>({id:o.id,label:pname(o.from)+" – "+pname(o.to)+": "+o.type}))
-  .concat(S.acts.filter(a=>!a.failed&&a.prev).map(a=>({id:a.id,label:pname(a.pid)+": end "+a.what+(a.with?" with "+pname(a.with):"")})));}
+function dsFailable(){const S=DS();return S.offers.filter(o=>o.status==="accepted"&&o.prev&&o.type!=="Negotiate").map(o=>({id:o.id,label:pname(o.from)+" – "+pname(o.to)+": "+o.type}));}   // Embassy (designer, Dec 3 2026): a Sign Treaty only — not Negotiate, End Treaty or Declare War
 function dsEmbDue(h){return !DS().emb[String(h.id)]&&dsFailable().length>0;}
 function dsFail(h,id){const S=DS();if(S.emb[String(h.id)])return false;const o=S.offers.find(x=>x.id===id&&x.status==="accepted"),a=S.acts.find(x=>x.id===id&&!x.failed),it=o||a;
   if(!it||!it.prev)return false;dsRestore(it.prev);dsCourtRefund(it.court);it.court=[];if(o)o.status="failed";else a.failed=true;S.emb[String(h.id)]="used";
   const who=o?[pById(o.from),pById(o.to)]:[pById(a.pid)].concat(a.with?[pById(a.with)]:[]);dsLog("Diplomacy: "+h.name+"'s Embassy makes it fail — "+(o?pname(o.from)+" – "+pname(o.to)+": "+o.type:pname(a.pid)+": end "+a.what),[h].concat(who.filter(Boolean)));return true;}
 // sign a Treaty between p and q (the Realm Diplomacy panel's effects)
 function applyTreaty(p,q,type){const x=pairOf(p.id,q.id),d=diplo();
-  if(type==="Peace Treaty"){x.war=false;x.sacredWar=false;x.truce=TRUCE_LEN;}
+  if(type==="Peace Treaty"){x.war=false;x.sacredWar=false;x.truce=TRUCE_LEN;peaceEndSieges(p,q);}
   else if(type==="Trade Agreement")x.trade=true;
   else if(type==="Non-Aggression Pact")x.nap=true;
   else if(/ Alliance$/.test(type)){const t=type.split(" ")[0];let g=d.member[topSuz(p.id)];

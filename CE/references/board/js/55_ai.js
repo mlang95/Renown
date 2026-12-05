@@ -99,7 +99,10 @@ function aiGearChain(p){const b=p.board,key=[tTurn(),b.culture,(b.placed||[]).ma
   AI_PLAN_C["g"+p.id]={key,v};return v;}
 function aiChainsN(p){return aiPathCfg(p).chains;}   // Monument chains a seat works at once (56_ai_hard.js: per seat)
 const aiChains=p=>{const L=aiPlan(p).slice(0,aiChainsN(p)),g=aiGearChain(p);
-  if(g&&!L.some(c=>c.t===g.t))L.splice(aiBanditThreat(p)>=0.4||aiGearNeed(p)>=+aiPathCfg(p).gearAt?0:L.length,0,g);return L;};   // behind the Bandits' kit: the gear chain goes first
+  if(g&&!L.some(c=>c.t===g.t))L.splice(aiBanditThreat(p)>=0.4||aiGearNeed(p)>=+aiPathCfg(p).gearAt?0:L.length,0,g);   // behind the Bandits' kit: the gear chain goes first
+  aiExtraChains(p).forEach(x=>{if(!L.some(c=>c.t===x.t))L.splice(x.first?0:L.length,0,x);});return L;};
+// Holding goals beside the Monument plan and the gear chain ({t, g, score, first}); later layers add them (59p_ai_unrest_path.js)
+function aiExtraChains(p){return [];}
 // steps the chains can take now: name → {t, rank, frac (share of the chain done), k ("h" Holding / "i" Infrastructure)}
 function aiChainNow(p){const m=new Map();aiChains(p).forEach((c,rank)=>{const fr=c.g.total?c.g.done/c.g.total:0;
   c.g.h.concat(c.g.i).forEach(s=>{if(s.st==="now"&&!m.has(s.n))m.set(s.n,{t:c.t,rank,frac:fr,k:s.k});});});return m;}
@@ -117,8 +120,10 @@ function aiNextMonument(p){const pr=aiProfile(p);if(!pr)return null;const c=aiPl
 // a rival's effect that gives this player Doubt each turn while its Domain value is lower ("each other non-allied player with a
 // lower Piety value gains Doubt +2"): the Domain value that stops it, while that Doubt is at least AI_SPINE.matchDoubt a turn
 function aiDoubtMatch(p){const b=p.board,dv=d=>+((b.domains||{})[d])||0;let best=null;
+  // a once-only source (Righteous Zealot: one a player each Empire Phase) stops only at the highest value among its holders
+  const top={};D.players.forEach(q=>{if(sameP(q,p)||alliedP(p,q))return;epSources(q.board).filter(x=>x.once).forEach(x=>{top[x.src]=Math.max(top[x.src]||0,+((q.board.domains||{})[x.dom])||0);});});
   D.players.forEach(q=>{if(sameP(q,p)||alliedP(p,q))return;
-    epSources(q.board).filter(x=>x.kind==="lower"&&x.side==="doubt").forEach(x=>{const dom=x.dom,n=x.val,th=+((q.board.domains||{})[dom])||0;
+    epSources(q.board).filter(x=>x.kind==="lower"&&x.side==="doubt").forEach(x=>{const dom=x.dom,n=x.val,th=x.once?top[x.src]:+((q.board.domains||{})[dom])||0;
       if(n>=aiSpine(p).matchDoubt&&dv(dom)<th&&th<=SOV&&(!best||n>best.n))best={dom,th,n,why:"stop "+q.name+"'s "+x.src+" (Doubt +"+n+"): match "+dom+" "+th};});});
   return best;}
 // goals in priority order, each a list of Standing steps; the first unmet step (lowest tier first within a goal) is the target
@@ -161,18 +166,25 @@ function aiFoe(p,q){if(effPair(p.id,q.id).war)return "at war";if(alliedP(p,q))re
   if(edictTotal(q)>edictTotal(p))return "ahead on Edicts ("+edictTotal(q)+" vs "+edictTotal(p)+")";if(aiRel(p,q)<=-3)return "hostile ("+aiRel(p,q)+")";return "";}
 function aiFriend(p,q){const x=effPair(p.id,q.id);return alliedP(p,q)||x.trade||x.nap||aiRel(p,q)>=3;}
 // gold a Holding makes each turn (flat innate gold) less its upkeep
-function aiHoldNet(n){const r=R[n]||{};let g=0;(r.innate||[]).forEach(a=>{if(a.cat==="gold"&&a.flat&&!a.season&&!a.scale)g+=+a.val||0;});
-  const up=r.upkeep!=null?r.upkeep:NATURAL.has(n)?0:((PUP.byType||{})[r.type]??PUP.def??0);return g-up;}
+// Dec 4 2026: + Upkeep -X off the Winter bill, + Tax +X on each of the seat's tax-paying Settlements (b: the seat's board, default
+// the current one), + AI_HOLD_BAIT[n] (env as JSON, e.g. {"Castle Hall":3000}): extra gold a bot sees in a Holding, for bait tests
+const AI_HOLD_BAIT=Object.assign({},globalThis.AI_HOLD_BAIT_OVERRIDE||{});
+function aiHoldNet(n,b){const r=R[n]||{};let g=0;(r.innate||[]).forEach(a=>{if(a.flat&&!a.season&&!a.scale){if(a.cat==="gold")g+=+a.val||0;else if(a.cat==="dues")g-=+a.val||0;}});
+  b=b||S;const tp=efxOf("h:"+n,"tax_plus");if(tp.length&&b){const k=(b.settlements||[]).filter(s=>settTax(b,s)>0).length;tp.forEach(x=>{g+=(x[1]==="+"?1:-1)*(+x[2]||0)*k;});}
+  const up=r.upkeep!=null?r.upkeep:NATURAL.has(n)?0:((PUP.byType||{})[r.type]??PUP.def??0);return g-up+(+AI_HOLD_BAIT[n]||0);}
 // Public Order a Holding moves each turn (flat innate Faith − Doubt); its value in gold for a bot is that × AI_PO_GOLD
 // only its own Faith / Doubt: a clause like "they gain Doubt +1" or "it gains Faith +1 more" is another player's
 function aiHoldPO(n){let v=0;((R[n]||{}).innate||[]).forEach(a=>{if(!a.flat||a.season||a.scale||!/^(Faith|Doubt)\s*\+/i.test(String(a.text||"").trim()))return;if(a.cat==="faith")v+=+a.val||0;if(a.cat==="doubt")v-=+a.val||0;});return v;}
 function aiHoldValue(n){return aiHoldNet(n)+aiHoldPO(n)*(+RC.AI_PO_GOLD||0);}
+// a Build candidate's gold a turn ({net, val}) and the monuments priority of a Monument off the culture's list (59t_ai_board_worth.js: from the board)
+function aiBuildEcon(p,n){return {net:aiHoldNet(n),val:aiHoldValue(n)};}
+function aiMonOff(p,n){return 0;}
 // Public Order band the plan must stay above (AI_FAITH_AVOID), given what the plan needs
 function aiFaithFloor(p,needs){let k=-Infinity;(RC.AI_FAITH_AVOID||[]).forEach(([band,when])=>{if(when==="always"||when==="economy"||needs[when])k=Math.max(k,band);});return k;}
 function aiBuildPick(p,econ){const L=buildOpts(p).filter(o=>o.v.startsWith("b:")&&!o.dis).map(o=>o.v.slice(2));if(!L.length)return null;
   const pr=aiProfile(p),mon=aiNextMonument(p),doms=pr?pr.domains:[];
   if(!econ&&mon&&L.includes(mon))return {sub:"b:"+mon,why:"Monument "+mon};
-  const sc=n=>aiHoldValue(n)+(doms.includes(holdDom(n))?(econ?0:500):0);
+  const sc=n=>aiBuildEcon(p,n).val+(doms.includes(holdDom(n))?(econ?0:500):0);
   const n=L.slice().sort((a,b)=>sc(b)-sc(a))[0];return {sub:"b:"+n,why:(econ?"income: ":"Holding: ")+n+" (net "+aiHoldNet(n)+"/turn)"};}
 function aiImprovePick(p){const L=improveOpts(p).filter(o=>o.v!=="hand");if(!L.length)return null;
   const walls=Object.keys(mapState().camps||{}).length?L.find(o=>/Walls/i.test(o.v)):null;
@@ -232,7 +244,7 @@ function aiTreatyAccept(q,p,type){const dq=aiDoms(q),rel=aiRel(q,p),like=aiLike(
     if(dq.includes("Cunning")&&aiMil(p)>aiMil(q))return {ok:true,why:"side with the stronger"};return {ok:false,why:"no reason to ally"};}
   return {ok:false,why:"unknown treaty"};}
 function aiApplyTreaty(p,q,type){const x=pairOf(p.id,q.id),d=diplo();
-  if(type==="Peace Treaty"){x.war=false;x.sacredWar=false;x.truce=TRUCE_LEN;}
+  if(type==="Peace Treaty"){x.war=false;x.sacredWar=false;x.truce=TRUCE_LEN;peaceEndSieges(p,q);}
   else if(type==="Trade Agreement")x.trade=true;
   else if(type==="Non-Aggression Pact")x.nap=true;
   else{const t=type.split(" ")[0];let g=d.member[topSuz(p.id)];
@@ -671,7 +683,7 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
   // Industry
   const CN=aiChainNow(p),scarce=aiFreeWards(p)<=aiUnrooted(p),RSV=aiReserved(p),have=new Set((b.placed||[]).map(x=>x.name));   // chain steps open now; Wards left only for the chains' own Roots
   {const L=buildOpts(p).filter(o=>o.v.startsWith("b:")&&!o.dis).map(o=>o.v.slice(2)),mons=new Set(aiChains(p).filter(c=>!c.gear).map(c=>c.t)),mon=aiNextMonument(p),kit=aiKit(p);
-    L.forEach(n=>{const net=aiHoldNet(n),po=aiHoldPO(n),val=aiHoldValue(n),dm=s.doms.includes(holdDom(n)),gear=aiGearGain(p,n,kit),cs=CN.get(n);
+    L.forEach(n=>{const be=aiBuildEcon(p,n),net=be.net,po=aiHoldPO(n),val=be.val,dm=s.doms.includes(holdDom(n)),gear=aiGearGain(p,n,kit),cs=CN.get(n);
       const rides=withBoard(b,()=>{const sd=smartSid(n);return sd!=null&&!!canPlace(n,sd).rider;}),opens=((R[n]||{}).builds_into||[]).filter(x=>R[x]).length;
       const armyCut=s.pr.prowess_coded&&new RegExp(SUPPLY()+"\\s*-\\s*\\d","i").test(String((R[n]||{}).innate_raw||""))&&(b.armies||[]).length>0;   // Prowess: cheaper Armies
       // a Holding that adds Doubt every turn counts against the faith priority — harder the lower Public Order already is
@@ -680,7 +692,7 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
       {const hs=effList(n).filter(h=>have.has(h));if(!cs&&hs.length&&hs.every(h=>RSV.has(h)))pen+=aiPrioW("holdings")*0.8;}   // nor ride a host the chain needs
       // a Holding that upgrades the Army kit answers Bandits (and war): Bandit gear climbs with the Era
       add("Industry","Build",{sub:"b:"+n,cost:actCost("Build","b:"+n,p).gold,pen,gear:!!gear,serves:{faith:po>0&&s.po<=aiSpine(p).faithPO?1:0,economy:val>0&&net>0?Math.max(0.5,s.econ)*Math.min(1,val/1000):0,holdings:Math.min(1,(dm?0.8:0.5)*like("Industry")+0.5*s.spare+(rides?0.3:0)+Math.min(0.2,0.05*opens)+(armyCut?0.4:0)+(cs?0.6-0.2*cs.rank:0)+(gear?0.3*s.gearNeed:0)),
-          monuments:mons.has(n)||n===mon?1:cs?Math.max(0.4,0.7+0.3*cs.frac-0.15*cs.rank):0,
+          monuments:mons.has(n)||n===mon?1:cs?Math.max(0.4,0.7+0.3*cs.frac-0.15*cs.rank):aiMonOff(p,n),
           bandits:gear||(cs&&(aiGearChain(p)||{}).t===cs.t)?Math.min(1.3,(s.pr.prowess_coded?0.6:0.4)+0.6*s.bthreat+0.8*s.gearNeed):0,diplomacy:gear&&(s.war.length||s.pr.prowess_coded)?0.6:0},
         why:(mons.has(n)?"Monument ":cs?"chain to "+cs.t+": ":"Build ")+n+" (net "+net+"/turn"+(po?", PO "+(po>0?"+":"")+po+"/turn":"")+(gear?", unlocks "+gear:"")+(rides?", rides free":"")+(armyCut?", cuts Army upkeep":"")+")"});});}
   {const L=improveOpts(p).filter(o=>o.v!=="hand"),w=L.find(o=>o.v.startsWith("w:")&&!o.wb),ip=aiImprovePick(p);
@@ -709,8 +721,8 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
     L.map(o=>Object.assign({o},val(o))).sort((x,y)=>(y.arms-x.arms)||(y.mon-x.mon)||(y.econ-x.econ)).slice(0,3).forEach(x=>
       add("Industry","Repair",{sub:x.o.v,serves:{holdings:1,economy:s.econ*x.econ,bandits:x.arms?Math.max(0.8,s.bthreat):0,monuments:x.mon?0.8:0},why:"Repair "+x.o.label+(x.arms?" (arms)":x.mon?" (Monument)":"")}));}
   {   // Settle / Expand: open to every seat (no Standing requirement since Nov 24 2026)
-    if(s.h.settCap==null||s.h.setts<s.h.settCap)add("Industry","Settle",{cost:actCost("Settle","",p).gold,serves:{economy:s.econ*0.7,holdings:Math.min(1,0.6+0.6*s.wardFull+0.3*s.spare)},why:"new Settlement ("+s.h.setts+"/"+(s.h.settCap??"?")+")"});
-    const x=expandOpts(p).find(o=>o.v!=="hand"&&!/⚑/.test(o.label));if(x)add("Industry","Expand",{sub:x.v,cost:actCost("Expand",x.v,p).gold,serves:{economy:s.econ*0.8,holdings:Math.min(1,0.5+0.6*s.wardFull+0.3*s.spare)},why:"Expand "+x.label});}
+    if((s.h.settCap==null||s.h.setts<s.h.settCap)&&aiHasSettleSite(p))add("Industry","Settle",{cost:actCost("Settle","",p).gold,serves:{economy:s.econ*0.7,holdings:Math.min(1,0.6+0.6*s.wardFull+0.3*s.spare)},why:"new Settlement ("+s.h.setts+"/"+(s.h.settCap??"?")+")"});
+    const x=!expandEraWhy()&&expandOpts(p).find(o=>o.v!=="hand"&&!o.req&&!/⚑/.test(o.label));if(x)add("Industry","Expand",{sub:x.v,cost:actCost("Expand",x.v,p).gold,serves:{economy:s.econ*0.8,holdings:Math.min(1,0.5+0.6*s.wardFull+0.3*s.spare)},why:"Expand "+x.label});}
   // Piety (each costs Doubt 1)
   {const rich=s.others.slice().sort((x,y)=>(+y.board.treasury||0)-(+x.board.treasury||0))[0];
     const drastic=!s.cash.ok&&(+b.treasury||0)<2000;                                   // Industry Tithes only when something is badly wrong
@@ -718,17 +730,20 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
   if(foeQ)add("Piety","Send Missionaries",{tgt:String(foeQ.id),doubt:1,serves:{[fp]:like("Piety")},why:"Doubt 2 on "+foeQ.name+" ("+foe.why+")"});
   {const g=diplo().member[topSuz(p.id)];if(g&&s.po<=0)add("Piety","Send Missionaries",{tgt:"al:"+g,doubt:1,serves:{faith:0.3},why:"Faith 2 to the Alliance"});}
   {const non=s.others.filter(q=>!alliedP(p,q));if(non.length&&s.foes.length>=non.length)add("Piety","Spread Truth",{doubt:1,serves:{diplomacy:0.6*like("Piety")},why:"Doubt on every non-ally"});}
-  if(aiDv(p,"Piety")>=SOV&&foeQ&&effPair(p.id,foeQ.id).war)add("Piety","Convert",{tgt:String(foeQ.id),doubt:1,serves:{edicts:0.8,diplomacy:0.5},why:"Convert "+foeQ.name});
-  // Cunning (each costs 2000; Passed Extorts CUNNING_EXTORT back from the target)
+  if(aiDv(p,"Piety")>=(srcHas(b,"convert_rising")?RIS:SOV))s.others.forEach(q=>{if(alliedP(p,q)||convertWhyNot(p,q))return;const st=convertPick(p,q);   // Dec 4 2026: any non-ally in Uprising (was: the main foe, at war)
+    add("Piety","Convert",{tgt:String(q.id),doubt:1,serves:{edicts:0.8,diplomacy:0.5,holdings:0.8,economy:s.econ*0.6},why:"Convert "+q.name+"'s "+(st.name||st.tier)+" (Public Order "+(+q.board.po||0)+")"});});
+  // Cunning (each costs its ACTIONS cost; Passed Extorts CUNNING_EXTORT back from the target)
   // a Cunning seat outside an Alliance picks its own mark: the stronger side of someone else's war (keep it balanced), else the leader
   const ct=s.stable&&s.tn.Cunning>=0.5&&!diplo().member[topSuz(p.id)]?aiCunningTarget(p):null,cq=ct?ct.q:foeQ,cwhy=ct?ct.why:(foe?foe.why:""),cfp=ct?(edictTotal(ct.q)>edictTotal(p)?"edicts":"diplomacy"):fp;
   if(cq){const q=cq,war=effPair(p.id,q.id).war,ex=+RC.CUNNING_EXTORT||0,lc=like("Cunning");
-    if((war||ct)&&(q.board.armies||[]).length)add("Cunning","Sabotage",{tgt:String(q.id),cost:2000,serves:{diplomacy:lc},why:"Block "+q.name+"'s Army"+(ct?" ("+cwhy+")":"")});
-    if((q.board.placed||[]).length&&!srcHas(q.board,"immune_raze"))add("Cunning","Raze",{tgt:String(q.id),cost:2000,serves:{[cfp]:0.9*lc},why:"Raze "+q.name+" ("+cwhy+")"});
-    add("Cunning","Intercept Caravan",{tgt:String(q.id),cost:2000,serves:{[cfp]:0.6*lc,economy:s.econ*(tradeRaw(q.board).total>ex?0.6:0.2)},why:"Intercept "+q.name+"'s trade"});
-    add("Cunning","Destabilize",{tgt:String(q.id),cost:2000,serves:{[cfp]:0.5*lc,economy:s.econ*0.4},why:"Destabilize "+q.name+" (Winter tax)"});
+    if((war||ct)&&(q.board.armies||[]).length)add("Cunning","Sabotage",{tgt:String(q.id),cost:actCost("Sabotage","",p).gold,serves:{diplomacy:lc},why:"Block "+q.name+"'s Army"+(ct?" ("+cwhy+")":"")});
+    if((q.board.placed||[]).length&&!srcHas(q.board,"immune_raze"))add("Cunning","Raze",{tgt:String(q.id),cost:actCost("Raze","",p).gold,serves:{[cfp]:0.9*lc},why:"Raze "+q.name+" ("+cwhy+")"});
+    add("Cunning","Intercept Caravan",{tgt:String(q.id),cost:actCost("Intercept Caravan","",p).gold,serves:{[cfp]:0.6*lc,economy:s.econ*(tradeRaw(q.board).total>ex?0.6:0.2)},why:"Intercept "+q.name+"'s trade"});
+    add("Cunning","Destabilize",{tgt:String(q.id),cost:actCost("Destabilize","",p).gold,serves:{[cfp]:0.5*lc,economy:s.econ*0.4},why:"Destabilize "+q.name+" (Winter tax)"});
     // Foster Rebellion grows Outlaw Country when it's full: only a Cunning culture harnesses it, and only while Bandits aren't on its own doorstep
-    if(s.camps&&s.doms.includes("Cunning")&&s.bthreat<0.3)add("Cunning","Foster Rebellion",{tgt:String(q.id),cost:2000,serves:{[cfp]:0.7*lc},why:"Bandits on "+q.name});}
+    // (outlaw_grows off: only while the target has an open Outlaw Country Territory not already claimed by a queued Foster Rebellion)
+    const frRoom=typeof aiFosterRoom!=="function"||aiFosterRoom(q);
+    if(frRoom&&s.camps&&s.doms.includes("Cunning")&&s.bthreat<0.3)add("Cunning","Foster Rebellion",{tgt:String(q.id),cost:actCost("Foster Rebellion","",p).gold,serves:{[cfp]:0.7*lc},why:"Bandits on "+q.name});}
   // Prowess
   {const arms=b.armies||[],up=+((EQ.retinues[aiKit(p).retinue]||EQ.retinues.Levy||{}).cost)||0,mt=aiMoveTargets(p),mv=aiMovable(p);
     // raise an Army: the first when Bandits, war or a Prowess culture call for one; another (up to the Era's cap) when the Bandit threat
@@ -768,7 +783,11 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
         const w=aiWinChance(g,o);if(w>=aiSpine(p).winHunt&&(!best||w>best.w))best={t,w};});
       if(best){const cp=mapState().camps[best.t.B.camp]||{};
         add("Prowess","Move",{sub:best.t.v,bandit:true,garrison:true,serves:{bandits:Math.max(0.9,s.bthreat),economy:s.econ*Math.min(1,(+cp.gold||0)/4000)},why:"Garrison Battle: "+best.t.label+" ("+Math.round(100*best.w)+"% to win)"});}}
-    if(s.war.length&&mv.length)add("Prowess","Pillage",{tgt:String(s.war[0].id),serves:{economy:s.econ*0.7,diplomacy:0.4},why:"Pillage "+s.war[0].name});
+    // Pillage (Dec 5 2026): the richest Settlement any free Army can Pillage across every war, with its Move; a Pillage pays its
+    // Holding income every Season, so it is worth more the richer the target (AI weight, not a rules number: 1 at 10,000 a Season)
+    if(s.war.length&&mv.length){const kept=aiDefKeep(p),free=mv.filter(a=>!kept.has(a)&&!armySieging(p,a));let best=null;
+      if(free.length)s.war.forEach(q=>{const o=pillageOpts(p,q,free)[0];if(o&&o.amt>0&&(!best||o.amt>best.o.amt))best={q,o};});
+      if(best)add("Prowess","Pillage",{tgt:String(best.q.id),sub:best.o.v,serves:{economy:s.econ*Math.min(1.2,0.5+best.o.amt/10000),diplomacy:0.4},why:"Pillage "+best.q.name+": "+best.o.label+" · "+best.o.amt.toLocaleString()+" a Season"});}
     if(s.stable&&(s.doms.includes("Prowess")||s.tn.Prowess>=0.5)&&aiEraAllows("Declare War")){   // Prowess culture, or a seat grown into Prowess (Nov 27 2026: no Rising Prowess needed; declared in the Diplomacy Phase)
       const weak=s.others.filter(q=>{const x=effPair(p.id,q.id);return !alliedP(p,q)&&!x.war&&!x.nap&&!(+x.truce>0)&&!actRestrict(p,"Declare War",q).length&&aiMil(q)<aiMil(p);}).sort((x,y)=>aiMil(x)-aiMil(y))[0];   // a Truce or restriction: no war to declare
       if(weak)add("Prowess","Declare War",{tgt:String(weak.id),serves:{diplomacy:0.9*(0.6+0.6*s.tn.Prowess),edicts:0.6},why:"war on weaker "+weak.name+" ("+aiMil(weak)+" vs "+aiMil(p)+" Retinues)",war:1});}
@@ -880,7 +899,17 @@ function aiVoteWant(p,E){if(typeof hbPatron==="function"&&sameP(hbPatron(p),E.ow
 // an Oppose the board would turn into Abstain (opposeBlock: Industry of Peace, "No Oppose" effects) reserves no Influence: Abstain instead
 function aiVoteOk(p,E,v){if(v&&v.a==="O"&&E&&E.owner){const b=opposeBlock(p,E);if(b)return {a:"A",x:0,w:0,why:"can't Oppose ("+b+")"};}return v;}
 // set pre-votes on every Envoy still to come, highest priority first, within the Influence left this phase
-function aiVoteAll(p,R){const pool=Math.max(0,(R.pool[p.id]??inflPool(p))-(R.spent[p.id]||0)),c=tCurW(p),vm=aiArch(p).vote;let room=pool,ch=false;
+// Tally Support (Indomitable: "Tally Phase: you may Support one of your own Prowess Envoys") comes after every vote, so a seat that
+// spends its whole pool voting has nothing left for it (Dec 2 2026 trace: 0.1 Influence left at the Tally on Prowess Envoys sent
+// At War). Keep back what one own Envoy of that Domain needs to Pass against the players who may Oppose it and want to (At War, or a
+// grudge), when that fits within this seat's Max Influence; nothing when it can't be saved or no one would Oppose it.
+function aiTallyReserve(p,R){const o=tallySupportOf(p);if(!o)return 0;const dom=String(o.dom).toLowerCase(),cap=voteCap(p,o.dom,false);
+  let best=0;(R.plan||[]).filter(E=>sameP(E.owner,p)&&!E.council&&!E.fixed&&String(E.dom).toLowerCase()===dom).forEach(E=>{
+    const opp=D.players.filter(q=>!sameP(q,p)&&seated().includes(q)&&!opposeBlock(q,E)&&(effPair(p.id,q.id).war||aiRel(p,q)<=-3))
+      .reduce((a,q)=>a+Math.max(1,voteCap(q,E.dom,false)),0);
+    const need=ETH.Passed-(innateInf(p,E.dom,false)-opp);if(opp&&need>0&&need<=cap)best=Math.max(best,need);});
+  return best;}
+function aiVoteAll(p,R){const pool=Math.max(0,(R.pool[p.id]??inflPool(p))-(R.spent[p.id]||0)),c=tCurW(p),vm=aiArch(p).vote;let room=pool-aiTallyReserve(p,R),ch=false;
   Object.keys(c.votes).forEach(id=>{const v=c.votes[id];if(v&&(v.a==="S"||v.a==="O")&&!(R.envoys||[]).some(E=>E.id===id&&E.done))room-=+v.x||0;});
   const W=(R.plan||[]).filter(E=>!E.council&&!sameP(E.owner,p)&&!E.done&&!c.votes[E.id]).map(E=>({E,v:aiVoteOk(p,E,aiVoteWant(p,E))})).sort((x,y)=>y.v.w-x.v.w);
   W.forEach(({E,v})=>{let a=v.a,x=v.a==="A"?0:Math.min(Math.max(1,voteCap(p,E.dom||"Prowess",E.council)),Math.ceil(v.x*vm),room);if(a!=="A"&&x<1){a="A";x=0;}room-=x;c.votes[E.id]={a,x,ts:tnow()};ch=true;
@@ -1049,6 +1078,14 @@ function aiSetupTick(p){const b=p.board,a=ageRec();let ch=false;
 // Villages on Grassland, clear of Outlaw Country). Prefers terrain none of its Settlements touch yet (new Raw Materials),
 // then near the capital and away from Outlaw Country.
 function aiSettleWant(p,V,k){return 0;}   // extra site score (59a_ai_warmachine.js: the troops' chain Raw Material)
+// Dec 4 2026: a legal Village site under the Settle rule — Grassland, free, outside and Range OUTLAW_BUFFER_RANGE+ from Outlaw Country,
+// not Mountains / Water, Range SETTLE_MIN_RANGE+ from every Settlement, in the Province or an Army's Presence (settleWhere)
+function aiSettleOK(p,V,k){const M=mapState(),h=V.hex[k];if(!h||h.t!=="plains"||!hexFree(k)||M.outlaw[k]||terrainBlock(p,k,"settle"))return false;
+  const ob=+RC.OUTLAW_BUFFER_RANGE||0;if(ob>0&&Object.keys(M.outlaw).some(o=>hexDist(hk(o),hk(k))<ob))return false;return !settleWhere(p,k);}
+// does the seat have any legal Village site now (cached per turn, phase and map pieces): no site, no Settle action
+const AI_SSITE={};
+function aiHasSettleSite(p){const M=mapState(),g=M.grid;if(!g)return true;const key=[tTurn(),(D.tbl||{}).phase,p.id,Object.keys(M.cells).length,mapArmies().map(x=>x.k).join("|")].join(":");
+  if(AI_SSITE[key]!=null)return AI_SSITE[key];const V=decodeGrid(g);return AI_SSITE[key]=Object.keys(V.hex).some(k=>aiSettleOK(p,V,k));}
 function aiPlaceSetts(p){const M=mapState(),g=M.grid;if(!g)return false;const b=p.board;
   const un=(b.settlements||[]).filter(s=>!settHex(p,s));if(!un.length)return false;
   const V=decodeGrid(g),cap=(b.settlements||[]).find(s=>s.capital),capK=cap?settHex(p,cap):null,OL=Object.keys(M.outlaw);
@@ -1056,7 +1093,7 @@ function aiPlaceSetts(p){const M=mapState(),g=M.grid;if(!g)return false;const b=
   un.forEach(s=>{const mine=mapSetts().filter(x=>String(x.cell.player)===String(p.id)).map(x=>x.k);
     const seen=new Set();mine.forEach(k=>hexNb(k).concat([k]).forEach(n=>{const h=V.hex[n];if(h)seen.add(h.t+(h.hill?"+hill":""));}));
     let best=null;
-    Object.keys(V.hex).forEach(k=>{if(!hexFree(k)||M.outlaw[k]||terrainBlock(p,k,"settle")||settleWhere(p,k))return;
+    Object.keys(V.hex).forEach(k=>{if(!aiSettleOK(p,V,k))return;
       M.cells[k]={type:s.tier,player:p.id,sid:s.id};const bad=charterFlags(p).some(f=>f.indexOf("@ "+k+" ")>=0||f.endsWith("@ "+k));delete M.cells[k];if(bad)return;
       const fresh=new Set();hexNb(k).concat([k]).forEach(n=>{const h=V.hex[n];if(!h)return;const t=h.t+(h.hill?"+hill":"");if(!seen.has(t))fresh.add(h.t);});
       const ol=OL.length?Math.min(...OL.map(o=>hexDist(hk(o),hk(k)))):99;
@@ -1092,8 +1129,12 @@ function aiTick(){if(!D.started&&!TB().begun)return false;if(!aiDriver())return 
     seated().filter(aiOn).forEach(p=>{aiLearn(p,R);
       if(aiVoteAll(p,R))ch=true;
       if(aiSlotTurn(p,R))ch=true;
-      withSlots(R.envoys||[]).forEach(E=>{if(!sameP(E.owner,p)||!(E.out==="Passed"||E.out==="Endorsed")||((tCur(p).perform||{})[E.id]))return;
-        if(!resolveOpen(R,E))return;aiPerform(p,E);ch=true;});});}
+      });
+    // Resolve in order (RULES › Resolve): an AI seat chooses its action only when its Envoy is the next to resolve, after every earlier one
+    for(let g=0;g<80;g++){if(autoRes())tApply(R);const E=resolveNext(R);if(!E)break;const p=E.owner;
+      if(!aiOn(p)||!(E.out==="Passed"||E.out==="Endorsed")||((tCur(p).perform||{})[E.id]))break;
+      aiPerform(p,E);ch=true;}
+    if(ch&&autoRes())tApply(R);}
   return ch;}
 function booksTick(){if(!AI_AUTO_BATTLE||!D.started||setupOn())return false;let ch=false;
   seated().filter(p=>!aiOn(p)&&(!lockOn()||mine(p))).forEach(p=>{if(booksAuto(p,m=>noteAdd(p,m)))ch=true;});return ch;}

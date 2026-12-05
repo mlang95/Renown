@@ -806,75 +806,6 @@
   ]
  },
  {
-  "title": "Papal Palace",
-  "anchor": "Papal Palace",
-  "mode": "chain",
-  "nodes": {
-   "Quarry": [
-    0,
-    0
-   ],
-   "Fishmongery": [
-    0,
-    1
-   ],
-   "Masonry": [
-    1,
-    0
-   ],
-   "Stew Pond": [
-    1,
-    1
-   ],
-   "Priory": [
-    2,
-    0
-   ],
-   "Abbey": [
-    3,
-    0
-   ],
-   "Monastery": [
-    4,
-    0
-   ],
-   "Papal Palace": [
-    5,
-    0
-   ]
-  },
-  "edges": [
-   [
-    "Priory",
-    "Abbey"
-   ],
-   [
-    "Quarry",
-    "Masonry"
-   ],
-   [
-    "Abbey",
-    "Monastery"
-   ],
-   [
-    "Monastery",
-    "Papal Palace"
-   ],
-   [
-    "Masonry",
-    "Priory"
-   ],
-   [
-    "Stew Pond",
-    "Priory"
-   ],
-   [
-    "Fishmongery",
-    "Stew Pond"
-   ]
-  ]
- },
- {
   "title": "Polish House",
   "anchor": "Polish House",
   "mode": "chain",
@@ -1030,83 +961,6 @@
    [
     "Masonry",
     "Supply Depot"
-   ]
-  ]
- },
- {
-  "title": "Thieves' Guild",
-  "anchor": "Thieves' Guild",
-  "mode": "chain",
-  "nodes": {
-   "Fishmongery": [
-    0,
-    0
-   ],
-   "Harbor": [
-    1,
-    0
-   ],
-   "Inn": [
-    1,
-    1
-   ],
-   "False Lights": [
-    2,
-    0
-   ],
-   "Secret Cellar": [
-    2,
-    1
-   ],
-   "Corsair Haven": [
-    3,
-    0
-   ],
-   "Smuggler's Nook": [
-    3,
-    1
-   ],
-   "Black Market": [
-    4,
-    0
-   ],
-   "Thieves' Guild": [
-    5,
-    0
-   ]
-  },
-  "edges": [
-   [
-    "Smuggler's Nook",
-    "Black Market"
-   ],
-   [
-    "Corsair Haven",
-    "Black Market"
-   ],
-   [
-    "False Lights",
-    "Corsair Haven"
-   ],
-   [
-    "Harbor",
-    "False Lights"
-   ],
-   [
-    "Fishmongery",
-    "Harbor"
-   ],
-   [
-    "Inn",
-    "Secret Cellar"
-   ],
-   [
-    "Secret Cellar",
-    "Smuggler's Nook"
-   ],
-   [
-    "Black Market",
-    "Thieves' Guild"
    ]
   ]
  },
@@ -1713,6 +1567,75 @@
   ]
  },
  {
+  "title": "Papal Palace",
+  "anchor": "Papal Palace",
+  "mode": "chain",
+  "nodes": {
+   "Quarry": [
+    0,
+    0
+   ],
+   "Fishmongery": [
+    0,
+    1
+   ],
+   "Masonry": [
+    1,
+    0
+   ],
+   "Stew Pond": [
+    1,
+    1
+   ],
+   "Priory": [
+    2,
+    0
+   ],
+   "Abbey": [
+    3,
+    0
+   ],
+   "Monastery": [
+    4,
+    0
+   ],
+   "Papal Palace": [
+    5,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "Priory",
+    "Abbey"
+   ],
+   [
+    "Quarry",
+    "Masonry"
+   ],
+   [
+    "Abbey",
+    "Monastery"
+   ],
+   [
+    "Monastery",
+    "Papal Palace"
+   ],
+   [
+    "Masonry",
+    "Priory"
+   ],
+   [
+    "Stew Pond",
+    "Priory"
+   ],
+   [
+    "Fishmongery",
+    "Stew Pond"
+   ]
+  ]
+ },
+ {
   "title": "Senate Hall",
   "anchor": "Senate Hall",
   "mode": "chain",
@@ -1868,6 +1791,83 @@
    [
     "Salt Works",
     "Workyard"
+   ]
+  ]
+ },
+ {
+  "title": "Thieves' Guild",
+  "anchor": "Thieves' Guild",
+  "mode": "chain",
+  "nodes": {
+   "Fishmongery": [
+    0,
+    0
+   ],
+   "Harbor": [
+    1,
+    0
+   ],
+   "Inn": [
+    1,
+    1
+   ],
+   "False Lights": [
+    2,
+    0
+   ],
+   "Secret Cellar": [
+    2,
+    1
+   ],
+   "Corsair Haven": [
+    3,
+    0
+   ],
+   "Smuggler's Nook": [
+    3,
+    1
+   ],
+   "Black Market": [
+    4,
+    0
+   ],
+   "Thieves' Guild": [
+    5,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "Smuggler's Nook",
+    "Black Market"
+   ],
+   [
+    "Corsair Haven",
+    "Black Market"
+   ],
+   [
+    "False Lights",
+    "Corsair Haven"
+   ],
+   [
+    "Harbor",
+    "False Lights"
+   ],
+   [
+    "Fishmongery",
+    "Harbor"
+   ],
+   [
+    "Inn",
+    "Secret Cellar"
+   ],
+   [
+    "Secret Cellar",
+    "Smuggler's Nook"
+   ],
+   [
+    "Black Market",
+    "Thieves' Guild"
    ]
   ]
  },

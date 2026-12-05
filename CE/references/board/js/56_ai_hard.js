@@ -87,7 +87,8 @@ function aiHardStratEval(p){const C=aiHardCfg(),cur=aiHardCur(p),left=aiHardDPLe
   const lv=d=>[...new Set([cur[d],RIS,EST,SOV].filter(v=>v>=cur[d]))];
   // rivals' "a lower <Domain> value gains Doubt +n" effects: matching the value stops n Doubt a turn
   const matches=[];D.players.forEach(q=>{if(sameP(q,p)||alliedP(p,q))return;
-    epSources(q.board).filter(x=>x.kind==="lower"&&x.side==="doubt").forEach(x=>matches.push({dom:x.dom,th:aiDv(q,x.dom),n:+x.val||0}));});
+    epSources(q.board).filter(x=>x.kind==="lower"&&x.side==="doubt").forEach(x=>{const th=aiDv(q,x.dom),o=x.once&&matches.find(m=>m.once===x.src);
+      if(o){o.th=Math.max(o.th,th);return;}matches.push({dom:x.dom,th,n:+x.val||0,once:x.once?x.src:null});});});   // a once-only source (Righteous Zealot) stops only at the highest holder's value
   let best=null;const val=A=>{const pm=mons.filter(m=>aiHardMet(A,m.nd)).map(m=>m.pm).sort((a,b)=>b-a);
     let v=pm.reduce((t,x,i)=>t+x*Math.pow(C.decay,i),0);DOMAINS.forEach(d=>{if(A[d]>=SOV&&cur[d]<SOV)v+=sov(d);});
     matches.forEach(m=>{if(cur[m.dom]<m.th&&A[m.dom]>=m.th)v+=C.matchW*m.n;});
@@ -163,7 +164,7 @@ function aiHardWorth(p,n){const r=R[n]||{},b=p.board,C=aiHardCfg(),T=SEAS_ORDER.
     else if(a.cat==="speed")g+=v*C.wSpeed*(arm?1:0.3);
     else if(a.cat==="other"){const x=/^Gold \+(\d+) per (Faith|Doubt|Craft)\b/i.exec(tx);if(x){const k=x[2].toLowerCase();
       g+=+x[1]*(k==="craft"?(+m.craft||0)+1:Math.max(0,+m[k]||0)*T);}}});
-  if(hitOf("h:"+n,"tax_double")&&!taxDouble(b).length)g+=(b.settlements||[]).reduce((t,s)=>t+settTax(b,s),0);
+  efxOf("h:"+n,"tax_plus").forEach(x=>{g+=(x[1]==="+"?1:-1)*(+x[2]||0)*(b.settlements||[]).filter(s=>settTax(b,s)>0).length;});   // Tax +X a year per tax-paying Settlement
   efxOf("h:"+n,"no_upkeep_tier").forEach(x=>{const t=String(x[1]).toLowerCase();
     Object.keys(b.infra||{}).forEach(i=>{if(b.infra[i]&&INFRA[i]&&String(INFRA[i].tier||"").toLowerCase()===t)g+=SE?winterInfraUp(i):(+INFRA[i].upkeep||0)*T;});});
   const rivals=D.players.filter(q=>!sameP(q,p)&&seated().includes(q));

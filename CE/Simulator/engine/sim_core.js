@@ -14,6 +14,26 @@ var SIM = (function () {
   // every Move's result, every seat (not only seats at war): REC.moves [turn, pid, text]
   REC.moves = [];
   if (typeof aiMove === "function") { const _am = aiMove; aiMove = function (p) { const r = _am(p); (WAR_MOVES[String(p.id)] = WAR_MOVES[String(p.id)] || []).push(String(r || "")); REC.moves.push([tTurn(), p.id, String(r || "").slice(0, 160)]); return r; }; }
+  // ---- role efficacy (Dec 3 2026; record-only: wrapped here, the board is unchanged) ----------------------------------------
+  //   REC.votes   every applied Envoy: [turn, owner pid, Domain, Works 0/1, innate, Support, Oppose, net, outcome,
+  //               [[voter pid, "S"|"O", Influence, effective]], [pivotal voter pids: without that vote the outcome band changes], fixed 0/1]
+  //   REC.doubt   Doubt a player caused another (gainDoubt with a source): [turn, victim pid, Doubt applied, [[by pid, kind]]]
+  //   REC.extort  every Extort: [turn, from pid | "camp", to pid | "camp", gold taken, why]
+  //   turns[].doubtMods  standing Doubt modifiers on the seat with a source: [[modifier, n, [by pids]]]
+  REC.votes = []; REC.doubt = []; REC.extort = [];
+  { const VSEEN = new Set();
+    if (typeof tApply === "function") { const _ta = tApply; tApply = function (R) { const r = _ta(R); try {
+      ((R && R.envoys) || []).forEach(E => { if (!E || !E.done || !E.owner) return; const k = tTurn() + ":" + E.id; if (VSEEN.has(k)) return;
+        if (!(((tCur(E.owner) || {}).applied || {})[E.id])) return; VSEEN.add(k);
+        const V = (E.votes || []).filter(v => (v.a === "S" || v.a === "O") && v.who);
+        const piv = typeof E.net === "number" ? V.filter(v => tOutcome(E.net - (v.a === "S" ? (+v.eff || 0) : -(+v.eff || 0))) !== tOutcome(E.net)).map(v => v.who.id) : [];
+        REC.votes.push([tTurn(), E.owner.id, E.dom || "", E.council ? 1 : 0, +E.innate || 0, +E.sup || 0, +E.opp || 0, E.net, E.out || "",
+          V.map(v => [v.who.id, v.a, +v.x || 0, +v.eff || 0]), piv, E.fixed ? 1 : 0]); }); } catch (e) {} return r; }; }
+    if (typeof gainDoubt === "function") { const _gd = gainDoubt; gainDoubt = function (b, n, turn, by) { const r = _gd(b, n, turn, by); try {
+      if (r > 0 && by && by.length) { const v = playerOfBoard(b); REC.doubt.push([tTurn(), v ? v.id : null, r, by.map(x => [x.pid, x.kind || ""])]); } } catch (e) {} return r; }; }
+    if (typeof extortGold === "function") { const _eg = extortGold; extortGold = function (from, to, amt, why, opt) { const r = _eg(from, to, amt, why, opt); try {
+      const id = x => !x ? null : x.camp ? "camp" : ((playerOfBoard(x.b) || {}).id ?? null);
+      REC.extort.push([tTurn(), id(from), id(to), Math.round(+r || 0), String(why || "").slice(0, 40)]); } catch (e) {} return r; }; } }
   // ---- decision log (REC.decide): at each Envoy declaration, what the seat weighed and what it picked, plus the gates on war.
   //   top     the 10 best candidates [act, score, priority, why] in the order the AI ranked them
   //   pick    the intents it declared (act + target)
@@ -85,7 +105,8 @@ var SIM = (function () {
     Object.keys(S.wonders || {}).filter(infraOn).forEach(n => eat(n, WON[n].atoms, 1));
     if (hs) { srcMatch(S, "gold_per_craft").forEach(x => add(x.n, +x.m[1] * (m.craft || 0)));
       srcMatch(S, "gold_per_treasury").forEach(x => { if (+x.m[2] > 0) add(x.n, Math.floor(Math.max(0, +S.treasury || 0) / +x.m[2]) * +x.m[1]); }); }
-    const gAt = at => (at || []).reduce((a, x) => a + (x.cat === "gold" && x.flat && !x.scale && (!x.season || x.season === sea) ? x.val : 0), 0);
+    const hamS = new Set((S.settlements || []).filter(s => s.tier === "Hamlet").map(s => String(s.id))), hamN = S.placed.filter(p => pActive(p) && !p.fac && hamS.has(String(p.sid))).length;
+    const gAt = at => (at || []).reduce((a, x) => a + (x.cat !== "gold" || x.season ? 0 : x.scale ? x.scale.per * (x.scale.of === "natural" ? nat : x.scale.of === "hamlet" ? hamN : (tc[cap(x.scale.of)] || 0)) : x.flat ? x.val : 0), 0);   // the repeat: flat and scaling gold (tierGoldFor, Dec 4 2026)
     const tier = SEASON_DBL_TIER(sea), typ = SEASON_DBL_TYPE(sea);   // Fall: Hamlet Holdings pay again; "<Type> Income is doubled"
     if (tier) (S.placed || []).forEach(p => { if (p.fac || !pActive(p) || p.sid == null) return; const st = (S.settlements || []).find(x => String(x.id) === String(p.sid));
       if (st && st.tier === tier) add(p.name, gAt((R[p.name] || {}).innate)); });
@@ -100,6 +121,9 @@ var SIM = (function () {
   warOn = function (c, o, q) { const was = effPair(o.id, q.id).war; const r = _warOn.apply(this, arguments); if (!was && effPair(o.id, q.id).war) REC.events.push({ t: CUR_T, kind: "war", a: o.id, b: q.id }); return r; };
   const _aiApplyTreaty = aiApplyTreaty;
   aiApplyTreaty = function (p, q, type) { REC.events.push({ t: CUR_T, kind: "treaty", a: p.id, b: q.id, type }); return _aiApplyTreaty.apply(this, arguments); };
+  // the Diplomacy step and Negotiate sign Treaties through applyTreaty (not aiApplyTreaty): record those too
+  if (typeof applyTreaty === "function") { const _applyTreaty = applyTreaty;
+    applyTreaty = function (p, q, type) { REC.events.push({ t: CUR_T, kind: "treaty", a: p.id, b: q.id, type }); return _applyTreaty.apply(this, arguments); }; }
   // ---- build plans (sim_runner --plans): a seat may be told which Retinue Holding to chase, which Domains to lead with and
   // the strongest Retinue it fields. A seat without a plan plays the board's AI unchanged.
   //   target   Holding put at the head of the seat's chain plan (Coliseum, War College, a Monument …)
@@ -259,13 +283,19 @@ var SIM = (function () {
         const land = () => { for (const X of ["A", "B"]) { const n = pendCas(X); if (n) { applyCas(X, n); cas[X] += n; } } };
         // RULES › Initiative: the higher side Strikes first and its casualties leave the field before the other side
         // Strikes back, so that side's reserve steps up (sideCalc's front); tied, both Strike and casualties apply after
+        // Panic (RULES; the board's instantPanic): one check per side per Skirmish once its casualties reach the threshold. The side
+        // struck first checks at once, before it Strikes back, and doesn't Strike back if the check leaves it at Rout Morale
+        // (Dec 5 2026: the sim checked both sides only after both had struck, giving that side a free strike back)
+        const pt = BT.panicThreshold || 5, rt = BT.routThr || 11, panicked = {};
+        const panic = X => { if (panicked[X]) return; const sd = B[X], c = sideCalc(X); if (!c || c.immunePanic || !sideAlive(X)) return;
+          if ((sd.cas || 0) + (c.enduring ? 0 : (sd.rcv || 0)) < pt) return; panicked[X] = true;
+          roll(X, "Morale"); const n = pendCas(X); if (n) { applyCas(X, n); cas[X] += n; } };
         const cA = sideCalc("A"), cB = sideCalc("B"), iA = cA ? cA.I : 0, iB = cB ? cB.I : 0;
         if (iA === iB) { strike("A", "B"); strike("B", "A"); land(); }
-        else { const [F, S2] = iA > iB ? ["A", "B"] : ["B", "A"]; strike(F, S2); land(); if (sideAlive(S2)) { strike(S2, F); land(); } }
+        else { const [F, S2] = iA > iB ? ["A", "B"] : ["B", "A"]; strike(F, S2); land(); panic(S2);
+          const c2 = sideCalc(S2); if (sideAlive(S2) && !(panicked[S2] && c2 && c2.morale >= rt)) { strike(S2, F); land(); } }
         first.push(iA === iB ? "=" : iA > iB ? "A" : "B");
-        const pt = BT.panicThreshold || 5;
-        for (const X of ["A", "B"]) { const sd = B[X], c = sideCalc(X); if (!c || c.immunePanic) continue; const pn = (sd.cas || 0) + (c.enduring ? 0 : (sd.rcv || 0));
-          if (pn >= pt && sideAlive(X)) { roll(X, "Morale"); const n = pendCas(X); if (n) { applyCas(X, n); cas[X] += n; } } }
+        for (const X of ["A", "B"]) panic(X);
       } else first.push(null);
       const fb = cell[0].end || cell[1].end, fbA = B.rev.A === "Fall Back", fbB = B.rev.B === "Fall Back";
       endSkirmish();
@@ -363,7 +393,7 @@ var SIM = (function () {
         craft: m.craft || 0, infl: inflPool(p), po: +b.po || 0, faith: m.faith || 0, doubt: m.doubt || 0,
         pom: poModRows(b).filter(r => r.n > 0).map(r => (r.side === "faith" ? "+" : "-") + r.k + " " + r.n),   // Public Order modifiers now (Deficit, War Weariness …)
         ind: +dv.Industry || 0, pro: +dv.Prowess || 0, cun: +dv.Cunning || 0, pie: +dv.Piety || 0,
-        edicts: edictTotal(p), edictKinds: Object.fromEntries(Object.keys(el).filter(k => el[k].length).map(k => [k, el[k].length])),
+        edicts: edictTotal(p), edictKinds: Object.fromEntries(EDICT_NAMES.map(k => [k, typeof edictCount === "function" ? edictCount(p, k) : (el[k] || []).length]).filter(x => x[1]))   /* held Edicts (Monument, Wonder) as held now */,
         armies: (b.armies || []).length, retinues: (b.armies || []).reduce((t, a) => t + (+a.count || 0), 0),
         kit: (b.armies || []).map(a => [a.retinue, a.weapon, a.armor, a.shield].join("/")).slice(0, 1).join(""),
         lean: ((PT(p) || {}).aiLean || {}).d || null, chains: typeof aiChains === "function" && aiOn(p) ? aiChains(p).map(c => c.t) : null,
@@ -385,6 +415,7 @@ var SIM = (function () {
         plan: (planOf(p) || {}).name || "", planTarget: !!(planOf(p) && planOf(p).target && (b.placed || []).some(x => x.name === planOf(p).target && pActive(x))),
       });
       REC.envoys.push(...ap.map(x => [CUR_T, p.id, x.dom || "", x.act || "", x.out || ""]));
+      try { REC.turns[REC.turns.length - 1].doubtMods = poModRows(b).filter(r => r.side === "doubt" && r.n > 0 && r.by && r.by.length).map(r => [r.k, r.n, r.by.map(x => x.pid)]); } catch (e) {}
       ap.forEach(x => (x.flags || []).forEach(f => REC.flags.push([CUR_T, p.id, x.act || "", String(f).slice(0, 80)])));
       // build order: Holdings, Infrastructure and Wonders new since the last snapshot
       const sn_ = SEEN[p.id] = SEEN[p.id] || { h: new Set(), i: new Set() }, row = REC.turns[REC.turns.length - 1];
@@ -393,6 +424,11 @@ var SIM = (function () {
     });
   }
   // ---- camp spawns (REC.spawns [turn, source, hex, owner pid of the Territory or null]): Spring / Uprising / Foster Rebellion /
+  // Convert (Dec 4 2026): each Convert Timer started, and how it ended (converted / failed / ended)
+  if (typeof convertStart === "function") { const _cs = convertStart; convertStart = function (o, q) { const r = _cs.apply(this, arguments);
+    try { if (r && !r.err) REC.events.push({ t: CUR_T, kind: "convert_start", a: o.id, b: q.id, n: r.n, tier: r.st.tier, po: +q.board.po || 0 }); } catch (e) {} return r; }; }
+  if (typeof convertResolve === "function") { const _cr = convertResolve; convertResolve = function (T, i, out) { const t = T[i], k = out.length; _cr.apply(this, arguments);
+    try { const m = out.slice(k).join(" "); if (m) REC.events.push({ t: CUR_T, kind: /^Converted/.test(m) ? "convert_done" : /fails/.test(m) ? "convert_fail" : "convert_end", a: +t.by, b: +t.tp, po: +((pById(t.tp) || {}).board || {}).po || 0 }); } catch (e) {} }; }
   // Setup / Wild / other — read from the board's own spawn reason
   REC.spawns = [];
   if (typeof spawnCampAt === "function") { const _sc = spawnCampAt; spawnCampAt = function (k, n, why) { const r = _sc.apply(this, arguments);

@@ -205,16 +205,16 @@
 <rect x="890" y="270" width="5" height="24" fill="#2E5A8C"/>
 <text x="899" y="285" font-size="8.2" fill="#2b2620">Merchant Armoury</text>
 <polygon points="1000.0,278.4 1003.6,282.0 1000.0,285.6 996.4,282.0" fill="#8a6d1a"/>
-<rect x="890" y="306" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#2E5A8C" stroke-width="2.2"/>
-<rect x="890" y="306" width="5" height="24" fill="#2E5A8C"/>
+<rect x="890" y="306" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#C6A024" stroke-width="2.2"/>
+<rect x="890" y="306" width="5" height="24" fill="#C6A024"/>
 <text x="899" y="321" font-size="8.2" fill="#2b2620">Papal Palace</text>
 <polygon points="1000.0,314.4 1003.6,318.0 1000.0,321.6 996.4,318.0" fill="#8a6d1a"/>
 <rect x="890" y="342" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#2E5A8C" stroke-width="2.2"/>
 <rect x="890" y="342" width="5" height="24" fill="#2E5A8C"/>
 <text x="899" y="357" font-size="8.2" fill="#2b2620">Port Authority</text>
 <polygon points="1000.0,350.4 1003.6,354.0 1000.0,357.6 996.4,354.0" fill="#8a6d1a"/>
-<rect x="890" y="234" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#2E5A8C" stroke-width="2.2"/>
-<rect x="890" y="234" width="5" height="24" fill="#2E5A8C"/>
+<rect x="890" y="234" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#1c1c20" stroke-width="2.2"/>
+<rect x="890" y="234" width="5" height="24" fill="#1c1c20"/>
 <text x="899" y="249" font-size="8.2" fill="#2b2620">Thieves' Guild</text>
 <polygon points="1000.0,242.4 1003.6,246.0 1000.0,249.6 996.4,246.0" fill="#8a6d1a"/>
 <path d="M148,488 L195,488" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>

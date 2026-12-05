@@ -33,7 +33,7 @@ function newWorld(seed, file) {
   // AI knob overrides for experiments (env AI_SPINE / AI_PATH as JSON, e.g. AI_SPINE='{"engage":1.0}'); read by the board's aiSpine() / aiPathCfg()
   if (process.env.AI_DEBUG) g.AI_DEBUG = true;   // AI decision diagnostics (REC.rejects)
   if (process.env.SIM_AUTOABSTAIN) g.SIM_AUTOABSTAIN = true;   // seats auto-abstain on every vote (the pre-Dec 2 2026 sims: no AI votes)
-  for (const k of ["AI_SPINE", "AI_PATH", "AI_HARD", "AI_TEMPER", "AI_WM", "AI_DOM", "AI_RACE", "AI_FX", "AI_PLAYS"]) if (process.env[k]) try { g[k + "_OVERRIDE"] = JSON.parse(process.env[k]); } catch (e) { console.log("bad " + k + " JSON", e.message); }
+  for (const k of ["AI_SPINE", "AI_PATH", "AI_HARD", "AI_TEMPER", "AI_WM", "AI_DOM", "AI_RACE", "AI_FX", "AI_PLAYS", "AI_PEACE", "AI_WAR_HOME", "AI_WAR_EFFORT", "AI_ENVOY_ODDS", "AI_DOUBT_ROOM", "AI_WIN_ODDS", "AI_PO_ERA", "AI_WAR_REACH", "AI_MON_RACE", "AI_EXTORT_TGT", "AI_UNREST_PATH", "AI_BEACON", "AI_FORCE_LEAD", "AI_ECHECK", "AI_FORCE_MON", "AI_HOST_SLOT", "AI_HOLD_BAIT", "AI_BW", "AI_DOM_CAP", "AI_CONVERT"]) if (process.env[k]) try { g[k + "_OVERRIDE"] = JSON.parse(process.env[k]); } catch (e) { console.log("bad " + k + " JSON", e.message); }
   const ctx = vm.createContext(g);
   script.runInContext(ctx);
   return ctx;
