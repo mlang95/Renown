@@ -1,12 +1,14 @@
 #!/usr/bin/env python
-# player_mat.py - MOCK-UP (Nov 29 2026): the player playmat for Monument track cards (track_cards.py, tarot 70 x 120 mm).
-#   Page 1  Player mat (24 x 14 in playmat): Capital (tier ladder + 4 Ward card slots), Hamlet (3 slots), Infrastructure
-#           as its four requirement lines (cube on the highest built), Public Order track, Treasury (poker chips),
-#           Influence / Envoy spots (Domain Points live on the shared Domain board).
-#   Page 2  Settlements mat (24 x 14 in): four further Settlements, each like the capital - tier ladder Village -> City + 3 Ward slots.
+# player_mat.py - MOCK-UP (Nov 29 2026): the player playmat for Monument track cards (track_cards.py; card slots take
+# its card size, 80 x 140 mm since Dec 5 2026). Each mat sizes itself to what it holds (rounded up to the half inch).
+#   Page 1  Player mat: the first town (Capital: tier ladder + a Ward card slot per tier) and its Hamlet card, with the
+#           Public Order track along the bottom. Infrastructure line cards, gold chips, Influence and Envoys sit beside
+#           the mat when used (designer, Dec 5 2026).
+#   Page 2  Settlements mat: four further Settlements, each like the capital - tier ladder Village -> City + 3 Ward slots.
 # Domain Standings stay on the shared Domain board; gold is poker chips. Everything printed comes from renown_data.
-# Usage:  python player_mat.py [out.pdf]
-import os, sys, importlib.util
+# Usage:  python player_mat.py [out.pdf]   -> out.pdf (each mat on one page, full size) and out_tiled.pdf (the same mats
+#         tiled onto letter sheets for home printing; Dec 5 2026)
+import io, math, os, sys, importlib.util
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("renown_data", os.path.join(HERE, "..", "renown_data_d10.py"))
 rd = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(rd); sys.modules["renown_data"] = rd
@@ -14,11 +16,18 @@ import display_pdf; display_pdf.install()
 from display_pdf import D as _D
 from reportlab.pdfgen import canvas
 from reportlab.lib.colors import HexColor, Color
+from reportlab.lib.pagesizes import letter
 import holding_tree_sheet as H        # fonts, palette, wrap
-import track_cards as T               # the Settlement card (tarot) lives with the other cards
+import track_cards as T               # the card size lives with the cards
 
 MM = 72 / 25.4
-CW, CH = 70 * MM, 120 * MM            # tarot track card
+CW, CH = T.CW, T.CH                   # track card slot = the card size
+HALF_IN = 36                          # mats round up to the half inch
+
+
+def _half_in(v):
+    return math.ceil(v / HALF_IN) * HALF_IN
+
 INK, MUTE, META = H.INK, H.MUTE, H.META
 PAPER = HexColor("#f3efe4"); SLOTBG = HexColor("#ebe5d6"); SLOTLINE = HexColor("#b9b09c"); FRAME = HexColor("#8a8072")
 WHITE = Color(1, 1, 1)
@@ -31,16 +40,17 @@ def wrap(c, t, f, s, w):
 
 
 def ladder(c, x, ytop, w, tiers, h=40):
-    """Tier ladder: one cell per tier (tax, Muster, Reach, Wards) with a circle for the tier marker."""
-    n = len(tiers); cw = w / n
+    """Tier ladder: one cell per tier (tax, Muster, Reach, Wards) with a circle for the tier marker; each cell sits over
+    its Ward slot (w = the slots' width)."""
+    n = len(tiers); g = (w - n * CW) / (n - 1) if n > 1 else 0
     for i, t in enumerate(tiers):
-        d = rd.SETTLEMENTS[t]; cx = x + i * cw
-        c.setFillColor(HexColor(TIER_COL.get(d["tier"], "#6b6257"))); c.roundRect(cx + 2, ytop - h, cw - 4, h, 4, stroke=0, fill=1)
-        c.setFillColor(WHITE); c.setFont(H.SERIF_B, 10); c.drawString(cx + 9, ytop - 14, _D(t))
+        d = rd.SETTLEMENTS[t]; cx = x + i * (CW + g)
+        c.setFillColor(HexColor(TIER_COL.get(d["tier"], "#6b6257"))); c.roundRect(cx, ytop - h, CW, h, 4, stroke=0, fill=1)
+        c.setFillColor(WHITE); c.setFont(H.SERIF_B, 10); c.drawString(cx + 7, ytop - 14, _D(t))
         c.setFont(H.SERIF, 7)
-        c.drawString(cx + 9, ytop - 25, f"Tax {d['tax_income']:,} · Muster {d['muster_limit']} · Reach {d['reach']}")
-        c.drawString(cx + 9, ytop - 34, f"{d['wards']} Ward" + ("s" if d["wards"] != 1 else ""))
-        c.setStrokeColor(WHITE); c.setLineWidth(0.8); c.circle(cx + cw - 14, ytop - h / 2, 6, stroke=1, fill=0)
+        c.drawString(cx + 7, ytop - 25, f"Tax {d['tax_income']:,} · Muster {d['muster_limit']} · Reach {d['reach']}")
+        c.drawString(cx + 7, ytop - 34, f"{d['wards']} Ward" + ("s" if d["wards"] != 1 else ""))
+        c.setStrokeColor(WHITE); c.setLineWidth(0.8); c.circle(cx + CW - 12, ytop - h / 2, 6, stroke=1, fill=0)
 
 
 def slot(c, x, ytop, tag, note=None):
@@ -145,52 +155,42 @@ def token_zone(c, x, ytop, w, h, title, sub, round_=False):
 
 
 def page_mat(c):
-    PW, PH = 24 * 72, 14 * 72
+    """The player mat: the first town (Capital tier ladder + a Ward card slot per tier) and its Hamlet (a slot per Hamlet
+    Ward: the Hamlet card, then pool cards), with the Public Order track along the bottom."""
+    M, g, gh = 24, 12, 24                       # margin, gap between slots, gap between Capital and Hamlet
+    po_h = 84                                   # Public Order track: title, cells, band labels
+    d = rd.SETTLEMENTS["Hamlet"]
+    cap_w = 4 * CW + 3 * g
+    ham_w = d["wards"] * CW + (d["wards"] - 1) * g
+    body_w = cap_w + gh + ham_w
+    PW = _half_in(2 * M + body_w)
+    PH = _half_in(M + 44 + 60 + CH + 24 + po_h + M)
+    x0 = (PW - body_w) / 2
     c.setPageSize((PW, PH))
     c.setFillColor(PAPER); c.rect(0, 0, PW, PH, stroke=0, fill=1)
-    M = 30
-    c.setFillColor(INK); c.setFont(H.SERIF_B, 22); c.drawString(M, PH - M - 16, "RENOWN")
-    c.setFont(H.SERIF_I, 11); c.setFillColor(MUTE); c.drawString(M + c.stringWidth("RENOWN", H.SERIF_B, 22) + 10, PH - M - 16, "Player mat · Player: ______________________")
+    c.setFillColor(INK); c.setFont(H.SERIF_B, 22); c.drawString(x0, PH - M - 16, "RENOWN")
+    c.setFont(H.SERIF_I, 11); c.setFillColor(MUTE); c.drawString(x0 + c.stringWidth("RENOWN", H.SERIF_B, 22) + 10, PH - M - 16, "Player mat · Player: ______________________")
 
-    # Capital: ladder + 4 Ward slots (each unlocks at its tier); Hamlet: 3 slots
-    g = 12
-    cap_w = 4 * CW + 3 * g
+    # Capital: ladder + a Ward slot per tier (each opens at its tier)
     ytop = PH - M - 44
-    group_title(c, M, ytop, "Capital", "a Ward per tier · Metropolis is the capital's alone")
+    group_title(c, x0, ytop, "Capital", "a Ward per tier · Metropolis is the capital's alone")
     tiers = ["Village", "Town", "City", "Metropolis"]
-    ladder(c, M, ytop - 10, cap_w, tiers)
+    ladder(c, x0, ytop - 10, cap_w, tiers)
     sy = ytop - 10 - 40 - 10
     for i, t in enumerate(tiers):
-        slot(c, M + i * (CW + g), sy, f"{t} Ward")
-    hx = M + cap_w + 36
-    ham_w = 3 * CW + 2 * g
+        slot(c, x0 + i * (CW + g), sy, f"{t} Ward")
+    # Hamlet: its stats, the player's Hamlet card (a cube per Hamlet Ward) and a slot for each further Hamlet Ward
+    hx = x0 + cap_w + gh
     group_title(c, hx, ytop, "Hamlet", "Natural Holdings only")
-    d = rd.SETTLEMENTS["Hamlet"]
-    c.setFillColor(HexColor(TIER_COL[0])); c.roundRect(hx + 2, ytop - 50, ham_w - 4, 40, 4, stroke=0, fill=1)
-    c.setFillColor(WHITE); c.setFont(H.SERIF_B, 10); c.drawString(hx + 11, ytop - 24, "Hamlet")
-    c.setFont(H.SERIF, 7); c.drawString(hx + 11, ytop - 35, f"Tax {d['tax_income']:,} · Muster {d['muster_limit']} · Reach {d['reach']} · {d['wards']} Wards · pays again in Fall")
+    c.setFillColor(HexColor(TIER_COL[0])); c.roundRect(hx, ytop - 50, ham_w, 40, 4, stroke=0, fill=1)
+    c.setFillColor(WHITE); c.setFont(H.SERIF_B, 10); c.drawString(hx + 9, ytop - 24, "Hamlet")
+    c.setFont(H.SERIF, 7); c.drawString(hx + 9, ytop - 35, f"Tax {d['tax_income']:,} · Muster {d['muster_limit']} · Reach {d['reach']} · {d['wards']} Wards · pays again in Fall")
     slot(c, hx, sy, "Hamlet card", "your own · a cube per Ward")
     for i in range(1, d["wards"]):
         slot(c, hx + i * (CW + g), sy, "Hamlet Ward", "a pool card, if a Ward grows elsewhere")
 
-    # right column: Treasury (poker chips)
-    rx = hx + ham_w + 30; rw = PW - M - rx
-    group_title(c, rx, ytop, "Treasury", "")
-    token_zone(c, rx, ytop - 10, rw, ytop - 10 - (sy - CH), "Gold", "poker chips")
-
-    # second row: the four Infrastructure line cards (each player's own set), then Influence / Envoys
-    y2 = sy - CH - 26
-    group_title(c, M, y2, "Infrastructure", "your four line cards · cube on the highest built")
-    for i in range(4):
-        slot(c, M + i * (CW + g), y2 - 10, "Infrastructure")
-    zx = M + 4 * (CW + g) + 24
-    zones = [("Influence", "tokens"), ("Envoys", "unsent")]
-    zw = (PW - M - zx - (len(zones) - 1) * 16) / len(zones)
-    for i, (tt, sub) in enumerate(zones):
-        token_zone(c, zx + i * (zw + 16), y2 - 10, zw, CH, tt, sub)
-
     # bottom: Public Order
-    po_track(c, M, M + 80, PW - 2 * M)
+    po_track(c, x0, M + po_h, body_w)
 
 
 def settlement_board(c, x, ytop, n):
@@ -208,23 +208,78 @@ def settlement_board(c, x, ytop, n):
 
 
 def page_settlement(c):
-    """Four further Settlements on one 24 x 14 in playmat (2 x 2), each laid out like the capital (up to City)."""
-    PW, PH = 24 * 72, 14 * 72
-    c.setPageSize((PW, PH))
-    c.setFillColor(PAPER); c.rect(0, 0, PW, PH, stroke=0, fill=1)
-    M = 30
-    c.setFillColor(INK); c.setFont(H.SERIF_B, 22); c.drawString(M, PH - M - 16, "RENOWN")
-    c.setFont(H.SERIF_I, 11); c.setFillColor(MUTE)
-    c.drawString(M + c.stringWidth("RENOWN", H.SERIF_B, 22) + 10, PH - M - 16, "Settlements mat · Player: ______________________")
+    """Four further Settlements on one mat (2 x 2), each laid out like the capital (up to City); sized to fit them."""
+    M, gx, gy = 30, 48, 40
     w = 3 * CW + 2 * 12
     h = 10 + 40 + 10 + CH                      # title baseline to the bottom of the Ward slots
-    gx = (PW - 2 * M - 2 * w) / 3
+    PW = _half_in(2 * M + 2 * w + gx)
+    PH = _half_in(M + 44 + 2 * h + gy + M)
+    x0 = (PW - 2 * w - gx) / 2
+    c.setPageSize((PW, PH))
+    c.setFillColor(PAPER); c.rect(0, 0, PW, PH, stroke=0, fill=1)
+    c.setFillColor(INK); c.setFont(H.SERIF_B, 22); c.drawString(x0, PH - M - 16, "RENOWN")
+    c.setFont(H.SERIF_I, 11); c.setFillColor(MUTE)
+    c.drawString(x0 + c.stringWidth("RENOWN", H.SERIF_B, 22) + 10, PH - M - 16, "Settlements mat · Player: ______________________")
     top = PH - M - 44
-    gy = (top - M - 2 * h) / 1
     for k in range(4):
-        x = M + gx + (k % 2) * (w + gx)
-        y = top - (k // 2) * (h + gy)
-        settlement_board(c, x, y, k + 1)
+        settlement_board(c, x0 + (k % 2) * (w + gx), top - (k // 2) * (h + gy), k + 1)
+
+
+# --- home printing: each mat tiled onto letter sheets (designer, Dec 5 2026) -------------------------------------
+# The mat is split into equal pieces that do not overlap, one per sheet, centred in the printable area. The print stops
+# at each piece's edge, so the pieces butt together once the white border is trimmed. No cut marks (designer: they cut
+# the sheets themselves). Sheets are labelled A1, A2 ... (rows top to bottom, columns left to right).
+SHEET_EDGE = 0.4 * 72        # unprinted edge of each letter sheet (most printers need about 0.25 in)
+
+
+class _OnSheet:
+    """Stands in for the canvas while a mat is drawn onto a sheet: everything passes through except setPageSize, which
+    only records the mat's own size (the sheet stays letter)."""
+    def __init__(self, c):
+        self._c, self.size = c, None
+
+    def setPageSize(self, size):
+        self.size = size
+
+    def __getattr__(self, k):
+        return getattr(self._c, k)
+
+
+def _mat_size(page):
+    p = _OnSheet(canvas.Canvas(io.BytesIO())); page(p)
+    return p.size
+
+
+def tile_layout(W, H):
+    """(sheet size, columns, rows) splitting a W x H mat into equal pieces on the fewest letter sheets (portrait on a
+    tie)."""
+    best = None
+    for sw, sh in (letter, letter[::-1]):
+        nx = math.ceil(W / (sw - 2 * SHEET_EDGE)); ny = math.ceil(H / (sh - 2 * SHEET_EDGE))
+        if best is None or nx * ny < best[1] * best[2]:
+            best = ((sw, sh), nx, ny)
+    return best
+
+
+def tile_pages(c, page, name):
+    """Draw the mat page() across letter sheets on canvas c; returns the number of sheets."""
+    MW, MH = _mat_size(page)
+    (sw, sh), nx, ny = tile_layout(MW, MH)
+    pw, ph = MW / nx, MH / ny                          # one piece
+    px, py = (sw - pw) / 2, (sh - ph) / 2            # where a piece sits on its sheet
+    for j in range(ny):
+        for i in range(nx):
+            mx, my = i * pw, MH - (j + 1) * ph        # the piece's lower-left corner on the mat
+            c.setPageSize((sw, sh))
+            c.saveState()
+            clip = c.beginPath(); clip.rect(px, py, pw, ph); c.clipPath(clip, stroke=0, fill=0)
+            c.translate(px - mx, py - my)
+            page(_OnSheet(c))
+            c.restoreState()
+            c.setFillColor(MUTE); c.setFont(H.SERIF, 8)
+            c.drawRightString(sw - SHEET_EDGE, SHEET_EDGE / 2 - 3, f"{name} · {chr(65 + j)}{i + 1}")
+            c.showPage()
+    return nx * ny
 
 
 def build(out):
@@ -234,6 +289,13 @@ def build(out):
     page_settlement(c); c.showPage()
     c.save()
     print("player mat ->", out)
+    tiled = os.path.splitext(out)[0] + "_tiled.pdf"
+    c = canvas.Canvas(tiled)
+    c.setTitle("Renown — Player mat, tiled on letter (mock-up)")
+    n = tile_pages(c, page_mat, "Player mat") + tile_pages(c, page_settlement, "Settlements mat")
+    c.save()
+    print(f"tiled -> {tiled} ({n} letter sheets)")
+    return out
 
 
 if __name__ == "__main__":

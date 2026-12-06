@@ -1,6 +1,6 @@
 # REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`)
 
-Generated 2026-12-05 · data VERSION `0.5.0.2` · HEAD `8e37c884 2026-12-02`
+Generated 2026-12-06 · data VERSION `0.5.0.3` · HEAD `b9006c6e 2026-12-05`
 
 Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to the repo root.
 
@@ -54,7 +54,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
     lab_out/  (1667 files, generated/assets — not indexed)
     mapgen/  (18 files)
       maps/  (20 files)
-    references/  (65 files)
+    references/  (68 files)
       board/  (2 files)
         js/  (52 files)
       fonts/  (16 files, generated/assets — not indexed)
@@ -120,7 +120,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\INFLUENCE_WORDING_AUDIT.md` | 76 | Influence / Authority wording audit |
 | `CE\PLAYSTYLE_REVIEW.md` | 105 | Playstyle reference — fit review (SIMPLE build, 2026-10-30) |
 | `CE\PRONOUN_WORDING_AUDIT.md` | 85 | "You / this player / the target" wording audit |
-| `CE\REPO_MAP.md` | 1504 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
+| `CE\REPO_MAP.md` | 1545 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
 | `CE\RULES_AUDIT.md` | 130 | Rules audit — RULES_push_simple.md (Nov 18) |
 | `CE\RULES_push.md` | 649 | Renown |
 | `CE\RULES_push_simple.md` | 821 | Renown |
@@ -611,6 +611,8 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\build_compendium.py` | 394 | build_compendium2.py — redesigned Compendium .docx from compendium_data.json. |
 | `CE\references\build_wiki.py` | 1660 | build_wiki.py — multi-page linked HTML wiki from RULES.md + renown_data. |
 | `CE\references\card_copies.py` | 68 | card_copies.py — print-quantity logic for pursuit cards, driven by the spec |
+| `CE\references\card_icons.py` | 683 | card_icons.py - MOCK-UP (Dec 5 2026): pixel icons for card text, shared by icon_mockup.py (HTML) and track_cards.py (PDF). |
+| `CE\references\card_legend.py` | 145 | card_legend.py - MOCK-UP (Dec 5 2026): a printable legend (one letter page) for the track cards: the icons the cards |
 | `CE\references\card_sheet.py` | 679 | Renown — Specialization card sheet generator. |
 | `CE\references\ce_paths.py` | 123 | ce_paths.py — path bootstrap for the d10 build. |
 | `CE\references\combat_sheet.py` | 390 | combat_sheet.py — Renown combat quick-reference (print & laminate). |
@@ -632,6 +634,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\generate_cards.py` | 93 | generate_cards.py — one entry point for ALL card generation, driven entirely |
 | `CE\references\holding_tree_sheet.py` | 219 | holding_tree_sheet.py - the settlement board's Reference > Holding tree, for print: one chart per page (landscape |
 | `CE\references\host_sheet.py` | 288 | host_sheet.py - Host Card, front & back (landscape Letter), generated from |
+| `CE\references\icon_mockup.py` | 162 | icon_mockup.py - MOCK-UP (Dec 5 2026): pixel icons for card text ("Gold +1000" -> 1000 + coin), Domain crests with |
 | `CE\references\infra_board.py` | 135 | infra_board.py - landscape Infrastructure Board. |
 | `CE\references\keyword_audit.py` | 96 | Exact per-strike-die model of the Renown CE strike chain (rules text as written), |
 | `CE\references\layout.json` | 1421 |  |
@@ -644,7 +647,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\package.json` | 6 |  |
 | `CE\references\parity_efx.js` | 56 | parity_efx.js — replays effect_registry.py's patterns with JavaScript RegExp, the way the board used to read text at |
 | `CE\references\patch_pursuit_domains.py` | 58 | patch_pursuit_domains.py |
-| `CE\references\player_mat.py` | 244 | player_mat.py - MOCK-UP (Nov 29 2026): the player playmat for Monument track cards (track_cards.py, tarot 70 x 120 mm). |
+| `CE\references\player_mat.py` | 306 | player_mat.py - MOCK-UP (Nov 29 2026): the player playmat for Monument track cards (track_cards.py; card slots take |
 | `CE\references\playstyle_reference.py` | 463 | playstyle_reference.py - culture playstyle reference (landscape Letter, banner per culture). |
 | `CE\references\pursuit_tiles.py` | 285 | pursuit_tiles.py - print-and-play ward tiles for every pursuit, from renown_data. |
 | `CE\references\reference_sheets.py` | 873 | Renown — Reference sheet generators. |
@@ -661,7 +664,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\sync_derived.py` | 88 | sync_derived.py — re-derive the fields that MIRROR the pursuit text, after you edit NODES. |
 | `CE\references\table_aids.py` | 489 | table_aids.py - printed aids for running Renown at the table (one PDF, one aid per page): |
 | `CE\references\tactic_sheet.py` | 448 | Renown — Tactic card sheet generator (v3). |
-| `CE\references\track_cards.py` | 349 | track_cards.py - MOCK-UP (Nov 29 2026): a Monument track card, tarot size (70 x 120 mm), one card per Monument showing |
+| `CE\references\track_cards.py` | 415 | track_cards.py - MOCK-UP (Nov 29 2026): a Monument track card (80 x 140 mm), one card per Monument showing |
 | `CE\references\wiki_markers.py` | 320 | wiki_markers.py — resolve the {{...}} markers used by the docx rules pipeline |
 | `CE\references\world.txt` | 1517 |  |
 | `CE\references\worldtxt.py` | 328 | worldtxt.py — parse the hand-maintained world.txt lore book into structured |
@@ -965,16 +968,16 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `RenownWiki\public-order-ref.html` | 22 | Public Order — Renown |
 | `RenownWiki\pursuits.html` | 22 | Holdings — Renown |
 | `RenownWiki\reference-tables.html` | 22 | Reference Tables — Renown |
-| `RenownWiki\rules-action-mechanics.html` | 43 | Action Mechanics — Renown |
-| `RenownWiki\rules-armies.html` | 35 | Armies — Renown |
+| `RenownWiki\rules-action-mechanics.html` | 45 | Action Mechanics — Renown |
+| `RenownWiki\rules-armies.html` | 34 | Armies — Renown |
 | `RenownWiki\rules-armor.html` | 24 | Armor — Renown |
-| `RenownWiki\rules-bandits.html` | 99 | Bandits — Renown |
+| `RenownWiki\rules-bandits.html` | 98 | Bandits — Renown |
 | `RenownWiki\rules-battles.html` | 66 | Battles — Renown |
 | `RenownWiki\rules-core-principles.html` | 69 | Core Principles — Renown |
 | `RenownWiki\rules-cunning-actions.html` | 23 | Cunning Actions — Renown |
 | `RenownWiki\rules-diplomacy-actions.html` | 24 | Diplomacy Actions — Renown |
 | `RenownWiki\rules-diplomacy-treaties.html` | 62 | Diplomacy &amp; Treaties — Renown |
-| `RenownWiki\rules-domains-standings.html` | 30 | Domains &amp; Standings — Renown |
+| `RenownWiki\rules-domains-standings.html` | 28 | Domains &amp; Standings — Renown |
 | `RenownWiki\rules-factions.html` | 23 | Heritages — Renown |
 | `RenownWiki\rules-holdings-mastery-chains.html` | 40 | Holdings &amp; Mastery Chains — Renown |
 | `RenownWiki\rules-holdings.html` | 25 | Holdings — Renown |
@@ -984,7 +987,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `RenownWiki\rules-infrastructure.html` | 33 | Infrastructure — Renown |
 | `RenownWiki\rules-introduction.html` | 47 | Introduction — Renown |
 | `RenownWiki\rules-melee-weapons.html` | 23 | Melee Weapons — Renown |
-| `RenownWiki\rules-movement.html` | 28 | Movement — Renown |
+| `RenownWiki\rules-movement.html` | 30 | Movement — Renown |
 | `RenownWiki\rules-piety-actions.html` | 25 | Piety Actions — Renown |
 | `RenownWiki\rules-player-setup.html` | 30 | Player Setup — Renown |
 | `RenownWiki\rules-prowess-actions.html` | 24 | Prowess Actions — Renown |
@@ -994,18 +997,18 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `RenownWiki\rules-renown.html` | 24 | Renown — Renown |
 | `RenownWiki\rules-resources.html` | 31 | Resources — Renown |
 | `RenownWiki\rules-seasons.html` | 25 | Seasons — Renown |
-| `RenownWiki\rules-settlements.html` | 32 | Settlements — Renown |
+| `RenownWiki\rules-settlements.html` | 33 | Settlements — Renown |
 | `RenownWiki\rules-setup-order.html` | 33 | Setup Order — Renown |
 | `RenownWiki\rules-shields.html` | 23 | Shields — Renown |
-| `RenownWiki\rules-siege-warfare.html` | 58 | Siege Warfare — Renown |
+| `RenownWiki\rules-siege-warfare.html` | 60 | Siege Warfare — Renown |
 | `RenownWiki\rules-table-setup.html` | 26 | Table Setup — Renown |
 | `RenownWiki\rules-territory-terrain.html` | 26 | Territory &amp; Terrain — Renown |
 | `RenownWiki\rules-the-turn.html` | 72 | The Turn — Renown |
 | `RenownWiki\rules-trade-income.html` | 35 | Trade &amp; Income — Renown |
-| `RenownWiki\rules-treasury-upkeep.html` | 51 | Treasury &amp; Upkeep — Renown |
+| `RenownWiki\rules-treasury-upkeep.html` | 54 | Treasury &amp; Upkeep — Renown |
 | `RenownWiki\search.js` | 7 |  |
 | `RenownWiki\seasons-ref.html` | 22 | Seasons — Renown |
-| `RenownWiki\settlement_board.html` | — | generated HTML (4523 KB) |
+| `RenownWiki\settlement_board.html` | — | generated HTML (4674 KB) |
 | `RenownWiki\settlements-ref.html` | 22 | Settlements — Renown |
 | `RenownWiki\standing-established.html` | 22 | Established Tier — Renown |
 | `RenownWiki\standing-rising.html` | 22 | Rising Tier — Renown |
@@ -1045,7 +1048,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `SIMPLE` | 7 | bool | True |
 | `PHASE_REFORM` | 10 | bool | True |
 | `EDICT_RENOWN` | 13 | bool | False |
-| `VERSION` | 15 | str | '0.5.0.2' |
+| `VERSION` | 15 | str | '0.5.0.3' |
 | `BLUNDER_THR` | 43 | int | 10 |
 | `DICE_PROVENANCE` | 44 | str | 'd10 / Focused 10+ / Parry 8+ / Recover  |
 | `SACK_EXTORT_PER_TIER` | 47 | int | 4000 |

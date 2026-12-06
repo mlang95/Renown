@@ -1,31 +1,40 @@
 #!/usr/bin/env python
-# track_cards.py - MOCK-UP (Nov 29 2026): a Monument track card, tarot size (70 x 120 mm), one card per Monument showing
+# track_cards.py - MOCK-UP (Nov 29 2026): a Monument track card (80 x 140 mm), one card per Monument showing
 # every Holding on the routes that lead to it. A cube on the card marks the highest Holding built in that Ward (a Ward
 # never branches: each Holding carries at most one descendant in its Ward), so the card replaces the stacked tiles.
 # Rows run from the starting Holdings (bottom) up to the Monument (top); a row with several boxes is a choice of route.
 # Each box: name, Build cost / time / Upkeep, unlock, effect, and a cube square. Routes come from the board's Holding
 # tree edges (gen_settlement_board.tree_payload), Hamlet-only Monuments keep their Hamlet routes (monument_tracks_sheet).
+# Dec 5 2026: stats, Standings, costs and Seasons print as pixel icons (card_icons.py); text starts at 10 pt. Every card
+# is 80 x 140 mm (designer, Dec 5 2026: all cards one size; on tarot 70 x 120 the densest fell to 6.7 pt).
 # Usage:  python track_cards.py [out.pdf] [--all | Monument ...] [--data ../renown_data_d10.py]   (default: a sample of six)
 import os, sys
 import holding_tree_sheet as H
 from holding_tree_sheet import _D
 import monument_tracks_sheet as MT
+import card_icons as CI
 from reportlab.pdfgen import canvas
-from reportlab.lib.pagesizes import letter
+from reportlab.lib.pagesizes import letter, landscape
 from reportlab.lib.colors import HexColor, Color
 
 MM = 72 / 25.4
-CW, CH = 70 * MM, 120 * MM          # tarot
+CW, CH = 80 * MM, 140 * MM          # every card (track, Hamlet, Infrastructure); player_mat.py sizes its slots from this
+SHEET_GAP = 1.5 * MM                # least gap between cards on a printed sheet
 PAD = 7
 WHITE = Color(1, 1, 1)
 BOXBG = HexColor("#f4f0e6"); SHAREBG = HexColor("#e4ddcc"); RED = HexColor("#9E2B25"); LINEC = HexColor("#b9b09c"); NATC = HexColor("#4f7a3a")
 HAMLET_COPIES = 2   # Manor House / Hamlet card copies (designer, Nov 29 2026: Hamlets are near-required)
+SEASONS = ""         # Season icons: "" = one tree through the year, "_land" = the tree in front of its landscape
+FS0, FS_MIN = 10.0, 6.0  # Holding text starts at FS0 and shrinks (0.1 pt steps) only until the card fits
+FS_HEAD = 9.8            # Monument band text: 0.2 pt under the body text, at most this ...
+FS_HEAD_KEEP = 8.8       # ... and held at this (or body + 0.6 if smaller) while the body shrinks on a dense card
 SAMPLE = ["Court Armoury", "Ballistarium", "Marshal Tiltyard", "Polish House", "Whispering Undercroft", "Studium Generale"]   # Manor House: the Hamlet card
 
 
 def load(data):
     ns = H.G.load(data)
     H.G_NS = ns
+    CI.set_standing(ns.get("STANDING_RANK"))   # Standing pips = the data's Standing rank
     if "renown_data" not in sys.modules:
         import types
         mod = types.ModuleType("renown_data"); mod.__dict__.update(ns); sys.modules["renown_data"] = mod
@@ -66,8 +75,10 @@ def rows_of(paths):
     return rows, up
 
 
-def draw_card(c, x0, y0, m, R, par, NODES, feeds=None, title=None, foot=None):
+def draw_card(c, x0, y0, m, R, par, NODES, feeds=None, title=None, foot=None, size=None):
+    """One track card; size = (width, height) in points, default CW x CH. Returns the Holding text size used."""
     feeds = feeds or {}
+    cw, ch = size or (CW, CH)
     r = R[m]
     dom = H.domain_of(r.get("unlock_raw"))
     col = HexColor(H.DC.get(dom, H.EC))
@@ -75,58 +86,83 @@ def draw_card(c, x0, y0, m, R, par, NODES, feeds=None, title=None, foot=None):
     rows, up = rows_of(paths)
     # frame
     c.setFillColor(H.PAPER); c.setStrokeColor(col); c.setLineWidth(1.4)
-    c.roundRect(x0, y0, CW, CH, 8, stroke=1, fill=1)
-    w = CW - 2 * PAD
+    c.roundRect(x0, y0, cw, ch, 8, stroke=1, fill=1)
+    w = cw - 2 * PAD
 
-    # header: Monument (the top row) - name, unlock, cost, effect
-    fsH = 7.2
-    eff = H.wrap(c, r.get("combo") or "", H.SERIF, fsH, w - 12)
-    un = r.get("unlock_raw") or ""
-    costs = f"Build {r.get('build_cost'):,} · {r.get('build_time')}t · Upkeep {r.get('upkeep'):,}"
-    sub = (un + " · " if un.strip() not in ("", "-") else "") + costs
-    subs = [sub] if c.stringWidth(sub, H.SERIF_I, 6.4) <= w - 26 else [un, costs]   # long unlock: costs on their own line
-    hh = 15 + 9 * len(subs) + len(eff) * fsH * 1.18 + 6
-    top = y0 + CH - PAD
-    c.setFillColor(col); c.roundRect(x0 + PAD, top - hh, w, hh, 4, stroke=0, fill=1)
-    c.setFillColor(WHITE); c.setFont(H.SERIF_B, 10.5); c.drawString(x0 + PAD + 6, top - 13, title or _D(m))
-    c.setFont(H.SERIF_I, 6.4)
-    for i, s in enumerate(subs):
-        c.drawString(x0 + PAD + 6, top - 22 - i * 8, s)
-    _cube(c, x0 + PAD + w - 14, top - 16, WHITE)
-    c.setFillColor(WHITE); c.setFont(H.SERIF, fsH); yy = top - 22 - 8 * (len(subs) - 1) - fsH * 1.2
-    for ln in eff:
-        c.drawString(x0 + PAD + 6, yy, ln); yy -= fsH * 1.18
-    body_top = top - hh - 6
-    body_bot = y0 + PAD + 9
+    # header: Monument (the top row) - name, then unlock + cost icons, then its effect; it shrinks with the body text
+    tl = H.wrap(c, title or _D(m), H.SERIF_B, 12, w - 26)
+    top = y0 + ch - PAD
+    body_bot = y0 + PAD + 10
+
+    def header(fsH):
+        lay_s = CI.pdf_layout(c, meta_tokens(r), fsH - 0.6, w - 12, H.SERIF, H.SERIF_B)
+        lay_e = CI.pdf_layout(c, CI.runs(_D(r.get("combo") or ""), SEASONS, join_stats=True), fsH, w - 12, H.SERIF, H.SERIF_B)
+        return lay_s, lay_e, 6 + 13 * len(tl) + CI.pdf_height(lay_s) + CI.pdf_height(lay_e) + 6
 
     hold = rows[1:]                         # Holdings, nearest the Monument first
     gap = 5
+    shared = {n for row in hold for n in row if len(feeds.get(n, ())) > 1}
+
+    def tracks_label(n):
+        k = len(feeds.get(n, ())) - 1
+        return f"+{k} track" + ("s" if k > 1 else "")
 
     def box_text(n, bw, fs):
-        if bw < 52: fs -= 1.2       # 4+ boxes in a row
+        """Name, cost line (beside the name when it fits: inline=True), effect lines, font size, box height."""
+        narrow = bw < 52                    # 4+ boxes in a row
+        if narrow: fs -= 1.0
         rr = R[n]
-        name = H.wrap(c, _D(n), H.SERIF_B, fs + 0.6, bw - (6 if bw < 52 else 15))
-        meta = f"{rr.get('build_cost'):,} · {rr.get('build_time')}t" + (f" · Up {rr.get('upkeep'):,}" if rr.get("upkeep") else "")
-        terr = rr.get("terrain") or []
-        if terr and not par.get(n):
-            meta += " · " + "/".join(terr)
-        meta_l = H.wrap(c, meta, H.SERIF_I, fs - 1.2, bw - 6)
-        u = rr.get("unlock_raw") or ""
-        u_l = H.wrap(c, u, H.SERIF_I, fs - 1.2, bw - 6) if u.strip() not in ("", "-") else []
-        e_l = H.wrap(c, rr.get("combo") or "", H.SERIF, fs, bw - 6)
-        h = len(name) * (fs + 0.6) * 1.12 + (len(meta_l) + len(u_l)) * (fs - 1.2) * 1.12 + len(e_l) * fs * 1.12 + 6
-        return name, meta_l, u_l, e_l, h
+        nf, nw = fs + 0.8, bw - (6 if narrow else 15)
+        while nf > 5 and max(c.stringWidth(wd, H.SERIF_B, nf) for wd in _D(n).split()) > nw:
+            nf -= 0.2
+        name = H.wrap(c, _D(n), H.SERIF_B, nf, nw)
+        meta = meta_tokens(rr, root=not par.get(n))
+        lay_m = CI.pdf_layout(c, meta, fs - 1.0, 10000, H.SERIF, H.SERIF_B)
+        inline = (not narrow and len(name) == 1 and
+                  c.stringWidth(name[0], H.SERIF_B, nf) + 8 + CI.pdf_line_width(lay_m, 0) <= bw - 18)
+        if not inline:
+            lay_m = CI.pdf_layout(c, meta, fs - 1.0, bw - 6, H.SERIF, H.SERIF_B)
+        lay_x = CI.pdf_layout(c, CI.runs(_D(rr.get("combo") or ""), SEASONS, join_stats=True), fs, bw - 6, H.SERIF, H.SERIF_B)
+        nh = len(name) * nf * 1.12
+        h = (max(nh, CI.pdf_height(lay_m)) if inline else nh + CI.pdf_height(lay_m)) + CI.pdf_height(lay_x) + 6
+        if n in shared and CI.pdf_line_width(lay_x) + c.stringWidth(tracks_label(n), H.SERIF_I, 6.2) + 6 > bw - 6:
+            h += 6.5                        # the "+k tracks" label needs its own strip
+        return name, nf, lay_m, lay_x, fs, inline, h
 
     def row_h(row, fs):
         bw = (w - gap * (len(row) - 1)) / len(row)
         return max(box_text(n, bw, fs)[-1] for n in row)
 
-    avail = body_top - body_bot - gap * (len(hold) - 1)
-    fs = 7.0
-    while fs > 4.6 and sum(row_h(rw, fs) for rw in hold) > avail:
-        fs -= 0.1
+    def widest(lay):
+        return max((CI.pdf_line_width(lay, i) for i in range(len(lay[0]))), default=0.0)
+
+    def row_over(row, fs):
+        """True when a line can't fit its box's width (a number stays glued to its icon, so it can't wrap)."""
+        bw = (w - gap * (len(row) - 1)) / len(row)
+        for n in row:
+            _, _, lay_m, lay_x, _, inline, _ = box_text(n, bw, fs)
+            if widest(lay_x) > bw - 6 or (not inline and widest(lay_m) > bw - 6):
+                return True
+        return False
+
+    fs = FS0
+    while True:
+        fsH = min(FS_HEAD, max(fs - 0.2, min(FS_HEAD_KEEP, fs + 0.6)))
+        lay_s, lay_e, hh = header(fsH)
+        avail = top - hh - 6 - body_bot - gap * (len(hold) - 1)
+        if fs <= FS_MIN or (sum(row_h(rw, fs) for rw in hold) <= avail and not any(row_over(rw, fs) for rw in hold)):
+            break
+        fs = round(fs - 0.1, 2)
+    body_top = top - hh - 6
     extra = max(0, (avail - sum(row_h(rw, fs) for rw in hold)) / max(1, len(hold)))
-    extra = min(extra, 10)
+
+    c.setFillColor(col); c.roundRect(x0 + PAD, top - hh, w, hh, 4, stroke=0, fill=1)
+    c.setFillColor(WHITE); c.setFont(H.SERIF_B, 12)
+    for i, ln in enumerate(tl):
+        c.drawString(x0 + PAD + 6, top - 15 - 13 * i, ln)
+    _cube(c, x0 + PAD + w - 15, top - 16, WHITE)
+    yy = CI.pdf_draw(c, lay_s, x0 + PAD + 6, top - 6 - 13 * len(tl) - 2, fsH - 0.6, H.SERIF, H.SERIF_B, WHITE, dark=True)
+    CI.pdf_draw(c, lay_e, x0 + PAD + 6, yy, fsH, H.SERIF, H.SERIF_B, WHITE, dark=True)
 
     pos = {m: (x0 + PAD + w / 2, top - hh)}  # bottom-centre of the header
     y = body_top
@@ -144,7 +180,6 @@ def draw_card(c, x0, y0, m, R, par, NODES, feeds=None, title=None, foot=None):
     c.setStrokeColor(LINEC); c.setLineWidth(0.8)
     # shared Holdings lead to other Monuments too: while the cube is on them the card may be traded for another
     # card that shares them. The line sits above the highest row with a shared Holding: moving past it commits.
-    shared = {n for n, *_ in boxes if len(feeds.get(n, ())) > 1}
     tops = {n: (bx + bw / 2, by + bh) for n, bx, by, bw, bh in boxes}
     for n, _, _, _, _ in boxes:
         for k in up.get(n, ()):
@@ -156,41 +191,55 @@ def draw_card(c, x0, y0, m, R, par, NODES, feeds=None, title=None, foot=None):
         nat = rr.get("natural")
         c.setFillColor(SHAREBG if n in shared else BOXBG); c.setStrokeColor(NATC if nat else LINEC); c.setLineWidth(0.9 if nat else 0.6)
         c.roundRect(bx, by, bw, bh, 3, stroke=1, fill=1)
-        name, meta_l, u_l, e_l, _ = box_text(n, bw, fs)
-        fs_b = fs - 1.2 if bw < 52 else fs
+        name, nf, lay_m, lay_x, f, inline, _ = box_text(n, bw, fs)
         _cube(c, bx + bw - 11, (by + 3) if bw < 52 else (by + bh - 11), LINEC)
-        f = fs_b
-        yy = by + bh - 3 - (f + 0.6)
-        c.setFillColor(H.INK); c.setFont(H.SERIF_B, f + 0.6)
-        for ln in name:
-            c.drawString(bx + 3, yy, ln); yy -= (f + 0.6) * 1.12
-        c.setFillColor(H.MUTE); c.setFont(H.SERIF_I, f - 1.2)
-        for ln in meta_l:
-            c.drawString(bx + 3, yy, ln); yy -= (f - 1.2) * 1.12
-        c.setFillColor(H.UNLOCK)
-        for ln in u_l:
-            c.drawString(bx + 3, yy, ln); yy -= (f - 1.2) * 1.12
-        c.setFillColor(H.META); c.setFont(H.SERIF, f)
-        for ln in e_l:
-            c.drawString(bx + 3, yy, ln); yy -= f * 1.12
+        t = by + bh - 3
+        nh = len(name) * nf * 1.12
+        if inline:                          # cost line right-aligned beside the name, centred on the name's line
+            lh = max(nh, CI.pdf_height(lay_m))
+            base = t - (lh + nf * 0.68) / 2
+            c.setFillColor(H.INK); c.setFont(H.SERIF_B, nf); c.drawString(bx + 3, base, name[0])
+            mid = base + nf * 0.32
+            CI.pdf_draw(c, lay_m, bx + bw - 15 - CI.pdf_line_width(lay_m, 0), mid + CI.pdf_height(lay_m) / 2, f - 1.0, H.SERIF, H.SERIF_B, H.MUTE)
+            yy = t - lh
+        else:
+            c.setFillColor(H.INK); c.setFont(H.SERIF_B, nf)
+            for i, ln in enumerate(name):
+                c.drawString(bx + 3, t - nf - i * nf * 1.12, ln)
+            yy = CI.pdf_draw(c, lay_m, bx + 3, t - nh - 0.5, f - 1.0, H.SERIF, H.SERIF_B, H.MUTE)
+        CI.pdf_draw(c, lay_x, bx + 3, yy, f, H.SERIF, H.SERIF_B, H.META)
         if n in shared:
-            k = len(feeds[n]) - 1
-            c.setFillColor(H.MUTE); c.setFont(H.SERIF_I, 5.2)
-            c.drawRightString(bx + bw - 3, by + 2.5, f"+{k} track" + ("s" if k > 1 else ""))
+            c.setFillColor(H.MUTE); c.setFont(H.SERIF_I, 6.2)
+            c.drawRightString(bx + bw - 3, by + 2.5, tracks_label(n))
     if shared:
         ys = max(by + bh for n, bx, by, bw, bh in boxes if n in shared)
         yl = ys + gap / 2
         c.setStrokeColor(RED); c.setLineWidth(0.7); c.setDash(2.5, 1.8)
-        c.line(x0 + PAD - 3, yl, x0 + CW - PAD + 3, yl); c.setDash()
+        c.line(x0 + PAD - 3, yl, x0 + cw - PAD + 3, yl); c.setDash()
         lab = "branches here"
-        c.setFont(H.SERIF_I, 5.6); tw = c.stringWidth(lab, H.SERIF_I, 5.6)
-        c.setFillColor(H.PAPER); c.rect(x0 + CW - PAD - tw - 8, yl - 3, tw + 6, 6.5, stroke=0, fill=1)
-        c.setFillColor(RED); c.drawString(x0 + CW - PAD - tw - 5, yl - 1.8, lab)
+        c.setFont(H.SERIF_I, 6.4); tw = c.stringWidth(lab, H.SERIF_I, 6.4)
+        c.setFillColor(H.PAPER); c.rect(x0 + cw - PAD - tw - 8, yl - 3.4, tw + 6, 7.4, stroke=0, fill=1)
+        c.setFillColor(RED); c.drawString(x0 + cw - PAD - tw - 5, yl - 2.1, lab)
     # footer: what the card is
-    c.setFont(H.SERIF_I, 5.6); c.setFillColor(H.MUTE)
+    c.setFont(H.SERIF_I, 6.2); c.setFillColor(H.MUTE)
     bits = (["Natural: green edge"] if any(R[n].get("natural") for n, *_ in boxes) else []) + (["shaded: shared"] if shared else [])
     c.drawString(x0 + PAD, y0 + PAD - 1, foot or ((dom or "Other") + " track · cube = highest built" + (" · " + " · ".join(bits) if bits else "")))
     return fs
+
+
+def meta_tokens(rr, root=False):
+    """Unlock (Domain crest + Standing pips) and Build cost / time / Upkeep as icons; a starting Holding adds its terrain."""
+    toks = []
+    u = (rr.get("unlock_raw") or "").strip()
+    if u and u != "-":
+        toks += CI.runs(u) + [("t", "  ")]
+    toks += [("i", "gold", "Build cost"), ("t", f"{rr.get('build_cost'):,}"), ("t", " "), ("i", "build_timer", "Build time"), ("t", str(rr.get("build_time")))]
+    if rr.get("upkeep"):
+        toks += [("t", " "), ("i", "upkeep", "Upkeep"), ("t", f"{rr.get('upkeep'):,}")]
+    terr = rr.get("terrain") or []
+    if root and terr:
+        toks += [("t", "  · " + "/".join(terr))]   # no-break space: the dot stays with the terrain
+    return toks
 
 
 def _cube(c, x, y, colr):
@@ -232,7 +281,16 @@ def draw_infra_card(c, x0, y0, ln, I, ns):
     gap = 5
     body_top = top - hh - 6; body_bot = y0 + PAD + 9
     bh = (body_top - body_bot - gap * (len(ln) - 1)) / len(ln)
-    fs = 7.6
+    def lays(n, fs):
+        v = I[n]; up = v.get("upkeep") or 0
+        meta = [("t", v.get("tier") or ""), ("t", "  "), ("i", "gold", "Build cost"), ("t", f"{cost.get(v.get('tier'), 0):,}"), ("t", " "),
+                ("i", "build_timer", "Build time"), ("t", str(v.get("build_time")))] + ([("t", " "), ("i", "upkeep", "Upkeep"), ("t", f"{up:,}")] if up else [])
+        lm = CI.pdf_layout(c, meta, fs - 1.0, w - 12, H.SERIF, H.SERIF_B)
+        lx = CI.pdf_layout(c, CI.runs(_D(v.get("empire_bonus") or ""), SEASONS, join_stats=True), fs, w - 12, H.SERIF, H.SERIF_B)
+        return lm, lx, (fs + 0.8) * 1.15 + CI.pdf_height(lm) + CI.pdf_height(lx) + 4
+    fs = FS0
+    while fs > FS_MIN and max(lays(n, fs)[2] for n in ln) > bh:
+        fs = round(fs - 0.1, 2)
     for j, n in enumerate(reversed(ln)):      # highest tier at the top
         v = I[n]
         by = body_top - (j + 1) * bh - j * gap
@@ -245,21 +303,19 @@ def draw_infra_card(c, x0, y0, ln, I, ns):
         _cube(c, x0 + PAD + w - 11, by + bh - 11, LINEC)
         yy = by + bh - 3 - (fs + 0.8)
         c.setFillColor(H.INK); c.setFont(H.SERIF_B, fs + 0.8); c.drawString(x0 + PAD + 7, yy, _D(n)); yy -= (fs + 0.8) * 1.15
-        up = v.get("upkeep") or 0
-        meta = f"{v.get('tier')} · {cost.get(v.get('tier'), 0):,} · {v.get('build_time')}t" + (f" · Upkeep {up:,}" if up else "")
-        c.setFillColor(H.MUTE); c.setFont(H.SERIF_I, fs - 1.2); c.drawString(x0 + PAD + 7, yy, meta); yy -= (fs - 1.2) * 1.2
-        c.setFillColor(H.META); c.setFont(H.SERIF, fs)
-        for t in H.wrap(c, v.get("empire_bonus") or "", H.SERIF, fs, w - 12):
-            c.drawString(x0 + PAD + 7, yy, t); yy -= fs * 1.15
-    c.setFont(H.SERIF_I, 5.6); c.setFillColor(H.MUTE)
+        lm, lx, _ = lays(n, fs)
+        yy = CI.pdf_draw(c, lm, x0 + PAD + 7, yy + (fs + 0.8) * 1.15 - 2.5, fs - 1.0, H.SERIF, H.SERIF_B, H.MUTE)
+        CI.pdf_draw(c, lx, x0 + PAD + 7, yy, fs, H.SERIF, H.SERIF_B, H.META)
+    c.setFont(H.SERIF_I, 6.2); c.setFillColor(H.MUTE)
     c.drawString(x0 + PAD, y0 + PAD - 1, "Infrastructure line · each adds to those below · cube = highest built")
+    return fs
 
 
 SFRAME = HexColor("#8a8072"); STIER_COL = {0: "#7a705f", 1: "#6b7a4a", 2: "#5a6e58", 3: "#4f6276", 4: "#6a4f76"}   # as player_mat
 
 
 def settlement_card(c, x0, y0, S, tiers=("Village", "Town", "City")):
-    """A Settlement card, tarot size like the track cards: its tiers bottom (Village) to top, a cube on the current tier.
+    """A Settlement card, the track cards' size: its tiers bottom (Village) to top, a cube on the current tier.
     Its Ward track cards sit beside it on the table."""
     pad = 7; w = CW - 2 * pad
     c.setFillColor(HexColor("#faf8f3")); c.setStrokeColor(SFRAME); c.setLineWidth(1.4)
@@ -298,36 +354,46 @@ def build(out, data, names):
         for pth in routes(mo, R, par, NODES):
             for x in pth[:-1]:
                 feeds.setdefault(x, set()).add(mo)
-    pw, ph = letter
-    c = canvas.Canvas(out, pagesize=letter)
+    # the letter sheet (portrait or landscape) that holds the most cards; 80 x 140 mm: landscape, 3 across
+    def grid(pw, ph):
+        nx, ny = int((pw + SHEET_GAP) // (CW + SHEET_GAP)), int((ph + SHEET_GAP) // (CH + SHEET_GAP))
+        gx, gy = (pw - nx * CW) / (nx + 1), (ph - ny * CH) / (ny + 1)
+        return [(gx + i * (CW + gx), ph - (j + 1) * (CH + gy)) for j in range(ny) for i in range(nx)]
+    page = max((letter, landscape(letter)), key=lambda p: len(grid(*p)))
+    spots = grid(*page)
+    c = canvas.Canvas(out, pagesize=page)
     c.setTitle("Renown — Monument track cards")
-    gx = (pw - 3 * CW) / 4; gy = (ph - 2 * CH) / 3
     sizes = []
-    for i, m in enumerate(names):
-        k = i % 6
-        if i and k == 0:
-            c.showPage()
-        x = gx + (k % 3) * (CW + gx); y = ph - gy - CH - (k // 3) * (CH + gy)
+    k = 0
+
+    def place():                            # next spot on the sheet, starting a new sheet when this one is full
+        nonlocal k
+        if k == len(spots):
+            c.showPage(); k = 0
+        k += 1
+        return spots[k - 1]
+
+    for m in names:
+        x, y = place()
         sizes.append((m, draw_card(c, x, y, m, R, par, NODES, feeds)))
-    c.showPage()
+    c.showPage(); k = 0
     # each player's Hamlet card (kept out of the pool): the Hamlet-only Monument's routes, a cube per Hamlet Ward
     ham_m = [n for n in R if R[n].get("monument") and NODES.get(n, {}).get("hamlet_only")]
-    k0 = 0
     for hm in ham_m:
         wards = ns.get("SETTLEMENTS", {}).get("Hamlet", {}).get("wards", 3)
         for _ in range(HAMLET_COPIES):
-            x = gx + (k0 % 3) * (CW + gx); y = ph - gy - CH - (k0 // 3) * (CH + gy)
-            draw_card(c, x, y, hm, R, par, NODES, {}, title="Hamlet · " + _D(hm),
-                      foot=f"Hamlet card · {wards} Wards: one cube each, on the highest built in that Ward")
-            k0 += 1
-    # Infrastructure line cards: a set of four per player, on their own page (same 3-across grid)
+            x, y = place()
+            sizes.append(("Hamlet card", draw_card(c, x, y, hm, R, par, NODES, {}, title="Hamlet · " + _D(hm),
+                          foot=f"Hamlet card · {wards} Wards: one cube each, on the highest built in that Ward")))
+    # Infrastructure line cards: a set of four per player, after the Hamlet cards
     I, lines = infra_lines(ns)
-    for k, ln in enumerate(lines, k0):
-        x = gx + (k % 3) * (CW + gx); y = ph - gy - CH - (k // 3) * (CH + gy)
-        draw_infra_card(c, x, y, ln, I, ns)
+    for ln in lines:
+        x, y = place()
+        sizes.append(("Infrastructure: " + _D(ln[-1]), draw_infra_card(c, x, y, ln, I, ns)))
     c.showPage(); c.save()
     # (Settlement cards, settlement_card(), Nov 29 2026: replaced by the Settlements mat in player_mat.py; kept, not printed)
-    print("track cards ->", out, " ".join(f"{_D(m)} {f:.1f}pt" for m, f in sizes))
+    print("track cards ->", out, f"({CW / MM:.0f} x {CH / MM:.0f} mm, {len(spots)} per sheet)",
+          " | ".join(f"{_D(m)} {f:.1f}pt" for m, f in sizes))
 
 
 if __name__ == "__main__":
