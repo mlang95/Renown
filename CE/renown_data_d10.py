@@ -12,7 +12,7 @@ PHASE_REFORM = _os.environ.get("RENOWN_PHASES", "1") == "1"
 # False = Renown comes from the Rest Phase only, so each Era opens on a fixed turn (ERAS thresholds unchanged).
 EDICT_RENOWN = False
 vS = "-S"
-VERSION = f"0.5.0.2"
+VERSION = f"0.5.0.3"
 # ── DICE ─────────────────────────────────────────────────────────────────────
 # Single source for die size, shared with the combat engines. Every threshold
 # string below is an f-string built from these, so changing the die rewrites the
@@ -3168,7 +3168,7 @@ BANDIT_CAMP_START = 10
 BANDIT_CAMP_GOLD = 0       # gold in a Bandit Camp's Treasury when it spawns (Nov 27 2026: 0, as the board always played it; was 2000,
                            # never read). Its Spoils of War come from the bank; its Treasury is only gold it Extorted
 BANDIT_ARMY_THRESHOLD = 25
-BANDIT_GROWTH_PER_ERA = {"Founding": 1, "Ascension": 2, "Eminence": 3, "Zenith": 4, "Collapse": 4}   # Nov 25 2026: back to 1/2/3/4 with per-Territory Outlaw Country (Nov 24: 0/1/2/3)
+BANDIT_GROWTH_PER_ERA = {"Founding": 1, "Ascension": 2, "Eminence": 3, "Zenith": 4, "Collapse": 5}   # Nov 25 2026: back to 1/2/3/4 with per-Territory Outlaw Country (Nov 24: 0/1/2/3)
 BANDIT_EQUIPMENT_PER_ERA = {"Founding": "Levy: Farm Tools + Cloth", "Ascension": "Levy: Spears + Gambeson", "Eminence": "Levy: Arming Sword + Kite Shield + Leather", "Zenith": "Levy: Bastard Sword + Chainmail", "Collapse": "Man-at-Arms: Bastard Sword + Chainmail"}   # Eminence and Zenith Levies (Dec 3 2026, designer; Nov 24 2026: Zenith Warriors; was Man-at-Arms Flail / Sergeant 2HBastard)
 # Hardcore (a per-game choice the Host makes at Setup › Wild Outlaw Country): Wild Outlaw Country follows
 # HARDCORE_WILD_OUTLAW instead of WILD_OUTLAW, Bandits are armed from HARDCORE_BANDIT_EQUIPMENT_PER_ERA, and Bandit
