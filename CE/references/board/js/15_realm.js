@@ -332,7 +332,7 @@ function phaseCardHTML(R){
       '<div class="tb-row"><label><input type="checkbox" data-do="boardend"'+(boardEndOn()?" checked":"")+'> End turn also runs every board\'s end turn (timers, net gold if auto-apply is on, Public Order, Endurance)</label></div>'+
       '<div class="tb-row"><label><input type="checkbox" data-do="autores"'+(autoRes()?" checked":"")+'> Auto-resolve actions (costs, Faith / Doubt, effects)</label></div>'+
       '<div class="tb-row"><button data-do="autoseat"'+(seatsLocked()?' disabled':'')+'>Auto-seat unseated players</button></div></details>';}
-  {const sk=ph==="council"?({"Diplomacy Phase":"diplomacy","Muster Phase":"muster","Negotiation Phase":"negotiation"})[T_PHL.council]:null;   // each Season's own phase rules
+  {const sk=ph==="council"?({"Diplomacy Phase":"diplomacy","Muster Phase":"muster"})[T_PHL.council]:null;   // each Season's own phase rules
    const pr=(DATA.phaseRules||{})[(ph==="envoy"&&springDiplo())?"diplomacy":(sk&&(DATA.phaseRules||{})[sk]?sk:ph)];if(pr)h+='<details class="tb-rules"><summary class="note">Rules — '+esc(T_PHL[ph])+'</summary><div class="note" style="text-align:left;margin-top:4px">'+mdLite(pr)+'</div></details>';}
   h+='<div class="rl-you note">You: '+(me?tName(me):'—')+(lockOn()?'':' · <label><input type="checkbox" data-do="hotseat"'+(HOTSEAT?" checked":"")+'> hot-seat (act for anyone)</label>')+'</div>';
   return h+'</div>';}
@@ -485,7 +485,7 @@ function inflPaneHTML(qp,council){const doms=isSpring()||RC.PHASE_REFORM?T_DOMS:
     return env+'<br><span class="'+(youBlk?'note':'pos')+'" title="you → '+esc(q.name)+"'s "+d+' Envoy'+(youBlk?' · '+esc(youBlk):'')+'">'+capS(Math.min(voteCap(qp,d,council),inflPool(qp)),youBlk)+'</span>'+
       '<span class="note">/</span><span class="'+(themBlk?'note':'neg')+'" title="'+esc(q.name)+' → your '+d+' Envoy'+(themBlk?' · '+esc(themBlk):'')+'">'+capS(Math.min(voteCap(q,d,council),inflPool(q)),themBlk)+'</span>';};
   return dockCard("Influence — "+esc(qp.name)+' <span class="note">'+(council?"Council ":"")+'Envoys</span>',
-    '<div class="ifp-w"><table class="ifp"><thead><tr><th></th><th title="Influence">Inf</th><th title="Envoys">Env</th>'+doms.map(d=>'<th title="'+d+'">'+d.slice(0,3)+'</th>').join("")+'</tr></thead><tbody>'+
+    '<div class="ifp-w"><table class="ifp"><thead><tr><th></th><th title="Influence">Inf</th><th title="Envoys">'+(window.dispName?dispName("Envoys"):"Envoys").slice(0,3)+'</th>'+doms.map(d=>'<th title="'+d+'">'+d.slice(0,3)+'</th>').join("")+'</tr></thead><tbody>'+
     P.map(q=>'<tr'+(sameP(q,qp)?' class="me"':'')+'><td class="tb-nm">'+tName(q)+'</td><td><b>'+inflPool(q)+'</b></td><td>'+personalEnvoys(q)+'</td>'+doms.map(d=>'<td>'+cell(q,d)+'</td>').join("")+'</tr>').join("")+
     '</tbody></table></div><div class="note">Envoy · <span class="pos">you →</span> / <span class="neg">→ you</span></div>');}
 function inflCardHTML(qp){const c=tCur(qp),md=PT(qp).mods,afx=boardFx(qp);
@@ -644,7 +644,8 @@ function turnDeltaHTML(me,ph){if(!me||!D.started||setupOn())return "";const b=me
 function edictProgress(name,p){const e=EDICTS[name]||{},b=p.board,f=(v,n,lab)=>({pct:Math.max(0,Math.min(0.99,n?v/n:0)),txt:lab});
   if(name==="Wealth"&&+RC.WEALTH_EDICT_GOLD>0){const g=+b.treasury||0,n=+RC.WEALTH_EDICT_GOLD;return f(g,n,g.toLocaleString()+" / "+n.toLocaleString()+" gold");}
   if(name==="Living Saints")return f(+b.po||0,PO_MAX,"Public Order "+(+b.po||0)+" / "+PO_MAX);
-  if(e.by_players){const g=mapState().grid,pct=edictPlayersPct(e);if(!g||!(pct>0))return null;const need=Math.ceil(pct*g.width*g.height/100),have=uncontestedCount(p);return f(have,need,have+" / "+need+" uncontested Territories");}
+  if(e.side_pct!=null){const g=mapState().grid;if(!g)return null;const need=Math.floor((+e.side_pct)*realmLand()/100)+1,s=sideUncontested(p);
+    return f(s.n,need,s.n+" / "+need+" uncontested land Territories"+(s.side.length>1?" (your side)":""));}
   if(e.type==="Standing"){const v=Math.max(...DOMAINS.map(d=>+((b.domains||{})[d])||0));return f(v,SOV,"best Domain "+v+" / "+SOV+" (Sovereign)");}
   if(/monument/i.test(name)){const bld=withBoard(b,()=>S.placed.filter(q=>R[q.name]&&R[q.name].monument&&!q.fac&&(q.bt>0)).map(q=>q.name));return bld.length?f(3,4,"building "+bld.join(", ")):null;}
   if(/wonder/i.test(name)){const w=Object.keys(b.wonders||{}).find(n=>(b.itimer||{})[n]>0);return w?f(3,4,"building "+w+" (Build Timer "+b.itimer[w]+")"):null;}

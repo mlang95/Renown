@@ -78,6 +78,10 @@ REM          Diplomacy Envoy, 1 action). 0 = the Council vote and plain Forum.
 REM          Read by renown_data via RENOWN_PHASES (default 1 when unset).
 set PHASES=1
 set RENOWN_PHASES=%PHASES%
+REM CLAIMS : 1 = players read "Claim" for Envoy (press a Prowess Claim, Court Phase, Claim Table); 0 = "Envoy".
+REM          Display only. Read by renown_data via RENOWN_CLAIMS (default 1 when unset).
+set CLAIMS=1
+set RENOWN_CLAIMS=%CLAIMS%
 
 REM EDICT_UNIQUE : 1 = each Domain / Monument / Wonder counts toward an Edict once per game (first player only),
 REM          0 = once per player. Read by renown_data via the RENOWN_EDICT_UNIQUE environment variable.
@@ -232,7 +236,7 @@ set /p VERSION=<"%TEMP%\ce_ver.txt"
 del "%TEMP%\ce_ver.txt"
 
 echo.
-echo === build_all_CE : v%VERSION%  CHANNEL=%CHANNEL%  DIE=%DIE%  SIMPLE=%SIMPLE%  PHASES=%PHASES%  WHAT=%WHAT%  PLAYERS=%PLAYERS%  PUSH_REPO=%PUSH_REPO% ===
+echo === build_all_CE : v%VERSION%  CHANNEL=%CHANNEL%  DIE=%DIE%  SIMPLE=%SIMPLE%  PHASES=%PHASES%  CLAIMS=%CLAIMS%  WHAT=%WHAT%  PLAYERS=%PLAYERS%  PUSH_REPO=%PUSH_REPO% ===
 echo     data   %DATA_SRC%  -^> renown_data.py in %CE_ROOT%
 echo     sheets %SHEET_DIR%
 echo     maps   %MAP_DIR%

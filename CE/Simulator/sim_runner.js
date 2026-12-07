@@ -76,7 +76,7 @@ function shuffle(L, rnd) { L = L.slice(); for (let i = L.length - 1; i > 0; i--)
       out.push(PLANS[pdeck.splice(i, 1)[0]]);
     }
     return out; };
-  const mkCfg = (id, n, m, cs, lineup) => ({ game: id, players: n, map: m, mapSeed: Math.floor(rnd() * 1e6), age: A.age || "random", cultures: cs, plans: dealPlans(cs), turns, stopAtMaxRenown: A["stop-max-renown"] === "1", wild: A.wild !== "0", hardcore: A.hardcore === "1", banditOpts: BOPTS, wildSpawn: A["wild-spawn"] === "0" ? false : undefined, banditGrowth: A["bandit-growth"] != null ? +A["bandit-growth"] : undefined, lineup: lineup || undefined });
+  const mkCfg = (id, n, m, cs, lineup) => ({ game: id, players: n, map: m, mapSeed: Math.floor(rnd() * 1e6), age: A.age || "random", cultures: cs, plans: dealPlans(cs), turns, stopAtMaxRenown: A["stop-max-renown"] === "1", wild: A.wild !== "0", hardcore: A.hardcore === "1", banditOpts: BOPTS, wildSpawn: A["wild-spawn"] === "0" ? false : undefined, banditGrowth: A["bandit-growth"] != null ? +A["bandit-growth"] : undefined, works: A.works != null ? +A.works : undefined, lineup: lineup || undefined });
   // --lineups lineups.json [--lineup-set name,name]: instead of --players / --cultures, every lineup × its sizes × maps × --games,
   // each seat dealt from its group (lineups.json), no culture twice in a game
   let LU = null;
@@ -107,7 +107,7 @@ function shuffle(L, rnd) { L = L.slice(); for (let i = L.length - 1; i > 0; i--)
         jobs.push({ id: base + k, seed: j.seed, cfg: Object.assign({}, j.cfg, { game: base + k, hard: [], pair: k, mirrorOf: j.cfg.hard }) }); } }
   }
   if (LU) players.splice(0, players.length, ...[...new Set(jobs.map(j => j.cfg.players))].sort((x, y) => x - y));   // --lineups: the sizes actually dealt
-  fs.writeFileSync(path.join(out, "config.json"), JSON.stringify({ tag, wild: A.wild !== "0", hardcore: A.hardcore === "1", banditOpts: BOPTS, wildSpawn: A["wild-spawn"] !== "0", banditGrowth: A["bandit-growth"] != null ? +A["bandit-growth"] : null, board, boardMtime: fs.statSync(board).mtimeMs, players, maps, games, turns, seed, workers, cultures, age: A.age || "random", hard: hardMode, mirror: A.mirror === "1", lineups: LU ? [...new Set(jobs.map(j => j.cfg.lineup))] : null, plans: PLANS ? planNames : null, planDeal: PLANS ? (A["plan-deal"] || "fit") : null, jobs: jobs.length, started: new Date().toISOString() }, null, 2));
+  fs.writeFileSync(path.join(out, "config.json"), JSON.stringify({ tag, wild: A.wild !== "0", hardcore: A.hardcore === "1", banditOpts: BOPTS, wildSpawn: A["wild-spawn"] !== "0", banditGrowth: A["bandit-growth"] != null ? +A["bandit-growth"] : null, works: A.works != null ? +A.works : null, board, boardMtime: fs.statSync(board).mtimeMs, players, maps, games, turns, seed, workers, cultures, age: A.age || "random", hard: hardMode, mirror: A.mirror === "1", lineups: LU ? [...new Set(jobs.map(j => j.cfg.lineup))] : null, plans: PLANS ? planNames : null, planDeal: PLANS ? (A["plan-deal"] || "fit") : null, jobs: jobs.length, started: new Date().toISOString() }, null, 2));
   console.log(`${jobs.length} games · players ${players.join(",")} · ${maps.length} map(s) · ${turns} turns · ${workers} workers → ${out}`);
 
   const sink = fs.createWriteStream(path.join(out, "games.jsonl"));

@@ -20,14 +20,15 @@ function dsAllDone(){return dsWho().every(dsDone)&&!dsEmb().some(dsEmbDue);}   /
 // Treaties p may offer q now (the Realm Diplomacy panel's rules; anything it would flag is still offered, with the flag)
 function dsTreaties(p,q){const x=effPair(p.id,q.id),L=[];if(x.household)return L;
   if(x.war)L.push("Peace Treaty");if(!x.war&&!x.trade)L.push("Trade Agreement");if(!x.war&&!x.nap)L.push("Non-Aggression Pact");
-  // The Highest Bidder signs an Alliance only through its Winter bid (a Negotiate in the Negotiation Phase)
+  // The Highest Bidder signs an Alliance only through its Spring bid (a Negotiate in the Diplomacy Phase; dsTypes keeps it off plain offers)
   const hb=(typeof isHB==="function")&&(isHB(p)||isHB(q));
   // ... and the Alliance limits (player count, Era, size) don't apply to its bid (Dec 2 2026)
   ["Military","Defensive"].forEach(t=>{if(x.war||sameAlliance(String(p.id),String(q.id)))return;
-    if(hb?dsDealsOnly():(allianceOK(t)&&allianceRoom(p,q,t)))L.push(t+" Alliance");});
+    if(hb?hbWindow():(allianceOK(t)&&allianceRoom(p,q,t)))L.push(t+" Alliance");});
   return L;}
 function dsTypes(p,q){const x=effPair(p.id,q.id);if(x.household)return [];if(dsDealsOnly())return x.sacredWar?[]:["Negotiate"];
-  return dsTreaties(p,q).filter(t=>!(/ Alliance$/.test(t)&&dsDealsOnly())).concat(["Negotiate"]);}
+  const hb=(typeof isHB==="function")&&(isHB(p)||isHB(q));
+  return dsTreaties(p,q).filter(t=>!(/ Alliance$/.test(t)&&(dsDealsOnly()||hb))).concat(["Negotiate"]);}
 function dsFlag(p,q,type){if(type!=="Trade Agreement")return "";return (!hasRoad(p.id)||!hasRoad(q.id))?"needs Can Trade":"";}
 // the Treaty state between some players, kept with each agreement so an Embassy can make it fail (put it back)
 function dsSnap(ids){const d=diplo(),o={pairs:{},member:{},alliances:JSON.stringify(d.alliances)};ids=ids.map(String);

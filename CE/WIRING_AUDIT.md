@@ -1,6 +1,6 @@
 # Wiring audit
 
-Board: `references\settlement_board.html` · 556 clauses: 468 wired, 49 matched only by a board regex (check by hand), **39 unwired**.
+Board: `references\settlement_board.html` · 558 clauses: 470 wired, 49 matched only by a board regex (check by hand), **39 unwired**.
 
 efx key prefixes in this build: h, i, w, f, F, s
 
@@ -13,13 +13,13 @@ efx key prefixes in this build: h, i, w, f, F, s
 | Holding | Priory | it Fails instead |  |
 | Holding | Episcopal Court | min 0 |  |
 | Holding | Black Market | Extorts from a Black Market don't trigger Black Market |  |
+| Holding | Ossuary Crypt | Living Saints or Duress |  |
 | Holding | Skirmish Field | while doing so |  |
 | Holding | Imperial Palace | it passes instead |  |
 | Holding | Ministry of Military Strategy | and your opponent doesn't |  |
 | Holding | Ministry of Military Strategy | max initiative is increased to 6 |  |
 | Holding | Studium Generale | May gain one Sovereign Domain effect without spending the Domain Points |  |
 | Holding | Whispering Undercroft | they must Perform that declared action at the declared target |  |
-| Infrastructure | Bridges | Stone Roads may be built over Water |  |
 | Wonder | Colossus | you may support your own Prowess Envoys before other players vote |  |
 | Wonder | The Grand Exchange | In addition |  |
 | Wonder | The Grand Exchange | whenever you generate Trade Income from a Trade Partner |  |
@@ -30,8 +30,8 @@ efx key prefixes in this build: h, i, w, f, F, s
 | Faction | The Ancient Wilds | You must accept the first Non-Aggression Pact each player or Alliance offers you |  |
 | Faction | The Luminous Court | You must accept a Peace Treaty if one is offered |  |
 | Faction | The Grand Compact | Players who sign a Trade Agreement with you are considered to be in a Defensive Alliance with you |  |
-| Faction | The Broken Banner | Each Winter Negotiation Phase you must accept the highest Negotiate that offers you a Military or Defensive Alliance plus gold next Winter |  |
-| Faction | The Broken Banner | Until that gold is paid you are its mercenary: you must Support each of its Envoys with at least 1 Influence |  |
+| Faction | The Broken Banner | Each Spring Diplomacy Phase you must accept the highest Negotiate that offers you a Military or Defensive Alliance plus gold per turn until the next Spring |  |
+| Faction | The Broken Banner | Until then you are its mercenary: you must Support each of its Envoys with at least 1 Influence |  |
 | Faction | The Broken Banner | Leaving that Alliance before then puts you At War with it |  |
 | Faction | The Forked Tongue | Your Treaties are never automatically canceled or voided by game events |  |
 | Faction | The Forked Tongue | Other players may still End Treaty with you |  |
@@ -52,7 +52,7 @@ efx key prefixes in this build: h, i, w, f, F, s
 
 | Kind | Piece | Clause | Regex |
 |---|---|---|---|
-| Wonder | Colossus | Gain Immune Panic | `/Gain Immune Panic/` 50_battle.js:87 |
+| Wonder | Colossus | Gain Immune Panic | `/Gain Immune Panic/` 50_battle.js:89 |
 | Faction | The Battering Ram | You begin the game with a Siege Camp (no Ward, Natural) | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/begin the game with (?:an? )?([^(.;]+?)\s*\((?:no Ward/no upkeep)/` 30_empire.js:843 |
 | Faction | The Boundless Steppe | You begin the game with a Stable (no Ward, Natural) | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/begin the game with (?:an? )?([^(.;]+?)\s*\((?:no Ward/no upkeep)/` 30_empire.js:843 |
 | Faction | The Bandit King | You begin the game with a Smuggler's Nook (no Ward, Natural) | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/begin the game with (?:an? )?([^(.;]+?)\s*\((?:no Ward/no upkeep)/` 30_empire.js:843 |
@@ -66,30 +66,30 @@ efx key prefixes in this build: h, i, w, f, F, s
 | Faction | The Merchant Republics | You begin the game with Stone Roads (no upkeep, can't be Razed) | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/begin the game with (?:an? )?([^(.;]+?)\s*\((?:no Ward/no upkeep)/` 30_empire.js:843 |
 | Faction | The Merchant Republics | When another player becomes eligible, you must attempt once to Sign a Trade Agreement with them | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/another player/` 70_rules.js:229 |
 | Faction | The Ancient Wilds | If that player later joins an Alliance, this is considered satisfied for that Alliance | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
-| Faction | The Bloodied Cross | You may Sacred War at Rising Piety instead of Sovereign Piety, with no cap on active Sacred Wars | `/(Rising/Established/Sovereign)\s+(Industry/Prowess/Cunning/Piety)/` 10_table.js:966 · `/(Rising/Established/Sovereign)\s+(Industry/Prowess/Cunning/Piety)/` 30_empire.js:925 |
+| Faction | The Bloodied Cross | You may Sacred War at Rising Piety instead of Sovereign Piety, with no cap on active Sacred Wars | `/(Rising/Established/Sovereign)\s+(Industry/Prowess/Cunning/Piety)/` 10_table.js:991 · `/(Rising/Established/Sovereign)\s+(Industry/Prowess/Cunning/Piety)/` 30_empire.js:925 |
 | Faction | The Blazing Standard | You begin the game with a Preceptory of the Knight's Templar (no Ward, Natural) | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/begin the game with (?:an? )?([^(.;]+?)\s*\((?:no Ward/no upkeep)/` 30_empire.js:843 |
 | Faction | The Blazing Standard | When you Declared War via Sacred War, that player takes a Panic Check at the start of every Battle, after lines are formed | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Blazing Standard | During Envoy Declaration, if you don't have an Army of 25 Knight's Templar, you must send a Prowess Envoy | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Blazing Standard | if it passes, you must muster an Army until it holds 25 Knight's Templar Retinues | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Inner Circle | Once per Envoy Phase, you may spend 1 of an ally's Influence, targeting your own Envoys if you wish | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Luminous Court | You can't build Industry Holdings | `/(?:can't/cannot) (pursue/build)/` 30_empire.js:872 |
-| Faction | The Pale Throne | Your Armies always have Unwieldy | `/Armies always have Unwieldy/` 50_battle.js:65 |
-| Faction | The Sublime Gate | When you perform a Muster action, you may muster Retinues and equipment from your Trade Partners' Holdings | `/\bPerform endorsed (Build/Improve/Settle/Expand)\b/\bPerform (?:a )?(M/` 20_state.js:546 · `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
+| Faction | The Pale Throne | Your Armies always have Unwieldy | `/Armies always have Unwieldy/` 50_battle.js:67 |
+| Faction | The Sublime Gate | When you perform a Muster action, you may muster Retinues and equipment from your Trade Partners' Holdings | `/\bPerform endorsed (Build/Improve/Settle/Expand)\b/\bPerform (?:a )?(M/` 20_state.js:569 · `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Velvet Hand | When a player Supports an Envoy you sent and it passes, they gain Faith +1 | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Velvet Hand | if that Envoy is Endorsed, they Extort 500 gold from you | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
-| Faction | The Ashen Vale | All your Retinues have Poison | `/Retinues have Poison/` 50_battle.js:70 |
+| Faction | The Ashen Vale | All your Retinues have Poison | `/Retinues have Poison/` 50_battle.js:72 |
 | Faction | The Ashen Vale | You can't build an Apothecary, Infirmary, or Hospitaller | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/(?:can't/cannot) (pursue/build)/` 30_empire.js:872 |
 | Faction | The Forked Tongue | You may hold any number of Treaties at once with any number of players, even contradictory ones | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Forked Tongue | When something would normally force a Treaty to cancel, you choose which obligation to honor and keep all your Treaties intact | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Hall of Masks | Empire Phase start: choose another player's Faction | `/another player/` 70_rules.js:229 |
 | Faction | The Smoldering Crown | You begin the game with a Secret Cellar (no Ward, Natural) | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/begin the game with (?:an? )?([^(.;]+?)\s*\((?:no Ward/no upkeep)/` 30_empire.js:843 |
-| Faction | The Squatters' Crown | You start with an additional Army | `/additional Army/` 20_state.js:552 |
+| Faction | The Squatters' Crown | You start with an additional Army | `/additional Army/` 20_state.js:575 |
 | Faction | The Squatters' Crown | To Occupy a Settlement, begin a Battle adjacent to it as if Sieging, but instead Battle the Garrison and any Armies at War with you or sharing its owner | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Squatters' Crown | if you win (or there's no force to fight), move inside | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Squatters' Crown | In the Upkeep Phase, you only pay upkeep on your Armies | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Squatters' Crown | You count as having all Infrastructure of your Occupied Settlements, and always count as having Craft 5 | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Wandering Crown | Your Armies function as Settlements — a Band, Tribe, or Horde, upgraded accordingly — count as Settlements with Reach 3, and each has a Muster Field | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
-| Faction | The Wandering Crown | You may have one additional Army per Era, starting with two | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/additional Army/` 20_state.js:552 |
+| Faction | The Wandering Crown | You may have one additional Army per Era, starting with two | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/additional Army/` 20_state.js:575 |
 | Faction | The Wandering Crown | You can't build Infrastructure, but may build Holdings | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/(?:can't/cannot) (pursue/build)/` 30_empire.js:872 |
 | Faction | The Wandering Crown | When an Army is destroyed, so is its Settlement | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Dukedom | The Duke sees all private actions, resolves player actions, and manages Bandit Mechanics | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |

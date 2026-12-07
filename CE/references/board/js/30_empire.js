@@ -1767,7 +1767,7 @@ function settInside(b,s){return (b.armies||[]).some(a=>String(a.sid)===String(s.
 function settTax(b,s){if(settUnbuilt(s))return 0;const t=(((DATA.settlements||{})[s.tier]||{}).tax_income)||0;if(occupyTaxOnly(b)&&!settInside(b,s))return 0;return t?t+Math.max(-t,poTaxMod(b.po||0,b).mod+taxPlus(b).mod):0;}
 // Trade income (rules): for each active Trade Agreement, both players gain income_per_craft × the Host's Craft X —
 // only on turns when one of the two is the Host; both need active Dirt Roads (or a Can Trade effect); none in TRADE_RULES.no_trade_season (Spring).
-function tradeIncome(b,season){return tradeOwn(b,season);}   // Dec 2 2026: no Vassal split (the Suzerain Extorts in Winter instead: negPayments)
+function tradeIncome(b,season){return tradeOwn(b,season);}   // Dec 2 2026: no Vassal split (the Suzerain Extorts in Spring instead: negPayments)
 function tradeOwn(b,season){const sea=season||curSeason(),out=tradeRaw(b,sea),me=D.players.find(p=>p.board===b);if(!me)return out;
   {const ex=srcMatch(b,"trade_extra").reduce((a,x)=>a+(+x.m[1]),0);
     const E=seasonEcon(),hostNow=E?sea===E.trade_season:(sameP(hostP(),me)&&!(DATA.noTradeSeason&&sea===DATA.noTradeSeason));   // seasonal: as though Host, in trade_season
