@@ -1,6 +1,6 @@
 # REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`)
 
-Generated 2026-12-06 · data VERSION `0.5.0.4` · HEAD `0d6bdf92 2026-12-06`
+Generated 2026-12-06 · data VERSION `0.5.0.4` · HEAD `a3a2e2fc 2026-12-06`
 
 Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to the repo root.
 
@@ -19,8 +19,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
       engine/  (3 files)
     Tasks/  (22 files)
     ask-the-bot/  (3 files)
-    built/  (0 files)
-    lab_out/  (1677 files, generated/assets — not indexed)
+    lab_out/  (908 files, generated/assets — not indexed)
     mapgen/  (18 files)
       maps/  (20 files)
     references/  (67 files)
@@ -83,7 +82,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\INFLUENCE_WORDING_AUDIT.md` | 76 | Influence / Authority wording audit |
 | `CE\PLAYSTYLE_REVIEW.md` | 105 | Playstyle reference — fit review (SIMPLE build, 2026-10-30) |
 | `CE\PRONOUN_WORDING_AUDIT.md` | 85 | "You / this player / the target" wording audit |
-| `CE\REPO_MAP.md` | 1548 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
+| `CE\REPO_MAP.md` | 981 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
 | `CE\RULES_AUDIT.md` | 130 | Rules audit — RULES_push_simple.md (Nov 18) |
 | `CE\RULES_push.md` | 649 | Renown |
 | `CE\RULES_push_simple.md` | 816 | Renown |
