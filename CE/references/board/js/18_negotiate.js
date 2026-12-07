@@ -1,23 +1,23 @@
 // ===================== NEGOTIATE (Dec 1 2026): one offer, the same everywhere =====================
-// A deal between two players (RULES › Negotiate): each side may give gold (now, and/or per turn until next Winter: Dec 5 2026, designer;
+// A deal between two players (RULES › Negotiate): each side may give gold (now, and/or per turn until next Spring: Dec 5 2026, designer;
 // was a lump sum next Winter), Settlements (not a capital or Hamlet) and Armies; together they may sign Treaties, end Treaties they hold
 // with each other, and write a promise (recorded, not enforced; a broken one lets the other side Declare War at once: negWarBtn).
-// Payments owed and promises last until the next Winter, then end (Dec 2 2026): players renew them by negotiating again.
+// Payments owed and promises last until the next Spring's Diplomacy Phase, then end (Dec 6 2026, designer; Dec 2: until next Winter):
+// players renew them there by negotiating again.
 // Where it happens:
 //   Spring Diplomacy Phase  an offer of type "Negotiate" (17_diplo_step.js); counts as that phase's agreement
-//   Winter Negotiation Phase the same offers, Negotiate only (17_diplo_step.js dsDealsOnly)
 //   Allies                  once per turn per allied pair (a Vassal counts as its Suzerain's ally), in any phase
 //   Sieges                  the besieged player may offer in any Rest Phase while the Siege lasts; at Siege Timer 0 it is offered
 //                           once more before the Siege Battle / Capture / Sack (boardSiegesDue). An accepted Siege deal ends the Siege.
-// deal = {give:{gold, per, setts:[sid], armies:[aid]}, get:{…}, sign:[Treaty], end:[Treaty], promise}   per: gold each turn until next Winter
+// deal = {give:{gold, per, setts:[sid], armies:[aid]}, get:{…}, sign:[Treaty], end:[Treaty], promise}   per: gold each turn until next Spring
 //   give: proposer → receiver · get: receiver → proposer
 function negBlank(){const s=()=>({gold:0,per:0,setts:[],armies:[]});return {give:s(),get:s(),sign:[],end:[],promise:""};}
 function negs(){D.negs=D.negs||[];return D.negs;}
 function negDeals(){D.deals=D.deals||[];return D.deals;}
 function negPays(){D.payments=D.payments||[];return D.payments;}
 const NEG_PK=(a,b)=>[String(a),String(b)].sort().join("|");
-// Empire Phases from the next one up to and including next Winter's: the per-turn payments a deal made now still owes
-function negTurnsLeft(){const n=SEAS_ORDER.length,i=SEAS_ORDER.indexOf(curSeason()),w=SEAS_ORDER.indexOf("Winter");if(i<0||w<0)return 1;return ((w-i+n)%n)||n;}
+// Empire Phases from the next one up to and including next Spring's: the per-turn payments a deal made now still owes
+function negTurnsLeft(){const n=SEAS_ORDER.length,i=SEAS_ORDER.indexOf(curSeason()),w=SEAS_ORDER.indexOf("Spring");if(i<0||w<0)return 1;return ((w-i+n)%n)||n;}
 // ---- what each side can put in ----
 function negSettsOf(p){return (p.board.settlements||[]).filter(s=>!s.capital&&s.tier!=="Hamlet");}   // a Hamlet is part of its capital (Dec 5 2026, designer)
 function negArmiesOf(p){return (p.board.armies||[]).filter(a=>(+a.count||0)>0&&armyHex(p,a)&&!armyInside(p,a));}
@@ -45,7 +45,7 @@ function negProblems(p,q,deal){const out=negSideProblems(p,q,deal.give).concat(n
   return out;}
 function negHasTerms(d){const s=x=>(+x.gold>0)||(+x.per>0)||(x.setts||[]).length||(x.armies||[]).length;return s(d.give)||s(d.get)||(d.sign||[]).length||(d.end||[]).length||!!String(d.promise||"").trim();}
 // ---- in words ----
-function negSideTxt(g,s){const L=[];if(+s.gold>0)L.push((+s.gold).toLocaleString()+" gold");if(+s.per>0)L.push((+s.per).toLocaleString()+" gold per turn until Winter");
+function negSideTxt(g,s){const L=[];if(+s.gold>0)L.push((+s.gold).toLocaleString()+" gold");if(+s.per>0)L.push((+s.per).toLocaleString()+" gold per turn until Spring");
   (s.setts||[]).forEach(id=>{const st=settById(g,id);L.push(st?(st.name||st.tier):"Settlement #"+id);});
   (s.armies||[]).forEach(id=>{const a=(g.board.armies||[]).find(x=>String(x.id)===String(id));L.push(a?armyName(a):"Army #"+id);});return L.join(", ");}
 function negText(p,q,d){const a=negSideTxt(p,d.give),b=negSideTxt(q,d.get),L=[];
@@ -71,15 +71,17 @@ function negApply(p,q,d,ctx){if(negProblems(p,q,d).length)return false;const txt
   [p,q].forEach(x=>noteAdd(x,"Negotiate ("+(ctx||"deal")+"): "+txt));
   return true;}
 // Every Empire Phase, in the Season step before the Extorts (empirePhase; tEndTurn as a fallback): per-turn gold owed is paid, whatever the payer has (Insolvency as usual).
-// In Winter, after the bill: that last payment (and a lump sum "next Winter" from a deal made before Dec 5 2026), then every
-// payment and promise made before this Winter ends. The Suzerain Extorts up to VASSAL_WINTER_EXTORT from each Vassal.
-function negPayments(){if(D.negPaid===tTurn())return;D.negPaid=tTurn();const win=curSeason()==="Winter";
+// In Winter, after the bill: a lump sum "next Winter" from a deal made before Dec 5 2026. In Spring, after that Season's payment, every
+// payment and promise made before this turn ends (Dec 6 2026; was Winter), before the Diplomacy Phase where they are renewed; then the
+// Suzerain Extorts up to VASSAL_SPRING_EXTORT from each Vassal (Dec 6 2026; was Winter).
+function negPayments(){if(D.negPaid===tTurn())return;D.negPaid=tTurn();const win=curSeason()==="Winter",spr=curSeason()==="Spring";
   negPays().forEach(x=>{if(!x.per&&!win)return;const g=pById(x.from),r=pById(x.to);if(!g||!r)return;
     tGold(g.board,-x.gold,"Negotiate: owed to "+r.name);tGold(r.board,x.gold,"Negotiate: paid by "+g.name);[g,r].forEach(p=>noteAdd(p,curSeason()+": "+g.name+" pays "+r.name+" "+x.gold.toLocaleString()+" (Negotiate)"));});
-  if(!win||D.negWinter===tTurn())return;D.negWinter=tTurn();
-  D.payments=[];hbLapse();negDeals().forEach(x=>{if(x.turn<tTurn()&&!x.lapsed)x.lapsed=tTurn();});
-  const X=+RC.VASSAL_WINTER_EXTORT||0;if(X>0)D.players.forEach(v=>{const sid=diplo().suzerain[String(v.id)],s=sid!=null&&pById(sid);if(!s)return;
-    const t=extortGold({b:v.board},{b:s.board},X,"Suzerain (Winter)");if(t)[v,s].forEach(p=>noteAdd(p,"Winter: "+s.name+" (Suzerain) extorts "+t.toLocaleString()+" from "+v.name));});}
+  if(win&&D.negWinter!==tTurn()){D.negWinter=tTurn();D.payments=negPays().filter(x=>x.per);}
+  if(!spr||D.negSpring===tTurn())return;D.negSpring=tTurn();
+  D.payments=negPays().filter(x=>x.turn>=tTurn());hbLapse();negDeals().forEach(x=>{if(x.turn<tTurn()&&!x.lapsed)x.lapsed=tTurn();});
+  const X=+RC.VASSAL_SPRING_EXTORT||0;if(X>0)D.players.forEach(v=>{const sid=diplo().suzerain[String(v.id)],s=sid!=null&&pById(sid);if(!s)return;
+    const t=extortGold({b:v.board},{b:s.board},X,"Suzerain (Spring)");if(t)[v,s].forEach(p=>noteAdd(p,"Spring: "+s.name+" (Suzerain) extorts "+t.toLocaleString()+" from "+v.name));});}
 // ---- offers outside the Diplomacy Phase (allies, Sieges) ----
 function negAllies(p,q){return !sameP(p,q)&&(sameAlliance(String(p.id),String(q.id))||topSuz(p.id)===topSuz(q.id));}
 function negAllyUsed(p,q){return (D.negAllyT||{})[NEG_PK(p.id,q.id)]===tTurn();}
@@ -137,7 +139,7 @@ function negEditorHTML(me,q,key,ctx){const d=negDraft(key),pr=negProblems(me,q,d
   const cb=(k,v,lab,on)=>'<label class="note" style="margin-right:8px"><input type="checkbox" data-do="negTog" data-key="'+esc(key)+'" data-k="'+k+'" data-v="'+esc(v)+'"'+(on?' checked':'')+'> '+esc(lab)+'</label>';
   const col=(who,g,s,k)=>'<div style="flex:1;min-width:220px"><div class="lbl">'+esc(who)+'</div>'+
     '<div class="tb-row">'+num(k+".gold",s.gold,"gold now")+'<span class="note">gold now</span></div>'+
-    '<div class="tb-row">'+num(k+".per",s.per,"gold paid every Empire Phase until next Winter ("+negTurnsLeft()+")")+'<span class="note">gold per turn until Winter ('+negTurnsLeft()+')</span></div>'+
+    '<div class="tb-row">'+num(k+".per",s.per,"gold paid every Empire Phase until next Spring ("+negTurnsLeft()+")")+'<span class="note">gold per turn until Spring ('+negTurnsLeft()+')</span></div>'+
     (negSettsOf(g).length?'<div class="note">'+negSettsOf(g).map(st=>cb(k+".setts",st.id,st.name||st.tier,(s.setts||[]).map(String).includes(String(st.id)))).join("")+'</div>':'')+
     (negArmiesOf(g).length?'<div class="note">'+negArmiesOf(g).map(a=>cb(k+".armies",a.id,armyName(a),(s.armies||[]).map(String).includes(String(a.id)))).join("")+'</div>':'')+'</div>';
   const so=negSignOpts(me,q),eo=negEndOpts(me,q);
@@ -191,32 +193,33 @@ function negDockHTML(me,ph){if(!me||!D.started)return "";negLapse();const id=Str
       W.map(w=>'<div class="tb-row"><span style="flex:1">'+esc(w.q.name)+' · '+esc(w.txt)+'</span><button data-do="negWar" data-who="'+id+'" data-q="'+w.q.id+'" data-why="'+esc(w.why)+'">war on '+esc(w.q.name)+'</button></div>').join("")+'</details>');}
   // Agreements in force: per-turn payments and recent deals (public)
   const P=negPays(),R=negDeals().slice(-5).reverse();
-  if(P.length||R.length)out.push('<details class="tot dock"><summary class="dk-h">Agreements <span class="note">'+(P.length?P.length+' owed until Winter · ':'')+R.length+' recent</span></summary>'+
-    P.map(x=>'<div class="tb-row note">'+esc(pname(x.from))+' pays '+esc(pname(x.to))+' '+x.gold.toLocaleString()+(x.per?' per turn until Winter':' next Winter')+'</div>').join("")+
-    R.map(x=>'<div class="tb-row note">Turn '+x.turn+' · '+esc(x.txt)+(x.promise?(x.lapsed?' <span class="note">(lapsed at Winter)</span>':' <span class="note">(until Winter)</span>'):'')+'</div>').join("")+'</details>');
+  if(P.length||R.length)out.push('<details class="tot dock"><summary class="dk-h">Agreements <span class="note">'+(P.length?P.length+' owed until Spring · ':'')+R.length+' recent</span></summary>'+
+    P.map(x=>'<div class="tb-row note">'+esc(pname(x.from))+' pays '+esc(pname(x.to))+' '+x.gold.toLocaleString()+(x.per?' per turn until Spring':' next Winter')+'</div>').join("")+
+    R.map(x=>'<div class="tb-row note">Turn '+x.turn+' · '+esc(x.txt)+(x.promise?(x.lapsed?' <span class="note">(lapsed in Spring)</span>':' <span class="note">(until Spring)</span>'):'')+'</div>').join("")+'</details>');
   return out.join("");}
 DO.negAlly=el=>{(NEG_SEL.__ally=NEG_SEL.__ally||{}).to=el.value;renderTable();};
 DO.negWar=el=>{const p=pById(el.dataset.who),q=pById(el.dataset.q);if(!p||!q||!canAct(p))return;if(!warBreach(p,q,el.dataset.why||"breach")){flash("No war to declare");return;}rlCommit();};
 
 // ===================== THE HIGHEST BIDDER (Heritage; Dec 2 2026) =====================
-// Can't Declare War or be the target of one; signs or ends an Alliance only through its Winter bid. Each Winter Negotiation Phase it
-// must accept the highest Negotiate offering it a Military or Defensive Alliance plus gold per turn until next Winter (tie: last year's
-// patron, then the earliest offer). Until next Winter it is the patron's mercenary: it must Support the patron's Envoys (tSim).
-// Leaving that Alliance before the next Winter puts it At War with the patron. The contract lapses with the Winter payment.
+// Can't Declare War or be the target of one; signs or ends an Alliance only through its Spring bid. Each Spring Diplomacy Phase it
+// must accept the highest Negotiate offering it a Military or Defensive Alliance plus gold per turn until next Spring (tie: last year's
+// patron, then the earliest offer). Until next Spring it is the patron's mercenary: it must Support the patron's Envoys (tSim).
+// Leaving that Alliance before then puts it At War with the patron. The contract lapses with the Spring payment (Dec 6 2026; was Winter).
+function hbWindow(){return dsOn()&&isSpring();}   // the bid: in the Spring Diplomacy Phase
 const HB_NAME="The Highest Bidder";
 function isHB(p){return !!p&&!!p.board&&p.board.faction===HB_NAME;}
 function hbBid(o){const d=o&&o.deal;if(!d||o.type!=="Negotiate"||!(d.sign||[]).some(t=>/ Alliance$/.test(t))||!(+d.give.per>0))return 0;return (+d.give.per||0)*negTurnsLeft()+(+d.give.gold||0);}
-function hbBest(hb){if(!isHB(hb)||!dsOn()||!dsDealsOnly()||dsDone(hb))return null;const prev=((D.mercPrev||{})[hb.id]||{}).patron;
+function hbBest(hb){if(!isHB(hb)||!hbWindow()||dsDone(hb))return null;const prev=((D.mercPrev||{})[hb.id]||{}).patron;
   const L=DS().offers.filter(o=>o.status==="open"&&o.to===String(hb.id)&&hbBid(o)>0&&!negProblems(pById(o.from),hb,o.deal).length);
   return L.sort((a,b)=>hbBid(b)-hbBid(a)||(b.from===prev)-(a.from===prev))[0]||null;}
 function hbPatron(v){if(!isHB(v))return null;const m=(D.merc||{})[v.id];return m?pById(m.patron):null;}
 function hbSign(p,q,d){if(!isHB(q)||!(d.sign||[]).some(t=>/ Alliance$/.test(t))||!(+d.give.per>0))return;
-  (D.merc=D.merc||{})[q.id]={patron:String(p.id),gold:+d.give.per,turn:tTurn()};noteAdd(q,"Mercenary of "+p.name+" until next Winter");noteAdd(p,q.name+" is your mercenary until next Winter");}
+  (D.merc=D.merc||{})[q.id]={patron:String(p.id),gold:+d.give.per,turn:tTurn()};noteAdd(q,"Mercenary of "+p.name+" until next Spring");noteAdd(p,q.name+" is your mercenary until next Spring");}
 function hbLapse(){if(D.merc){D.mercPrev=D.merc;D.merc={};}}
 function hbBreak(p){const pat=hbPatron(p);if(!pat)return;const x=pairOf(p.id,pat.id);x.war=true;x.nap=false;x.trade=false;
   delete D.merc[p.id];[p,pat].forEach(q=>noteAdd(q,p.name+" broke its mercenary deal: At War with "+pat.name));chron("war",{player:p.name,other:pat.name,key:pk(p.id,pat.id)});}
-// AI: bid for an unallied Highest Bidder in the Winter Negotiation Phase when the coffers allow
-function aiHBBid(p){if(!dsDealsOnly()||isHB(p)||isVassal(p.id))return false;const S=DS(),tr=+p.board.treasury||0;if(tr<6000||(typeof aiCashOutlook==="function"&&!aiCashOutlook(p).ok))return false;
+// AI: bid for an unallied Highest Bidder in the Spring Diplomacy Phase when the coffers allow
+function aiHBBid(p){if(!hbWindow()||isHB(p)||isVassal(p.id))return false;const S=DS(),tr=+p.board.treasury||0;if(tr<6000||(typeof aiCashOutlook==="function"&&!aiCashOutlook(p).ok))return false;
   const q=D.players.find(h=>isHB(h)&&!sameP(h,p)&&!dsDone(h)&&!sameAlliance(String(p.id),String(h.id))&&!S.offers.some(o=>o.from===String(p.id)&&o.to===String(h.id)));if(!q)return false;
   const t=dsTreaties(p,q).find(x=>x==="Military Alliance")||dsTreaties(p,q).find(x=>/ Alliance$/.test(x));if(!t)return false;
   const d=negBlank(),tl=negTurnsLeft();d.sign=[t];d.give.per=Math.max(250,Math.floor(Math.min(tr*0.2,6000)/tl/250)*250);   // the same total as the old Winter lump, spread per turn

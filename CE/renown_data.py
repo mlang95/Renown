@@ -8,11 +8,15 @@ SIMPLE = True
 # build_all_CE.bat: set PHASES=1|0. On: no Council vote: the Council Phase is the Works Phase (each player performs the Era's
 # Industry actions, no Envoy); in Spring the Diplomacy Phase (offers between players) replaces the Works Phase, the only one
 PHASE_REFORM = _os.environ.get("RENOWN_PHASES", "1") == "1"
+# Toggle (Dec 6 2026, designer): players read "Claim" for Envoy: "press a Prowess Claim", the Court Phase (was Envoy Phase),
+# the Claim Table. Display only (CLAIM_DISPLAY below): data keys, data strings, effect_registry patterns and the code keep "Envoy".
+# build_all_CE.bat: RENOWN_CLAIMS=1|0. The rules prose that differs sits in {{IF:CLAIM_TERMS}} blocks.
+CLAIM_TERMS = _os.environ.get("RENOWN_CLAIMS", "1") == "1"
 # Toggle (Dec 4 2026): True = completing an Edict raises the Renown tracker by 1 (Edicts speed up the Era);
 # False = Renown comes from the Rest Phase only, so each Era opens on a fixed turn (ERAS thresholds unchanged).
 EDICT_RENOWN = False
 vS = "-S"
-VERSION = f"0.5.0.3"
+VERSION = f"0.5.0.4"
 # ── DICE ─────────────────────────────────────────────────────────────────────
 # Single source for die size, shared with the combat engines. Every threshold
 # string below is an f-string built from these, so changing the die rewrites the
@@ -2436,7 +2440,7 @@ FACTIONS = {
         'strength': 'Low',
         'mechanic_name': 'The Highest Bidder',
         'summary': "Can't war or be warred on; allied to the highest bidder",
-        'mechanic': "You can't Declare War and can't be the target of a Declare War action, and you sign an Alliance only as below (the usual Alliance limits don't apply to it). Each Winter Negotiation Phase you must accept the highest Negotiate that offers you a Military or Defensive Alliance plus gold per turn until next Winter. Until next Winter you are its mercenary: you must Support each of its Envoys with at least 1 Influence. Leaving that Alliance before then puts you At War with it.",   # Dec 2 2026: the Winter bid
+        'mechanic': "You can't Declare War and can't be the target of a Declare War action, and you sign an Alliance only as below (the usual Alliance limits don't apply to it). Each Spring Diplomacy Phase you must accept the highest Negotiate that offers you a Military or Defensive Alliance plus gold per turn until the next Spring. Until then you are its mercenary: you must Support each of its Envoys with at least 1 Influence. Leaving that Alliance before then puts you At War with it.",   # Dec 6 2026 (designer): the bid moved from Winter to the Spring Diplomacy Phase
         'pair': 'Aristocratic Court, Manor House',
         'complement': 'Baggage Train',
     },
@@ -3121,7 +3125,7 @@ _SPRING_NO = ("" if BANDIT_OPTIONS["spring_mechanics"] else "No Bandit Actions. 
 _SPRING_SPAWN = ("Bandit Camps Spawn." if BANDIT_OPTIONS["spring_spawn"]
                  else "Bandit Camps from an Uprising since last Spring Spawn.")
 # Nov 30 2026: each Season's phase 2 (COUNCIL_SEASON, below) leads its effect
-_SUMMER_PH, _FALL_PH, _WINTER_PH = ("Muster Phase. ", "Works Phase. ", "Negotiation Phase. ") if PHASE_REFORM else ("", "", "")
+_SUMMER_PH, _FALL_PH, _WINTER_PH = ("Muster Phase. ", "Works Phase. ", "") if PHASE_REFORM else ("", "", "")   # Dec 6 2026: Winter has no phase of its own (its Negotiation Phase removed)
 SEASONS = {
     "Winter": {"name": "Freezing",    "effect": f"{_WINTER_PH}All Armies gain Speed -5; Siege Timers don't count down. Tax income collected."},
     "Spring": {"name": "Planning",    "effect": f"{_SPRING_NO} {_SPRING_SPAWN} Trade Income collected."},
@@ -3259,7 +3263,7 @@ BANDIT_CAMP_REACH = "province"
 # ── Vassalage ─────────────────────────────────────────────────────────────────
 VASSAL_EXCHANGE_CAP = 5000  # retired Dec 1 2026: the Vassal "mutual exchange" became the allies' once-per-turn Negotiate (no cap)
 VASSAL_INFLUENCE_TAKE = 3   # first N Influence the vassal generates each turn goes to Suzerain
-VASSAL_WINTER_EXTORT = 5000   # Dec 2 2026: the Suzerain Extorts up to this from each Vassal in Winter's Season step (was half its trade)
+VASSAL_SPRING_EXTORT = 5000   # the Suzerain Extorts up to this from each Vassal in Spring's Season step (Dec 6 2026, designer: was Winter's; Dec 2: was half its trade)
 # Dec 4 2026 (designer, a toggle): True = Controlling a player's capital is enough to Vassalize them at the end of the Rest Phase;
 # False = also needs them to Control no other Settlement and no Army (the Dec 1 2026 rule)
 VASSAL_CAPITAL_ONLY = True
@@ -3727,7 +3731,7 @@ ACTIONS = {
         'domain': 'Diplomacy',
         'cost': 'None',
         'requires': '',
-        'effect': 'Propose a deal to a player; they accept or decline. A deal may include gold (now, and/or per turn until next Winter), Settlements (not a capital or Hamlet), Armies, signing or ending Treaties, and promises (non-binding). See Negotiate.',
+        'effect': 'Propose a deal to a player; they accept or decline. A deal may include gold (now, and/or per turn until next Spring), Settlements (not a capital or Hamlet), Armies, signing or ending Treaties, and promises (non-binding). See Negotiate.',
         'notes': ['If a promise goes unfulfilled, the affected player may Declare War on the promiser at once, in any phase: it ignores Non-Aggression Pacts and Truce Timers and uses none of their agreements.', 'Also used to resolve Siege surrenders.'],
     },
     'End Treaty': {
@@ -3819,15 +3823,13 @@ EDICT_UNIQUE_RULE = ("Sovereign Standing, Monument and Wonder can be completed m
                      "complete it. If two or more players complete the same one in the same turn, no one scores it, and it can't be scored later.")
 _NUMWORD = {1:"one",2:"two",3:"three",4:"four",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten"}
 
-# Imperium: % of the Realm's Territories (every hex, Water and Impassable included) under your Uncontested Control,
-# by player count ("5+" = five or more players; fewer players than the smallest key use that key's %)
-IMPERIUM_REQUIREMENT = {"1": 65,
-                        "2": 50,
-                        "3": 45,
-                        "4": 40,
-                       "5+": 35}
-_IMPERIUM_TEXT = (" / ".join(str(v) for v in IMPERIUM_REQUIREMENT.values()) + "% of the Realm's Territories under your Uncontested Control ("
-                  + " / ".join(IMPERIUM_REQUIREMENT) + " players)")
+# Imperium (Dec 6 2026, designer): more than IMPERIUM_PCT % of the Realm's land Territories (every hex but Water and Impassable ones) under
+# the Uncontested Control of a side (an Alliance with its members' Vassals; a player in no Alliance with their own Vassals), at every
+# player count (was 65 / 50 / 45 / 40 / 35% by player count, for one player alone). Uncontested here: Controlled by a member of the
+# side and by no player outside it. The Edict is scored by the member who Controls the most of those Territories.
+IMPERIUM_PCT = 50
+_IMPERIUM_TEXT = (f"Your side (your Alliance with its members' Vassals; in no Alliance, you and your Vassals) has more than {IMPERIUM_PCT}% of "
+                  "the Realm's land Territories (every Territory but Water and Impassable ones) under its Uncontested Control: Controlled by a member of the side and by no player outside it")
 EDICTS = {
     "Sovereign Standing": {"type": "Standing",  "per": "first", "requirement": f"Be the first player to reach a Sovereign Standing (Domain value {_ST['Sovereign']}) in a Domain. One Edict per Domain."},
     "Monument":           {"type": "Build",     "per": "first", "held": True, "requirement": "Complete a Monument Holding. One Edict per Monument. It counts for the player who controls its Settlement, while the Monument isn't Damaged."},   # Dec 3 2026 (designer): Monuments are unique, the Edict is tied to each   # Dec 3 2026 (designer): held — Captured with its Settlement, off while Damaged
@@ -3835,8 +3837,8 @@ EDICTS = {
     "Wealth":             {"type": "Economy",   "turns": EDICT_STREAK_TURNS, "unique": True, "requirement": f"Hold {WEALTH_EDICT_GOLD:,} gold in your Treasury for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns. Only the first player to complete it scores it."},
     "Vassalize":          {"type": "Conquest",  "per": "target", "requirement": "Vassalize a rival player (control their capital" + ("" if VASSAL_CAPITAL_ONLY else " with no other settlements/armies under them") + "). One Edict for each player Vassalized for the first time."},
     "Living Saints":      {"type": "Piety",     "turns": EDICT_STREAK_TURNS, "unique": True, "requirement": f"Sustain Public Order {PO_MAX} (Living Saints) for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns (Pious Timer). Only the first player to complete it scores it."},   # Dec 4 2026 (designer): once per game, first player (was each player once)   # Dec 3 2026 (designer): per player (was first player only)
-    "Imperium":           {"type": "Control",   "turns": EDICT_STREAK_TURNS, "unique": True, "by_players": IMPERIUM_REQUIREMENT,
-                           "requirement": f"Have at least {_IMPERIUM_TEXT} for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns. Only the first player to complete it scores it."},
+    "Imperium":           {"type": "Control",   "turns": EDICT_STREAK_TURNS, "unique": True, "side_pct": IMPERIUM_PCT,
+                           "requirement": f"{_IMPERIUM_TEXT}, for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns. Only the first side to complete it scores it, for the member who Controls the most of those Territories (a tie: the first of them clockwise from the Host)."},
     "Duress":             {"type": "Cunning",   "turns": EDICT_STREAK_TURNS, "per": "target",   # Dec 3 2026 (designer): once per rival, as Vassalize (was first player only)
                            "requirement": f"When another player reaches Public Order {PO_MIN} (Uprising) and {_DURESS_BY} gave them Doubt this turn or last turn, start a Duress Timer on them. Keep them at {PO_MIN} for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns; if their Public Order rises above {PO_MIN}, the timer is removed. One Edict for each player held under Duress for the first time (if two players complete it on the same player in the same turn, no one scores it)."},
     "Last Alliance Standing": {"type": "Endgame", "requirement": "Every remaining player is in one Alliance (a Vassal counts with its Suzerain) — the game-ending stop condition."},
@@ -3934,9 +3936,8 @@ COUNCIL_SEASON = {
     "Spring": ("Diplomacy", None, "Diplomacy Phase"),
     "Summer": ("Prowess", "Muster", "Muster Phase"),
     "Fall":   ("Industry", None, "Works Phase"),
-    "Winter": ("Diplomacy", "Negotiate", "Negotiation Phase"),   # Dec 2 2026: Negotiate offers only (deals renew each Winter)
+    "Winter": None,   # Dec 6 2026 (designer): no Winter Negotiation Phase (added Dec 2); deals run to, and renew in, the Spring Diplomacy Phase
 } if PHASE_REFORM else None
-WINTER_NEGOTIATIONS = 1   # Negotiates each player may complete in Winter's Negotiation Phase
 MUSTER_PHASE_ACTIONS = 1
 # Nov 30 2026: on each Envoy, the other players vote in order of their value in its Domain, highest first ("highest Standing first") (ties clockwise from
 # the Host); off: clockwise from the Host. Effects that make a player vote last still put them last.
@@ -5529,6 +5530,52 @@ if PHASE_REFORM:
         _e["envoys"] = (f"{_e['council_actions_per_envoy']} Works action{'s' if _e['council_actions_per_envoy'] > 1 else ''} in Fall"
                         f" + {_e['personal_envoys']} Envoy{'s' if _e['personal_envoys'] > 1 else ''}"
                         f" ({_e['actions_per_envoy']} action{'s' if _e['actions_per_envoy'] > 1 else ''} each) per turn")
+
+# ── CLAIM_TERMS: what players read for "Envoy" (runs after PHASE_REFORM, whose glossary text says "Envoy"). Phrases first
+# (longest wins) fix the grammar ("send an Envoy" -> "press a Claim"); the bare nouns catch the rest.
+CLAIM_DISPLAY = {
+    'an Envoy of yours': 'your Claim',
+    'Every player sends their Envoys; they are voted on': 'Every player presses their Claims; they are voted on',
+    'declare a Domain and spend 1 Envoy': 'press a Claim in a Domain',
+    'a Cunning Envoy you sent Failed': 'a Cunning Claim you pressed Failed',
+    'send all of your Prowess Envoys': 'press all of your Claims in Prowess',
+    "You can't send Industry Envoys": "You can't press Industry Claims",
+    "you can't send Piety Envoys": "you can't press Piety Claims",
+    'you must send a Prowess Envoy': 'you must press a Prowess Claim',
+    'A Prowess Envoy you send': 'A Prowess Claim you press',
+    'send another Cunning Envoy': 'press another Cunning Claim',
+    'Supports an Envoy you sent': 'Supports a Claim you pressed',
+    'send all Prowess Envoys': 'press all Prowess Claims',
+    "while it's sent and resolved": "while it's pressed and resolved",
+    'choose an Envoy: its sender': 'choose a Claim: the player pressing it',
+    'the player sending it': 'the player pressing it',
+    'except the sender': 'except the player pressing it',
+    'one Envoy you sent': 'one Claim you pressed',
+    'sends an Envoy': 'presses a Claim',
+    'send an Envoy': 'press a Claim',
+    'Envoys lose their voice': 'Claims lose their force',
+    'Envoy Resolution Table': 'Claim Table',
+    'Envoy Resolution table': 'Claim table',
+    'Envoy Outcome table': 'Claim Outcome table',
+    'Resolving an Envoy': 'Resolving a Claim',
+    'Sending an Envoy': 'Pressing a Claim',
+    'During Envoy Declaration': 'While pressing Claims',
+    'Envoy Declaration': 'Press Claims',
+    'Declare Envoys': 'Press Claims',
+    'Envoy Phase': 'Court Phase',
+    'Envoys & Voting': 'Claims & Voting',
+    'envoys Recoup': 'Claims Recoup',
+    'envoys give': 'Claims give',
+    "An Envoy's": "A Claim's",
+    'an Envoy': 'a Claim',
+    'An Envoy': 'A Claim',
+    "Envoy's": "Claim's",
+    'Envoys': 'Claims',
+    'Envoy': 'Claim',
+}
+if CLAIM_TERMS:
+    NAME_DISPLAY.update(CLAIM_DISPLAY); ALIASES.update(CLAIM_DISPLAY)
+    _ALIAS_RE = _re_disp.compile(r"\b(" + "|".join(_re_disp.escape(k) for k in sorted(ALIASES, key=len, reverse=True)) + r")\b")
 
 # ════════════════════════════════════════════════════════════════════════════
 # SEASONAL ECONOMY (folded in from renown_data_d10_seasons.py, Nov 23 2026)

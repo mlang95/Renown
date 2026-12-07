@@ -1200,7 +1200,7 @@ function bumpRenown(d){D.renown=Math.max(1,Math.min(+RC.RENOWN_MAX||30,(D.renown
 // Edicts add Renown only while EDICT_RENOWN is on (Dec 4 2026 toggle)
 function edictRenown(d){if(+RC.EDICT_RENOWN)bumpRenown(d);}
 // Edicts the board can see are checked when they trigger and held as pending; the Rest Phase adds them (+1 Renown each) and announces them.
-// Each player completes each Edict once; a "unique" Edict (Imperium) once per game, for the first player.
+// Each player completes each Edict once; a "unique" Edict (Imperium) once per game, for the first player (Imperium: the first side, for its lead member).
 // Sovereign Standing / Monument / Wonder: noted the moment one is held (every save); with EDICT_UNIQUE, a Domain / Monument /
 // Wonder another player completed it with doesn't count. Wealth and Imperium: their timers advance at the Extort step's Edict check;
 // Living Saints: at the Public Order step — otherwise the timer is removed; at its length the Edict is pending.
@@ -1208,14 +1208,20 @@ function edictRenown(d){if(+RC.EDICT_RENOWN)bumpRenown(d);}
 function edictCond(name,b){const e=EDICTS[name]||{};
   if(name==="Wealth")return +RC.WEALTH_EDICT_GOLD>0&&(b.treasury||0)>=+RC.WEALTH_EDICT_GOLD;
   if(name==="Living Saints")return (b.po||0)>=PO_MAX&&!poImmune(b);   // Ossuary Crypt (no Public Order effects): no Living Saints (Dec 5 2026, designer)
-  if(e.by_players){const g=mapState().grid,p=(D.players||[]).find(q=>q.board===b),pct=edictPlayersPct(e);if(!g||!p||!(pct>0))return null;
-    return uncontestedCount(p)*100>=pct*g.width*g.height;}   // Realm = every hex on the map
+  if(e.side_pct!=null){const g=mapState().grid,p=(D.players||[]).find(q=>q.board===b);if(!g||!p)return null;
+    return sideUncontested(p).n*100>(+e.side_pct)*realmLand();}   // more than side_pct % of the Realm's land Territories
   return null;}
-// % for this player count: the largest key ≤ players ("5+" reads as 5); below the smallest key, the smallest
-function edictPlayersPct(e){const T=e.by_players||{},n=(D.players||[]).length;let best=null,lo=null;
-  Object.keys(T).forEach(k=>{const m=parseInt(k,10);if(isNaN(m))return;
-    if(!lo||m<lo[0])lo=[m,+T[k]];if(m<=n&&(!best||m>best[0]))best=[m,+T[k]];});
-  return (best||lo||[0,0])[1];}
+// Imperium (Dec 6 2026): a side = p and every player sameAlliance with them (their Alliance, and every member's Vassals; alone: p and
+// p's Vassals). Its Uncontested Territories: Controlled by a member and by no one outside the side. lead = the member who Controls the
+// most of them (tie: the first clockwise from the Host), who scores the Edict.
+// land Territories (Dec 6 2026, designer): every hex but Water and Impassable ones (Mountains)
+function isLandHex(h){return !!h&&h.t!=="water"&&h.t!=="mountain"&&!terrBlocked(h.t);}
+function realmLand(){const g=mapState().grid;if(!g)return 0;const H=decodeGrid(g).hex;return Object.keys(H).filter(k=>isLandHex(H[k])).length;}
+function sideOf(p){return D.players.filter(q=>sameP(q,p)||sameAlliance(String(p.id),String(q.id)));}
+function sideUncontested(p){const M=mapState(),g=M.grid,S=sideOf(p);if(!g)return {n:0,lead:p,side:S};const own=reachOwners(M,g.width,g.height),H=decodeGrid(g).hex,ids=new Set(S.map(q=>String(q.id))),per={};let n=0;
+  Object.keys(own).forEach(k=>{const o=own[k];if(!o.size||!isLandHex(H[k])||[...o].some(id=>!ids.has(String(id))))return;n++;o.forEach(id=>{per[id]=(per[id]||0)+1;});});
+  const ord=tOrder().filter(q=>ids.has(String(q.id)));let lead=ord[0]||p;ord.forEach(q=>{if((per[q.id]||0)>(per[lead.id]||0))lead=q;});
+  return {n,lead,side:S};}
 function uncontestedCount(p){const M=mapState(),g=M.grid;if(!g)return 0;const own=reachOwners(M,g.width,g.height),id=String(p.id);
   return Object.keys(own).filter(k=>own[k].size===1&&own[k].has(id)).length;}
 function edictHeld(name,b){const e=EDICTS[name]||{};
@@ -1239,7 +1245,10 @@ function edictTick(b,name){if(!EDICTS[name])return;b.edictTimers=b.edictTimers||
   if(edictClosed(b,name)){b.edictTimers[name]=0;return;}
   const tl=edictTimerLen(EDICTS[name]),c=edictCond(name,b);if(!tl||c==null)return;
   if(!c){b.edictTimers[name]=0;return;}
-  b.edictTimers[name]=(b.edictTimers[name]||0)+1;if(b.edictTimers[name]>=tl){edictPend(b,name,"");b.edictTimers[name]=0;}}
+  b.edictTimers[name]=(b.edictTimers[name]||0)+1;if(b.edictTimers[name]<tl)return;
+  if((EDICTS[name]||{}).side_pct!=null){const p=playerOfBoard(b),s=p&&sideUncontested(p);   // a side Edict: its lead member scores it; the side's timers end
+    if(s){s.side.forEach(q=>{(q.board.edictTimers=q.board.edictTimers||{})[name]=0;});if(!edictClosed(s.lead.board,name))edictPend(s.lead.board,name,"");return;}}
+  edictPend(b,name,"");b.edictTimers[name]=0;}
 // ---- Duress (EDICTS.Duress): when a player reaches PO_MIN, every other player who gave them Doubt this turn or last turn starts a
 // Duress Timer on them — RC.DURESS_SOURCES "cunning": Cunning actions and Holding effects (a fostered camp's Local Unrest is its
 // fosterer's Cunning); "any": any action or effect. b.duressBy = {giver id: last turn they gave Doubt}. The timers sit on the player under Duress (b.duress = {causer id: turns}); each Public Order step at PO_MIN advances them, above

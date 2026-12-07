@@ -113,9 +113,9 @@ A few conventions make every rule in this book read the same way:
 Each turn runs through four phases in order, then passes the Host and repeats:
 
 1. **Empire Phase**{{IDX:Empire Phase}} — Timers, Empire Phase start, the Season (its effect, income and Extorts; in Winter, tax then the year's {{VAL:SUPPLY_TERM}} and {{VAL:UPKEEP_TERM}}), Bandit Mechanics, Influence & Envoys, Public Order.
-{{IF:PHASE_REFORM}}2. **Season's phase** — each Season has its own: in Spring the **Diplomacy Phase**{{IDX:Diplomacy Phase}} (Diplomacy offers between players); in Summer the **Muster Phase**{{IDX:Muster Phase}} (each player performs {{VAL:MUSTER_PHASE_ACTIONS}} Muster action); in Fall the **Works Phase**{{IDX:Works Phase}} (each player performs the Era's Works actions, Industry); in Winter the **Negotiation Phase**{{IDX:Negotiation Phase}} (Negotiate offers between players, after the Empire Phase has paid the year's bill).
+{{IF:PHASE_REFORM}}2. **Season's phase** — each Season has its own: in Spring the **Diplomacy Phase**{{IDX:Diplomacy Phase}} (Diplomacy offers between players); in Summer the **Muster Phase**{{IDX:Muster Phase}} (each player performs {{VAL:MUSTER_PHASE_ACTIONS}} Muster action); in Fall the **Works Phase**{{IDX:Works Phase}} (each player performs the Era's Works actions, Industry). Winter has no phase of its own: its Empire Phase collects tax and pays the year's bill.
 3. **Envoy Phase**{{IDX:Envoy Phase}} — send all Envoys, a Forum,{{ELSE}}2. **Council Phase**{{IDX:Council Phase}} — a Council vote on a Domain; each player then performs one action of that Domain.
-3. **Envoy Phase**{{IDX:Envoy Phase}} — send all Envoys, a Forum,{{ENDIF}} the Intrigue Phase, vote on every Envoy, the Tally Phase, then resolve them all ({{IF:!PHASE_REFORM}}Diplomacy → {{ENDIF}}Prowess → Cunning → Piety → Industry).
+3. **Envoy Phase**{{IDX:Envoy Phase}} — {{IF:CLAIM_TERMS}}press all Claims, a Forum,{{ELSE}}send all Envoys, a Forum,{{ENDIF}}{{ENDIF}} the Intrigue Phase, vote on every Envoy, the Tally Phase, then resolve them all ({{IF:!PHASE_REFORM}}Diplomacy → {{ENDIF}}Prowess → Cunning → Piety → Industry).
 4. **Rest Phase**{{IDX:Rest Phase}} — cleanup, Armies recover Endurance, Sally Forth, advance the Season, score Renown, spend one Domain Point, pass the Host.
 
 **Battles** have no phase of their own: a Battle resolves the moment the action or Timer that causes it resolves. When the order makes no difference, the players may agree to fight the turn's Battles after every Envoy has resolved.
@@ -134,9 +134,9 @@ Many actions set a Timer to a number of turns. Each Empire Phase, every active T
 
 1. **Timers** — count down every active Timer by 1 (Build, Repair, Truce, Siege, Muster, Sack, Capture, in that order), then resolve each Timer that reached 0.
 2. **Empire Phase start** — resolve every effect that happens at the Start of the Empire Phase or Each Empire Phase, including Domain Standing effects (see Domain Standings).
-3. **Season** — apply this turn's Season effect. Then collect the Season's income (each Season has its own, and every bill is paid in Winter; see Treasury & Upkeep): in {{VAL:SEASONAL_ECONOMY.trade_season}}, Trade Income from each Trade Agreement; in {{VAL:SEASONAL_ECONOMY.holding_season}}, Holding income from your Holdings; in Fall, the Holding income of your Holdings in Hamlets; in Winter, tax income from each of your Settlements by tier (see Settlements). Gold that names a Season ("Gold +X in Fall") is gained in that Season, and gold gained Each Empire Phase is gained here. In {{VAL:SEASONAL_ECONOMY.bill_season}}, after tax income, pay the year's {{VAL:UPKEEP_TERM}} for your Holdings and Infrastructure and each Army's {{VAL:SUPPLY_TERM}}, and any other costs. In every Season, pay any per-turn gold you owe from a Negotiate (see Negotiate).{{IF:DECLINE}} In a turn of Decline, pay its {{VAL:UPKEEP_TERM}} and {{VAL:SUPPLY_TERM}} in every Season (see Decline).{{ENDIF}} Then resolve every Extort effect; one that names a Season ("In Spring: Extort …") resolves only in that Season. Then check your Treasury for the Wealth Edict condition and your Uncontested Territories for the Imperium Edict condition.
+3. **Season** — apply this turn's Season effect. Then collect the Season's income (each Season has its own, and every bill is paid in Winter; see Treasury & Upkeep): in {{VAL:SEASONAL_ECONOMY.trade_season}}, Trade Income from each Trade Agreement; in {{VAL:SEASONAL_ECONOMY.holding_season}}, Holding income from your Holdings; in Fall, the Holding income of your Holdings in Hamlets; in Winter, tax income from each of your Settlements by tier (see Settlements). Gold that names a Season ("Gold +X in Fall") is gained in that Season, and gold gained Each Empire Phase is gained here. In {{VAL:SEASONAL_ECONOMY.bill_season}}, after tax income, pay the year's {{VAL:UPKEEP_TERM}} for your Holdings and Infrastructure and each Army's {{VAL:SUPPLY_TERM}}, and any other costs. In every Season, pay any per-turn gold you owe from a Negotiate (see Negotiate).{{IF:DECLINE}} In a turn of Decline, pay its {{VAL:UPKEEP_TERM}} and {{VAL:SUPPLY_TERM}} in every Season (see Decline).{{ENDIF}} Then resolve every Extort effect; one that names a Season ("In Spring: Extort …") resolves only in that Season. Then check your Treasury for the Wealth Edict condition and your side's Uncontested Territories for the Imperium Edict condition.
 4. **Bandit Mechanics** (the Host resolves) — grow Bandit Camps by the Era; {{IF:BANDIT_OPTIONS.bandit_armies}}any camp at {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues sends out a Bandit Army; {{ENDIF}}Bandit Camps perform Cunning actions; {{IF:BANDIT_OPTIONS.bandit_armies}}Bandit Armies perform Move actions; {{ENDIF}}spawn new Bandit Camps (from an Uprising). {{IF:!BANDIT_OPTIONS.spring_mechanics}}In Spring, Bandit Mechanics only grows Bandit Camps{{IF:BANDIT_OPTIONS.spring_spawn}}, spawns the Spring camps{{ENDIF}} and spawns Uprising camps.{{ENDIF}}
-5. **Influence & Envoys** — gain the Era's Influence plus every Influence +X or -X you have (see Influence); then gain the Era's Envoys.
+5. **Influence & Envoys** — gain the Era's Influence plus every Influence +X or -X you have (see Influence); {{IF:CLAIM_TERMS}}then gain Claims according to the Era.{{ELSE}}then gain the Era's Envoys.{{ENDIF}}
 6. **Public Order** — total every innate Faith / Doubt source in the Public Order tables and adjust your Public Order by the net change. *(Faith and Doubt from actions are applied the moment they're generated; see Public Order.)*
 
 {{IF:PHASE_REFORM}}### Works Phase
@@ -153,22 +153,18 @@ In Summer, clockwise from the Host, each player performs {{VAL:MUSTER_PHASE_ACTI
 
 ### Envoy Phase
 
-1. **Envoy Declaration** — all players place every Envoy they have in the Domains of their choice at the same time, then reveal them together.
+1. **Envoy Declaration** — {{IF:CLAIM_TERMS}}all players press every Claim they have{{ELSE}}all players place every Envoy they have{{ENDIF}} in the Domains of their choice at the same time, then reveal them together.
 2. **Forum** — a brief open discussion of every Envoy on the table: who should be Supported, Opposed, or left alone.
 3. **Intrigue Phase**{{IDX:Intrigue Phase}} — no talking. The Host uses all of their Intrigue Phase effects, then each player clockwise does the same. Each choice is announced and takes effect at once, before the first vote. {{RULE:intrigue}}
-4. **Vote** — no talking. Vote on every Envoy (see Resolving an Envoy): {{IF:!PHASE_REFORM}}Diplomacy first, clockwise from the Host; then {{ENDIF}}Prowess → Cunning → Piety → Industry, where within each Domain the sender with the highest Domain value has all of their Envoys of that Domain voted on, then the next highest, and so on (ties clockwise from the Host). A player whose effect says they cast their votes in the Tally Phase skips this step.
-5. **Tally Phase**{{IDX:Tally Phase}} — once every Envoy has been voted on, resolve Tally Phase effects clockwise from the Host, in this order: {{IF:TALLY_SUPPORT}}Supports (each its own vote, with its own per-vote limit); then players{{ELSE}}players{{ENDIF}} who cast their votes in the Tally Phase vote on every Envoy, in the Vote order; then Endorse effects; then effects that send another Envoy (each is voted on at once, with Tally Phase voters last, then resolves with the others). {{RULE:tally}}
+4. **Vote** — no talking. Vote on every Envoy (see Resolving an Envoy): {{IF:!PHASE_REFORM}}Diplomacy first, clockwise from the Host; then {{ENDIF}}Prowess → Cunning → Piety → Industry, where within each Domain {{IF:CLAIM_TERMS}}the player with the highest Domain value{{ELSE}}the sender with the highest Domain value{{ENDIF}} has all of their Envoys of that Domain voted on, then the next highest, and so on (ties clockwise from the Host). A player whose effect says they cast their votes in the Tally Phase skips this step.
+5. **Tally Phase**{{IDX:Tally Phase}} — once every Envoy has been voted on, resolve Tally Phase effects clockwise from the Host, in this order: {{IF:TALLY_SUPPORT}}Supports (each its own vote, with its own per-vote limit); then players{{ELSE}}players{{ENDIF}} who cast their votes in the Tally Phase vote on every Envoy, in the Vote order; then Endorse effects; then {{IF:CLAIM_TERMS}}effects that press another Claim{{ELSE}}effects that send another Envoy{{ENDIF}} (each is voted on at once, with Tally Phase voters last, then resolves with the others). {{RULE:tally}}
 6. **Resolve** — once the Tally Phase ends, resolve each Envoy in the same order: choose and perform its action according to its net Influence.
 
 *All votes are cast before anything resolves, so At War status (for Opposing Industry Envoys) and Treaties are as they stood during the vote.*
 {{IF:PHASE_REFORM}}
 ### Diplomacy Phase
 
-The Diplomacy Phase is Spring's phase after the Empire Phase. This is the only time players take Diplomacy actions. Players make Diplomacy offers to one another, in any order: each offer is a Sign Treaty (name the Treaty) or a Negotiate (see Negotiate). An accepted offer is a Passed Diplomacy action for both players, and the Treaty is signed at once. Each player completes up to {{VAL:ERAS.Founding.diplomacy_agreements}} agreement in Founding and Ascension and up to {{VAL:ERAS.Eminence.diplomacy_agreements}} from Eminence, each with a different player; once you have, your other offers are withdrawn and you can't accept another. End Treaty needs no answer and also uses one. Declare War needs no answer and also uses one. You may pass instead. The Diplomacy Phase ends once every player has completed their agreements or passed. Vassals take no part. A Negotiate between allies, or in a Siege, happens outside the Diplomacy Phase and doesn't use an agreement (see Negotiate). {{RULE:diplomacy-step}}
-
-### Negotiation Phase
-
-The Negotiation Phase is Winter's phase after the Empire Phase. It works like the Diplomacy Phase, but the only offer is a Negotiate (see Negotiate): each player completes up to {{VAL:WINTER_NEGOTIATIONS}} Negotiate, each with a different player, or passes; there is no End Treaty or Declare War. A Negotiate may still sign or end Treaties as part of its deal. This is when players renew the payments and promises that end each Winter. The phase ends once every player has completed their Negotiate or passed. Vassals take part only through their Alliance.
+The Diplomacy Phase is Spring's phase after the Empire Phase. This is the only time players take Diplomacy actions. Players make Diplomacy offers to one another, in any order: each offer is a Sign Treaty (name the Treaty) or a Negotiate (see Negotiate). An accepted offer is a Passed Diplomacy action for both players, and the Treaty is signed at once. Each player completes up to {{VAL:ERAS.Founding.diplomacy_agreements}} agreement in Founding and Ascension and up to {{VAL:ERAS.Eminence.diplomacy_agreements}} from Eminence, each with a different player; once you have, your other offers are withdrawn and you can't accept another. End Treaty needs no answer and also uses one. Declare War needs no answer and also uses one. You may pass instead. The Diplomacy Phase ends once every player has completed their agreements or passed. Vassals take no part. A Negotiate between allies, or in a Siege, happens outside the Diplomacy Phase and doesn't use an agreement (see Negotiate). This is when players renew the payments and promises that end each Spring. {{RULE:diplomacy-step}}
 {{ENDIF}}
 
 ### Rest Phase
@@ -241,11 +237,11 @@ Each Standing you gain in a Domain raises your Authority and Max Influence on it
 
 ### Sending an Envoy
 
-Envoys are the currency of actions: to perform an action you send an Envoy during the Envoy Phase. Sending costs 1 Envoy, and you must be able to pay the action's cost before you send it. Declare the Domain but not the action — *"I'd like to send a [Domain] Envoy."* Envoys never target: you choose the action, and its target, only after the Envoy passes, so no one knows exactly what will happen until then.
+Envoys are the currency of actions: {{IF:CLAIM_TERMS}}to perform an action you press a Claim during the Court Phase. Pressing costs 1 Claim, and you must be able to pay the action's cost before you press it. Declare the Domain but not the action — *"I press a [Domain] Claim."*{{ELSE}}to perform an action you send an Envoy during the Envoy Phase. Sending costs 1 Envoy, and you must be able to pay the action's cost before you send it. Declare the Domain but not the action — *"I'd like to send a [Domain] Envoy."*{{ENDIF}} Envoys never target: you choose the action, and its target, only after the Envoy passes, so no one knows exactly what will happen until then.
 
 ### Resolving an Envoy
 
-Your Envoy begins at Authority {{VAL:STANDING_RANK.Untested}}, plus the Authority your Standings in its Domain give (domain board), plus any automatic Authority ±X modifiers. *(These come from your Holdings, Infrastructure, and Faction, and apply on their own; you never spend Influence for them.)*{{IF:!PHASE_REFORM}} Diplomacy has no Standing; a Diplomacy Envoy uses the Era's rank instead: Founding {{VAL:ERAS.Founding.rank}}, Ascension {{VAL:ERAS.Ascension.rank}}, Eminence {{VAL:ERAS.Eminence.rank}}, Zenith {{VAL:ERAS.Zenith.rank}}.{{ENDIF}}
+{{IF:CLAIM_TERMS}}Your Authority starts at {{VAL:STANDING_RANK.Untested}}, plus{{ELSE}}Your Envoy begins at Authority {{VAL:STANDING_RANK.Untested}}, plus{{ENDIF}} the Authority your Standings in its Domain give (domain board), plus any automatic Authority ±X modifiers. *(These come from your Holdings, Infrastructure, and Faction, and apply on their own; you never spend Influence for them.)*{{IF:!PHASE_REFORM}} Diplomacy has no Standing; a Diplomacy Envoy uses the Era's rank instead: Founding {{VAL:ERAS.Founding.rank}}, Ascension {{VAL:ERAS.Ascension.rank}}, Eminence {{VAL:ERAS.Eminence.rank}}, Zenith {{VAL:ERAS.Zenith.rank}}.{{ENDIF}}
 
 {{IF:VOTE_BY_DOMAIN}}Then every other player may respond, highest Standing first: by value in the Envoy's Domain, highest first (ties clockwise from the Host), with no talking during the vote:{{ELSE}}Then, clockwise from the Host and skipping the sender, every other player may respond, with no talking during the vote:{{ENDIF}} {{RULE:vote}}
 
@@ -257,7 +253,7 @@ You spend Influence only when you **Support** or **Oppose**; abstaining is free.
 
 *Each player declares in turn, so the running net Influence is public — later voters can react to it.{{IF:VOTE_BY_DOMAIN}} The strongest in a Domain commit first; the rest of the table answers.{{ENDIF}}*
 
-*Why this is the heart of the game: at Untested your Envoy starts at {{VAL:DOMAIN_BOARD.innate_influence_own_envoys.Untested}}, and you can't support it yourself — so it can fail if another player opposes you, and be saved if another supports you. Unless players back each other, Envoys fall to cheap opposition; deciding whose actions to lift and whose to bury is the core of every turn.*
+*Why this is the heart of the game: {{IF:CLAIM_TERMS}}at Untested your Authority starts at{{ELSE}}at Untested your Envoy starts at{{ENDIF}} {{VAL:DOMAIN_BOARD.innate_influence_own_envoys.Untested}}, and you can't support it yourself — so it can fail if another player opposes you, and be saved if another supports you. Unless players back each other, Envoys fall to cheap opposition; deciding whose actions to lift and whose to bury is the core of every turn.*
 
 ### Envoy Resolution Table
 
@@ -291,7 +287,7 @@ Each Empire Phase, gain the Era's Influence plus every Influence +X or -X you ha
 
 {{ACTIONS:Diplomacy}}
 
-{{IF:PHASE_REFORM}}Diplomacy actions aren't sent as Envoys: they happen only in Spring's Diplomacy Phase (see Diplomacy Phase).
+{{IF:PHASE_REFORM}}Diplomacy actions {{IF:CLAIM_TERMS}}aren't pressed as Claims{{ELSE}}aren't sent as Envoys{{ENDIF}}: they happen only in Spring's Diplomacy Phase (see Diplomacy Phase).
 {{ELSE}}### Rule: Diplomatic Mission
 
 If your Diplomacy Envoy passes or is endorsed but its action fails, you may send another Envoy in another Domain, resolved in the order it would be resolved alongside other Envoys. A Diplomacy Envoy that fails or is condemned doesn't allow one.
@@ -340,16 +336,15 @@ Every Prowess action moves one of your Armies up to its modified Speed, then doe
 
 A Negotiate{{IDX:Negotiate}} is an offer from one player to another. It may hold any mix of the following, in either direction:
 
-- **Gold** — paid at once, and/or an amount paid in every Season step until the next Winter's (a payer who can't cover it goes Insolvent).
+- **Gold** — paid at once, and/or an amount paid in every Season step until the next Spring's Diplomacy Phase (a payer who can't cover it goes Insolvent).
 - **Settlements** — any but a capital or a Hamlet (a Hamlet is part of its capital), with none of the giver's Armies inside. A Settlement keeps its Holdings when it changes hands (they may exceed their Scope), and any Siege on it ends.
 - **Armies** — each adjacent to (or in the Territory of) one of the receiver's Armies or Settlements. An Army that changes hands leaves any Siege it was laying.
 - **Treaties** — any the two players could sign now, and any between them to end.
 - **A promise** — written down for everyone to see, but not enforced.
 
-If the other player accepts, everything in it happens at once; if they decline, nothing does. Gold owed per turn and promises last until the next Winter: the last payment is made in that Winter's Season step, then both end. If a promise goes unfulfilled, the affected player may Declare War on the promiser at once, in any phase: it ignores Non-Aggression Pacts and Truce Timers and uses none of their agreements. Treaties signed and Settlements or Armies handed over stay as normal. Players renew a deal by negotiating again. A Negotiate happens:
+If the other player accepts, everything in it happens at once; if they decline, nothing does. Gold owed per turn and promises last until the next Spring's Diplomacy Phase: the last payment is made in that Spring's Season step, then both end. If a promise goes unfulfilled, the affected player may Declare War on the promiser at once, in any phase: it ignores Non-Aggression Pacts and Truce Timers and uses none of their agreements. Treaties signed and Settlements or Armies handed over stay as normal. Players renew a deal by negotiating again. A Negotiate happens:
 
 - in Spring's Diplomacy Phase, as one of that phase's agreements;
-- in Winter's Negotiation Phase (see Negotiation Phase);
 - between two players in the same Alliance, once per turn per pair, in any phase (a Vassal counts as its Suzerain's ally);
 - in a Siege: the besieged player may offer one in any Rest Phase while the Siege lasts, and once more when the Siege Timer reaches 0. If the besieger accepts, the Siege ends.
 
@@ -366,7 +361,7 @@ To vassalize a player:
 - The Vassal immediately ends all existing Treaties and inherits every Treaty the Suzerain holds. For the rest of the game the Vassal's Treaties mirror the Suzerain's exactly — any Treaty the Suzerain signs, ends, or has ended for them applies identically to the Vassal. The Vassal counts as being in a military and defensive Alliance with the Suzerain, but has no say in other players joining the Suzerain's Alliances.
 - The Vassal can't perform Diplomacy actions and can't be the target of Diplomacy actions, except a Negotiate with a member of its Alliance (see Negotiate). It has no vote on new Alliance members.
 - The Suzerain collects:
-    - In Winter's Season step, after tax income, the Suzerain Extorts up to {{VAL:VASSAL_WINTER_EXTORT}} from the Vassal.
+    - In Spring's Season step, after Trade Income, the Suzerain Extorts up to {{VAL:VASSAL_SPRING_EXTORT}} from the Vassal.
     - The first {{VAL:VASSAL_INFLUENCE_TAKE}} Influence the Vassal generates each turn.
 
 If the Suzerain is vassalized, both the original Vassal and the Suzerain become Vassals of the new Suzerain, and the new Suzerain gains the benefits of each Vassal.
@@ -482,7 +477,7 @@ Your Treasury is the gold you Control.{{IDX:Treasury}}{{IDX:Revenue}} Your Reven
 1. **Holding {{VAL:UPKEEP_TERM}}** — {{VAL:SEASONAL_ECONOMY.holding_upkeep.Holding}} for each active Holding and {{VAL:SEASONAL_ECONOMY.holding_upkeep.Monument}} for each active Monument. Natural Holdings pay none.
 2. **Infrastructure {{VAL:UPKEEP_TERM}}** — each active Infrastructure and Wonder pays its Winter {{VAL:UPKEEP_TERM}} (see Infrastructure). {{VAL:UPKEEP_TERM}} −X lowers your Holding and Infrastructure {{VAL:UPKEEP_TERM}} total, never below 0.
 3. **{{VAL:SUPPLY_TERM}}** — each Army you hold pays its Retinue type's Winter {{VAL:SUPPLY_TERM}} (see Mustering), plus its import {{VAL:SUPPLY_TERM}}, plus every {{VAL:SUPPLY_TERM}} +X, minus every {{VAL:SUPPLY_TERM}} −X that applies to it, never below 0 for that Army.
-4. **Negotiated gold** — Winter's payment of any per-turn gold you owe from a Negotiate; then the Suzerain Extorts from each Vassal (see Vassalization).
+4. **Negotiated gold** — Winter's payment of any per-turn gold you owe from a Negotiate.
 
 Holdings and Infrastructure only pay {{VAL:UPKEEP_TERM}} while active: none while being built, Damaged, under repair, or {{VAL:SHUTTER_TERM}}. A Holding's Build Timer follows its Standing requirement — {{VAL:HOLDING_BUILD_TEXT}}.
 
