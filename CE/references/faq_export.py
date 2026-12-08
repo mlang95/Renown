@@ -169,13 +169,13 @@ def build(out_path):
     era_names = list(rd.ERAS.keys()) if hasattr(rd, "ERAS") else []
     for n, e in (rd.ERAS.items() if hasattr(rd, "ERAS") else []):
         lines.append(entry(n, wlink(n, "eras-ref.html") +
-                     f" Era. Renown {e.get('renown')}, armies {e.get('armies')}, "
+                     f" Era. Season {e.get('renown')}, armies {e.get('armies')}, "
                      f"cities {e.get('cities')}, influence/turn {e.get('influence_per_turn')}, "
                      f"envoys: {e.get('envoys','')}. Unlocks: {e.get('unlocks','')}"))
     if era_names:
         lines.append("era | " + wlink("Eras", "eras-ref.html") +
                      " are the empire's growth stages: " + " -> ".join(era_names) +
-                     ". Each Era is reached at a Renown threshold (" +
+                     ". Each Era begins at a Season count (" +
                      ", ".join(f"{n} {e.get('renown')}" for n, e in rd.ERAS.items()) +
                      ") and raises armies, cities, influence, and envoys.")
         lines.append("eras | " + wlink("Eras", "eras-ref.html") + ": " + " -> ".join(era_names) + ".")
@@ -256,15 +256,14 @@ def build(out_path):
 
     # 14) win conditions / Edicts
     if hasattr(rd, "EDICTS"):
-        lines.append("how to win | " + wlink("Edicts", "edicts-ref.html") +
+        lines.append("how to win | " + wlink("Renown", "edicts-ref.html") +
                      ": when the last Alliance standing condition is met, the last turn ends, or the players "
-                     "choose to stop, each Alliance that existed at the end of the game adds up its members' Edicts (a Vassal counts with its Suzerain; a player in no "
+                     "choose to stop, each Alliance that existed at the end of the game adds up its members' Renown (a Vassal counts with its Suzerain; a player in no "
                      "Alliance counts alone) and the side with the most wins, every player on it sharing the "
-                     "victory. Completing an Edict raises the "
-                     "Renown tracker by 1. " + rd.EDICT_UNIQUE_RULE + " Edicts: " +
+                     "victory. " + rd.EDICT_UNIQUE_RULE + " Achievements that score Renown: " +
                      "; ".join(f"{n} ({ed.get('requirement','')})" for n, ed in rd.EDICTS.items()))
     lines.append("win | See 'how to win'.")
-    lines.append("victory | See 'how to win' / 'edicts'.")
+    lines.append("victory | See 'how to win' / 'renown'.")
 
     # 15) procedural orientation entries
     lines.append("how to trade | " + wlink("Trade", "rules-trade-income.html") +
@@ -282,7 +281,7 @@ def build(out_path):
                     "2) Council Phase: Council vote on a Domain; "
                     "each player performs one action of that Domain. 3) Envoy Phase: Diplomacy Envoys "
                     "first, then Domain Envoys (Prowess -> Cunning -> Piety -> Industry). ") +
-                 "4) Rest Phase: cleanup, Armies recover Endurance, Sally Forth, change Season, score Renown, spend one Domain Point, pass the Host. "
+                 "4) Rest Phase: cleanup, Armies recover Endurance, Sally Forth, change Season and the Season count, spend one Domain Point, pass the Host. "
                  "Battles resolve the moment their action or Timer does.")
     lines.append("turn order | See 'turn structure'.")
     _mv = rd.ACTIONS.get("Battle", {}).get("effect", "") if hasattr(rd, "ACTIONS") else ""
@@ -373,12 +372,12 @@ def build(out_path):
     if hasattr(rd, "EDICTS"):
         _existing = {ln.split("|", 1)[0].strip().lower() for ln in lines}
         for n, ed in rd.EDICTS.items():
-            txt = wlink(n, "edicts-ref.html") + f" Edict ({ed.get('type','')}). {ed.get('requirement','')}"
-            key = n if n.lower() not in _existing else f"edict {n}"
+            txt = wlink(n, "edicts-ref.html") + f" (scores Renown; {ed.get('type','')}). {ed.get('requirement','')}"
+            key = n if n.lower() not in _existing else f"renown {n}"
             lines.append(entry(key, txt))
-        lines.append(entry("edicts", wlink("Edicts", "edicts-ref.html") +
-                     ": the win paths. " + ", ".join(rd.EDICTS.keys()) +
-                     ". Completing one raises Renown by 1; most-completed wins."))
+        lines.append(entry("renown", wlink("Renown", "edicts-ref.html") +
+                     ": the score. Earned from " + ", ".join(rd.EDICTS.keys()) +
+                     "; the side with the most Renown wins."))
 
     # ── 20) ECONOMY: upkeep tracks + costs (data-driven) ──
     if hasattr(rd, "UPKEEP_TRACKS"):

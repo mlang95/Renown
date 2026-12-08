@@ -27,19 +27,19 @@ This game is for:
 
 3. Players who want a TTRPG experience: the Duke as GM, asymmetric information, private actions, and many more crunchy, flavorful mechanics.
 
-### How to Win (Edicts)
+### How to Win (Renown)
 
-The game ends when the Last Alliance Standing condition is met (every remaining player is in one Alliance; a Vassal counts with its Suzerain), at the end of turn {{VAL:GAME_TURN_LIMIT}}, or as long as players would like. Each Alliance that existed at the end of the game then adds up the **Edicts** its members have completed from the list below; a Vassal counts with its Suzerain, and a player in no Alliance counts alone (with their own Vassals). The side with the most Edicts wins, and every player on it shares the victory. If sides tie for the most, every player on the tied sides shares the victory.
+The game ends when the Last Alliance Standing condition is met (every remaining player is in one Alliance; a Vassal counts with its Suzerain), at the end of turn {{VAL:GAME_TURN_LIMIT}}, or as long as players would like. Each Alliance that existed at the end of the game then adds up the **Renown** its members have earned from the list below; a Vassal counts with its Suzerain, and a player in no Alliance counts alone (with their own Vassals). The side with the most Renown wins, and every player on it shares the victory. If sides tie for the most, every player on the tied sides shares the victory.
 
-{{IF:EDICT_RENOWN}}When an Edict is completed, increase the Renown tracker by 1. {{ENDIF}}{{VAL:EDICT_UNIQUE_RULE}}
+{{VAL:EDICT_UNIQUE_RULE}}
 
 {{TABLE:edicts}}
 
-An Edict that requires consecutive turns uses a timer that must advance each turn. If for any reason it doesn't advance, remove the timer until it's restarted.
+An achievement that requires consecutive turns uses a timer that must advance each turn. If for any reason it doesn't advance, remove the timer until it's restarted.
 
 ### Game Structure
 
-A game of Renown runs over many turns, grouped into Eras. Each Era grants bonuses to all players once it becomes active, and an Era becomes active once the Renown tracker equals its requirement.{{IDX:Era}}
+A game of Renown runs over many turns, grouped into Eras. Each Era grants bonuses to all players once it becomes active, and an Era becomes active once the Season count reaches its requirement.{{IDX:Era}}
 
 {{TABLE:eras}}
 
@@ -103,7 +103,8 @@ A few conventions make every rule in this book read the same way:
 - **Gold / Treasury** — your spendable wealth. Pays for Actions, Muster recruitment, and the Winter bill ({{VAL:SUPPLY_TERM}} and {{VAL:UPKEEP_TERM}}). Running out triggers Insolvency (see Treasury & Upkeep).
 - {{TERM:Domain Point}}
 - **Influence** — the weight you bring to Envoy votes: spend it to Support or Oppose other players' Envoys (see Actions & Voting).
-- **Renown** — the score of the table. Gained each Rest Phase{{IF:EDICT_RENOWN}} and by completing Edicts{{ENDIF}}; it sets the Era. {{RULE:renown-track}}
+- **Season count** — how many Seasons the game has run: it rises by {{VAL:RENOWN_PER_TURN}} each Rest Phase as the Season advances, up to {{VAL:RENOWN_MAX}}, and it sets the Era. {{RULE:season-count}}
+- **Renown** — the score: earned from the achievements in the Renown table (see How to Win). The side with the most Renown wins.
 - **Public Order** — the stability of your realm, raised by Faith and lowered by Doubt. Its band sets ongoing effects (see Public Order).
 - **Faith** — devotion, generated mostly by Piety Holdings; each Faith raises your Public Order by 1.
 - **Doubt** — instability; each Doubt lowers your Public Order by 1. Some powerful Holdings cost you Doubt; Cunning and Piety actions give it to others.
@@ -113,10 +114,10 @@ A few conventions make every rule in this book read the same way:
 Each turn runs through four phases in order, then passes the Host and repeats:
 
 1. **Empire Phase**{{IDX:Empire Phase}} — Timers, Empire Phase start, the Season (its effect, income and Extorts; in Winter, tax then the year's {{VAL:SUPPLY_TERM}} and {{VAL:UPKEEP_TERM}}), Bandit Mechanics, Influence & Envoys, Public Order.
-{{IF:PHASE_REFORM}}2. **Season's phase** — each Season has its own: in Spring the **Diplomacy Phase**{{IDX:Diplomacy Phase}} (Diplomacy offers between players); in Summer the **Muster Phase**{{IDX:Muster Phase}} (each player performs {{VAL:MUSTER_PHASE_ACTIONS}} Muster action); in Fall the **Works Phase**{{IDX:Works Phase}} (each player performs the Era's Works actions, Industry). Winter has no phase of its own: its Empire Phase collects tax and pays the year's bill.
+{{IF:PHASE_REFORM}}2. **Season's phase** — each Season has its own, and none is voted: in Spring the **Diplomacy Phase**{{IDX:Diplomacy Phase}} (Diplomacy offers between players), then the **Piety Phase**{{IDX:Piety Phase}} ({{VAL:PIETY_PHASE_ACTIONS}} Piety action each); in Summer the **Works Phase**{{IDX:Works Phase}} ({{VAL:WORKS_PHASE_ACTIONS}} Works actions each, Industry); in Fall the **Muster Phase**{{IDX:Muster Phase}} ({{VAL:MUSTER_PHASE_ACTIONS}} Muster action each); in Winter the **Cunning Phase**{{IDX:Cunning Phase}} ({{VAL:CUNNING_PHASE_ACTIONS}} Cunning action each), alongside tax and the year's bill.
 3. **Envoy Phase**{{IDX:Envoy Phase}} — send all Envoys, a Forum,{{ELSE}}2. **Council Phase**{{IDX:Council Phase}} — a Council vote on a Domain; each player then performs one action of that Domain.
-3. **Envoy Phase**{{IDX:Envoy Phase}} — {{IF:CLAIM_TERMS}}press all Claims, a Forum,{{ELSE}}send all Envoys, a Forum,{{ENDIF}}{{ENDIF}} the Intrigue Phase, vote on every Envoy, the Tally Phase, then resolve them all ({{IF:!PHASE_REFORM}}Diplomacy → {{ENDIF}}Prowess → Cunning → Piety → Industry).
-4. **Rest Phase**{{IDX:Rest Phase}} — cleanup, Armies recover Endurance, Sally Forth, advance the Season, score Renown, spend one Domain Point, pass the Host.
+3. **Envoy Phase**{{IDX:Envoy Phase}} — {{IF:CLAIM_TERMS}}issue all Edicts, a Forum,{{ELSE}}send all Envoys, a Forum,{{ENDIF}}{{ENDIF}} the Intrigue Phase, vote on every Envoy, the Tally Phase, then resolve them all ({{IF:!PHASE_REFORM}}Diplomacy → {{ENDIF}}Prowess → Cunning → Piety → Industry).
+4. **Rest Phase**{{IDX:Rest Phase}} — cleanup, Armies recover Endurance, Sally Forth, advance the Season and the Season count, spend one Domain Point, pass the Host.
 
 **Battles** have no phase of their own: a Battle resolves the moment the action or Timer that causes it resolves. When the order makes no difference, the players may agree to fight the turn's Battles after every Envoy has resolved.
 
@@ -135,17 +136,25 @@ Many actions set a Timer to a number of turns. Each Empire Phase, every active T
 1. **Timers** — count down every active Timer by 1 (Build, Repair, Truce, Siege, Muster, Sack, Capture, in that order), then resolve each Timer that reached 0.
 2. **Empire Phase start** — resolve every effect that happens at the Start of the Empire Phase or Each Empire Phase, including Domain Standing effects (see Domain Standings).
 3. **Season** — apply this turn's Season effect. Then collect the Season's income (each Season has its own, and every bill is paid in Winter; see Treasury & Upkeep): in {{VAL:SEASONAL_ECONOMY.trade_season}}, Trade Income from each Trade Agreement; in {{VAL:SEASONAL_ECONOMY.holding_season}}, Holding income from your Holdings; in Fall, the Holding income of your Holdings in Hamlets; in Winter, tax income from each of your Settlements by tier (see Settlements). Gold that names a Season ("Gold +X in Fall") is gained in that Season, and gold gained Each Empire Phase is gained here. In {{VAL:SEASONAL_ECONOMY.bill_season}}, after tax income, pay the year's {{VAL:UPKEEP_TERM}} for your Holdings and Infrastructure and each Army's {{VAL:SUPPLY_TERM}}, and any other costs. In every Season, pay any per-turn gold you owe from a Negotiate (see Negotiate).{{IF:DECLINE}} In a turn of Decline, pay its {{VAL:UPKEEP_TERM}} and {{VAL:SUPPLY_TERM}} in every Season (see Decline).{{ENDIF}} Then resolve every Extort effect; one that names a Season ("In Spring: Extort …") resolves only in that Season. Then check your Treasury for the Wealth Edict condition and your side's Uncontested Territories for the Imperium Edict condition.
-4. **Bandit Mechanics** (the Host resolves) — grow Bandit Camps by the Era; {{IF:BANDIT_OPTIONS.bandit_armies}}any camp at {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues sends out a Bandit Army; {{ENDIF}}Bandit Camps perform Cunning actions; {{IF:BANDIT_OPTIONS.bandit_armies}}Bandit Armies perform Move actions; {{ENDIF}}spawn new Bandit Camps (from an Uprising). {{IF:!BANDIT_OPTIONS.spring_mechanics}}In Spring, Bandit Mechanics only grows Bandit Camps{{IF:BANDIT_OPTIONS.spring_spawn}}, spawns the Spring camps{{ENDIF}} and spawns Uprising camps.{{ENDIF}}
-5. **Influence & Envoys** — gain the Era's Influence plus every Influence +X or -X you have (see Influence); {{IF:CLAIM_TERMS}}then gain Claims according to the Era.{{ELSE}}then gain the Era's Envoys.{{ENDIF}}
+4. **Bandit Mechanics** (the Host resolves) — first place new Bandit Camps: a Bandit Foster Rebellion's camp, and in Spring {{IF:BANDIT_OPTIONS.spring_spawn}}the Spring camps and {{ENDIF}}the camps of every Uprising since last Spring. Then grow every Bandit Camp by the Era; {{IF:BANDIT_OPTIONS.bandit_armies}}any camp at {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues sends out a Bandit Army; {{ENDIF}}Bandit Camps perform Cunning actions; {{IF:BANDIT_OPTIONS.bandit_armies}}Bandit Armies perform Move actions; {{ENDIF}}then check for Uprisings. A Bandit Camp grows and acts in the Bandit Mechanics step it's placed in. {{IF:!BANDIT_OPTIONS.spring_mechanics}}In Spring, Bandit Mechanics only places and grows Bandit Camps.{{ENDIF}}
+5. **Influence & Envoys** — gain the Era's Influence plus every Influence +X or -X you have (see Influence); {{IF:CLAIM_TERMS}}then gain Edicts according to the Era.{{ELSE}}then gain the Era's Envoys.{{ENDIF}}
 6. **Public Order** — total every innate Faith / Doubt source in the Public Order tables and adjust your Public Order by the net change. *(Faith and Doubt from actions are applied the moment they're generated; see Public Order.)*
 
 {{IF:PHASE_REFORM}}### Works Phase
 
-Clockwise from the Host, each player performs {{VAL:COUNCIL_DOMAIN}} actions equal to the Era's Works actions (see Eras), paying each action's cost as usual. Works actions aren't Envoys: there is no Influence and no vote, and each one Passes — it is never Endorsed, Failed, or Condemned. The Works Phase happens only in Fall. Industry Envoys still perform Industry actions in every Season.
+In Summer, clockwise from the Host, each player performs {{VAL:WORKS_PHASE_ACTIONS}} {{VAL:COUNCIL_DOMAIN}} actions (Works actions), paying each action's cost as usual. Works actions aren't Envoys: there is no Influence and no vote, and each one Passes — it is never Endorsed, Failed, or Condemned. The Works Phase happens only in Summer. Industry Envoys still perform Industry actions in every Season.
 
 ### Muster Phase
 
-In Summer, clockwise from the Host, each player performs {{VAL:MUSTER_PHASE_ACTIONS}} Muster action (Raise or Reinforce; see Prowess Actions), paying its cost as usual. Like a Works action it isn't an Envoy: there is no Influence and no vote, and it Passes. You may pass instead. Prowess Envoys may still Muster in every Season.{{ELSE}}### Council Phase
+In Fall, clockwise from the Host, each player performs {{VAL:MUSTER_PHASE_ACTIONS}} Muster action (Raise or Reinforce; see Prowess Actions), paying its cost as usual. Like a Works action it isn't an Envoy: there is no Influence and no vote, and it Passes. You may pass instead. Prowess Envoys may still Muster in every Season.
+
+### Cunning Phase
+
+In Winter, clockwise from the Host, each player may perform {{VAL:CUNNING_PHASE_ACTIONS}} Cunning action, paying its cost as usual; the action's Standing requirement still applies. Like a Works action it isn't an Envoy: there is no Influence and no vote, and it Passes. You may pass instead. Cunning Envoys still perform Cunning actions in every Season.
+
+### Piety Phase
+
+In Spring, once the Diplomacy Phase ends, clockwise from the Host, each player may perform {{VAL:PIETY_PHASE_ACTIONS}} Piety action, paying its cost as usual; the action's Standing requirement still applies. Like a Works action it isn't an Envoy: there is no Influence and no vote, and it Passes. You may pass instead. Piety Envoys still perform Piety actions in every Season.{{ELSE}}### Council Phase
 
 1. **Forum** — a brief open discussion of which Domain the Council should choose.
 2. **Vote** — no talking. Clockwise from the Host, each player votes for a Domain. The Host's vote breaks a tie; if the Host's vote isn't one of the tied Domains, the Host chooses among them.
@@ -153,18 +162,18 @@ In Summer, clockwise from the Host, each player performs {{VAL:MUSTER_PHASE_ACTI
 
 ### Envoy Phase
 
-1. **Envoy Declaration** — {{IF:CLAIM_TERMS}}all players press every Claim they have{{ELSE}}all players place every Envoy they have{{ENDIF}} in the Domains of their choice at the same time, then reveal them together.
+1. **Envoy Declaration** — {{IF:CLAIM_TERMS}}all players issue every Edict they have{{ELSE}}all players place every Envoy they have{{ENDIF}} in the Domains of their choice at the same time, then reveal them together.
 2. **Forum** — a brief open discussion of every Envoy on the table: who should be Supported, Opposed, or left alone.
 3. **Intrigue Phase**{{IDX:Intrigue Phase}} — no talking. The Host uses all of their Intrigue Phase effects, then each player clockwise does the same. Each choice is announced and takes effect at once, before the first vote. {{RULE:intrigue}}
 4. **Vote** — no talking. Vote on every Envoy (see Resolving an Envoy): {{IF:!PHASE_REFORM}}Diplomacy first, clockwise from the Host; then {{ENDIF}}Prowess → Cunning → Piety → Industry, where within each Domain {{IF:CLAIM_TERMS}}the player with the highest Domain value{{ELSE}}the sender with the highest Domain value{{ENDIF}} has all of their Envoys of that Domain voted on, then the next highest, and so on (ties clockwise from the Host). A player whose effect says they cast their votes in the Tally Phase skips this step.
-5. **Tally Phase**{{IDX:Tally Phase}} — once every Envoy has been voted on, resolve Tally Phase effects clockwise from the Host, in this order: {{IF:TALLY_SUPPORT}}Supports (each its own vote, with its own per-vote limit); then players{{ELSE}}players{{ENDIF}} who cast their votes in the Tally Phase vote on every Envoy, in the Vote order; then Endorse effects; then {{IF:CLAIM_TERMS}}effects that press another Claim{{ELSE}}effects that send another Envoy{{ENDIF}} (each is voted on at once, with Tally Phase voters last, then resolves with the others). {{RULE:tally}}
+5. **Tally Phase**{{IDX:Tally Phase}} — once every Envoy has been voted on, resolve Tally Phase effects clockwise from the Host, in this order: {{IF:TALLY_SUPPORT}}Supports (each its own vote, with its own per-vote limit); then players{{ELSE}}players{{ENDIF}} who cast their votes in the Tally Phase vote on every Envoy, in the Vote order; then Endorse effects; then {{IF:CLAIM_TERMS}}effects that issue another Edict{{ELSE}}effects that send another Envoy{{ENDIF}} (each is voted on at once, with Tally Phase voters last, then resolves with the others). {{RULE:tally}}
 6. **Resolve** — once the Tally Phase ends, resolve each Envoy in the same order: choose and perform its action according to its net Influence.
 
 *All votes are cast before anything resolves, so At War status (for Opposing Industry Envoys) and Treaties are as they stood during the vote.*
 {{IF:PHASE_REFORM}}
 ### Diplomacy Phase
 
-The Diplomacy Phase is Spring's phase after the Empire Phase. This is the only time players take Diplomacy actions. Players make Diplomacy offers to one another, in any order: each offer is a Sign Treaty (name the Treaty) or a Negotiate (see Negotiate). An accepted offer is a Passed Diplomacy action for both players, and the Treaty is signed at once. Each player completes up to {{VAL:ERAS.Founding.diplomacy_agreements}} agreement in Founding and Ascension and up to {{VAL:ERAS.Eminence.diplomacy_agreements}} from Eminence, each with a different player; once you have, your other offers are withdrawn and you can't accept another. End Treaty needs no answer and also uses one. Declare War needs no answer and also uses one. You may pass instead. The Diplomacy Phase ends once every player has completed their agreements or passed. Vassals take no part. A Negotiate between allies, or in a Siege, happens outside the Diplomacy Phase and doesn't use an agreement (see Negotiate). This is when players renew the payments and promises that end each Spring. {{RULE:diplomacy-step}}
+The Diplomacy Phase is Spring's phase after the Empire Phase. This is the only time players take Diplomacy actions. Players make Diplomacy offers to one another, in any order: each offer is a Sign Treaty (name the Treaty) or a Negotiate (see Negotiate). An accepted offer is a Passed Diplomacy action for both players, and the Treaty is signed at once. Each player completes up to {{VAL:ERAS.Founding.diplomacy_agreements}} agreement in Founding and Ascension and up to {{VAL:ERAS.Eminence.diplomacy_agreements}} from Eminence, each with a different player; once you have, your other offers are withdrawn and you can't accept another. End Treaty needs no answer and also uses one. Declare War needs no answer and also uses one. You may pass instead. The Diplomacy Phase ends once every player has completed their agreements or passed. Vassals take no part. A Negotiate between allies, or in a Siege, happens outside the Diplomacy Phase and doesn't use an agreement (see Negotiate). This is when players renew the payments and promises that end each Spring. The Piety Phase follows it. {{RULE:diplomacy-step}}
 {{ENDIF}}
 
 ### Rest Phase
@@ -172,8 +181,8 @@ The Diplomacy Phase is Spring's phase after the Empire Phase. This is the only t
 1. **Discard** any unused Envoy and Influence tokens.
 2. **Recover** — every Army without **Strained** gains +{{VAL:ENDURANCE_REGAIN}} Endurance, then Strained is removed from all Armies. An Army in or besieging a Settlement under Siege stays Strained; if that Siege ends in the next Empire Phase's Timers step, its Armies lose that Strained. *(An Army can immediately regain these effects after losing them, if applicable.)*
 3. **Sally Forth** — each player with a besieged Settlement may Sally Forth or Negotiate with the besieger (see Negotiate), Host first, then clockwise; each Sally Forth Battles at once.
-4. **Season** — advance the Season by 1.
-5. **Score** — gain {{VAL:RENOWN_PER_TURN}} Renown, then gain and spend {{VAL:DOMAIN_POINTS_PER_TURN}} Domain Point.
+4. **Season** — advance the Season by 1, and the Season count by {{VAL:RENOWN_PER_TURN}} (it stops at {{VAL:RENOWN_MAX}}).
+5. **Domain Point** — gain and spend {{VAL:DOMAIN_POINTS_PER_TURN}} Domain Point.
 6. **Change Host** — pass the Host token clockwise.
 
 {{GLOSSARY:Turn & Phases}}
@@ -190,7 +199,7 @@ The Seasons are also the economy's calendar: trade pays in {{VAL:SEASONAL_ECONOM
 
 ## Table Setup
 
-- Domain Board: set Renown to {{VAL:ERAS.Founding.renown}}, set each player's Standing in each Domain to {{VAL:STANDING_THRESHOLDS.Untested}}, set Season to {{VAL:SEASONAL_ECONOMY.start_season}}, and set Public Order to 0.
+- Domain Board: set the Season count to {{VAL:ERAS.Founding.renown}}, set each player's Standing in each Domain to {{VAL:STANDING_THRESHOLDS.Untested}}, set Season to {{VAL:SEASONAL_ECONOMY.start_season}}, and set Public Order to 0.
 - Tactic Decks, Equipment & Retinue Cards, Holding Tiles, Bandit Camps, and the various tokens.
 
 ## Setup Order
@@ -221,7 +230,7 @@ An Age{{IDX:Age}} sets the starting Year and which Domain every player starts Ri
 
 ### Domain Standings
 
-Domains are the identity of your character in Renown. As you gain Renown each turn, you gain a Domain Point, which you may spend in any of the four Domains. Each Domain Point raises your Domain value by 1 in that Domain. When your Domain value reaches *{{VAL:STANDING_THRESHOLDS.Rising}}* you become Rising in that Domain, at *{{VAL:STANDING_THRESHOLDS.Established}}* Established, and at *{{VAL:STANDING_THRESHOLDS.Sovereign}}* Sovereign. In every Domain you start Untested, at Authority {{VAL:STANDING_RANK.Untested}} and Max Influence {{VAL:STANDING_RANK.Untested}} on its Envoys; each Standing you reach there adds the *[Domain] Authority +X* and *[Domain] Max Influence +X* written at that Standing on the domain board.
+Domains are the identity of your character in Renown. Each Rest Phase you gain a Domain Point, which you may spend in any of the four Domains. Each Domain Point raises your Domain value by 1 in that Domain. When your Domain value reaches *{{VAL:STANDING_THRESHOLDS.Rising}}* you become Rising in that Domain, at *{{VAL:STANDING_THRESHOLDS.Established}}* Established, and at *{{VAL:STANDING_THRESHOLDS.Sovereign}}* Sovereign. In every Domain you start Untested, at Authority {{VAL:STANDING_RANK.Untested}} and Max Influence {{VAL:STANDING_RANK.Untested}} on its Envoys; each Standing you reach there adds the *[Domain] Authority +X* and *[Domain] Max Influence +X* written at that Standing on the domain board.
 
 Each Standing you gain in a Domain raises your Authority and Max Influence on its Envoys, so you're harder to oppose there and can oppose others more easily with your Influence. You also gain a unique effect at each Standing that makes it easier to achieve that Domain's objectives. A Standing effect that lets you perform an action (*Perform …*) is one-time: you use it at the Start of the next Empire Phase after you reach that Standing (a Standing you start the game with: the Start of Turn 1 check-in). Every other Standing effect applies for as long as you hold that Standing; its *Each Empire Phase* effects resolve at the Start of the Empire Phase.
 
@@ -237,7 +246,7 @@ Each Standing you gain in a Domain raises your Authority and Max Influence on it
 
 ### Sending an Envoy
 
-Envoys are the currency of actions: {{IF:CLAIM_TERMS}}to perform an action you press a Claim during the Court Phase. Pressing costs 1 Claim, and you must be able to pay the action's cost before you press it. Declare the Domain but not the action — *"I press a [Domain] Claim."*{{ELSE}}to perform an action you send an Envoy during the Envoy Phase. Sending costs 1 Envoy, and you must be able to pay the action's cost before you send it. Declare the Domain but not the action — *"I'd like to send a [Domain] Envoy."*{{ENDIF}} Envoys never target: you choose the action, and its target, only after the Envoy passes, so no one knows exactly what will happen until then.
+Envoys are the currency of actions: {{IF:CLAIM_TERMS}}to perform an action you issue an Edict during the Court Phase. Issuing costs 1 Edict, and you must be able to pay the action's cost before you issue it. Declare the Domain but not the action — *"I issue a [Domain] Edict."*{{ELSE}}to perform an action you send an Envoy during the Envoy Phase. Sending costs 1 Envoy, and you must be able to pay the action's cost before you send it. Declare the Domain but not the action — *"I'd like to send a [Domain] Envoy."*{{ENDIF}} Envoys never target: you choose the action, and its target, only after the Envoy passes, so no one knows exactly what will happen until then.
 
 ### Resolving an Envoy
 
@@ -287,7 +296,7 @@ Each Empire Phase, gain the Era's Influence plus every Influence +X or -X you ha
 
 {{ACTIONS:Diplomacy}}
 
-{{IF:PHASE_REFORM}}Diplomacy actions {{IF:CLAIM_TERMS}}aren't pressed as Claims{{ELSE}}aren't sent as Envoys{{ENDIF}}: they happen only in Spring's Diplomacy Phase (see Diplomacy Phase).
+{{IF:PHASE_REFORM}}Diplomacy actions {{IF:CLAIM_TERMS}}aren't issued as Edicts{{ELSE}}aren't sent as Envoys{{ENDIF}}: they happen only in Spring's Diplomacy Phase (see Diplomacy Phase).
 {{ELSE}}### Rule: Diplomatic Mission
 
 If your Diplomacy Envoy passes or is endorsed but its action fails, you may send another Envoy in another Domain, resolved in the order it would be resolved alongside other Envoys. A Diplomacy Envoy that fails or is condemned doesn't allow one.
@@ -433,7 +442,7 @@ Building Infrastructure or a Wonder costs gold and sets a Build Timer by its tie
 
 To build any Infrastructure, you need at least one active Infrastructure of the tier below it — so Developed needs one Primitive, Sophisticated needs one Developed (and therefore one Primitive), and so on up to Wondrous. *One Tier Primitive* means any one Primitive Infrastructure. Some Infrastructure also names its own requirement on top of this: a Library needs a {{VAL:INFRASTRUCTURE.Library.requirement}}, and a Magistrate's Hall needs a {{VAL:INFRASTRUCTURE.Magistrate's Hall.requirement}}.
 
-Wonders{{IDX:Wonder}} are the Wondrous tier, with Realm Scope: each is built once per game and needs the Infrastructure named in its requirement. They're Edict-satisfying buildings with very powerful effects. A Wonder exists inside your capital and can't be Razed or Damaged. Its Edict counts for the player who Controls that capital: if your capital is Captured, its Wonders go with it. Your capital can hold every Wonder, but you build one Wonder at a time: you can't start a Wonder while another of yours is under its Build Timer. A Wonder is taken only once it's built: any number of players may build the same Wonder at once, and the first whose Build Timer resolves takes it; every other build of it is lost. If several resolve in the same Empire Phase, the one whose build began on the earliest turn takes it; if the earliest began on the same turn, each of those Build Timers stays at 1.
+Wonders{{IDX:Wonder}} are the Wondrous tier, with Realm Scope: each is built once per game and needs the Infrastructure named in its requirement. They score Renown and have very powerful effects. A Wonder exists inside your capital and can't be Razed or Damaged. Its Renown counts for the player who Controls that capital: if your capital is Captured, its Wonders go with it. Your capital can hold every Wonder, but you build one Wonder at a time: you can't start a Wonder while another of yours is under its Build Timer. A Wonder is taken only once it's built: any number of players may build the same Wonder at once, and the first whose Build Timer resolves takes it; every other build of it is lost. If several resolve in the same Empire Phase, the one whose build began on the earliest turn takes it; if the earliest began on the same turn, each of those Build Timers stays at 1.
 
 The full list of Infrastructure — tiers, build times, {{VAL:UPKEEP_TERM}}, requirements, and effects:
 
@@ -453,7 +462,7 @@ Faith and Doubt adjust your Public Order the moment they're generated — each F
 
 Your innate Faith and Doubt — from Holdings, Infrastructure, and the modifiers below — are checked once each turn during the Empire Phase. Add them all up (after any first-Doubt reductions), apply the net change, then cap the result: at {{VAL:PO_MIN}}, Doubt 6 and Faith 3 net to Doubt 3, and you stay at {{VAL:PO_MIN}}.
 
-**Uprising** triggers at the first Bandit Mechanics step that finds you at {{VAL:PO_MIN}}; its Bandit Camps spawn at the next Spring's Bandit Mechanics (one triggered in Spring spawns them at once). It triggers again only after a Bandit Mechanics step has found you above {{VAL:PO_MIN}}. A return to {{VAL:PO_MIN}} within {{VAL:UPRISING_COOLDOWN}} turns of your last Uprising counts as staying there: it doesn't trigger again.
+**Uprising** triggers at the first Bandit Mechanics step that finds you at {{VAL:PO_MIN}}; its Bandit Camps spawn at the start of the next Spring's Bandit Mechanics (one triggered in Spring spawns them at once, and they grow and act in that step). It triggers again only after a Bandit Mechanics step has found you above {{VAL:PO_MIN}}. A return to {{VAL:PO_MIN}} within {{VAL:UPRISING_COOLDOWN}} turns of your last Uprising counts as staying there: it doesn't trigger again.
 
 {{TABLE:public_order}}
 
@@ -507,7 +516,7 @@ If you've cut everything and a debt still remains, you're Bankrupt: your Treasur
 {{IF:DECLINE}}
 ### Decline{{IDX:Decline}}
 
-When Renown reaches {{VAL:DECLINE_RENOWN}}, the {{VAL:DECLINE_ERA}} Era begins and the realm declines from the next turn. In the Empire Phase of each turn of the Decline in the table below (turn 1 is the turn after {{VAL:DECLINE_ERA}} begins), every player pays that turn's {{VAL:UPKEEP_TERM}} once and its {{VAL:SUPPLY_TERM}} once for each Army they hold, at the Season step (every Season, on top of the Winter bill), and gains that turn's Doubt with their innate Public Order modifiers. {{VAL:UPKEEP_TERM}} -X and {{VAL:SUPPLY_TERM}} -X don't reduce it.
+When the Season count reaches {{VAL:DECLINE_RENOWN}}, the {{VAL:DECLINE_ERA}} Era begins and the realm declines from the next turn. In the Empire Phase of each turn of the Decline in the table below (turn 1 is the turn after {{VAL:DECLINE_ERA}} begins), every player pays that turn's {{VAL:UPKEEP_TERM}} once and its {{VAL:SUPPLY_TERM}} once for each Army they hold, at the Season step (every Season, on top of the Winter bill), and gains that turn's Doubt with their innate Public Order modifiers. {{VAL:UPKEEP_TERM}} -X and {{VAL:SUPPLY_TERM}} -X don't reduce it.
 
 {{TABLE:decline}}
 {{ENDIF}}
@@ -667,7 +676,7 @@ When a Siege Timer reaches 0:
 2. If no deal is made and there's an Army or Garrison inside, Battle at once.
 
 3. If the besieging player wins, or there's no eligible Army or Garrison, choose one:
-    - **Capture:**{{IDX:Capture}} set a Capture Timer {{VAL:TIMERS.Capture Timer.default}}. When it resolves, the Settlement comes under your Control — it receives your active Infrastructure effects, and you gain its Holdings, tax income, and Reach. Its Monuments' Edicts (and, for a capital, its Wonders' Edicts) now count for you. A Capture may take you over your Era's Max Settlements (see Chartering Settlements).
+    - **Capture:**{{IDX:Capture}} set a Capture Timer {{VAL:TIMERS.Capture Timer.default}}. When it resolves, the Settlement comes under your Control — it receives your active Infrastructure effects, and you gain its Holdings, tax income, and Reach. Its Monuments' Renown (and, for a capital, its Wonders' Renown) now counts for you. A Capture may take you over your Era's Max Settlements (see Chartering Settlements).
     - **Sack:**{{IDX:Sack}} Raze the top-most Holding of each Ward in the Settlement, Extort {{VAL:SACK_EXTORT_PER_TIER}} per Settlement tier; reduce the Settlement by 1 tier. A Sacked Village is Destroyed instead: it, its Holdings and its Wards leave play (a capital can't be destroyed: it stays a Village). Its controller removes all Holdings from one Settlement Ward of the sacking player's choice, then removes that Ward from play. Set a Sack Timer {{VAL:TIMERS.Sack Timer.default}} — the Settlement can't be besieged again until it resolves. Your Army is Strained and can't perform Move actions until the Sack Timer resolves.
 
 ### Breaking off a Siege
@@ -710,7 +719,7 @@ Every new Bandit Camp has {{VAL:BANDIT_CAMP_START}} Bandits (Retinues) and {{IF:
 
 ### Bandit Rules
 
-Bandits share the same Renown level as players. {{VAL:BANDITS.Bandit Domain Value}}
+{{VAL:BANDITS.Bandit Domain Value}}
 
 All players are At War with all Bandits and their camps. Players abstain on all Bandit actions, but innate modifiers can still apply and cause the action to Fail.
 

@@ -8,15 +8,16 @@ SIMPLE = True
 # build_all_CE.bat: set PHASES=1|0. On: no Council vote: the Council Phase is the Works Phase (each player performs the Era's
 # Industry actions, no Envoy); in Spring the Diplomacy Phase (offers between players) replaces the Works Phase, the only one
 PHASE_REFORM = _os.environ.get("RENOWN_PHASES", "1") == "1"
-# Toggle (Dec 6 2026, designer): players read "Claim" for Envoy: "press a Prowess Claim", the Court Phase (was Envoy Phase),
-# the Claim Table. Display only (CLAIM_DISPLAY below): data keys, data strings, effect_registry patterns and the code keep "Envoy".
+# Toggle (Dec 6 2026, designer): players read another word for Envoy, the Court Phase (was Envoy Phase).
+# Dec 7 2026 (designer): the word is Edict ("issue a Prowess Edict", the Edict Table; was Claim, "press a Prowess Claim").
+# Display only (CLAIM_DISPLAY below): data keys, data strings, effect_registry patterns and the code keep "Envoy".
 # build_all_CE.bat: RENOWN_CLAIMS=1|0. The rules prose that differs sits in {{IF:CLAIM_TERMS}} blocks.
+# Dec 7 2026 (designer): the score players win by prints as Renown (data keys, EDICTS and the code still say Edict), and the
+# shared progress track that sets the Era is the Season count (+1 each Rest Phase, with the Season; keys still say renown).
 CLAIM_TERMS = _os.environ.get("RENOWN_CLAIMS", "1") == "1"
-# Toggle (Dec 4 2026): True = completing an Edict raises the Renown tracker by 1 (Edicts speed up the Era);
-# False = Renown comes from the Rest Phase only, so each Era opens on a fixed turn (ERAS thresholds unchanged).
-EDICT_RENOWN = False
+# EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.0.4"
+VERSION = f"0.5.0.5"
 # ── DICE ─────────────────────────────────────────────────────────────────────
 # Single source for die size, shared with the combat engines. Every threshold
 # string below is an f-string built from these, so changing the die rewrites the
@@ -53,7 +54,7 @@ SPOILS_OF_WAR_PLAYER = 10000   # Dec 5 2026 (designer): a Battle won against ano
 INTERCEPT_EXTORT_PER_CRAFT = 100   # Intercept Caravan: Extort this x target's Craft when they have no Trade Income
 WEALTH_EDICT_GOLD    = 50000
 # Grand Auctions (Dec 3 2026, designer) — back end only: not in the rules text or the board yet.
-# Every Summer from turn GRAND_AUCTION_FROM_TURN, at the start of Summer (before the Muster Phase and every other step), each prize
+# Every Summer from turn GRAND_AUCTION_FROM_TURN, at the start of Summer (before the Works Phase and every other step), each prize
 # below that no player has won yet is auctioned, one at a time in the order listed; each prize is won once per game.
 # Open ascending: the first bid is at least GRAND_AUCTION_MIN, each raise at least GRAND_AUCTION_RAISE, and bidding ends when every
 # other player has passed. The winner pays the bid, split evenly among all other players (each share rounds down to the nearest 100).
@@ -65,7 +66,7 @@ GRAND_AUCTION_DOMAIN_POINTS = 4
 GRAND_AUCTION_PRIZES = {
     "Second Heritage":       "Gain a second Heritage that no player holds; you keep your own. You don't gain its starting pieces.",
     "Extra Monument":        "Choose a Monument you don't have (another player may have completed it): place it in a Ward of its own, "
-                             "active at once. It doesn't score a Monument Edict. One no player has completed now counts as taken.",
+                             "active at once. It doesn't score a Monument's Renown. One no player has completed now counts as taken.",
     "Domain Points":         f"Gain {GRAND_AUCTION_DOMAIN_POINTS} Domain Points and spend them at once.",
     "Additional Settlement": "May have an additional Settlement.",
     "Additional Army":       "May have an additional Army.",
@@ -290,7 +291,7 @@ GLOSSARY = {
     "Tactic":        "A choice both players make secretly and reveal together each Skirmish; it can shift Initiative, Strike, and Save rolls.",
     RANGER:         "Your Armies may carry a Ranged Weapon as their secondary weapon, as well as a Melee Weapon.",
     ADVANCED_RANGER: f"Your Armies may carry a {ONE_SHOT} Ranged Weapon and a second Ranged Weapon instead of a Melee Weapon: the {ONE_SHOT} weapon in the first Skirmish, the other Ranged Weapon after it.",
-    "Monument":      "A Domain's capstone Holding. Each Monument is unique: one per game, no duplicates. Its Monument Edict counts for the player who controls its Settlement, while it isn't Damaged.",
+    "Monument":      "A Domain's capstone Holding. Each Monument is unique: one per game, no duplicates. Its Renown counts for the player who controls its Settlement, while it isn't Damaged.",
 
     # ── Empire keywords (referenced by Pursuits/Factions; DRAFTED — review wording) ──
     "Faith X":       "Gain X Faith: each Faith raises your Public Order track by 1 when resolved.",
@@ -335,7 +336,7 @@ GLOSSARY = {
     "Domain":        "One of the four Domains: Industry, Prowess, Cunning, Piety. Spend Domain Points to raise its value; the value sets your Standing there.",
     "Domain Point":  "Gain {DOMAIN_POINTS_PER_TURN} each Rest Phase; spend to raise a Domain value by 1.",
     "Public Order":  f"A track from {PO_MIN} to {PO_MAX}, adjusted each turn by Faith minus Doubt; its band applies cumulative effects (see the Public Order table).",
-    "Edict":         "A scoring achievement." + (" Grants the Realm +1 Renown every time one is achieved." if EDICT_RENOWN else ""),
+    "Renown":        "The score: earned from the achievements in the Renown table. The side with the most Renown wins.",   # Dec 7 2026: was "Edict"
 
     # ── World ──
     "Bandit":        "Neutral hostile force; Bandit Camps spawn in Outlaw Country and on low Public Order.",
@@ -1457,7 +1458,7 @@ NODES = {
         "monument": False},
     "Smuggler's Nook": {
         "group": "g_secrecy",
-        "unlock": "Established Cunning",
+        "unlock": "Rising Cunning",   # Dec 7 2026 (designer): was Established Cunning
         "innate": "Whenever you perform a Cunning Action, gain Faith +1",
         "efficient": ["Secret Cellar"],
         "monument": False},
@@ -1470,7 +1471,7 @@ NODES = {
     "Rogue Network": {
         "group": "g_secrecy",
         "unlock": "Established Cunning",
-        "innate": "Immune Local Unrest; Whenever any player or Bandit performs a Cunning action, it Extorts 1000 more from its target",   # Dec 3 2026 (designer): + Immune Local Unrest
+        "innate": "Immune Local Unrest; Whenever any player or Bandit performs a Cunning action, it Extorts 1000 more from its target; Bandit Camps and Armies within your Province don't target you and instead target another player at random",   # Dec 3 2026 (designer): + Immune Local Unrest; Dec 6 2026: + the camp redirect (from Outlaw Rookery)
         "efficient": ["Smuggler's Nook"],
         "monument": False},
     "Black Market": {
@@ -1822,7 +1823,7 @@ NODES = {
     "Outlaw Rookery": {
         "group": "g_secrecy",
         "unlock": "Sovereign Cunning",
-        "innate": "In Spring: Extort the whole Treasury of every Bandit Camp within your Province; Bandit Camps and Armies within your Province don't target you and instead target another player at random", #gain Immune Uprising (your Uprising spawns no Bandit Camps); 
+        "innate": "In Spring: Extort the whole Treasury of every Bandit Camp within your Province; In Spring: you may perform Foster Rebellion",   # Dec 6 2026 (designer): the camp redirect moved to Rogue Network; + In Spring: you may perform Foster Rebellion. Older note: gain Immune Uprising (your Uprising spawns no Bandit Camps); 
         "efficient": "Syndicate Hub",
         "monument": True},
     "Advanced Blast Furnace": {
@@ -2489,7 +2490,7 @@ FACTIONS = {
         'difficulty': 'High',
         'strength': 'High',
         'mechanic_name': 'Reckless',
-        'summary': 'Strong Cunning Envoys; Secret Cellar; Prowess Envoys always pass; no Alliances, Diplomacy or Renown into Piety; Industry 3 max',
+        'summary': 'Strong Cunning Envoys; Secret Cellar; Prowess Envoys always pass; no Alliances, Diplomacy or Domain Points into Piety; Industry 3 max',
         'mechanic': "Authority +1 on your Cunning actions targeting a player with Public Order 2 or higher. You begin the game with a Secret Cellar (no Ward, Natural). You can't be in an Alliance or participate in the Diplomacy Phase. A Prowess Envoy you send can't fail or be condemned & will instead pass. You cannot put Domain Points into Piety, nor have more than 6 in Industry.",
         'pair': 'Outlaw Rookery, Marshal Tiltyard',
         'complement': 'Outrider Intercept Post',
@@ -2975,14 +2976,15 @@ WARD_RULE = WARD_RULES[WARD_MODEL].format(**{k: v["wards"] for k, v in SETTLEMEN
 # Wavering Devotion (Piety rule): while your Public Order is below this value, you can't send Piety Envoys.
 FAITH_FICKLE_PO = 0
 
-# Era progression: shared-Renown thresholds; caps on armies/cities; influence.
-# council_actions_per_envoy = the Era's Works actions in Fall's Works Phase (Nov 30 2026: 1 / 2 / 3 / 4, the only Works Phase)
+# Era progression: Season count thresholds (the "renown" key; Dec 7 2026 the track prints as the Season count); caps on armies/cities; influence.
+# council_actions_per_envoy = Works actions in Summer's Works Phase: flat 2 in every Era (Dec 7 2026, designer: "stronger earlier,
+# weaker later"; was 1 / 2 / 3 / 4 in Fall). Keep equal to WORKS_PHASE_ACTIONS.
 ERAS = {
-    "Founding":  {"renown": 1,  "armies": 2, "cities": 0, "max_settlements": 1, "influence_per_turn": 1, "rank": 1, "council_envoys": 1, "council_actions_per_envoy": 1, "personal_envoys": 1, "actions_per_envoy": 1, "po_scale_neg": 1, "po_scale_pos": 1, "unlocks": ""},
+    "Founding":  {"renown": 1,  "armies": 2, "cities": 0, "max_settlements": 1, "influence_per_turn": 1, "rank": 1, "council_envoys": 1, "council_actions_per_envoy": 2, "personal_envoys": 1, "actions_per_envoy": 1, "po_scale_neg": 1, "po_scale_pos": 1, "unlocks": ""},
     "Ascension": {"renown": 8,  "armies": 3, "cities": 1, "max_settlements": 2, "influence_per_turn": 2, "rank": 2, "council_envoys": 1, "council_actions_per_envoy": 2, "personal_envoys": 1, "actions_per_envoy": 1, "po_scale_neg": 2, "po_scale_pos": 1, "unlocks": "May Declare War and Expand"},
-    "Eminence":  {"renown": 18, "armies": 4, "cities": 2, "max_settlements": 3, "influence_per_turn": 3, "rank": 3, "council_envoys": 1, "council_actions_per_envoy": 3, "personal_envoys": 1, "actions_per_envoy": 2, "po_scale_neg": 3, "po_scale_pos": 1, "unlocks": "May form Military Alliances"},
-    "Zenith":    {"renown": 30, "armies": 5, "cities": 3, "max_settlements": 4, "influence_per_turn": 4, "rank": 4, "council_envoys": 1, "council_actions_per_envoy": 4, "personal_envoys": 2, "actions_per_envoy": 2, "po_scale_neg": 4, "po_scale_pos": 1, "unlocks": "May form Defensive Alliances"},
-    "Collapse":  {"renown": 40, "armies": 5, "cities": 3, "max_settlements": 4, "influence_per_turn": 4, "rank": 4, "council_envoys": 1, "council_actions_per_envoy": 4, "personal_envoys": 2, "actions_per_envoy": 2, "po_scale_neg": 4, "po_scale_pos": 1, "unlocks": "Begin Decline"},
+    "Eminence":  {"renown": 18, "armies": 4, "cities": 2, "max_settlements": 3, "influence_per_turn": 3, "rank": 3, "council_envoys": 1, "council_actions_per_envoy": 2, "personal_envoys": 1, "actions_per_envoy": 2, "po_scale_neg": 3, "po_scale_pos": 1, "unlocks": "May form Military Alliances"},
+    "Zenith":    {"renown": 30, "armies": 5, "cities": 3, "max_settlements": 4, "influence_per_turn": 4, "rank": 4, "council_envoys": 1, "council_actions_per_envoy": 2, "personal_envoys": 2, "actions_per_envoy": 2, "po_scale_neg": 4, "po_scale_pos": 1, "unlocks": "May form Defensive Alliances"},
+    "Collapse":  {"renown": 40, "armies": 5, "cities": 3, "max_settlements": 4, "influence_per_turn": 4, "rank": 4, "council_envoys": 1, "council_actions_per_envoy": 2, "personal_envoys": 2, "actions_per_envoy": 2, "po_scale_neg": 4, "po_scale_pos": 1, "unlocks": "Begin Decline"},
 }
 # PHASE_REFORM, Spring's Diplomacy Phase: how many agreements a player may complete (each with a different partner)
 for _en, _n in {"Founding": 1, "Ascension": 1, "Eminence": 2, "Zenith": 2, "Collapse": 1}.items():   # Collapse 1: Dec 5 2026 (designer)
@@ -3014,7 +3016,7 @@ PO_BANDS = {
      #7: ("Pious",         "Immune Deficit", None),
      #8: ("Holy",          "Immune to Spread Gospel", None),
      #9: ("Sanctified",    "Immune to Send Missionaries", None),
-    10: ("Living Saints", "Begin Pious Timer Edict", None),
+    10: ("Living Saints", "Begin Pious Timer", None),
 }
 
 def po_scale(level, era="Founding"):
@@ -3119,18 +3121,25 @@ BANDIT_OPTIONS = {
 # Spring (Nov 28 2026): written in full here from PHASE_REFORM and BANDIT_OPTIONS (no later rewrite). The Diplomacy Phase
 # takes the Works Phase's place; the Envoy Phase runs as usual. Spring places camps only from an Uprising since last Spring
 # (spring_spawn on: every player's Spring camp too), after the Spring Bandit Mechanics grow the camps.
+# Dec 7 2026 (designer): actions each player performs in the Summer Works, Winter Cunning and Spring Piety Phases
+WORKS_PHASE_ACTIONS = 2
+CUNNING_PHASE_ACTIONS = 1
+PIETY_PHASE_ACTIONS = 1
 _SPRING_NO = ("" if BANDIT_OPTIONS["spring_mechanics"] else "No Bandit Actions. ") + (
-    "Diplomacy Phase." if PHASE_REFORM
+    f"Diplomacy Phase, then Piety Phase ({PIETY_PHASE_ACTIONS} Piety action each)." if PHASE_REFORM
     else "No Council Phase or Diplomacy Actions.")
 _SPRING_SPAWN = ("Bandit Camps Spawn." if BANDIT_OPTIONS["spring_spawn"]
                  else "Bandit Camps from an Uprising since last Spring Spawn.")
-# Nov 30 2026: each Season's phase 2 (COUNCIL_SEASON, below) leads its effect
-_SUMMER_PH, _FALL_PH, _WINTER_PH = ("Muster Phase. ", "Works Phase. ", "") if PHASE_REFORM else ("", "", "")   # Dec 6 2026: Winter has no phase of its own (its Negotiation Phase removed)
+# Nov 30 2026: each Season's phase 2 (COUNCIL_SEASON, below) leads its effect. Dec 7 2026 (designer): Works in Summer (2 actions),
+# Muster in Fall, a Cunning Phase in Winter (1 Cunning action, alongside tax and the year's bill), a Piety Phase in Spring after
+# the Diplomacy Phase (1 Piety action); none is voted. The Season text carries everything that Season does, in one place.
+_SUMMER_PH, _FALL_PH, _WINTER_PH = ((f"Works Phase ({WORKS_PHASE_ACTIONS} Works actions each). ", "Muster Phase (1 Muster action each). ",
+                                     f"Cunning Phase ({CUNNING_PHASE_ACTIONS} Cunning action each). ") if PHASE_REFORM else ("", "", ""))
 SEASONS = {
     "Winter": {"name": "Freezing",    "effect": f"{_WINTER_PH}All Armies gain Speed -5; Siege Timers don't count down. Tax income collected."},
     "Spring": {"name": "Planning",    "effect": f"{_SPRING_NO} {_SPRING_SPAWN} Trade Income collected."},
     "Summer": {"name": "Campaigning", "effect": f"{_SUMMER_PH}All Armies gain Speed +5"},
-    "Fall":   {"name": "Harvest",     "effect": f"{_FALL_PH}Income from Holdings in Hamlets is doubled."},
+    "Fall":   {"name": "Harvest",     "effect": f"{_FALL_PH}Income from Holdings in Hamlets collected again."},   # Dec 6 2026 (designer): collected a second time, not doubled
 }
 
 # Trade & income constants (Rules: Trade & Income Rules).
@@ -3526,7 +3535,7 @@ ACTIONS = {
     'Lay Siege': {
         'domain': 'Prowess',
         'cost': 'None',
-        'requires': '',
+        'requires': 'Rising Prowess',   # Dec 6 2026 (designer): Standing tiers for actions
         'effect': "Move one of your Armies up to its Speed in Territories, ending adjacent to an at-war Settlement, then begin a Siege (see Siege Warfare).",
         'endorsed': 'Perform a Prowess action.',
         'notes': list(_PROWESS_NOTES),
@@ -3553,7 +3562,7 @@ ACTIONS = {
     'Pillage': {
         'domain': 'Prowess',
         'cost': 'None',
-        'requires': 'Rising Prowess',
+        'requires': 'Established Prowess',   # Dec 6 2026 (designer): Standing tiers for actions
         'effect': "Move one of your Armies up to its Speed in Territories, ending within Reach of an at-war player's Settlement without an active Siege Timer. While that Army remains within Reach of that Settlement and doesn't Battle, Lay Siege or March, it may Extort that Settlement's Holding income (the gold its Holdings give in Summer) in the Season step of every Season. A Settlement may be Pillaged once per Empire Phase. Pillage ends if [war ends / army leaves Reach / Settlement is besieged].",
         'endorsed': 'Perform a Prowess action.',
         'notes': list(_PROWESS_NOTES),
@@ -3561,7 +3570,7 @@ ACTIONS = {
     'March': {
         'domain': 'Prowess',
         'cost': 'None',
-        'requires': '',
+        'requires': 'Rising Prowess',   # Dec 6 2026 (designer): Standing tiers for actions
         'effect': f"Move one of your Armies up to {MARCH_MULTIPLIER}× its Speed in Territories.",
         'endorsed': 'Perform a Prowess action.',
         'notes': list(_PROWESS_NOTES),
@@ -3594,7 +3603,7 @@ ACTIONS = {
     'Foster Rebellion': {
         'domain': 'Cunning',
         'cost': '1000 gold',
-        'requires': '',
+        'requires': 'Established Cunning',   # Dec 6 2026 (designer): Standing tiers for actions
         # Dec 4 2026 (designer): the camp is placed at once (was: at the next Bandit Mechanics step)
         'effect': (f'Choose a player, then a Territory at least Range {OUTLAW_BUFFER_RANGE} from every Settlement: it becomes Outlaw Country and a Bandit Camp of {BANDIT_CAMP_START} Retinues is placed on it.'
                    if BANDIT_OPTIONS.get("outlaw_grows") else
@@ -3605,7 +3614,7 @@ ACTIONS = {
     'Raze': {
         'domain': 'Cunning',
         'cost': '1000 gold',
-        'requires': '',
+        'requires': 'Rising Cunning',   # Dec 6 2026 (designer): Standing tiers for actions
         'effect': f"Choose another player's Settlement, then choose active Infrastructure in it, or the top-most Holding of one of its Wards that isn't Damaged or under a Build Timer: it becomes Damaged, and its effects are inactive until Repaired. If the top-most Holding of a Ward is under a Build Timer, you may choose it instead and increase that Build Timer by 2.",
         'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
         'notes': ["A Wonder has Immune Razed and can't be targeted."],
@@ -3613,7 +3622,7 @@ ACTIONS = {
     'Destabilize': {
         'domain': 'Cunning',
         'cost': '1000 gold',
-        'requires': '',
+        'requires': 'Established Cunning',   # Dec 6 2026 (designer): Standing tiers for actions
         'effect': f"Choose a player. Next Winter, in the Season step, Extort one settlement's tax income. Each settlement can only be Destabilized once per Winter.",
         'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
         'notes': ["If multiple players extort the same player, the player with the highest Cunning value chooses which settlement(s) are extorted first. In the event of a tie, or if there are not enough settlements, the Extort value is divided equally."],
@@ -3621,30 +3630,37 @@ ACTIONS = {
     'Sabotage': {
         'domain': 'Cunning',
         'cost': '1000 gold',
-        'requires': '',
+        'requires': 'Rising Cunning',   # Dec 6 2026 (designer): Standing tiers for actions
         'effect': f'Choose an Army; that Army gains Blocked.',
         'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
         'notes': [],
     },
     
-    'Spread Truth': {
+    'Hold Rites': {   # Dec 6 2026 (designer): the default Piety action (prayer); Papal Palace waives its cost
         'domain': 'Piety',
         'cost': 'Doubt 1',
         'requires': '',
+        'effect': 'Gain Faith 2.',
+        'endorsed': 'Recoup Doubt.',
+    },
+    'Spread Truth': {
+        'domain': 'Piety',
+        'cost': 'Doubt 1',
+        'requires': 'Established Piety',   # Dec 6 2026 (designer): Rising -> Established (its Doubt grows with table size)
         'effect': 'Each non-allied player gains Doubt 1. Each allied player gains Faith 1.',
         'endorsed': 'Recoup Doubt.',
     },
     'Send Missionaries': {
         'domain': 'Piety',
         'cost': 'Doubt 1',
-        'requires': '',
+        'requires': 'Rising Piety',   # Dec 6 2026 (designer): Hold Rites is the Untested Piety action
         'effect': 'Choose a target player or Alliance. If the target is outside your Alliance, each player in it gains Doubt 2. If the target is inside your Alliance, each other allied player gains Faith 2.',
         'endorsed': 'Recoup Doubt.',
     },
     'Tithe': {
         'domain': 'Piety',
         'cost': 'Doubt 1',
-        'requires': '',
+        'requires': 'Established Piety',   # Dec 6 2026 (designer): Standing tiers for actions
         'effect': 'Choose a player. Extort 10% of their Treasury (round down to the nearest 100, minimum 0).',
         'endorsed': 'Recoup Doubt.',
     },
@@ -3672,7 +3688,7 @@ ACTIONS = {
     'Improve': {
         'domain': 'Industry',
         'cost': "By its tier (see Infrastructure)",
-        'requires': '',
+        'requires': 'Rising Industry',   # Dec 6 2026 (designer): Standing tiers for actions
         'effect': 'Choose an unlocked, available Infrastructure and set a Build Timer equal to its build time. When it completes, the Infrastructure becomes active in every Settlement in your Province.',
         'endorsed': 'Perform a Repair action.',   # Dec 2 2026: was Recoup 2000
         'notes': ['You must have at least one Infrastructure from the prior tier before building the next tier.', 'A Wonder is built in your capital; you build one Wonder at a time.'],
@@ -3777,7 +3793,7 @@ ALLIANCE_RULES = [
 ]
 
 # ── EDICTS / WIN CONDITIONS ──────────────────────────────────────────────────
-# Completing an Edict raises the Renown tracker by 1 while EDICT_RENOWN is on. Each player may complete each
+# Players read Edicts as Renown (Dec 7 2026). Each player may complete each
 # Edict once ("unique": once per game, first player only). Whoever has completed the most when the Last Alliance Standing
 # condition is met wins.
 EDICT_STREAK_TURNS = 5      # consecutive-turn Edicts (Wealth, Living Saints, Imperium, Duress)
@@ -3787,8 +3803,8 @@ DURESS_SOURCES = "cunning"
 _DURESS_BY = ("one of your Cunning actions or one of your Holdings' effects" if DURESS_SOURCES == "cunning" else "an action or effect of yours")
 GAME_TURN_LIMIT = 50        # the game ends after this turn if Last Alliance Standing hasn't ended it first
 # Decline (Dec 4 2026, designer): the late game grows costly every turn so gold saved earlier decides the end. Toggle with DECLINE.
-# Dec 5 2026 (designer): the Decline begins with the Era whose unlocks name it (Collapse, Renown 40). DECLINE_TABLE rows count
-# the turns of the Decline: 1 is the turn after the Collapse Era begins. Renown rises 1 a turn (EDICT_RENOWN off), so Collapse
+# Dec 5 2026 (designer): the Decline begins with the Era whose unlocks name it (Collapse, Season count 40). DECLINE_TABLE rows count
+# the turns of the Decline: 1 is the turn after the Collapse Era begins. The Season count rises 1 a turn, so Collapse
 # begins on turn 40 and the rows fall on turns 41-50 as before. Each Empire Phase of a listed Decline turn, every player gains
 # that row's Doubt, pays its Upkeep once and pays its Supply once for each Army they hold (every Season, on top of the Winter
 # bill). Edit the rows to change the ramp; a Decline turn not listed has none.
@@ -3818,8 +3834,8 @@ EDICT_UNIQUE = _os.environ.get("RENOWN_EDICT_UNIQUE", "0") == "1"
 # first time; two or more players completing the same one in the same turn: no one scores it, and it can't be scored later.
 EDICT_UNIQUE_RULE = ("Sovereign Standing, Monument and Wonder can be completed many times: each Domain's Sovereign Standing scores for the first "
                      "player to reach it, each Monument scores for the player who completes it (each Monument is unique), and each Wonder scores for the first player to complete it. "
-                     "A Monument or Wonder Edict counts for the player who controls its Settlement (a Wonder stands in its builder's capital); a Monument's doesn't count while it's Damaged. "
-                     "Vassalize and Duress score once for each player Vassalized or held under Duress for the first time. Every other Edict scores once per game, for the first player to "
+                     "A Monument's or Wonder's Renown counts for the player who controls its Settlement (a Wonder stands in its builder's capital); a Monument's doesn't count while it's Damaged. "
+                     "Vassalize and Duress score once for each player Vassalized or held under Duress for the first time. Every other achievement scores once per game, for the first player to "
                      "complete it. If two or more players complete the same one in the same turn, no one scores it, and it can't be scored later.")
 _NUMWORD = {1:"one",2:"two",3:"three",4:"four",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten"}
 
@@ -3831,11 +3847,11 @@ IMPERIUM_PCT = 50
 _IMPERIUM_TEXT = (f"Your side (your Alliance with its members' Vassals; in no Alliance, you and your Vassals) has more than {IMPERIUM_PCT}% of "
                   "the Realm's land Territories (every Territory but Water and Impassable ones) under its Uncontested Control: Controlled by a member of the side and by no player outside it")
 EDICTS = {
-    "Sovereign Standing": {"type": "Standing",  "per": "first", "requirement": f"Be the first player to reach a Sovereign Standing (Domain value {_ST['Sovereign']}) in a Domain. One Edict per Domain."},
-    "Monument":           {"type": "Build",     "per": "first", "held": True, "requirement": "Complete a Monument Holding. One Edict per Monument. It counts for the player who controls its Settlement, while the Monument isn't Damaged."},   # Dec 3 2026 (designer): Monuments are unique, the Edict is tied to each   # Dec 3 2026 (designer): held — Captured with its Settlement, off while Damaged
-    "Wonder":             {"type": "Improve",   "per": "first", "held": True, "requirement": "Be the first player to complete a Wonder (built in your capital). One Edict per Wonder. It counts for the player who controls that Settlement."},   # Dec 3 2026 (designer): held with the capital
+    "Sovereign Standing": {"type": "Standing",  "per": "first", "requirement": f"Be the first player to reach a Sovereign Standing (Domain value {_ST['Sovereign']}) in a Domain. 1 Renown per Domain."},
+    "Monument":           {"type": "Build",     "per": "first", "held": True, "requirement": "Complete a Monument Holding. 1 Renown per Monument. It counts for the player who controls its Settlement, while the Monument isn't Damaged."},   # Dec 3 2026 (designer): Monuments are unique, the Edict is tied to each   # Dec 3 2026 (designer): held — Captured with its Settlement, off while Damaged
+    "Wonder":             {"type": "Improve",   "per": "first", "held": True, "requirement": "Be the first player to complete a Wonder (built in your capital). 1 Renown per Wonder. It counts for the player who controls that Settlement."},   # Dec 3 2026 (designer): held with the capital
     "Wealth":             {"type": "Economy",   "turns": EDICT_STREAK_TURNS, "unique": True, "requirement": f"Hold {WEALTH_EDICT_GOLD:,} gold in your Treasury for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns. Only the first player to complete it scores it."},
-    "Vassalize":          {"type": "Conquest",  "per": "target", "requirement": "Vassalize a rival player (control their capital" + ("" if VASSAL_CAPITAL_ONLY else " with no other settlements/armies under them") + "). One Edict for each player Vassalized for the first time."},
+    "Vassalize":          {"type": "Conquest",  "per": "target", "requirement": "Vassalize a rival player (control their capital" + ("" if VASSAL_CAPITAL_ONLY else " with no other settlements/armies under them") + "). 1 Renown for each player Vassalized for the first time."},
     "Living Saints":      {"type": "Piety",     "turns": EDICT_STREAK_TURNS, "unique": True, "requirement": f"Sustain Public Order {PO_MAX} (Living Saints) for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns (Pious Timer). Only the first player to complete it scores it."},   # Dec 4 2026 (designer): once per game, first player (was each player once)   # Dec 3 2026 (designer): per player (was first player only)
     "Imperium":           {"type": "Control",   "turns": EDICT_STREAK_TURNS, "unique": True, "side_pct": IMPERIUM_PCT,
                            "requirement": f"{_IMPERIUM_TEXT}, for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns. Only the first side to complete it scores it, for the member who Controls the most of those Territories (a tie: the first of them clockwise from the Host)."},
@@ -3849,7 +3865,6 @@ EDICTS = {
 # ── BANDIT BEHAVIOR ──────────────────────────────────────────────────────────
 # Extends BANDITS with the Cunning-mechanic + army-behavior tables from Rules.
 BANDIT_BEHAVIOR = {
-    "Renown":        "Bandits share the Realm's Renown level.",
     "Domain Value":  BANDITS["Bandit Domain Value"] if BANDIT_OPTIONS["era_standing"] else "+2 Cunning and +2 Prowess per 5 retinues in the camp (e.g. 25 retinues = 10 Cunning = Sovereign).",
     "At War":        "All players are At War with all bandits. Players Abstain all bandit actions, but innate modifiers can still cause them to Fail.",
     "Cunning Roll":  "",   # set below from BANDIT_CUNNING_TABLE (bandit_cunning_text)
@@ -3931,13 +3946,18 @@ COUNCIL_DOMAIN_SPRING = "Diplomacy" if PHASE_REFORM else None  # Spring's Works 
 # Nov 30 2026: each Season has its own phase 2 (PHASE_REFORM). Spring: the Diplomacy Phase; Summer: the Muster Phase (each player
 # performs MUSTER_PHASE_ACTIONS Muster action, a Prowess action, paying its cost); Fall: the Works Phase (the Era's Works actions,
 # Industry); Winter: none (Tax and the Winter bill are the Season's work). Muster and Industry stay Envoy actions in every Season.
-# Value per Season: (Domain, the one action it is limited to or None, phase name); None = no phase 2 that Season.
+# Value per Season: (Domain, the one action it is limited to or None, phase name[, actions each]); None = no phase 2 that Season.
+# Dec 7 2026 (designer): Works to Summer at a flat WORKS_PHASE_ACTIONS, Muster to Fall, a Winter Cunning Phase; none is voted
+# (each action Passes). Dec 6 2026: no Winter Negotiation Phase; deals run to, and renew in, the Spring Diplomacy Phase.
 COUNCIL_SEASON = {
     "Spring": ("Diplomacy", None, "Diplomacy Phase"),
-    "Summer": ("Prowess", "Muster", "Muster Phase"),
-    "Fall":   ("Industry", None, "Works Phase"),
-    "Winter": None,   # Dec 6 2026 (designer): no Winter Negotiation Phase (added Dec 2); deals run to, and renew in, the Spring Diplomacy Phase
+    "Summer": ("Industry", None, "Works Phase", WORKS_PHASE_ACTIONS),
+    "Fall":   ("Prowess", "Muster", "Muster Phase"),
+    "Winter": ("Cunning", None, "Cunning Phase", CUNNING_PHASE_ACTIONS),
 } if PHASE_REFORM else None
+# a second phase-2 step after a Season's Diplomacy Phase: {Season: (Domain, actions each, phase name)} (Dec 7 2026, designer)
+SEASON_EXTRA = {"Spring": ("Piety", PIETY_PHASE_ACTIONS, "Piety Phase")} if PHASE_REFORM else None
+assert all(e["council_actions_per_envoy"] == WORKS_PHASE_ACTIONS for e in ERAS.values()), "ERAS Works actions != WORKS_PHASE_ACTIONS"
 MUSTER_PHASE_ACTIONS = 1
 # Nov 30 2026: on each Envoy, the other players vote in order of their value in its Domain, highest first ("highest Standing first") (ties clockwise from
 # the Host); off: clockwise from the Host. Effects that make a player vote last still put them last.
@@ -4523,16 +4543,16 @@ GLOSSARY["Root"] = (f"A Holding with no {CHAIN_TERM} requirement: you may start 
 
 
 # ── Rest Phase gains (turn strip / Table End turn) ─────────────────────────────────────────────
-RENOWN_MAX = 40              # Renown stops here; the game continues but no more Renown is gained (Dec 5 2026: 30 -> 40 for the Collapse Era)
-RENOWN_PER_TURN = 1          # Rest Phase step 4 "Gain Renown" — the rules don't state an amount; set here
+RENOWN_MAX = 50              # the Season count stops here (Dec 7 2026, designer: 40 -> 50 so it runs through the Decline; Dec 5 2026: 30 -> 40)
+RENOWN_PER_TURN = 1          # the Season count rises 1 each Rest Phase, with the Season (Dec 7 2026: printed as the Season count)
 DOMAIN_POINTS_PER_TURN = 1   # Rest Phase step 4 / Key Resources: "Domain Points — earned 1 per turn"
-# Most Domain Points one player gains over the game (independent of Renown, which also rises with Edicts).
-# Points also stop once Renown is at RENOWN_MAX, and while every Domain is at its maximum (Sovereign).
+# Most Domain Points one player gains over the game.
+# Points also stop once the Season count is at RENOWN_MAX, and while every Domain is at its maximum (Sovereign).
 # Every Domain starts at 1 (Untested) and the Age's Domain at Rising, so 21 reaches 2 Sovereign + 1 Established when
 # the Age's Domain is one of the three (4 Established or 1 Sovereign + 2 Established with points to spare).
 DOMAIN_MAX = 21
 GLOSSARY["Domain Point"] = (GLOSSARY["Domain Point"].replace("{DOMAIN_POINTS_PER_TURN}", str(DOMAIN_POINTS_PER_TURN))
-                            + f" You gain none once you have gained {DOMAIN_MAX}, once Renown is at {RENOWN_MAX}, or while every Domain is at its maximum.")
+                            + f" You gain none once you have gained {DOMAIN_MAX}, once the Season count is at {RENOWN_MAX}, or while every Domain is at its maximum.")
 
 # ── AI PLAYERS (draft) ───────────────────────────────────────────────────────
 # Decision priorities shared by every AI player, highest first. A culture changes HOW a priority is met
@@ -4544,10 +4564,10 @@ AI_PRIORITIES = [
     ("bandits",    "Manage Bandits: build Cunning Holdings, Armies, Walls and modifiers against them; weighted by the local threat."),
     ("faith",      "Keep Public Order above the bands that hurt the plan (AI_FAITH_AVOID)."),
     ("diplomacy",  "Treat with like-minded cultures (AI_DIPLOMACY by Domain)."),
-    ("holdings",   "Build the Holdings the priorities above (and Monuments / Edicts below) need."),
+    ("holdings",   "Build the Holdings the priorities above (and Monuments / Renown below) need."),
     ("infra",      "Build Infrastructure that helps those priorities."),
     ("monuments",  "Build up toward the culture's Monuments."),
-    ("edicts",     "Act toward Edicts (e.g. Declare War to Vassalize)."),
+    ("edicts",     "Act toward Renown (e.g. Declare War to Vassalize)."),
 ]
 # Public Order band (PO_BANDS key) to stay above, and when: always, or only while that band's effect matters to the plan
 AI_FAITH_AVOID = [
@@ -5109,13 +5129,13 @@ _ALIAS_RE = _re_disp.compile(
 # Constant-keyed terms use their constants.
 # ── Glossary: turn, war, economy and empire terms (after ERAS, SEASONS, SETTLEMENTS, INFRA_TIERS) ──
 GLOSSARY.update({
-    "Renown":          (f"The shared progress track. Gain {RENOWN_PER_TURN} per Rest Phase" + (", and 1 for each Edict completed" if EDICT_RENOWN else "") + "; thresholds raise the Era ("
-                        + ", ".join(f"{k} {v['renown']}" for k, v in ERAS.items() if v["renown"] > 1) + ")."),
-    "Era":             f"The stage of the game, set by Renown: {', '.join(ERAS)}. It sets Envoys, Influence and other limits.",
+    "Season count":    (f"How many Seasons the game has run: it starts at {ERAS['Founding']['renown']} and rises {RENOWN_PER_TURN} each Rest Phase, as the Season advances, up to {RENOWN_MAX}; it sets the Era ("
+                        + ", ".join(f"{k} at Season {v['renown']}" for k, v in ERAS.items() if v["renown"] > 1) + ")."),   # Dec 7 2026: was the "Renown" track
+    "Era":             f"The stage of the game, set by the Season count: {', '.join(ERAS)}. It sets Envoys, Influence and other limits.",
     "Season":          f"{', '.join(SEASONS)}: one per turn, each with its own effect; the Rest Phase advances it.",
     "Empire Phase":    f"The first phase of the turn: Timers, Bandits, Influence and Envoys, income, {SUPPLY_TERM} and {UPKEEP_TERM}, then Public Order.",
     "Envoy Phase":     "Every player sends their Envoys; they are voted on, then resolved Domain by Domain.",
-    "Rest Phase":      "The end of the turn: discard unused Envoys and Influence, advance the Season, score Renown and a Domain Point, pass the Host.",
+    "Rest Phase":      "The end of the turn: discard unused Envoys and Influence, advance the Season (and the Season count), gain a Domain Point, pass the Host.",
     "Treasury":        "The gold you Control.",
     "Insolvent":       (f"You couldn't cover a cost in full: pay what you can, disband Armies, then set buildings {SHUTTER_TERM}. "
                         "Build Timers halt. It ends once your Treasury is above 0 and you can pay everything you owe. "
@@ -5146,7 +5166,7 @@ GLOSSARY_CATEGORIES = [
                        'Rest Phase']),
     ('Envoys & Voting', ['Influence', 'Authority X', 'Envoy', 'Personal Envoy', 'Council Envoy', 'Vote', 'Support X', 'Oppose X',
                          'Max Influence', '[Domain] Authority +X', '[Domain] Max Influence +X', 'Abstain', 'Net Influence', 'Condemned', 'Failed', 'Passed', 'Endorsed', EXPOSED + ' X', BOLSTERED + ' X', PREPARED + ' [Action] X', INDUSTRY_OF_PEACE]),
-    ('Domains & Scoring', ['Renown', 'Domain', 'Domain Point', 'Standing', 'Edict']),
+    ('Domains & Scoring', ['Season count', 'Domain', 'Domain Point', 'Standing', 'Renown']),
     ('Actions', ['Muster', 'Build', 'Improve', 'Repair', 'Settle', 'Expand', 'Move', 'Diplomacy', 'Convert']),
     ('Treaties', ['Treaty', 'Alliance', 'Vassal', 'Suzerain']),
     ('War', ['At War', 'Lay Siege', 'Siege', 'Capture', 'Sack', 'Pillage', 'Sally Forth']),
@@ -5188,8 +5208,8 @@ GLOSSARY_SEE = {
     'Council Phase': 'council-phase', 'Council Envoy': 'council-envoy', 'Intrigue Phase': 'intrigue', 'Tally Phase': 'tally',
     'Vote': 'vote', 'Support X': 'vote', 'Oppose X': 'vote', 'Abstain': 'vote',
     **{t: 'envoy-resolution-table' for t in ('Net Influence', 'Condemned', 'Failed', 'Passed', 'Endorsed')},
-    'Renown': 'renown-track', 'Domain': 'domain-standings', 'Domain Point': 'domain-standings',
-    'Standing': 'domain-standings', 'Edict': 'how-to-win-edicts',
+    'Season count': 'season-count', 'Domain': 'domain-standings', 'Domain Point': 'domain-standings',
+    'Standing': 'domain-standings', 'Renown': 'how-to-win-renown',
     'Settle': 'industry-actions', 'Expand': 'industry-actions', 'Build': 'industry-actions',
     'Improve': 'industry-actions', 'Repair': 'industry-actions',
     'Muster': 'prowess-actions', 'Move': 'prowess-actions',
@@ -5503,9 +5523,15 @@ ESCALATION = {
 
 # ── PHASE_REFORM text (runs last, after GLOSSARY_SEE / NAME_DISPLAY) ──────────────────────────────────────────
 if PHASE_REFORM:
-    GLOSSARY["Council Phase"] = ("Fall's phase after the Empire Phase: clockwise from the Host, each player performs the Era's "
+    GLOSSARY["Council Phase"] = (f"Summer's phase after the Empire Phase: clockwise from the Host, each player performs {WORKS_PHASE_ACTIONS} "
                                  "Works actions (Industry), paying each cost. They aren't Envoys: no Influence or votes, and each one Passes.")
-    GLOSSARY["Muster Phase"] = (f"Summer's phase after the Empire Phase: clockwise from the Host, each player performs "
+    GLOSSARY["Cunning Phase"] = (f"Winter's phase after the Empire Phase: clockwise from the Host, each player may perform {CUNNING_PHASE_ACTIONS} "
+                                 "Cunning action, paying its cost. It isn't an Envoy: no Influence or votes, and it Passes.")
+    GLOSSARY_SEE["Cunning Phase"] = "cunning-phase"
+    GLOSSARY["Piety Phase"] = (f"Spring's step after the Diplomacy Phase: clockwise from the Host, each player may perform {PIETY_PHASE_ACTIONS} "
+                               "Piety action, paying its cost. It isn't an Envoy: no Influence or votes, and it Passes.")
+    GLOSSARY_SEE["Piety Phase"] = "piety-phase"
+    GLOSSARY["Muster Phase"] = (f"Fall's phase after the Empire Phase: clockwise from the Host, each player performs "
                                 f"{MUSTER_PHASE_ACTIONS} Muster action, paying its cost. It isn't an Envoy: no Influence or votes, and it Passes.")
     GLOSSARY_SEE["Muster Phase"] = "muster-phase"
     NAME_DISPLAY["Council Phase"] = ALIASES["Council Phase"] = "Works Phase"
@@ -5519,7 +5545,7 @@ if PHASE_REFORM:
     GLOSSARY["Diplomacy Phase"] = ("Spring's phase after the Empire Phase: players make Diplomacy offers to one another. "
                                    "The only time Diplomacy actions happen.")
     GLOSSARY_SEE["Diplomacy Phase"] = "diplomacy-phase"
-    GLOSSARY_CATEGORIES = [(c, (lambda i: L[:i + 1] + ["Diplomacy Phase", "Muster Phase"] + L[i + 1:])(L.index("Council Phase")) if "Council Phase" in L else L) for c, L in GLOSSARY_CATEGORIES]   # beside the Works Phase
+    GLOSSARY_CATEGORIES = [(c, (lambda i: L[:i + 1] + ["Diplomacy Phase", "Piety Phase", "Muster Phase", "Cunning Phase"] + L[i + 1:])(L.index("Council Phase")) if "Council Phase" in L else L) for c, L in GLOSSARY_CATEGORIES]   # beside the Works Phase
     # no Council vote and no Diplomacy Envoys
     GLOSSARY["Envoy"] = "Your means of acting: declare a Domain and spend 1 Envoy, and if it passes, choose and Perform an action of that Domain. How many you get, and how many actions each Performs, rise with the Era."
     GLOSSARY["Host"] = GLOSSARY["Host"].replace("(Council vote, ", "(")
@@ -5527,51 +5553,62 @@ if PHASE_REFORM:
     GLOSSARY["Diplomacy"] = ("Sign Treaty, Negotiate and End Treaty: offers between players in the Diplomacy Phase "
                              "(Spring's Diplomacy Phase, the only one each year), not sent as Envoys.")
     for _e in ERAS.values():
-        _e["envoys"] = (f"{_e['council_actions_per_envoy']} Works action{'s' if _e['council_actions_per_envoy'] > 1 else ''} in Fall"
+        _e["envoys"] = (f"{_e['council_actions_per_envoy']} Works action{'s' if _e['council_actions_per_envoy'] > 1 else ''} in Summer"
                         f" + {_e['personal_envoys']} Envoy{'s' if _e['personal_envoys'] > 1 else ''}"
                         f" ({_e['actions_per_envoy']} action{'s' if _e['actions_per_envoy'] > 1 else ''} each) per turn")
 
 # ── CLAIM_TERMS: what players read for "Envoy" (runs after PHASE_REFORM, whose glossary text says "Envoy"). Phrases first
-# (longest wins) fix the grammar ("send an Envoy" -> "press a Claim"); the bare nouns catch the rest.
+# (longest wins) fix the grammar ("send an Envoy" -> "issue an Edict"); the bare nouns catch the rest.
 CLAIM_DISPLAY = {
-    'an Envoy of yours': 'your Claim',
-    'Every player sends their Envoys; they are voted on': 'Every player presses their Claims; they are voted on',
-    'declare a Domain and spend 1 Envoy': 'press a Claim in a Domain',
-    'a Cunning Envoy you sent Failed': 'a Cunning Claim you pressed Failed',
-    'send all of your Prowess Envoys': 'press all of your Claims in Prowess',
-    "You can't send Industry Envoys": "You can't press Industry Claims",
-    "you can't send Piety Envoys": "you can't press Piety Claims",
-    'you must send a Prowess Envoy': 'you must press a Prowess Claim',
-    'A Prowess Envoy you send': 'A Prowess Claim you press',
-    'send another Cunning Envoy': 'press another Cunning Claim',
-    'Supports an Envoy you sent': 'Supports a Claim you pressed',
-    'send all Prowess Envoys': 'press all Prowess Claims',
-    "while it's sent and resolved": "while it's pressed and resolved",
-    'choose an Envoy: its sender': 'choose a Claim: the player pressing it',
-    'the player sending it': 'the player pressing it',
-    'except the sender': 'except the player pressing it',
-    'one Envoy you sent': 'one Claim you pressed',
-    'sends an Envoy': 'presses a Claim',
-    'send an Envoy': 'press a Claim',
-    'Envoys lose their voice': 'Claims lose their force',
-    'Envoy Resolution Table': 'Claim Table',
-    'Envoy Resolution table': 'Claim table',
-    'Envoy Outcome table': 'Claim Outcome table',
-    'Resolving an Envoy': 'Resolving a Claim',
-    'Sending an Envoy': 'Pressing a Claim',
-    'During Envoy Declaration': 'While pressing Claims',
-    'Envoy Declaration': 'Press Claims',
-    'Declare Envoys': 'Press Claims',
+    'an Envoy of yours': 'your Edict',
+    'Every player sends their Envoys; they are voted on': 'Every player issues their Edicts; they are voted on',
+    'declare a Domain and spend 1 Envoy': 'issue an Edict in a Domain',
+    'a Cunning Envoy you sent Failed': 'a Cunning Edict you issued Failed',
+    'send all of your Prowess Envoys': 'issue all of your Edicts in Prowess',
+    "You can't send Industry Envoys": "You can't issue Industry Edicts",
+    "you can't send Piety Envoys": "you can't issue Piety Edicts",
+    'you must send a Prowess Envoy': 'you must issue a Prowess Edict',
+    'A Prowess Envoy you send': 'A Prowess Edict you issue',
+    'send another Cunning Envoy': 'issue another Cunning Edict',
+    'Supports an Envoy you sent': 'Supports an Edict you issued',
+    'send all Prowess Envoys': 'issue all Prowess Edicts',
+    "while it's sent and resolved": "while it's issued and resolved",
+    'choose an Envoy: its sender': 'choose an Edict: the player issuing it',
+    'the player sending it': 'the player issuing it',
+    'except the sender': 'except the player issuing it',
+    'one Envoy you sent': 'one Edict you issued',
+    'sent in the Envoy Phase': 'issued in the Court Phase',
+    'Envoy you sent': 'Edict you issued',
+    'Envoys sent': 'Edicts issued',
+    'Envoy you send': 'Edict you issue',
+    'sent as Envoys': 'issued as Edicts',
+    'sends their Envoys': 'issues their Edicts',
+    'send another Envoy': 'issue another Edict',
+    'send all Envoys': 'issue all Edicts',
+    'sends a free Envoy': 'issues a free Edict',
+    'Sent Envoy': 'Issued Edict',
+    'Send an Envoy': 'Issue an Edict',
+    'sends an Envoy': 'issues an Edict',
+    'send an Envoy': 'issue an Edict',
+    'Envoys lose their voice': 'Edicts lose their force',
+    'Envoy Resolution Table': 'Edict Table',
+    'Envoy Resolution table': 'Edict table',
+    'Envoy Outcome table': 'Edict Outcome table',
+    'Resolving an Envoy': 'Resolving an Edict',
+    'Sending an Envoy': 'Issuing an Edict',
+    'During Envoy Declaration': 'While issuing Edicts',
+    'Envoy Declaration': 'Issue Edicts',
+    'Declare Envoys': 'Issue Edicts',
     'Envoy Phase': 'Court Phase',
-    'Envoys & Voting': 'Claims & Voting',
-    'envoys Recoup': 'Claims Recoup',
-    'envoys give': 'Claims give',
-    "An Envoy's": "A Claim's",
-    'an Envoy': 'a Claim',
-    'An Envoy': 'A Claim',
-    "Envoy's": "Claim's",
-    'Envoys': 'Claims',
-    'Envoy': 'Claim',
+    'Envoys & Voting': 'Edicts & Voting',
+    'envoys Recoup': 'Edicts Recoup',
+    'envoys give': 'Edicts give',
+    "An Envoy's": "An Edict's",
+    'an Envoy': 'an Edict',
+    'An Envoy': 'An Edict',
+    "Envoy's": "Edict's",
+    'Envoys': 'Edicts',
+    'Envoy': 'Edict',
 }
 if CLAIM_TERMS:
     NAME_DISPLAY.update(CLAIM_DISPLAY); ALIASES.update(CLAIM_DISPLAY)
@@ -5624,10 +5661,10 @@ for _n in RETINUES:
     for _t in ("supply", "muster"):
         if _n not in SEASONAL_ECONOMY[_t]:
             print(f"  WARN seasons: no {_t} value for {_n} in SEASONAL_ECONOMY['{_t}'] (counts 0)")
-# Season text shown while the seasonal economy is on (the Speed / "Income … is doubled" wording the board reads stays in SEASONS)
+# Season text shown while the seasonal economy is on (the Speed / "Income from Holdings in Hamlets collected again" wording the board reads stays in SEASONS)
 SEASONAL_ECONOMY["effects"] = {
     "Winter": SEASONS["Winter"]["effect"] + f" Pay the year's {UPKEEP_TERM} and each Army's {SUPPLY_TERM}.",
     "Spring": SEASONS["Spring"]["effect"],   # written in full at SEASONS (Trade Income collected)
     "Summer": SEASONS["Summer"]["effect"] + ". Holding income collected.",
-    "Fall": "Holdings in Hamlets pay their Holding income.",
+    "Fall": SEASONS["Fall"]["effect"],   # Dec 7 2026: the Muster Phase and the Hamlets' second Holding income
 }

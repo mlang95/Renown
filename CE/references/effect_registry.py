@@ -192,6 +192,8 @@ REG = {
     "embassy_fail":        ("clause", "hiwf", r"Once per Diplomacy (?:step|Phase)[,:] you may cause a (?:Diplomacy|Sign Treaty) action to fail"),
     "diplo_extort":        ("clause", "hiwf", r"Whenever another player performs a Diplomacy action targeting another player, Extort (\d+) from both players"),
     # Aristocratic Court: m[1] outcome word (Endorsed / Passed, default Passed), m[2] Domain
+    # "In Spring: you may perform Foster Rebellion" (Outlaw Rookery, Dec 6 2026): once that Season's Empire Phase; m[1] Season, m[2] outcome, m[3] the action
+    "season_action":       ("clause", "hiwf", r"^In (Spring|Summer|Fall|Winter)[,:] you may perform (?:an? )?(?:(Endorsed|Passed) )?([A-Z][A-Za-z' ]*[a-z])$"),
     "ep_action":           ("clause", "hiwf", r"Each Empire Phase[,:] perform an? (?:(Endorsed|Passed) )?(Diplomacy|Prowess|Cunning|Piety|Industry) action"),
     "extort_target_faith": ("clause", "hiwf", r"Targets of Extort from (.+?) gain Faith \+(\d+)"),
     "no_sally_forth":     ("clause", "hiwf", r"Settlements you Siege can.t Sally Forth"),

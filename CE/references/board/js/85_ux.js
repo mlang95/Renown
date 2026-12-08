@@ -60,7 +60,7 @@ function hudPopBack(){const st=document.getElementById("hudStore"),pop=document.
   pop.querySelectorAll(":scope > .hp-body > .lsec, :scope > .hp-body > #inflBox").forEach(n=>st.appendChild(n));}
 function hudPopFill(){const pop=document.getElementById("hudPop");if(!pop||!HPOP)return;hudPopBack();const p=D.players[D.active];if(!p)return;
   try{computeAll();renderSettlements();renderInfluence();}catch(e){console.warn("hud pop",e);}
-  const h=hudData(p),k=HPOP,T={gold:"Gold",infl:"Influence",env:"Envoys",po:"Public Order",craft:"Craft · Influence · Extort",dom:"Domains",armies:"Armies",setts:"Settlements",edicts:"Edicts"};
+  const h=hudData(p),k=HPOP,T={gold:"Gold",infl:"Influence",env:"Envoys",po:"Public Order",craft:"Craft · Influence · Extort",dom:"Domains",armies:"Armies",setts:"Settlements",edicts:"Renown"};
   let body="";
   if(k==="gold")body=goldBreakHTML(goldBreak(p.board));
   else if(k==="infl")body=influenceRows(p.board).filter(r=>r.val||r.cnt).map(r=>'<div class="hp-r"'+(r.tip?' title="'+esc(r.tip)+'" style="cursor:help"':'')+'><span>'+kwify(r.k)+(r.tip?' <span class="note">('+esc(r.tip.split("\n").join(", "))+')</span>':'')+(r.cnt>1?' <span class="note">×'+r.cnt+'</span>':'')+'</span><b>'+(r.val>0?'+':'')+r.val+'</b></div>').join("")+

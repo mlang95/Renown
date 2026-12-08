@@ -82,7 +82,7 @@ function boardDiff(a,b){const L=[];
   if((a.po||0)!==(b.po||0))L.push("Public Order "+(a.po||0)+" → "+(b.po||0));
   const da=a.domains||{},db=b.domains||{};new Set([...Object.keys(da),...Object.keys(db)]).forEach(d=>{if((da[d]||0)!==(db[d]||0))L.push(d+" "+(da[d]||0)+" → "+(db[d]||0));});
   if((a.faction||"")!==(b.faction||""))L.push("faction: "+(b.faction||"none"));
-  const ea=a.edictLog||{},eb=b.edictLog||{};Object.keys(eb).forEach(k=>{const n0=(ea[k]||[]).length,n1=(eb[k]||[]).length;if(n1>n0)L.push("Edict progress: "+k+" ("+n1+")");});
+  const ea=a.edictLog||{},eb=b.edictLog||{};Object.keys(eb).forEach(k=>{const n0=(ea[k]||[]).length,n1=(eb[k]||[]).length;if(n1>n0)L.push("Renown progress: "+k+" ("+n1+")");});
   return L;}
 function actFlush(){ACT.t=null;if(!ACT.base){actRebase();return;}let ch=false;const by=meP()?meP().name:"";
   const tag=ACT.undo?ACT.undo:"";ACT.undo=false;
@@ -93,7 +93,7 @@ function actFlush(){ACT.t=null;if(!ACT.base){actRebase();return;}let ch=false;co
     if(L.length>40)L.splice(0,L.length-40);ch=true;});
   const sh=JSON.stringify([D.renown,D.season]);
   if(ACT.shared&&sh!==ACT.shared&&meP()){const [r0,s0]=JSON.parse(ACT.shared),lines=[];
-    if(r0!==D.renown)lines.push("Renown "+r0+" → "+D.renown);if((s0||"")!==(D.season||""))lines.push("Season → "+curSeason());
+    if(r0!==D.renown)lines.push("Season count "+r0+" → "+D.renown);if((s0||"")!==(D.season||""))lines.push("Season → "+curSeason());
     if(lines.length){const L=meP().board.act=meP().board.act||[];L.push({ts:Date.now(),turn:tTurn(),season:curSeason(),by:"",tag,lines});ch=true;}}
   ACT.shared=sh;
   if(ch){ACT.saving=true;try{save();}finally{ACT.saving=false;}if(D.view==="table"&&!editing())renderTable();}}
@@ -141,11 +141,11 @@ function isReady(p){return !!p&&(aiOn(p)||(!!claimOf(p)&&!!(TB().ready||{})[p.id
 function readyCheck(){const seat=seated(),n=seat.filter(isReady).length;return {seat,n,all:seat.length>0&&n===seat.length};}
 async function startGame(){if(!(ADMIN||canHost())){flash("Host or Duke only");return;}
   if(!ADMIN&&!readyCheck().all){flash("every seated player must claim and ready up");return;}
-  if(!confirm("Start the game? Setup begins on this map from a fresh table: boards, Renown, Season and map pieces reset. Players, seats, claims, cultures and "+FAC_TERMS+" carry over. From now on each player acts only on their own board."))return;
+  if(!confirm("Start the game? Setup begins on this map from a fresh table: boards, Season count, Season and map pieces reset. Players, seats, claims, cultures and "+FAC_TERMS+" carry over. From now on each player acts only on their own board."))return;
   const o=newGameState(true);o.map=Object.assign({},o.map||{},{cells:{},outlaw:{},camps:{},markers:[]});o.started=true;
   gameReplace(o);flash("game started");}
 document.getElementById("gameNew").onclick=async()=>{if(!gameAllowed()){flash("only the Host can start a new game");return;}
-  if(!confirm("Start a new game? Players, seats, claims, map and settings are kept; every board, Renown, Season, diplomacy, battle and the Table reset, and the game returns to setup (restrictions off until Start game)."))return;
+  if(!confirm("Start a new game? Players, seats, claims, map and settings are kept; every board, Season count, Season, diplomacy, battle and the Table reset, and the game returns to setup (restrictions off until Start game)."))return;
   if(confirm("Save the current game first?"))await document.getElementById("gameSave").onclick();
   const o=newGameState(),a=AGE_L.find(x=>x.name===o.age);if(a)o.year0=rollAgeYear(a);   // a new game re-rolls the kept Age's starting Year
   gameReplace(o);flash("new game started");};

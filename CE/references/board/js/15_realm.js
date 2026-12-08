@@ -29,7 +29,10 @@ function standingPhaseActions(p){const pt=p&&PT(p),pending=pt&&pt.standingPendin
 // "Each Empire Phase, perform a <Domain> action" on an active Holding (Aristocratic Court): once each Empire Phase, any action of that Domain
 function holdingEpActions(p){const b=p&&p.board;if(!b||tPhase()!=="empire")return [];const done=PT(p).holdingActs||{};
   return srcMatch(b,"ep_action").map(x=>{const fin=x.m[1]?x.m[1][0].toUpperCase()+x.m[1].slice(1).toLowerCase():"Passed",dom=x.m[2],key="ep:"+x.n,id="EPACT:"+p.id+":"+x.n+":"+tTurn();
-    return +done[key]===tTurn()?null:{action:null,fin,source:x.n,tag:"Holding",label:x.n+" · "+fin+" "+dom+" action (each Empire Phase)",key,id,env:{id,owner:p,dom,council:false,votes:[],net:fin==="Endorsed"?3:1,out:fin,done:true,standingSource:x.n}};}).filter(Boolean);}
+    return +done[key]===tTurn()?null:{action:null,fin,source:x.n,tag:"Holding",label:x.n+" · "+fin+" "+dom+" action (each Empire Phase)",key,id,env:{id,owner:p,dom,council:false,votes:[],net:fin==="Endorsed"?3:1,out:fin,done:true,standingSource:x.n}};}).filter(Boolean)
+    // "In Spring: you may perform Foster Rebellion" (Outlaw Rookery, Dec 6 2026): that one action, once in that Season's Empire Phase
+    .concat(srcMatch(b,"season_action").filter(x=>x.m[1]===curSeason()&&(DATA.actions||{})[x.m[3]]).map(x=>{const a=x.m[3],fin=x.m[2]?x.m[2][0].toUpperCase()+x.m[2].slice(1).toLowerCase():"Passed",dom=DATA.actions[a].domain,key="sa:"+x.n,id="SEASACT:"+p.id+":"+x.n+":"+tTurn();
+      return +done[key]===tTurn()?null:{action:a,fin,source:x.n,tag:"Holding",label:x.n+" · "+fin+" "+a+" ("+x.m[1]+")",key,id,env:{id,owner:p,dom,council:false,votes:[],net:fin==="Endorsed"?3:1,out:fin,done:true,standingAction:a,standingSource:x.n}};}).filter(Boolean));}
 // Public Order "Eureka" band ("Select an active Build Timer within a Settlement under your control, reduce that Timer by N"):
 // once each Empire Phase while the band is active (Empire Phase effect stack row)
 function eurekaKey(){const k=Object.keys(PO).map(Number).find(k=>k>0&&/^Eureka$/i.test(String((POB(k)||[])[0]||"")));return k==null?null:k;}
@@ -268,7 +271,7 @@ function realmTableHTML(R){const sm=seatMap(),n=tSeats(),me=meP(),hp=hostP(),sp=
   const unl=EE.unlocks&&EE.unlocks!=="—"?esc(EE.unlocks):'—',unseated=D.players.filter(p=>!Object.values(sm).includes(p));
   return '<div class="rt-wrap"><div class="rt-era note"><b>'+esc(currentEra())+'</b> · Cities <b>'+(EE.cities??'?')+'</b> · Unlocks: '+unl+
       (unseated.length?' · <span>Not seated: '+unseated.map(p=>esc(p.name)).join(", ")+'</span>':'')+'</div>'+
-    '<div class="rt-scroll"><table class="dtable rtable"><thead><tr><th>#</th><th>Player</th><th>Gold</th><th title="Influence left / this turn">Infl</th><th>Envoys</th><th title="Public Order">PO</th><th>Armies</th><th title="Settlements">Setts</th><th>Edicts</th>'+
+    '<div class="rt-scroll"><table class="dtable rtable"><thead><tr><th>#</th><th>Player</th><th>Gold</th><th title="Influence left / this turn">Infl</th><th>Envoys</th><th title="Public Order">PO</th><th>Armies</th><th title="Settlements">Setts</th><th>Renown</th>'+
     DOMAINS.map(d=>'<th class="rt-dh" style="--dc:'+DOMC[d]+'" title="'+d+'">'+d.slice(0,3)+'</th>').join('')+'<th>Status</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';}
 DO.sit=el=>{const p=meP();if(!p)return;const x=PT(p);x.seat=+el.dataset.i;x.seatTs=tnow();rlCommit();};
 DO.stand=(el,e)=>{e.stopPropagation();const p=pOf(el)||meP(),x=PT(p);delete x.seat;delete x.seatTs;rlCommit();};
@@ -315,7 +318,7 @@ function phaseCardHTML(R){
   else if(R.done&&(ph==="council"||ph==="envoy")&&t.phaseTs)h+='<div class="pos">'+(R.spring?'Diplomacy done.':ph==="council"&&RFM?'Works actions ready.':'All Envoys resolved.')+'</div>';
   if(R.councilDom&&!RFM)h+='<div class="note">Council Domain: <b>'+R.councilDom+'</b>'+(R.tieBy?' — tie ('+R.tieBy.cands.join(" / ")+') broken by the Host’s vote ('+esc(R.tieBy.who.name)+')':'')+'</div>';
   if(ph==="council"&&councilOff())h+='<div>Spring — no Council Phase.</div>';
-  if(ph==="rest")h+='<div class="note">Unused Envoys & Influence are discarded · Season +1 · gain Renown · spend a Domain Point · Host passes clockwise.</div>'+
+  if(ph==="rest")h+='<div class="note">Unused Envoys & Influence are discarded · Season +1 (Season count +1) · spend a Domain Point · Host passes clockwise.</div>'+
     '<div class="sea-next" style="--sea:'+seaLook(nextSeason()).c+'"><span class="sea-g">'+seaLook(nextSeason()).g+'</span><span>Next turn: '+seaLine(nextSeason())+'</span></div>'+
     (dpOwed().length?'<div>Domain Points to spend: <b>'+dpOwed().map(p=>esc(p.name)+' '+p.board.dp).join(', ')+'</b></div>':'<div class="pos">Domain Points spent.</div>');
   if(hc){const nx=tNext(ph),vt=(ph==="council"&&!councilOff())||ph==="envoy";
@@ -332,7 +335,7 @@ function phaseCardHTML(R){
       '<div class="tb-row"><label><input type="checkbox" data-do="boardend"'+(boardEndOn()?" checked":"")+'> End turn also runs every board\'s end turn (timers, net gold if auto-apply is on, Public Order, Endurance)</label></div>'+
       '<div class="tb-row"><label><input type="checkbox" data-do="autores"'+(autoRes()?" checked":"")+'> Auto-resolve actions (costs, Faith / Doubt, effects)</label></div>'+
       '<div class="tb-row"><button data-do="autoseat"'+(seatsLocked()?' disabled':'')+'>Auto-seat unseated players</button></div></details>';}
-  {const sk=ph==="council"?({"Diplomacy Phase":"diplomacy","Muster Phase":"muster"})[T_PHL.council]:null;   // each Season's own phase rules
+  {const sk=ph==="council"?({"Diplomacy Phase":"diplomacy","Muster Phase":"muster","Cunning Phase":"cunning","Piety Phase":"piety"})[T_PHL.council]:null;   // each Season's own phase rules
    const pr=(DATA.phaseRules||{})[(ph==="envoy"&&springDiplo())?"diplomacy":(sk&&(DATA.phaseRules||{})[sk]?sk:ph)];if(pr)h+='<details class="tb-rules"><summary class="note">Rules — '+esc(T_PHL[ph])+'</summary><div class="note" style="text-align:left;margin-top:4px">'+mdLite(pr)+'</div></details>';}
   h+='<div class="rl-you note">You: '+(me?tName(me):'—')+(lockOn()?'':' · <label><input type="checkbox" data-do="hotseat"'+(HOTSEAT?" checked":"")+'> hot-seat (act for anyone)</label>')+'</div>';
   return h+'</div>';}
@@ -446,7 +449,7 @@ function dockHTML(R){
       (mods().battle?'':'<div class="note">Battle module is off (⋯ ▸ modules).</div>'));}
   // 10. Rest Phase: Domain Points
   if(ph==="rest"){{const N=TB().edictNews;if(N&&N.turn===tTurn()&&N.list.length)
-      h+=dockCard("Edicts completed",N.list.map(n=>'<div class="tb-row"><b>'+esc(n.p)+'</b><span style="flex:1">'+esc(n.name+(n.lab?" ("+n.lab+")":""))+'</span>'+(+RC.EDICT_RENOWN?'<span class="note">Renown +1</span>':'')+'</div>').join(""),"now");}
+      h+=dockCard("Renown earned",N.list.map(n=>'<div class="tb-row"><b>'+esc(n.p)+'</b><span style="flex:1">'+esc(n.name+(n.lab?" ("+n.lab+")":""))+'</span>'+'</div>').join(""),"now");}
     const L=(HOTSEAT||ADMIN?D.players:[me]).filter(p=>p&&(p.board.dp||0)>0);
     L.forEach(p=>{h+=dockCard("Domain Point — "+esc(p.name),'<div class="tb-row" style="flex-wrap:wrap">'+dpButtons(p,D.players.indexOf(p))+'</div>',"now");});}
   // 11. Loans
@@ -552,7 +555,7 @@ function drawersHTML(R){
   const dr=(id,title,body,sub)=>{const op=rlOpen(id,id==="rlLog");return '<details class="rl-dr" id="'+id+'" data-keep="'+(id==="rlLog"?1:0)+'"'+(op?' open':'')+'><summary><b>'+title+'</b>'+(sub?' <span class="note">'+sub+'</span>':'')+'</summary><div class="rl-db">'+(op?body():'')+'</div></details>';};
   const bst=Math.max(0,...D.players.map(edictTotal));
   return dr("rlLog","Turn log",()=>turnLogHTML(R))+
-    dr("rlEdicts","Edicts",()=>'<div id="viewRenown"></div>',bst?"most "+bst:"")+
+    dr("rlEdicts","Renown",()=>'<div id="viewRenown"></div>',bst?"most "+bst:"")+
     dr("rlTools","Tools",()=>'<div class="tb-tools">'+mapToolsHTML()+'</div>'+banditPanelHTML()+
       '<div class="tot">'+timerAddHTML()+'</div>'+activeTimersHTML()+(mods().diplomacy?'<div id="viewDash"></div>':''),"map · bandits · timers"+(mods().diplomacy?" · diplomacy":""));}
 // Turn log: one list for the turn (Envoys, Empire Phase, timers, bandits, notices, edits, story), newest turn first; filter chips per device
@@ -626,7 +629,7 @@ function awayHTML(){const P=AWAY_PREV,me=meP();if(!P||!me||!D.started||String(P.
   const ib=(()=>{try{return inboxItems().length;}catch(e){return 0;}})();
   return '<div class="tot dock" style="margin:0 0 6px;padding:8px 10px;border-color:var(--order)"><div class="tb-row"><b style="flex:1">Since you were away</b>'+
     '<span class="note">Turn '+P.turn+' → '+tTurn()+' · last here '+ago+'</span><button data-do="awayClose" data-nav="1" class="tb-mini">✕</button></div>'+
-    '<div class="note">Gold '+n.gold.toLocaleString()+' ('+sgn(dg)+') · Public Order '+n.po+' ('+sgn(dp)+') · Renown '+n.renown+(n.renown!==P.renown?' ('+sgn(n.renown-P.renown)+')':'')+
+    '<div class="note">Gold '+n.gold.toLocaleString()+' ('+sgn(dg)+') · Public Order '+n.po+' ('+sgn(dp)+') · Season '+n.renown+(n.renown!==P.renown?' ('+sgn(n.renown-P.renown)+')':'')+
       ' · '+esc(curSeason())+', '+esc(T_PHL[tPhase()])+(ib?' · <a href="#" data-do="awayInbox" data-nav="1">Inbox '+ib+'</a>':'')+'</div>'+
     (hits.length?'<div class="lbl">Targeted you</div>'+hits.map(x=>'<div class="note">Turn '+x.t+' · '+esc(x.who+" · "+x.act+(x.sub?" ("+x.sub+")":"")+" · "+x.out)+'</div>').join(""):'')+
     (story.length?'<div class="lbl">Story</div>'+story.map(e=>'<div class="note">'+esc(chronDate(e))+' — '+esc(e.txt)+'</div>').join(""):'')+'</div>';}
@@ -652,7 +655,7 @@ function edictProgress(name,p){const e=EDICTS[name]||{},b=p.board,f=(v,n,lab)=>(
   return null;}
 function edictTrackHTML(me){if(!me||!D.started||setupOn()||typeof EDICT_NAMES==="undefined")return "";const b=me.board;
   const done=EDICT_NAMES.filter(n=>edictDone(b,n)),open=EDICT_NAMES.filter(n=>!edictDone(b,n)&&!edictClosed(b,n)).map(n=>({n,pr:edictProgress(n,me)})).filter(x=>x.pr).sort((a,c)=>c.pr.pct-a.pr.pct).slice(0,2);
-  return '<details class="tot dock"><summary class="dk-h">Edicts <span class="note">'+done.length+' done'+(open.length?' · closest: '+esc(open[0].n):'')+'</span></summary>'+
+  return '<details class="tot dock"><summary class="dk-h">Renown <span class="note">'+done.length+' done'+(open.length?' · closest: '+esc(open[0].n):'')+'</span></summary>'+
     (done.length?'<div class="note">Done: '+done.map(esc).join(", ")+'</div>':'')+
     open.map(x=>'<div class="tb-row note"><span style="flex:1"><b>'+esc(x.n)+'</b> — '+esc(x.pr.txt)+'</span><span>'+Math.round(x.pr.pct*100)+'%</span></div>').join("")+'</details>';}
 

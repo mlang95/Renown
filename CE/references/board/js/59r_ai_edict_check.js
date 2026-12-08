@@ -24,17 +24,17 @@ function aiEdictLeader(p){const C=aiEC(),L=aiLeader();if(!C.on||!L||sameP(L.q,p)
   if(r&&r.a==="O")return r;
   if(r&&r.a==="S"&&!/^(friend|like-minded)/.test(r.why||""))return r;   // a treaty it signs with, a mercenary's patron: kept
   if(opposeBlock(p,E)||(r&&/^friend/.test(r.why||"")))return {a:"A",x:0,w:0,why:"no Support for the leader "+E.owner.name};
-  return {a:"O",x:Math.min(Math.max(1,voteCap(p,E.dom||"Prowess",E.council)),C.voteX),w:C.voteW,why:"check the leader "+E.owner.name+" (+"+L.lead+" Edicts)"};};}
+  return {a:"O",x:Math.min(Math.max(1,voteCap(p,E.dom||"Prowess",E.council)),C.voteX),w:C.voteW,why:"check the leader "+E.owner.name+" (+"+L.lead+" Renown)"};};}
 // war and repair
 {const _cand=aiCandidates;aiCandidates=function(p){const L=_cand(p),C=aiEC();if(!C.on)return L;const b=p.board,surv=aiSurvival(p).ok;
   if(C.repair)L.forEach(c=>{if(c.act!=="Repair")return;const k=String(c.sub||"");let ed=false;
     if(k.startsWith("h:")){const q=(b.placed||[]).find(x=>"h:"+x.id===k);ed=!!q&&!q.fac&&!!(R[q.name]||{}).monument&&edictScored("Monument",q.name);}
     else if(k.startsWith("i:"))ed=!!(b.wonders||{})[k.slice(2)]&&edictScored("Wonder",k.slice(2));
-    if(ed){c.score*=C.repairMul;c.why=(c.why||"")+" · its Edict is off while Damaged ×"+C.repairMul;}});
+    if(ed){c.score*=C.repairMul;c.why=(c.why||"")+" · its Renown is off while Damaged ×"+C.repairMul;}});
   const Ld=C.war?aiEdictLeader(p):null;
   if(Ld&&aiTOn()){const q=Ld.q,x=effPair(p.id,q.id),T=aiTemper(p);
     const ok=!x.war&&!x.nap&&!(+x.truce>0)&&!actRestrict(p,"Declare War",q).length&&aiEraAllows("Declare War")&&aiWarEdge(p,q)>=AI_WAR_EDGE&&aiWarHomeOk(p,q);
-    if(ok){const i=L.findIndex(c=>c.act==="Declare War"),why="war on the leader "+q.name+" (+"+Ld.lead+" Edicts, "+Math.round(100*aiWarEdge(p,q))+"% to beat their best)";
+    if(ok){const i=L.findIndex(c=>c.act==="Declare War"),why="war on the leader "+q.name+" (+"+Ld.lead+" Renown, "+Math.round(100*aiWarEdge(p,q))+"% to beat their best)";
       if(i>=0){if(String(L[i].tgt)!==String(q.id))L[i]=Object.assign({},L[i],{tgt:String(q.id),why});}
       else if(T.war>0&&aiWarReady(p,T)){const serves={diplomacy:0.9*T.war/5,edicts:0.6},pc=aiPassChance(p,"Prowess")||{c:1,net:0};
         L.push({dom:"Prowess",act:"Declare War",tgt:String(q.id),cost:0,doubt:0,war:1,serves,score:aiScore(serves,surv)*pc.c,prio:aiTop(serves,surv),net:pc.net,why});}}}
@@ -44,4 +44,4 @@ function aiEdictLeader(p){const C=aiEC(),L=aiLeader();if(!C.on||!L||sameP(L.q,p)
   const info=t=>{const c=M.cells[t.k];if(!c||c.type==="Army"||t.n!=null||t.stage)return null;const cs=cellSett(t.k);if(!cs.p||!cs.s)return null;return {q:cs.p,v:settEdictVal(cs.p,cs.s.id)};};
   const I=T.map(t=>({t,i:info(t)})),best={};I.forEach(({i})=>{if(i)best[i.q.id]=Math.max(best[i.q.id]||0,i.v);});
   const Ld=C.focus?aiEdictLeader(p):null,ldOn=Ld&&effPair(p.id,Ld.q.id).war&&(best[Ld.q.id]||0)>0;
-  return I.filter(({i})=>!i||(i.v>=(best[i.q.id]||0)&&(!ldOn||sameP(i.q,Ld.q)))).map(({t,i})=>{if(i&&i.v>0)t.why+=" ("+i.v+" Edict"+(i.v>1?"s":"")+")";return t;});};}
+  return I.filter(({i})=>!i||(i.v>=(best[i.q.id]||0)&&(!ldOn||sameP(i.q,Ld.q)))).map(({t,i})=>{if(i&&i.v>0)t.why+=" ("+i.v+" Renown)";return t;});};}

@@ -583,7 +583,7 @@ function cityCount(exceptId){return S.settlements.filter(s=>isCityPlus(s.up?s.up
 // can a settlement (id, or new when id==null) become tier t under the current Era?
 function eraAllows(t,id){
   if(isCityPlus(t)&&!(id!=null&&isCityPlus(settTier(id)))){const c=eraCap("cities");
-    if(c!=null&&cityCount(id)+1>c)return {ok:false,why:currentEra()+" allows "+c+" Cit"+(c===1?"y":"ies")+capSrc("cities")+(c===0?" — reach Ascension (Renown "+((ERAS.Ascension||{}).renown||"?")+") first":"")};}
+    if(c!=null&&cityCount(id)+1>c)return {ok:false,why:currentEra()+" allows "+c+" Cit"+(c===1?"y":"ies")+capSrc("cities")+(c===0?" — reach Ascension (Season "+((ERAS.Ascension||{}).renown||"?")+") first":"")};}
   if(t==="Metropolis"){const w=metroWhy(id);if(w)return {ok:false,why:w};}
   return {ok:true};
 }

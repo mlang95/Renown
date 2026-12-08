@@ -99,8 +99,10 @@ function aiGearChain(p){const b=p.board,key=[tTurn(),b.culture,(b.placed||[]).ma
   AI_PLAN_C["g"+p.id]={key,v};return v;}
 function aiChainsN(p){return aiPathCfg(p).chains;}   // Monument chains a seat works at once (56_ai_hard.js: per seat)
 const aiChains=p=>{const L=aiPlan(p).slice(0,aiChainsN(p)),g=aiGearChain(p);
-  if(g&&!L.some(c=>c.t===g.t))L.splice(aiBanditThreat(p)>=0.4||aiGearNeed(p)>=+aiPathCfg(p).gearAt?0:L.length,0,g);   // behind the Bandits' kit: the gear chain goes first
+  if(g&&!L.some(c=>c.t===g.t))L.splice((aiBanditThreat(p)>=0.4&&aiGearFirstOk(p))||aiGearNeed(p)>=+aiPathCfg(p).gearAt?0:L.length,0,g);   // behind the Bandits' kit: the gear chain goes first
   aiExtraChains(p).forEach(x=>{if(!L.some(c=>c.t===x.t))L.splice(x.first?0:L.length,0,x);});return L;};
+// may Bandit threat put the gear chain first? (59zzzzzz_ai_identity_chains.js: war cultures only)
+function aiGearFirstOk(p){return true;}
 // Holding goals beside the Monument plan and the gear chain ({t, g, score, first}); later layers add them (59p_ai_unrest_path.js)
 function aiExtraChains(p){return [];}
 // steps the chains can take now: name → {t, rank, frac (share of the chain done), k ("h" Holding / "i" Infrastructure)}
@@ -135,7 +137,7 @@ function aiStandGoals(p){const pr=aiProfile(p),G=[];
   aiChainStand(p).forEach(x=>G.push(x));                                                 // the next step of each Monument chain
   if(aiSurvival(p).ok&&pr&&!edictDone(p.board,"Sovereign Standing")){const dv=d=>+((p.board.domains||{})[d])||0;
     const d=aiLean(p).filter(x=>dv(x)<SOV)[0];                                             // the lead first
-    if(d)G.push({why:"Edict: Sovereign "+d,steps:aiStandSteps("Sovereign "+d)});}
+    if(d)G.push({why:"Renown: Sovereign "+d,steps:aiStandSteps("Sovereign "+d)});}
   const mon=aiNextMonument(p);if(mon)G.push({why:"Monument "+mon,steps:aiStandSteps(R[mon].unlock_raw,p)});
   if(pr)G.push({why:"culture Domains",steps:aiLean(p).flatMap(d=>aiStandSteps("Sovereign "+d))});
   return G;}
@@ -163,7 +165,7 @@ const aiDoms=p=>(aiProfile(p)||{}).domains||[];
 function aiEraAllows(txt){const ce=ERAS[currentEra()]||{};return Object.keys(ERAS).some(e=>(ERAS[e].renown||0)<=(ce.renown||0)&&new RegExp(txt,"i").test(ERAS[e].unlocks||""));}
 // a rival worth hurting: at war, outpacing this bot on Edicts, or remembered as hostile
 function aiFoe(p,q){if(effPair(p.id,q.id).war)return "at war";if(alliedP(p,q))return "";
-  if(edictTotal(q)>edictTotal(p))return "ahead on Edicts ("+edictTotal(q)+" vs "+edictTotal(p)+")";if(aiRel(p,q)<=-3)return "hostile ("+aiRel(p,q)+")";return "";}
+  if(edictTotal(q)>edictTotal(p))return "ahead on Renown ("+edictTotal(q)+" vs "+edictTotal(p)+")";if(aiRel(p,q)<=-3)return "hostile ("+aiRel(p,q)+")";return "";}
 function aiFriend(p,q){const x=effPair(p.id,q.id);return alliedP(p,q)||x.trade||x.nap||aiRel(p,q)>=3;}
 // gold a Holding makes each turn (flat innate gold) less its upkeep
 // Dec 4 2026: + Upkeep -X off the Winter bill, + Tax +X on each of the seat's tax-paying Settlements (b: the seat's board, default
@@ -696,7 +698,7 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
           bandits:gear||(cs&&(aiGearChain(p)||{}).t===cs.t)?Math.min(1.3,(s.pr.prowess_coded?0.6:0.4)+0.6*s.bthreat+0.8*s.gearNeed):0,diplomacy:gear&&(s.war.length||s.pr.prowess_coded)?0.6:0},
         why:(mons.has(n)?"Monument ":cs?"chain to "+cs.t+": ":"Build ")+n+" (net "+net+"/turn"+(po?", PO "+(po>0?"+":"")+po+"/turn":"")+(gear?", unlocks "+gear:"")+(rides?", rides free":"")+(armyCut?", cuts Army upkeep":"")+")"});});}
   {const L=improveOpts(p).filter(o=>o.v!=="hand"),w=L.find(o=>o.v.startsWith("w:")&&!o.wb),ip=aiImprovePick(p);
-    if(w)add("Industry","Improve",{sub:w.v,cost:actCost("Improve",w.v,p).gold,serves:{edicts:1,infra:0.8},why:"Wonder "+w.v.slice(2)+" (Edict)"});
+    if(w)add("Industry","Improve",{sub:w.v,cost:actCost("Improve",w.v,p).gold,serves:{edicts:1,infra:0.8},why:"Wonder "+w.v.slice(2)+" (Renown)"});
     // every Infrastructure option, scored by what its own text does: Garrisons / Keeps / Walls / Bandit Authority answer the
     // Bandit threat; Craft / tax / trade / upkeep the economy; Faith; Influence and Envoys
     L.filter(o=>o.v.startsWith("i:")).forEach(o=>{const n=o.v.slice(2),t=String((INFRA[n]||{}).effect_raw||""),e={infra:0.6},ci=CN.get(n);
@@ -727,6 +729,7 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
   {const rich=s.others.slice().sort((x,y)=>(+y.board.treasury||0)-(+x.board.treasury||0))[0];
     const drastic=!s.cash.ok&&(+b.treasury||0)<2000;                                   // Industry Tithes only when something is badly wrong
     if(rich&&(+rich.board.treasury||0)>=1000&&(!s.doms.includes("Industry")||drastic))add("Piety","Tithe",{tgt:String(rich.id),doubt:1,serves:{economy:s.econ*Math.min(1,(+rich.board.treasury||0)/20000)},why:"Tithe "+rich.name});}
+  add("Piety","Hold Rites",{doubt:1,serves:{faith:s.po<=0?0.8:s.po<=3?0.5:0.25},why:"Faith 2 (Public Order "+s.po+")"});   // Dec 6 2026: Faith 2 for Doubt 1, more wanted as Public Order falls
   if(foeQ)add("Piety","Send Missionaries",{tgt:String(foeQ.id),doubt:1,serves:{[fp]:like("Piety")},why:"Doubt 2 on "+foeQ.name+" ("+foe.why+")"});
   {const g=diplo().member[topSuz(p.id)];if(g&&s.po<=0)add("Piety","Send Missionaries",{tgt:"al:"+g,doubt:1,serves:{faith:0.3},why:"Faith 2 to the Alliance"});}
   {const non=s.others.filter(q=>!alliedP(p,q));if(non.length&&s.foes.length>=non.length)add("Piety","Spread Truth",{doubt:1,serves:{diplomacy:0.6*like("Piety")},why:"Doubt on every non-ally"});}

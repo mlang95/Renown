@@ -1866,7 +1866,7 @@ function husbandryGoldFor(b,sea){const t=SEASON_DBL_TYPE(sea);if(!t)return 0;ret
 // Dec 4 2026: the doubling is the Summer value paid again in Fall; was: the Season line twice). Scaling gold (Gold +X per …) repeats too (designer, Dec 4 2026).
 // Dec 4 2026: the Season text may open with its Phase ("Works Phase. Income from Holdings in Hamlets is doubled."), so a clause
 // matches at the start of the text or of a sentence (the ^ anchor alone missed it: no Fall Hamlet repeat since the phase reform)
-function SEASON_DBL_TIER(sea){const m=/(?:^|\.\s+)Income from Holdings in (\w+?)s? (?:are|is) doubled/i.exec(((SEAS[sea]||{}).effect)||"");if(!m)return null;
+function SEASON_DBL_TIER(sea){const m=/(?:^|\.\s+)Income from Holdings in (\w+?)s? (?:(?:are|is) doubled|collected again)/i.exec(((SEAS[sea]||{}).effect)||"");if(!m)return null;
   const t=m[1].charAt(0).toUpperCase()+m[1].slice(1).toLowerCase();return (DATA.settlements||{})[t]?t:null;}
 function tierGoldFor(b,sea){const t=SEASON_DBL_TIER(sea);if(!t)return 0;return withBoard(b,()=>{const ce=computeEarned(new Set(Object.keys(PC))),earned=SIMPLE?{}:ce.earned,tc=ce.tc||{};let g=0;
   const nat=Object.keys(PC).filter(n=>NATURAL.has(n)).reduce((a,n)=>a+PC[n],0)+(SIMPLE?S.placed.filter(p=>p.fac&&pActive(p)&&!NATURAL.has(p.name)).length:0);   // counts as calcMetrics

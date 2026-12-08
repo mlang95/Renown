@@ -1038,10 +1038,14 @@ function fosterPlace(x){const M=mapState(),p=D.players.find(q=>String(q.id)===St
   else if(t){M.outlaw[t]=true;bLog("Foster Rebellion: new Outlaw Country Territory @ "+t+" (near "+p.name+")",t);k=spawnCampAt(t,fn,"Foster Rebellion");}
   else bLog("Foster Rebellion: no legal Territory near "+p.name);
   if(k&&x.by)M.camps[k].by=x.by;return k;}
-function runBanditMechanics(){const M=mapState(),B=BST(),sea=curSeason(),keys=Object.keys(M.camps),queued=B.foster.slice();
+function runBanditMechanics(){const M=mapState(),B=BST(),sea=curSeason(),queued=B.foster.slice();
   const W=banWild();
   const spring=sea==="Spring",full=!spring||banOpt("spring_mechanics");
-  if(spring){if(!full)growCamps(keys.filter(k=>W.spring_growth!==false||!campWild(k)),"Spring");
+  // Dec 6 2026 (designer): a camp grows and acts the turn it enters. New camps are placed first — a Bandit Foster Rebellion's
+  // camp, and in Spring the camps of every Uprising since last Spring — then every camp grows and acts.
+  B.foster=B.foster.filter(x=>!queued.includes(x));
+  queued.forEach(fosterPlace);
+  if(spring){
     // Spring (Nov 25 2026): each player gets one camp on an open Territory of their Outlaw Country; with none open, they place
     // a new Outlaw Country Territory instead (its camp comes the Spring after). Bandit options: spring_spawn off = no Spring
     // spawn; outlaw_grows off = no new Territory; spring_mechanics on = Spring then runs the full mechanics below.
@@ -1050,13 +1054,13 @@ function runBanditMechanics(){const M=mapState(),B=BST(),sea=curSeason(),keys=Ob
       // Wild Outlaw Country (no owner): one camp per Wild zone on an open Territory; cleared Wild Territories don't come back
       if(W.spring_spawn!==false)Object.entries(wildZones()).forEach(([z,hx])=>{const free=hx.filter(k=>hexFree(k)&&!outlawOwners(k).length);
         if(free.length)spawnCampAt(free[Math.floor(Math.random()*free.length)],BAN.campStart||10,"Wild Outlaw Country, Spring");});}
-    if(!full){uprisingCheck();uprisingSpawn();return;}}
-  growCamps(spring?keys.filter(k=>W.spring_growth!==false||!campWild(k)):keys,"");
-  keys.forEach(k=>{const cp=M.camps[k];if(cp&&cp.n>=(BAN.cunningMin||10))banditAct(k);});
-  B.foster=B.foster.filter(x=>!queued.includes(x));
-  queued.forEach(fosterPlace);
-  uprisingCheck();if(spring)uprisingSpawn();
-  banditMoves();}
+    uprisingSpawn();}
+  const mech=keys=>{growCamps(spring?keys.filter(k=>W.spring_growth!==false||!campWild(k)):keys,"");
+    if(full)keys.forEach(k=>{const cp=M.camps[k];if(cp&&cp.n>=(BAN.cunningMin||10))banditAct(k);});};
+  mech(Object.keys(M.camps));
+  uprisingCheck();
+  if(spring){const before=new Set(Object.keys(M.camps));uprisingSpawn();mech(Object.keys(M.camps).filter(k=>!before.has(k)));}   // a Spring Uprising spawns at once, and its camps grow and act now
+  if(full)banditMoves();}
 // ---- Bandit Army Move (BANDIT_BEHAVIOR "Army Behavior"), after the mechanics: Battle (a player Army in range) >
 // Pillage the richest player Settlement it can reach by a direct route (this Move, else March along that route toward it) >
 // March toward the richest player Settlement, stopping short of Presence. Richest = most Holding income (what Pillage

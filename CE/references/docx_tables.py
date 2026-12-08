@@ -202,7 +202,7 @@ def eras():
              f"+{v['influence_per_turn']}"] + ([str(v["innate_diplomacy_influence"])] if da else []) + [v.get("envoys", "") or "—",
              v["unlocks"] or "—"]
             for n, v in rd.ERAS.items()]
-    return _table(["Era", "Renown", "Armies", "Cities", "Max Settlements", "Infl/Turn"] + (["Diplo Authority"] if da else []) + ["Envoys", "Unlocks"], rows)
+    return _table(["Era", "Season", "Armies", "Cities", "Max Settlements", "Infl/Turn"] + (["Diplo Authority"] if da else []) + ["Envoys", "Unlocks"], rows)
 
 def public_order():
     # X = the band's value in each Era (PO_BANDS / ERAS po_scale_*); bands without a number show "—"
@@ -311,7 +311,7 @@ def bandits_by_era():
 
 def edicts():
     rows = [[n, d.get("type", ""), d.get("requirement", "")] for n, d in rd.EDICTS.items()]
-    return _table(["Edict", "Type", "Requirement"], rows)
+    return _table(["Achievement", "Type", "Requirement"], rows)
 
 def weapons():
     rows = [[rd.display(n), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])), str(x["ap"]), f"{x['init']:+d}", ", ".join(getattr(rd, "display_tags", lambda t, ranged=False: list(t or []))(x["tags"], ranged=(n in rd.RANGED))) or "—"]

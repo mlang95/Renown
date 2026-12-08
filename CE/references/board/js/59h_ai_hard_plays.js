@@ -42,7 +42,7 @@ function aiSideLead(p){const S=aiSides(),mine=aiSideKey(p),top=Object.keys(S).so
   return top&&top!==mine?{k:top,lead:S[top]-(S[mine]||0)}:null;}
 {const _foe=aiFoe;aiFoe=function(p,q){const r=_foe(p,q);if(r||!aiHardPlay(p,"check")||sameP(p,q)||alliedP(p,q))return r;
   const L=aiSideLead(p);if(!L||aiSideKey(q)!==L.k)return r;
-  return L.lead>=aiPlayCfg().checkLead+(5-(+aiTemper(p).kingbreak||0))/2?"the side ahead (+"+L.lead+" Edicts)":r;};}
+  return L.lead>=aiPlayCfg().checkLead+(5-(+aiTemper(p).kingbreak||0))/2?"the side ahead (+"+L.lead+" Renown)":r;};}
 // deny the Endorse: a Sovereign player's own Envoy starts at its Standing rank (4) = the Endorsed threshold, so an unopposed Industry
 // Envoy is Endorsed and Recoups 2000 (hb_base: Trusteki 83% of 59 Industry actions a game, ~97k back). One Oppose drops it to Passed.
 // A hard seat with nothing at stake on a rival's Industry Envoy Opposes it with 1 when that rival is ahead of it on Edicts and
@@ -52,7 +52,7 @@ function aiSideLead(p){const S=aiSides(),mine=aiSideKey(p),top=Object.keys(S).so
 {const _vw=aiVoteWant;aiVoteWant=function(p,E){const r=_vw(p,E);if(!aiHardPlay(p,"check")||!E||!E.owner||E.dom!=="Industry"||sameP(E.owner,p)||alliedP(p,E.owner))return r;
   if(r&&r.a!=="A"&&!(r.a==="S"&&/^like-minded/.test(r.why||"")))return r;
   const o=E.owner;if(opposeBlock(p,E))return r;   // Industry of Peace: only an enemy At War (or a Grand Vizier) may Oppose an Industry Envoy
-  if(edictTotal(o)>edictTotal(p)&&innateInf(o,"Industry",!!E.council)>=ETH.Endorsed)return {a:"O",x:1,w:1.5,why:"deny "+o.name+"'s Endorse (ahead on Edicts)"};
+  if(edictTotal(o)>edictTotal(p)&&innateInf(o,"Industry",!!E.council)>=ETH.Endorsed)return {a:"O",x:1,w:1.5,why:"deny "+o.name+"'s Endorse (ahead on Renown)"};
   return r;};}
 
 // ---- crusade: Sacred War --------------------------------------------------------------------------------------------------------
