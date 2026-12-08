@@ -1,6 +1,6 @@
 # Wiring audit
 
-Board: `references\settlement_board.html` · 558 clauses: 470 wired, 49 matched only by a board regex (check by hand), **39 unwired**.
+Board: `references\settlement_board.html` · 559 clauses: 471 wired, 49 matched only by a board regex (check by hand), **39 unwired**.
 
 efx key prefixes in this build: h, i, w, f, F, s
 
@@ -66,7 +66,7 @@ efx key prefixes in this build: h, i, w, f, F, s
 | Faction | The Merchant Republics | You begin the game with Stone Roads (no upkeep, can't be Razed) | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/begin the game with (?:an? )?([^(.;]+?)\s*\((?:no Ward/no upkeep)/` 30_empire.js:843 |
 | Faction | The Merchant Republics | When another player becomes eligible, you must attempt once to Sign a Trade Agreement with them | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/another player/` 70_rules.js:229 |
 | Faction | The Ancient Wilds | If that player later joins an Alliance, this is considered satisfied for that Alliance | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
-| Faction | The Bloodied Cross | You may Sacred War at Rising Piety instead of Sovereign Piety, with no cap on active Sacred Wars | `/(Rising/Established/Sovereign)\s+(Industry/Prowess/Cunning/Piety)/` 10_table.js:991 · `/(Rising/Established/Sovereign)\s+(Industry/Prowess/Cunning/Piety)/` 30_empire.js:925 |
+| Faction | The Bloodied Cross | You may Sacred War at Rising Piety instead of Sovereign Piety, with no cap on active Sacred Wars | `/(Rising/Established/Sovereign)\s+(Industry/Prowess/Cunning/Piety)/` 10_table.js:996 · `/(Rising/Established/Sovereign)\s+(Industry/Prowess/Cunning/Piety)/` 30_empire.js:925 |
 | Faction | The Blazing Standard | You begin the game with a Preceptory of the Knight's Templar (no Ward, Natural) | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/begin the game with (?:an? )?([^(.;]+?)\s*\((?:no Ward/no upkeep)/` 30_empire.js:843 |
 | Faction | The Blazing Standard | When you Declared War via Sacred War, that player takes a Panic Check at the start of every Battle, after lines are formed | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Blazing Standard | During Envoy Declaration, if you don't have an Army of 25 Knight's Templar, you must send a Prowess Envoy | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |

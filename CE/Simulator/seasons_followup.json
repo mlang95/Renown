@@ -1,0 +1,33 @@
+{
+  "_note": "Dec 6 2026 follow-up: Works (2 actions) in Summer, Muster in Fall, 1 Cunning in Winter, 1 Piety in Spring after Diplomacy; all unvoted. With Hold Vigil, Missionaries Rising, Bandit camps act the turn they enter",
+  "council": {
+    "Spring": [
+      "Diplomacy",
+      null,
+      "Diplomacy Phase"
+    ],
+    "Summer": [
+      "Industry",
+      null,
+      "Works Phase",
+      2
+    ],
+    "Fall": [
+      "Prowess",
+      "Muster",
+      "Muster Phase"
+    ],
+    "Winter": [
+      "Cunning",
+      null,
+      "Cunning Phase",
+      1
+    ]
+  },
+  "extra": {
+    "Spring": [
+      "Piety",
+      1
+    ]
+  }
+}

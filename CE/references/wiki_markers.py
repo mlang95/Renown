@@ -163,7 +163,7 @@ def _t_treaties():
                    [[n, d.get("signed_via", ""), d.get("era", ""), d.get("effect", "")] for n, d in rd.TREATIES.items()])
 
 def _t_edicts():
-    return _htable(["Edict", "Type", "Requirement"],
+    return _htable(["Achievement", "Type", "Requirement"],
                    [[n, d.get("type", ""), d.get("requirement", "")] for n, d in rd.EDICTS.items()])
 
 def _t_seasons():
@@ -172,7 +172,7 @@ def _t_seasons():
 
 def _t_eras():
     items = sorted(rd.ERAS.items(), key=lambda kv: kv[1].get("renown", 0))
-    return _htable(["Era", "Renown", "Armies", "Cities", "Influence/Turn", "Envoys", "Unlocks"],
+    return _htable(["Era", "Season", "Armies", "Cities", "Influence/Turn", "Envoys", "Unlocks"],
                    [[n, d.get("renown", ""), d.get("armies", ""), d.get("cities", ""),
                      d.get("influence_per_turn", ""), d.get("envoys", ""), d.get("unlocks", "")] for n, d in items])
 

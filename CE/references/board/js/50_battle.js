@@ -1269,7 +1269,7 @@ function duressTick(b){if(!EDICTS.Duress||!b.duress)return;const v=playerOfBoard
   else{const done=[];Object.keys(b.duress).forEach(id=>{const q=pById(id);if(!q||edictClosed(q.board,"Duress")){delete b.duress[id];return;}
     b.duress[id]++;if(tl&&b.duress[id]>=tl){done.push(q);delete b.duress[id];}});
     if(done.length){b.wasDuress=true;b.duress={};if(done.length===1)edictPend(done[0].board,"Duress",v?v.name:"");
-      else flash("Edict tied — no one scores it: Duress · "+(v?v.name:""));}}
+      else flash("Renown tied — no one scores it: Duress · "+(v?v.name:""));}}
   duressShow();}
 function duressShow(){D.players.forEach(q=>{let m=0;D.players.forEach(v=>{const t=+(((v.board||{}).duress||{})[q.id])||0;if(t>m)m=t;});
   q.board.edictTimers=q.board.edictTimers||{};q.board.edictTimers.Duress=m;});}
@@ -1295,19 +1295,19 @@ function checkEdicts(){edictWatch();const news=[];
   {const cnt={};D.players.forEach(p=>(p.board.edictPending||[]).forEach(x=>{const e=EDICTS[x.name]||{};if(!(e.unique||edictPer(x.name)==="first"))return;const k=x.name+"|"+(x.lab||"");cnt[k]=(cnt[k]||0)+1;}));
     const tie=Object.keys(cnt).filter(k=>cnt[k]>1);if(tie.length){const T=TB();T.edictSpent=T.edictSpent||{};tie.forEach(k=>{T.edictSpent[k]=tTurn();});
       D.players.forEach(p=>{p.board.edictPending=(p.board.edictPending||[]).filter(x=>!tie.includes(x.name+"|"+(x.lab||"")));});
-      flash("Edict tied — no one scores it: "+tie.map(k=>k.replace(/\|$/,"").replace("|"," · ")).join(", "));}}
+      flash("Renown tied — no one scores it: "+tie.map(k=>k.replace(/\|$/,"").replace("|"," · ")).join(", "));}}
   D.players.forEach(p=>{const b=p.board;b.edictLog=b.edictLog||{};
     (b.edictPending||[]).forEach(x=>{(b.edictLog[x.name]=b.edictLog[x.name]||[]).push(x.lab);news.push({p:p.name,name:x.name,lab:x.lab});});
     b.edictPending=[];});
   if(news.length)edictRenown(news.length);
   TB().edictNews={turn:tTurn(),list:news};
-  if(news.length)flash("Edict completed: "+news.map(edictNewsText).join(" · "));
+  if(news.length)flash("Renown earned: "+news.map(edictNewsText).join(" · "));
   return news;}
 function edictNewsText(n){return n.p+" — "+n.name+(n.lab?" ("+n.lab+")":"");}
 function edictBoardHTML(){
   const P=D.players,tot=P.map(edictTotal),best=Math.max(0,...tot);
-  let h='<div class="tot" style="max-width:1000px"><h3 style="font-size:13px">Edicts — scoreboard</h3>'+
-    '<div style="overflow-x:auto"><table class="dtable edb"><thead><tr><th>Edict</th>'+
+  let h='<div class="tot" style="max-width:1000px"><h3 style="font-size:13px">Renown — scoreboard</h3>'+
+    '<div style="overflow-x:auto"><table class="dtable edb"><thead><tr><th>Achievement</th>'+
     P.map((p,i)=>'<th style="min-width:130px">'+pTok(p,15)+' <span class="note">'+(i+1)+'</span> '+esc(p.name)+'</th>').join('')+
     '</tr></thead><tbody>';
   EDICT_NAMES.forEach((name,ek)=>{const e=EDICTS[name],tl=edictTimerLen(e);

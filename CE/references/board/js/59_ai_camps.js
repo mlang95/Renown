@@ -55,12 +55,12 @@ function aiSoften(p,dry){const T=aiSoftenTargets(p);if(!T.size)return "";const M
     if(d){if(dry)return "y";const c=n(d.engage.B.camp);if(aiMoveTo(p,a,d.h))return nm(a)+" → "+d.h+": wears down "+d.engage.label+" ("+c+")";}}
   return "";}
 {const _mv=aiMove;aiMove=function(p){const r=_mv(p);if(/^no target$|no Army can reach a target/.test(r)){const s=aiSoften(p,false);if(s)return s;}return r;};}
-// offer the Move when only a wear-down attack is open; Outlaw Rookery and Chandlery answer the camps too
+// offer the Move when only a wear-down attack is open; Rogue Network and Chandlery answer the camps too
 {const _cand=aiCandidates;aiCandidates=function(p){const L=_cand(p);if(!L.length)return L;const cm=aiMyCamps(p);if(!cm.length)return L;
   const top=Math.max(0,...L.map(c=>c.score)),lift=(c,f,why)=>{if(!c)return;const v=top*f;if(c.score<v){c.score=v;c.why=(c.why||"")+" · camps: "+why;}};
   if(!L.some(c=>c.act==="Move"&&!c.shelter&&!c.garrison)&&aiSoften(p,true)){const big=Math.max(...cm.map(x=>x.n));
     const serves={bandits:1},c={dom:"Prowess",act:"Move",cost:0,doubt:0,bandit:true,soften:true,serves,score:top*(big>=20?1.0:0.8),prio:"bandits",net:0,why:"wear down a camp ("+big+") — a full Army that would otherwise stand idle"};
     L.push(c);}
-  lift(L.find(c=>c.act==="Build"&&c.sub==="b:Outlaw Rookery"),AI_CAMP.top,"Outlaw Rookery: the camps in its Province turn on others");
+  lift(L.find(c=>c.act==="Build"&&c.sub==="b:Rogue Network"),AI_CAMP.top,"Rogue Network: the camps in its Province turn on others");   // Dec 6 2026: the redirect moved from Outlaw Rookery
   if(cm.some(x=>x.n>=(+BAN.cunningMin||10)))lift(L.find(c=>c.act==="Build"&&c.sub==="b:Chandlery"),AI_CAMP.walls,"Chandlery: Bolstered 1");
   return L.sort((x,y)=>y.score-x.score);};}

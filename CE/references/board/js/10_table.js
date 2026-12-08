@@ -22,7 +22,7 @@ function cTag(){return councilActNow()||(RFM?"Works":"Council");}   // the tag o
 function springDiplo(){return isSpring()&&!!(DATA.rulesConst||{}).ENVOY_PHASE_SPRING;}
 // Spring's Works Phase is the Diplomacy Phase (COUNCIL_DOMAIN_SPRING "Diplomacy"): offers between players, no Works actions
 function springWorksDiplo(){return isSpring()&&(DATA.rulesConst||{}).COUNCIL_DOMAIN_SPRING==="Diplomacy";}
-const T_PHL={empire:"Empire Phase",get council(){const s=seasonPh();if(s)return s[2];return springWorksDiplo()?"Diplomacy Phase":RFM?"Works Phase":"Council Phase";},get envoy(){return springDiplo()?"Diplomacy Phase":"Envoy Phase";},battle:"Battle Phase",rest:"Rest Phase"};
+const T_PHL={empire:"Empire Phase",get council(){const s=seasonPh();if(s&&seasonExtraNow())return seasonExtra()[2]||(seasonExtra()[0]+" Phase");if(s)return s[2];return springWorksDiplo()?"Diplomacy Phase":RFM?"Works Phase":"Council Phase";},get envoy(){return springDiplo()?"Diplomacy Phase":"Envoy Phase";},battle:"Battle Phase",rest:"Rest Phase"};
 let SKEW=0,SKEW_N=0;                                                    // server clock − local clock (ms)
 function tnow(){return Date.now()+SKEW;}
 function noteServerDate(r){try{const d=Date.parse(r.headers.get("date")||"");if(isNaN(d))return;
@@ -73,7 +73,10 @@ function isSpring(){return curSeason()==="Spring";}   // Nov 28 2026: Spring gai
 // no phase 2 that Season (Spring Diplomacy, Summer Muster, Fall Works, Winter none). undefined = no table (the rules above apply)
 function seasonPh(){const S=RC.COUNCIL_SEASON;if(!S)return undefined;const s=S[curSeason()];return s===undefined?undefined:s;}
 function councilActNow(){const s=seasonPh();return (s&&s[1])||null;}
-function councilDomNow(){const s=seasonPh();if(s!==undefined)return s?s[0]:null;return isSpring()?(RC.COUNCIL_DOMAIN_SPRING||null):(RC.COUNCIL_DOMAIN||null);}
+// RC.SEASON_EXTRA {Season: [Domain, actions]}: a second phase-2 step after that Season's Diplomacy step (sim experiment, Dec 6 2026)
+function seasonExtra(){const X=RC.SEASON_EXTRA;return (X&&X[curSeason()])||null;}
+function seasonExtraNow(){const s=seasonPh();return !!(s&&s[0]==="Diplomacy"&&seasonExtra()&&tPhase()==="council"&&D.dstep&&D.dstep.key===dsKey()&&dsAllDone());}
+function councilDomNow(){const s=seasonPh();if(s!==undefined)return seasonExtraNow()?seasonExtra()[0]:(s?s[0]:null);return isSpring()?(RC.COUNCIL_DOMAIN_SPRING||null):(RC.COUNCIL_DOMAIN||null);}
 function councilOff(){const s=seasonPh();if(s!==undefined)return !s;return isSpring()&&!RC.COUNCIL_DOMAIN_SPRING;}
 function hostP(){const s=seated();return s.find(p=>String(p.id)===String(TB().host))||s[0]||null;}
 // "You always vote last" (Whispering Undercroft): holders move to the end of the order, keeping their relative order
@@ -92,7 +95,8 @@ function tStand(p,dom){return domBand((p.board.domains||{})[dom]||0);}
 function eraRec(){return ERAS[currentEra()]||{};}
 function diploInf(){const e=eraRec();return e.innate_diplomacy_influence??(eraIdx()+1);}
 function diploCap(){const e=eraRec();return e.max_influence_per_diplomacy_vote??diploInf();}
-function eraActions(council){const e=eraRec();if(council&&councilActNow()==="Muster")return Math.max(1,+RC.MUSTER_PHASE_ACTIONS||1);return Math.max(1,+(council?e.council_actions_per_envoy:e.actions_per_envoy)||1);}
+function eraActions(council){const e=eraRec();if(council&&councilActNow()==="Muster")return Math.max(1,+RC.MUSTER_PHASE_ACTIONS||1);if(council&&seasonExtraNow())return Math.max(1,+seasonExtra()[1]||1);if(council){const s=seasonPh();if(s&&s[3]!=null)return Math.max(1,+s[3]);}   // COUNCIL_SEASON [Domain, action, name, count]
+return Math.max(1,+(council?e.council_actions_per_envoy:e.actions_per_envoy)||1);}
 // an Envoy that performs more than one action this Era: the Envoy itself is action 1; actions 2..n are copies with id "<id>#<k>",
 // each with its own Perform record, offered once the action before it has been performed
 // actions one Envoy performs: the Diplomacy step's Envoy (PHASE_REFORM) RC.FORUM_ACTIONS, else by Era
@@ -227,7 +231,7 @@ function tSim(){
   if(!ord.length){R.waiting="seat";return R;}
   if(!t.phaseTs){R.waiting="start";return R;}
   if(ph==="envoy"&&springDiplo()){if(dsOn()&&!dsAllDone()){R.waiting="diplomacy";return R;}R.done=true;R.spring=true;return R;}   // Spring: the Diplomacy Phase
-  if(ph==="council"&&springWorksDiplo()){R.councilDom=councilDomNow();if(dsOn()&&!dsAllDone()){R.waiting="diplomacy";return R;}R.done=true;R.spring=true;return R;}   // Spring: the Diplomacy Phase in the Works slot
+  if(ph==="council"&&springWorksDiplo()&&!seasonExtraNow()){R.councilDom=councilDomNow();if(dsOn()&&!dsAllDone()){R.waiting="diplomacy";return R;}R.done=true;R.spring=true;return R;}   // Spring: the Diplomacy Phase in the Works slot
   let clock=t.phaseTs;
   function runSlot(key,who,rec){
     const start=clock,ov=(t.deadlines||{})[key],ext=(t.extraTime||{})[key]||0,dl=ov!=null?+ov:(TM>0?start+TM+ext:Infinity),sk=t.skip[key];let res=null;
@@ -445,6 +449,7 @@ const AA={
     run:c=>{const k=c.sub.slice(2);if(c.sub[0]==="b"){const cp=mapState().camps[k];if(cp){cp.blocked=true;cp.blockedT=tTurn();c.log(c.o.name+" sabotages the Bandit Army @ "+k+": Blocked (its next Move fails)");}return;}
       if(c.sub[0]==="c"){const x=mapState().cells[k];if(x){x.blocked=true;x.blockedT=tTurn();}}else{const a=(c.q.board.armies||[]).find(y=>String(y.id)===k);if(a){a.blocked=true;a.blockedT=tTurn();}}
       c.log(c.o.name+" sabotages "+c.q.name+"'s Army: Blocked until the end of turn "+(tTurn()+1));}},
+  "Hold Rites":{tgt:"none",run:c=>{addFaith(c.o.board,2);c.log(c.o.name+": Faith +2 (Hold Rites)");}},   // Dec 6 2026 (designer): the default Piety action
   "Spread Truth":{tgt:"none",run:c=>D.players.forEach(q=>{if(sameP(q,c.o))return;if(alliedP(c.o,q))c.faith(q,1);else c.doubt(q,1,false);})},
   "Send Missionaries":{tgt:"player+alliance",run:c=>{const d=diplo(),mine=d.member[topSuz(c.o.id)];
       const inside=c.al?c.al===mine:(c.q&&sameAlliance(String(c.o.id),String(c.q.id)));
@@ -952,7 +957,7 @@ function chronDate(e){return (e.s||"")+(e.y!=null?", Year "+e.y:"")+" · Turn "+
 function empireChecklistHTML(){const sea=curSeason(),auto=boardEndOn();
   const L=[["Timers tick, finished builds resolve","board:board","Board"],
     ["Empire Phase start choices and Each Empire Phase effects, incl. Domain Standing effects","reference#refStanding","Standings"],
-    ["Season: "+sea+(seaFx(sea)?" — "+seaFx(sea):"")+"; "+(sea==="Winter"?"tax income, then the Winter bill":"this Season's income")+", then Extorts and the Edict check","board:summary","Totals"],
+    ["Season: "+sea+(seaFx(sea)?" — "+seaFx(sea):"")+"; "+(sea==="Winter"?"tax income, then the Winter bill":"this Season's income")+", then Extorts and the Renown check","board:summary","Totals"],
     ["Host resolves Bandits","table#tBanditBox","Bandits"],
     ["Gain Influence & Envoys","",""],["Public Order (Faith − Doubt)","board:summary","Totals"]].filter(Boolean);
   return '<div class="tb-check">'+L.map(x=>'<div>'+esc(x[0])+(x[1]?' <a href="#" data-goto="'+x[1]+'">'+x[2]+' ▸</a>':' <span class="note">(this panel)</span>')+'</div>').join("")+

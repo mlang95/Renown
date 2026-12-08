@@ -56,7 +56,7 @@ function aiTargetWhy(p,q,T){const me=aiMil(p),them=aiMil(q),others=seated().filt
     // faithless: clearly less devout (Piety 2+ below), or a Cunning culture without Piety. Not low Public Order: that would pile
     // Doubt on whoever is already sinking
     if(t==="faithless"&&aiDv(q,"Piety")<aiDv(p,"Piety")&&(aiDv(q,"Piety")<=aiDv(p,"Piety")-2||(aiDoms(q).includes("Cunning")&&!aiDoms(q).includes("Piety"))))return "faithless";
-    if(t==="leader"){const L=aiLeader();if(L&&sameP(L.q,q))return "the leader ("+L.lead+" Edicts ahead)";}
+    if(t==="leader"){const L=aiLeader();if(L&&sameP(L.q,q))return "the leader ("+L.lead+" Renown ahead)";}
     if(t==="rich"){const top=seated().filter(r=>!sameP(r,p)).sort((a,b)=>(+b.board.treasury||0)-(+a.board.treasury||0))[0];
       if(top&&sameP(top,q)&&(+q.board.treasury||0)>(+p.board.treasury||0))return "the richest";}
     if(t==="refusers"&&aiRel(p,q)<=-1)return "turned us away";
@@ -93,7 +93,7 @@ function aiCapitalOdds(p,q){const now=tTurn()+"|"+tPhase();if(AI_CAP_C.t!==now)A
   const T=aiTemper(p),rel=aiRel(p,q);if(rel<=-3)return "hostile ("+Math.round(rel)+")";
   // the leader: every seat leans against them by its kingbreak, less the friendlier it is (allies feed them: alliedP above)
   const L=aiLeader();if(L&&sameP(L.q,q)){const f=Math.max(0,Math.min(1,(rel+5)/10)),k=T.kingbreak/5*(1-f);
-    if(k>=((T.targets||[]).includes("leader")?0.15:0.3))return "the leader ("+L.lead+" Edicts ahead)";}
+    if(k>=((T.targets||[]).includes("leader")?0.15:0.3))return "the leader ("+L.lead+" Renown ahead)";}
   return aiTargetWhy(p,q,T);};}
 
 // ---- the Cunning mark ----
@@ -181,9 +181,9 @@ const AI_HARM_PIE=new Set(["Send Missionaries","Spread Truth","Convert","Tithe"]
   // a war culture arms first: a Build that improves its Army kit, or is a step on its gear chain, counts more; when such a
   // Holding is listed but has no free Ward, Settle / Expand make room
   {const gc=aiGearChain(p),CN=aiChainNow(p),arms=n=>{const cs=CN.get(n);return !!(gc&&cs&&cs.t===gc.t);};
-    // the troops chain comes first for everyone (x1.6); a war culture arms harder (x1 + 0.2 per war point)
+    // the troops chain comes first (x1.6) for war cultures (war >= AI_IDENT.gearFirstWar; Dec 7 2026, was everyone); a war culture arms harder (x1 + 0.2 per war point)
     L.forEach(c=>{if(c.act!=="Build"||!c.sub)return;const n=c.sub.slice(2),tc=!!(gc&&gc.troops&&arms(n));
-      if(tc)mul(c,Math.max(1.6,1+0.2*T.war),"troops: "+gc.troops+" ("+gc.t+")");else if(T.war>=3&&(c.gear||arms(n)))mul(c,1+0.2*T.war,"war "+T.war+": arms");});
+      if(tc&&!(typeof AI_IDENT!=="undefined"&&AI_IDENT.on&&(+T.war||0)<AI_IDENT.gearFirstWar))mul(c,Math.max(1.6,1+0.2*T.war),"troops: "+gc.troops+" ("+gc.t+")");else if(T.war>=3&&(c.gear||arms(n)))mul(c,1+0.2*T.war,"war "+T.war+": arms");});
     const blocked=buildOpts(p).some(o=>o.v.startsWith("b:")&&/no free Ward/.test(o.label||"")&&(arms(o.v.slice(2))||(T.war>=3&&aiGearGain(p,o.v.slice(2),aiKit(p)))));
     if(blocked)L.forEach(c=>{if(c.act==="Settle"||c.act==="Expand")mul(c,1.5,"Wards for arms");});}
   L.forEach(c=>{const A=c.act,q=c.tgt&&!String(c.tgt).startsWith("al:")?pById(c.tgt):null,dq=q&&!sameP(q,p);

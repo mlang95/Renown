@@ -298,7 +298,7 @@ function hudTips(p,h){h=h||hudData(p);const b=p.board,sg=v=>(v>0?"+":"")+v;
     po:po.join("\n"),
     armies:["Armies "+h.armies+(h.armyCap!=null?" / "+h.armyCap+" ("+currentEra()+")":"")].concat((b.armies||[]).map(a=>"  "+(a.label||("Army "+a.id))+" · "+(a.retinue||"")+" ×"+(a.count||0))).join("\n"),
     setts:["Settlements "+h.setts+(h.settCap!=null?" / "+h.settCap:"")+" · Wards "+h.wu.u+"/"+h.wu.c].concat(W).join("\n"),
-    edicts:"Completed Edicts "+h.edicts,
+    edicts:"Renown "+h.edicts,
     dom:DOMAINS.map(d=>d+" "+(+(h.dom[d])||0)+" · "+domBand(+(h.dom[d])||0)).join("\n")};}
 function renderHUD(){const el=document.getElementById("hud");if(!el)return;const p=D.players[D.active];if(!p){el.innerHTML="";return;}
   const h=hudData(p),cls=v=>v>0?"up":v<0?"dn":"";
@@ -318,7 +318,7 @@ function renderHUD(){const el=document.getElementById("hud");if(!el)return;const
     '<div class="hc wide'+(HPOP==="dom"?' on':'')+'" style="--hcol:var(--build)" data-pop="dom" title="Domain values (colour = Standing)"><span class="hl">Domains</span><span class="hv hdom">'+dom+'</span></div>'+
     cell("--battle","Armies",h.armies+(h.armyCap!=null?"/"+h.armyCap:""),"armies","Armies / Era cap")+
     cell("--season","Settlements",h.setts+(h.settCap!=null?"/"+h.settCap:"")+' <small>W'+h.wu.u+'/'+h.wu.c+'</small>',"setts","Settlements / Era cap · Wards used / available")+
-    cell("--order","Edicts",h.edicts+(lead?" ★":""),"edicts","Completed Edicts"+(bst?" · most "+bst:""))+'</div>';}
+    cell("--order","Renown",h.edicts+(lead?" ★":""),"edicts","Renown earned"+(bst?" · most "+bst:""))+'</div>';}
 // Turn · (Year) · Age — Age, starting Year and (Age of Renown) each player's Rising are picked during setup
 function ageStripHTML(){const a=ageRec(),y=curYear(),edit=firstHostOpen()&&canHost(),me=meP();
   let h='<span class="ts-i"><span class="note">Turn</span> <b>'+tTurn()+'</b>'+(y!=null?' <span class="note">(Year '+y+')</span>':'');
@@ -433,7 +433,7 @@ function renderTurnStrip(){const el=document.getElementById("turnStrip");if(!el)
       return h;})()+
     ageStripHTML()+
     '<span class="ts-i"><button data-ts="sea-" title="previous Season">◂</button><b class="ts-sea">'+SEAS_ORDER.map(s=>'<span'+(s===curSeason()?'':' aria-hidden="true"')+'>'+esc(s)+'</span>').join("")+'</b><button data-ts="sea+" title="next Season">▸</button></span>'+
-    '<span class="ts-i"><span class="note">Renown</span><button data-ts="rn-">−</button><b>'+(D.renown||1)+'</b><button data-ts="rn+">+</button><b class="ts-era" title="Era">'+esc(currentEra())+'</b></span>'+
+    '<span class="ts-i"><span class="note" title="Season count">Season</span><button data-ts="rn-">−</button><b>'+(D.renown||1)+'</b><button data-ts="rn+">+</button><b class="ts-era" title="Era">'+esc(currentEra())+'</b></span>'+
     '<span class="ts-i"><span class="note">Host</span> <b>'+(hp?esc(hp.name):'—')+'</b>'+(hp&&!TB().hostSet?' <span class="note">(default)</span>':'')+(unseated?'':firstHostBtn())+'</span>'+
     (pre?'':'<span class="ts-i ts-ph"><b>'+esc(T_PHL[ph])+'</b>'+(hc?'<button data-ts="ph" title="'+esc(T_PHL[nx])+'">▸</button>':'')+'</span>')+
     (steps.length?'<span class="ts-steps">'+steps.map((s,k)=>'<span class="ts-step" data-tip="'+esc(s[1])+'"><i>'+(k+1)+'</i>'+esc(cap(s[0]))+'</span>').join('')+'</span>':'')+

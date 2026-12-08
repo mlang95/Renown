@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # domain_board.py - landscape Domain Standing Board.
 #   * 4 Domain tracks 1-10 (tier marks: Rising 3, Established 6, Sovereign 10)
-#   * Renown track 0-RENOWN_MAX with Era demarcations (Founding/Ascension/Eminence/Zenith/Collapse)
+#   * Season count track 1-RENOWN_MAX with Era demarcations (Founding/Ascension/Eminence/Zenith/Collapse)
 #   * Domain standing definitions + Era standing table
 # Data-driven from renown_data. Usage: python domain_board.py [out.pdf]
 import sys, os
@@ -202,7 +202,7 @@ def renown_track(c, x, y, w):
             if v >= e["renown"]: cur = nm
         return cur
     order = [nm for nm, _ in eras]
-    c.setFont(SERIF_B, 12); c.setFillColor(INK); c.drawString(x, y + 6, "Renown")
+    c.setFont(SERIF_B, 12); c.setFillColor(INK); c.drawString(x, y + 6, "Season count")
     for v in range(1, n + 1):
         cx = x + (v - 1) * cellw
         ei = order.index(era_at(v))
@@ -277,10 +277,10 @@ def build(out):
 
     c.setFillColor(INK); c.setFont(SERIF_B, 16); c.drawString(x, y - 12, "Domain Standing Board")
     c.setFont(SERIF_I, 9); c.setFillColor(MUTE)
-    c.drawRightString(x + w, y - 11, "advance a cube per Domain \u00b7 Renown drives the Era")
+    c.drawRightString(x + w, y - 11, "advance a cube per Domain \u00b7 the Season count drives the Era")
     y -= 34
 
-    # Renown track (full width)
+    # Season count track (the renown key) (full width)
     renown_track(c, x, y - 6, w)
     y -= 58
 
@@ -312,7 +312,7 @@ def build(out):
     ex = x + def_w + 20; ew = w - def_w - 20
     eras = list(rd.ERAS.items())
     era_rows = [
-        ["Renown"] + [str(e["renown"]) for _, e in eras],
+        ["Season"] + [str(e["renown"]) for _, e in eras],
         ["Armies"] + [str(e["armies"]) for _, e in eras],
         ["Cities"] + [str(e["cities"]) for _, e in eras],
         ["Max Settlements"] + [str(e.get("max_settlements", "")) for _, e in eras],

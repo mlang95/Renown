@@ -451,6 +451,7 @@ _SECTION_ALIASES = {
     "Infrastructure": "Infrastructure", "Treaties & Alliances": "Treaties & Alliances",
     "Alliance": "Treaties & Alliances", "Treaty": "Treaties & Alliances",
     "Edicts": "Edicts", "Edict": "Edicts", "Vassalization": "Edicts", "Vassalize": "Edicts",
+    "Renown": "Renown", "How to Win": "Renown",
 }
 for alias, section in _SECTION_ALIASES.items():
     if slug(section) in _section_slugs:
@@ -585,7 +586,7 @@ def nav(current=""):
 
     ref=[]
     for label,uu in [("Actions","actions-ref.html"),("Envoy Outcomes","envoy-outcomes-ref.html"),("Treaties & Alliances","treaties-ref.html"),
-                     ("Edicts","edicts-ref.html"),("Economy","economy-ref.html"),
+                     ("Renown","edicts-ref.html"),("Economy","economy-ref.html"),
                      ("Terrain & Movement","terrain-ref.html"),("Bandits","bandits-ref.html"),
                      ("Timers, Influence & PO","systems-ref.html"),
                      ("Equipment","equipment-ref.html"),("Combat Keywords","keywords-ref.html"),
@@ -749,7 +750,7 @@ _PHASE_PAGES = {   # detail page(s) and term chips per phase (the text itself co
     "Works Phase":   (["rules-works-phase.html", "rules-the-turn.html"], ["Industry", "Era", "Diplomacy Phase"]),
     "Council Phase": (["rules-council-phase.html"], ["Council Envoy", "Influence", "Abstain"]),
     "Envoy Phase":   (["rules-envoy-phase.html", "rules-the-turn.html"], ["Envoy", "Influence", "Endorsed", "Condemned"]),
-    "Rest Phase":    (["rules-seasons.html", "seasons-ref.html"], ["Season", "Renown", "Domain Point", "Edict"]),
+    "Rest Phase":    (["rules-seasons.html", "seasons-ref.html"], ["Season", "Season count", "Domain Point"]),
 }
 import rules_extract as _RX
 PHASES = [(f"{i} \u00b7 {n}", _b[:1].upper() + _b[1:], *_PHASE_PAGES.get(n, ([], [])))
@@ -866,14 +867,14 @@ if hasattr(rd, "TREATIES"):
     for n,d in rd.TREATIES.items():
         TERMS.setdefault(n,(u,None)); search_index.append({"title":n,"url":u,"text":f"{n} treaty {d.get('effect','')}"})
 
-# Edicts (win paths) — data-driven from rd.EDICTS
+# Renown (win paths; Dec 7 2026, players read Edicts as Renown) — data-driven from rd.EDICTS
 if hasattr(rd, "EDICTS"):
     u="edicts-ref.html"
     rows=[[n, d.get("type",""), d.get("requirement","")] for n,d in rd.EDICTS.items()]
-    body=f"<h1>Edicts <span class='count'>{len(rd.EDICTS)}</span></h1>"
-    body+="<p>Scoring achievements / win paths. Completing one raises the shared Renown tracker by 1; any Edict may be completed multiple times. Whoever has completed the most when the Last Alliance Standing condition is met wins.</p>"
-    body+=_grid(["Edict","Type","Requirement"], rows, u)
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Edicts",body,u))
+    body=f"<h1>Renown <span class='count'>{len(rd.EDICTS)}</span></h1>"
+    body+="<p>The achievements that score Renown. When the game ends, the side with the most Renown wins.</p>"
+    body+=_grid(["Achievement","Type","Requirement"], rows, u)
+    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Renown",body,u))
     for n,d in rd.EDICTS.items():
         TERMS.setdefault(n,(u,None)); search_index.append({"title":n,"url":u,"text":f"{n} edict win {d.get('requirement','')}"})
 
@@ -986,8 +987,8 @@ if hasattr(rd, "ERAS"):
     _da=not getattr(rd,"PHASE_REFORM",False)   # PHASE_REFORM: no Diplo Authority column (Dec 5 2026, designer)
     rows=[[n, d.get("renown",""), d.get("armies",""), d.get("cities",""), d.get("max_settlements",""), d.get("influence_per_turn","")]+([d.get("innate_diplomacy_influence","")] if _da else [])+[d.get("envoys",""), d.get("unlocks","")] for n,d in items]
     body=f"<h1>Eras <span class='count'>{len(items)}</span></h1>"
-    body+="<p>Shared-Renown thresholds raise everyone's Era, lifting army/city caps and influence.</p>"
-    body+=_grid(["Era","Renown","Armies","Cities","Max Settlements","Influence/Turn"]+(["Diplo Authority"] if _da else [])+["Envoys","Unlocks"], rows, u)
+    body+="<p>The Season count (one per turn) raises everyone's Era, lifting army/city caps and influence.</p>"
+    body+=_grid(["Era","Season","Armies","Cities","Max Settlements","Influence/Turn"]+(["Diplo Authority"] if _da else [])+["Envoys","Unlocks"], rows, u)
     open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Eras",body,u))
     search_index.append({"title":"Eras","url":u,"text":"eras founding ascension eminence zenith renown army cap"})
 
@@ -1254,8 +1255,8 @@ for _n in getattr(rd, "FACTIONS", {}):
 _CONCEPT_PAGE = {
     "Reach":"settlements-ref.html","Reach X":"settlements-ref.html",
     "Public Order":"public-order-ref.html","Standing":"domain-board-ref.html",
-    "Domain":"domain-board-ref.html","Renown":"eras-ref.html","Era":"eras-ref.html",
-    "Treaty":"treaties-ref.html","Alliance":"treaties-ref.html","Edict":"edicts-ref.html",
+    "Domain":"domain-board-ref.html","Season count":"eras-ref.html","Renown":"edicts-ref.html","Era":"eras-ref.html",
+    "Treaty":"treaties-ref.html","Alliance":"treaties-ref.html",
     "Bandit":"bandits-ref.html","Outlaw Country":"bandits-ref.html",
     "Influence":"systems-ref.html",
     "Speed X":"economy-ref.html","Extort X":"economy-ref.html","Recoup X":"economy-ref.html",
@@ -1307,7 +1308,7 @@ if BOARD_URL:
     u = BOARD_PAGE
     bd = [f"<h1>{BOARD_TITLE}</h1>",
           "<p>Interactive settlement-board emulator. Place pursuits into ward slots, "
-          "track infrastructure, armies, Public Order, Renown &amp; domains, and see live totals. "
+          "track infrastructure, armies, Public Order, the Season count &amp; domains, and see live totals. "
           f"<a class='term' href='{BOARD_URL}' target='_blank'>Open full screen \u2197</a></p>",
           f"<iframe id='boardframe' class='mapframe' src='{BOARD_URL}' "
           "title='Renown settlement-board emulator'></iframe>"

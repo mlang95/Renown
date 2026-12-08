@@ -247,6 +247,7 @@ var SIM = (function () {
     if (cfg.wild !== false) placeWildOutlaw(); else mapState().wildSeeded = true;          // WILD_OUTLAW=0: no Wild Outlaw Country
     if (cfg.wildSpawn === false && BAN.wild) BAN.wild.spring_spawn = false;
     if (cfg.banditGrowth != null && BAN.growth) Object.keys(BAN.growth).forEach(e => { BAN.growth[e] = +cfg.banditGrowth; });   // --bandit-growth N: camps grow +N every turn in every Era                // --wild-spawn 0: Wild zones spawn no Spring camp (their camps still grow)
+    if (cfg.seasons) { RC.COUNCIL_SEASON = cfg.seasons.council; RC.SEASON_EXTRA = cfg.seasons.extra || null; }   // --seasons file.json: phase-2 layout per Season (experiment)
     if (cfg.works != null) Object.keys(ERAS).forEach(e => { ERAS[e].council_actions_per_envoy = +cfg.works; });   // --works N: N Works actions in every Era's Works Phase (experiment)
     if (typeof setupCamps === "function") setupCamps();                                    // BANDIT_OPTS spring_spawn=0: camps start on the board
     D.players.forEach(p => { checkinFD(p).forEach(r => { if (r.side === "faith") addFaith(r.q.board, r.n); else gainDoubt(r.q.board, r.n); }); PT(p).checkin = { turn: 1, fx: [] }; });

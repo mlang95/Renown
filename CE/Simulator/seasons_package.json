@@ -1,0 +1,10 @@
+{
+  "_note": "Dec 6 2026 experiment: Works (1 Build) in Summer, Muster in Fall, 1 Cunning in Winter, 1 Piety in Spring after Diplomacy; all unvoted",
+  "council": {
+    "Spring": ["Diplomacy", null, "Diplomacy Phase"],
+    "Summer": ["Industry", "Build", "Works Phase", 1],
+    "Fall":   ["Prowess", "Muster", "Muster Phase"],
+    "Winter": ["Cunning", null, "Cunning Phase", 1]
+  },
+  "extra": { "Spring": ["Piety", 1] }
+}

@@ -962,7 +962,7 @@ RULES_CONSTS = ("PHASES", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPL
                 "SETUP_CAPITAL_PICKS", "TWO_PLAYER_NO_ALLIANCES", "ALLIANCE_MAX_MEMBERS", "TWO_PLAYER_NO_VOTES", "TWO_PLAYER_SUZERAIN_WINS", "SETUP_HAMLET_PICKS", "SETUP_HAMLET_STARTER", "HAMLET_NATURAL_ROOTS", "HAMLET_REPEATABLE", "AGE_YEAR_ROLL_MEAN", "AGE_YEAR_ROLL_SD",
                 "AI_DOMAIN_POINTS", "AI_PRIORITIES", "AI_FAITH_AVOID", "AI_DIPLOMACY", "AI_PROFILES",
                 "AI_STYLE", "AI_MUSTER", "AI_ARCHETYPE", "AI_PO_GOLD", "AI_TEMPERAMENT",
-                "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "COUNCIL_SEASON", "VASSAL_SPRING_EXTORT", "VASSAL_CAPITAL_ONLY", "EDICT_RENOWN", "DECLINE", "DECLINE_TABLE", "MUSTER_PHASE_ACTIONS", "VOTE_BY_DOMAIN", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
+                "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "COUNCIL_SEASON", "SEASON_EXTRA", "VASSAL_SPRING_EXTORT", "VASSAL_CAPITAL_ONLY", "DECLINE", "DECLINE_TABLE", "MUSTER_PHASE_ACTIONS", "VOTE_BY_DOMAIN", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
                 "GUSSETED", "NEGATE_GUSSETED", "UNBALANCED", "NO_PARRY", "WEDGE", "CHARGE_TACTIC", "HARDENED", "FLUTED")
 
 def effects_report(ns, records, infra, wonders, out_md):
@@ -1162,7 +1162,7 @@ def main():
                     (("empire", "Empire Phase"), ("council", council_heading(ns)), ("envoy", "Envoy Phase"),
                      ("rest", "Rest Phase"))
                     + ((("diplomacy", "Diplomacy Phase"),) if ns.get("ENVOY_PHASE_SPRING") or ns.get("COUNCIL_DOMAIN_SPRING") == "Diplomacy" else ())   # Spring's Diplomacy Phase
-                    + tuple((h.split()[0].lower(), h) for h in [v[2] for v in (ns.get("COUNCIL_SEASON") or {}).values() if v] if h in ("Muster Phase", "Negotiation Phase"))},   # each Season's own phase
+                    + tuple((h.split()[0].lower(), h) for h in [v[2] for v in (ns.get("COUNCIL_SEASON") or {}).values() if v] + [v[2] for v in (ns.get("SEASON_EXTRA") or {}).values() if v and len(v) > 2] if h in ("Muster Phase", "Negotiation Phase", "Cunning Phase", "Piety Phase"))},   # each Season's own phase
         phaseSteps={k: phase_steps(rules_section(rules_path, h, ns)) for k, h in
                     (("empire", "Empire Phase"), ("council", council_heading(ns)), ("envoy", "Envoy Phase"),
                      ("rest", "Rest Phase"))},
