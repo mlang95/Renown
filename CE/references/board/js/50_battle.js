@@ -159,8 +159,10 @@ const FB_LATE=(BT.tacticalGlobal||[]).some(s=>/Fall Back after the first Skirmis
 // a side whose Holding text says "You may Fall Back in the first Skirmish" (Outrider Intercept Post) is exempt
 function fbFirstOK(X){const B=battle();return !!B&&!!B[X]&&sideUnlocks(sideArmy(B[X]).p).mods.some(m=>m.tok==="Fall Back: first");}
 function tacTooEarly(t,X){return FB_LATE&&t==="Fall Back"&&battle().sk<=1&&!(X&&fbFirstOK(X));}
-function tacOK(X,t){const al=tacAllowed(X);return (!al||al.includes(t))&&!tacTooEarly(t,X);}
-function tacWhyNot(X,t){if(tacTooEarly(t,X))return "not in the first Skirmish";const T=tacAllowedT();return T&&!T.includes(t)?"not on this terrain ("+bfTerrain().tile+")":"not with your weapon";}
+// TACTICAL_TERRAIN Hill "you can't play Fall Back" (Dec 10 2026): a side whose army is on a Hill has no Fall Back
+function hillNoFB(t,X){return t==="Fall Back"&&!!X&&/can't play Fall Back/i.test(String(((TREF.tactical||{}).Hill||{}).effect||""))&&onHill(X);}
+function tacOK(X,t){const al=tacAllowed(X);return (!al||al.includes(t))&&!tacTooEarly(t,X)&&!hillNoFB(t,X);}
+function tacWhyNot(X,t){if(tacTooEarly(t,X))return "not in the first Skirmish";if(hillNoFB(t,X))return "not on a Hill";const T=tacAllowedT();return T&&!T.includes(t)?"not on this terrain ("+bfTerrain().tile+")":"not with your weapon";}
 function randomTacticPool(X){let pool=BT.tactics.filter(t=>t!=="Fall Back");const al=tacAllowed(X);
   if(al){const nf=al.filter(t=>t!=="Fall Back");pool=nf.length?nf:al.filter(t=>tacOK(X,t));}
   return pool;}
@@ -362,18 +364,24 @@ function sideCalc(X){
 // hidden picks: server when online, in-page when not
 const LOCAL_PICKS={};let PICKS={A:{picked:false},B:{picked:false},revealed:false},PEEK=false,_pickT=null;
 function pickKey(){const B=battle();return B.sk*10+(B.round||0)%10;}
+function picksBlank(){const B=battle();PICKS={A:{picked:false},B:{picked:false},revealed:false,key:B.id+":"+pickKey()};}   // a new pick round: nothing picked yet
 function viewerSide(){const B=battle(),me=(D.players[D.active]||{}).id;
   return String(B.A.pid)===String(me)?"A":String(B.B.pid)===String(me)?"B":"-";}
+// Dec 12 2026: PICKS carries the Battle + pick key it was fetched for. A fetch still in flight when the Skirmish ends (the 2 s
+// poll, a pick's own reload) used to land afterwards and reveal the last Skirmish's Tactics for the new one, so it was fought
+// again with nobody picking; a failed fetch kept the old picks the same way. Now a stale answer is dropped.
 async function loadPicks(){
   if(AUTO_FIGHT)return;   // an AI-only Battle is being fought (aiAutoBattle): no picks to load
-  const B=battle();if(!B.id)return;
+  const B0=battle();if(!B0.id)return;const bid=B0.id,key=pickKey(),tag=bid+":"+key;let P=null;
   if(API.online){
-    const res=await apiRaw("GET","/api/battle/"+B.id+"/"+pickKey()+"?viewer="+viewerSide()+"&peek="+(PEEK?1:0));
-    if(res&&res.status===200&&res.json)PICKS=res.json;
-  }else{const L=LOCAL_PICKS[B.id+":"+pickKey()]||{},v=viewerSide(),both=!!(L.A&&L.B),opp=v==="A"?"B":v==="B"?"A":null;
-    PICKS={revealed:both};["A","B"].forEach(s=>{PICKS[s]={picked:!!L[s]};if(L[s]&&(both||s===v||(PEEK&&s===opp)))PICKS[s].tactic=L[s];});}
+    const res=await apiRaw("GET","/api/battle/"+bid+"/"+key+"?viewer="+viewerSide()+"&peek="+(PEEK?1:0));
+    if(res&&res.status===200&&res.json)P=res.json;
+  }else{const L=LOCAL_PICKS[tag]||{},v=viewerSide(),both=!!(L.A&&L.B),opp=v==="A"?"B":v==="B"?"A":null;
+    P={revealed:both};["A","B"].forEach(s=>{P[s]={picked:!!L[s]};if(L[s]&&(both||s===v||(PEEK&&s===opp)))P[s].tactic=L[s];});}
+  const B=battle();if(B.id!==bid||pickKey()!==key)return;   // a newer Skirmish (or Battle) began meanwhile: these picks aren't its
+  if(P){P.key=tag;PICKS=P;}else if(PICKS.key!==tag)PICKS={A:{picked:false},B:{picked:false},revealed:false,key:tag};
   ["A","B"].forEach(s=>{const v=PICKS[s]&&PICKS[s].tactic;if(v&&v.includes("|")){const [t,e,w]=v.split("|");PICKS[s].tactic=t;PICKS[s].eq=e;PICKS[s].swap=w==="S";}});
-  if(PICKS.revealed&&PICKS.A.tactic&&PICKS.B.tactic&&!(B.rev&&B.rev.sk===B.sk)){
+  if(PICKS.key===tag&&PICKS.revealed&&PICKS.A.tactic&&PICKS.B.tactic&&!(B.rev&&B.rev.sk===B.sk)){
     B.rev={sk:B.sk,A:PICKS.A.tactic,B:PICKS.B.tactic,eqA:PICKS.A.eq||eqCode("A"),eqB:PICKS.B.eq||eqCode("B")};
     if(B.sk===1)B.eq1={A:B.rev.eqA,B:B.rev.eqB};   // Second Volley reads what each side Equipped in Skirmish 1
     // Heritage "before Tactics are revealed, you may swap your Tactic with your opponent's" (chosen blind with the pick)
@@ -656,6 +664,7 @@ function sideHTML(X){
   if(!c)return h+battleSprites(sd,pl)+'<div class="note">Pick a player and one of their armies.</div></div>';
   const a=c.a;
   h+=datasheetHTML(X,c,pl);
+  if(pl)h+=onceRulesHTML(pl,["battle"],"Battle permissions",true);   // standing "may" rows for Battles (70_rules.js onceWhere)
   return h+'</div>';
 }
 // an army's name for the Battle view: its label, else its player's name; Bandits; else Side A / B
@@ -1039,7 +1048,7 @@ function endSkirmish(){
     if((a.count||0)===0){r.wiped=true;blog(X+" wiped out");}
     rep.push(r);B[X].cas=0;B[X].rcv=0;});
   rep.forEach(r=>{const a=(sideArmy(B[r.X])||{}).a;narrate("skirmish_end",r.X,{left:a?a.count||0:0});});
-  B.sk++;B.round=0;B.rev=null;EQSEL={};delete SWAP_SEL.A;delete SWAP_SEL.B;B.rolls={};B.strk={};B.par={};PEEK=false;B.endRep={sk:B.sk,rows:rep};
+  B.sk++;B.round=0;B.rev=null;EQSEL={};delete SWAP_SEL.A;delete SWAP_SEL.B;B.rolls={};B.strk={};B.par={};PEEK=false;B.endRep={sk:B.sk,rows:rep};picksBlank();
   blog("— Skirmish begins —");save();loadPicks().then(render);
 }
 function endBattle(win){
@@ -1136,13 +1145,13 @@ function wireBattle(host){
     ["A","B"].forEach(X=>{if(B[X].kind==="bandit"){const cp=mapState().camps[B[X].camp];if(cp)armBandits(cp);}});
     ["A","B"].forEach(X=>{const sa=sideArmy(B[X]);if(sa&&sa.a&&!sa.bandit)delete sa.a.pillage;});
     B.id=Date.now().toString(36);B.sk=1;B.round=0;B.rev=null;B.rolls={};B.strk={};B.par={};B.sv={};B.rip={};B.pendCas={};B.svd={};B.pnk={};B.ripCas={};B.brk={};B.shDest={};B.clv={};B.eq1={};B.log=[];B.endRep=null;PEEK=false;
-    B.start={A:sideCalc("A").a.count||0,B:sideCalc("B").a.count||0};B.A.cas=0;B.B.cas=0;B.A.rcv=0;B.B.rcv=0;blog("Battle begins");save();loadPicks().then(render);};
+    B.start={A:sideCalc("A").a.count||0,B:sideCalc("B").a.count||0};B.A.cas=0;B.B.cas=0;B.A.rcv=0;B.B.rcv=0;blog("Battle begins");picksBlank();save();loadPicks().then(render);};
   host.querySelectorAll("#bStart,#bStartGo").forEach(b=>b.onclick=startFn);
   host.querySelectorAll(".bseize").forEach(b=>b.onclick=()=>{B.seize=b.dataset.v;B.seizeSet=true;save();render();});
   host.querySelectorAll(".bFinish").forEach(b=>b.onclick=()=>{const why=battleOwed();if(why){flash("Before the Battle ends: "+why);return;}endBattle(b.dataset.w||null);});
   const dc=host.querySelector("#bDice");if(dc)dc.onchange=()=>{B.dice=dc.checked;if(!B.dice)AUTO_B=null;save();render();};
   const au=host.querySelector("#bAuto");if(au)au.onchange=()=>autoSet(au.checked);
-  const rs=host.querySelector("#bReset");if(rs)rs.onclick=()=>{B.round=(B.round||0)+1;B.rev=null;PEEK=false;blog("Tactic picks reset");save();loadPicks().then(render);};
+  const rs=host.querySelector("#bReset");if(rs)rs.onclick=()=>{B.round=(B.round||0)+1;B.rev=null;PEEK=false;blog("Tactic picks reset");picksBlank();save();loadPicks().then(render);};
   host.querySelectorAll("#bEndSk,.bEndSk2").forEach(es=>es.onclick=()=>{const B=battle(),pb=B.endRep&&B.endRep.sk===B.sk&&B.endRep.rows.filter(brkPending).map(r=>r.X),fl=bFlow();
     if(fl&&!fl.done){const late=fl.fought&&["A","B"].some(X=>fl.can[X].panic||fl.can[X].apply);   // casualties and Panic checks can't be skipped
       if(late){flash("Resolve first: "+fl.msg.replace(/<[^>]+>/g,""));return;}

@@ -2,7 +2,7 @@
 // ---- Map (on the Table): region generator (gen.js) + free placement + Outlaw Country + Bandits ----
 const MG=(typeof RenownGen!=="undefined")?RenownGen:null, MP=(typeof RenownPresets!=="undefined")?RenownPresets:{};
 const BAN=DATA.bandits||{};
-const BOARD_SIZE={1:[19,15],2:[19,15],3:[23,18],4:[26,21],5:[29,24],6:[32,26],7:[35,28]};   // mirrors renown-maps.html
+const BOARD_SIZE={1:[19,15],2:[19,15],3:[23,18],4:[20,20],5:[29,24],6:[32,26],7:[35,28]};   // mirrors renown-maps.html · Dec 10 2026 (designer): 4 players 20×20 (was 26×21; data BOARD_SIZES Standard), other counts pending
 // Climate palettes + terrain glyphs come from mapgen/hexstyle.py (RenownStyle, bundled with
 // gen.js) - the same source as renown-maps.html and the print board. Fallback if not bundled.
 const RS=(typeof RenownStyle!=="undefined")?RenownStyle:null;
@@ -297,12 +297,13 @@ function mapPlate(k,cx,cy,R){const {p,a}=cellArmy(k);if(!p||!a)return "";R=R*PLA
 // Settlement plate: name (if set), then status icons — Tax / Reach / Wards / Garrison live in the inspector (click the Settlement)
 function settPlate(k,cx,cy,R){const {p,s}=cellSett(k);if(!p||!s)return "";R=R*PLATE_K;const pad=R*.1,f0=R*.24,si=R*.34*ST_K;
   const title=s.name?(s.capital?"★ ":"")+s.name:"",
-    sts=stDedup(settStatus(p,s));
+    sts=stDedup(settStatus(p,s)),bd=typeof settBadge==="function"&&!settUnbuilt(s)?settBadge(p,s):"",fb=f0*.78,bh=bd?fb+R*.06:0;   // badge: Holdings · Monument · net gold (15c_upgrades.js)
   if(!title&&!sts.length)return "";
-  const th=title?f0+R*.06:0,w=Math.max(title.length*f0*.62,sts.length*si)+pad*2,h=pad*2+th+(sts.length?si:0),
+  const th=(title?f0+R*.06:0)+bh,w=Math.max(title.length*f0*.62,bd.length*fb*.6,sts.length*si)+pad*2,h=pad*2+th+(sts.length?si:0),
     pos=PLATE_AT?PLATE_AT(cx,cy,w,h):{x:cx+R*.72,y:cy-R*1.1,lead:false},x0=pos.x,y0=pos.y,sy=y0+pad+th;
   return '<g pointer-events="none" font-family="ui-monospace,Consolas,\'DejaVu Sans Mono\',monospace">'+plateBox(cx,cy,R,x0,y0,w,h,pos.lead,p.color,".8")+
     (title?'<text x="'+(x0+pad).toFixed(1)+'" y="'+(y0+pad+f0*.85).toFixed(1)+'" font-size="'+f0.toFixed(2)+'" font-weight="700" fill="#f3d38a">'+esc(title)+'</text>':'')+
+    (bd?'<text x="'+(x0+pad).toFixed(1)+'" y="'+(y0+pad+(title?f0+R*.06:0)+fb*.85).toFixed(1)+'" font-size="'+fb.toFixed(2)+'" fill="#d9dee6">'+esc(bd)+'</text>':'')+
     plateStatus(sts,x0,sy,pad,si)+'</g>';}
 // Armies inside a Settlement: up to 3 mini retinue banners in their owners' colours (+N), Garrison as a shield with its size
 // the (single) Army inside a Settlement stands behind it, peeking out at the right, in its owner's colour
@@ -397,7 +398,9 @@ function runPillage(){const out=[],seen=new Set(),pmP=pillageMult(true);D.player
   if(why){out.push(p.name+": Pillage of "+nm+" ends — "+why);delete a.pillage;return;}
   const key=q.id+":"+s.id;if(seen.has(key))return;seen.add(key);                       // a Settlement may be Pillaged once per Empire Phase
   if(!pmP)return;const amt=Math.max(0,Math.floor(settEcon(q,s).pillageBase)),t=extortGold({b:q.board},{b:p.board},amt,"Pillage of "+nm);
-  out.push(p.name+" pillages "+nm+" ("+q.name+"): extort "+t.toLocaleString()+(t<amt?" (of "+amt.toLocaleString()+")":""));}));
+  out.push(p.name+" pillages "+nm+" ("+q.name+"): extort "+t.toLocaleString()+(t<amt?" (of "+amt.toLocaleString()+")":""));
+  // Dec 10 2026 (designer): "each time it Extorts, the Army gains Strained" (Pillage action text)
+  if(!immuneStrainIn(p,a)){a.strained=true;}}));
   // Bandit Armies Pillaging (BANDIT_BEHAVIOR): the same Holding income of the Settlement, into the camp's Treasury
   const M=mapState(),pm=pillageMult(false);Object.keys(M.camps).forEach(k=>{const cp=M.camps[k];if(!cp.pillage)return;const q=pById(cp.pillage.tp),s=q&&settById(q,cp.pillage.sid),sk=s&&settHex(q,s);
     if(!sk||hexDist(hk(k),hk(sk))>1){delete cp.pillage;return;}const key=q.id+":"+s.id;if(seen.has(key))return;seen.add(key);
@@ -438,6 +441,11 @@ function inspHead(art,title,sub,p){const i=p?D.players.indexOf(p):-1;
   return '<div class="ih">'+art+'<div><b>'+esc(title)+'</b>'+(sub?'<div class="note">'+sub+'</div>':'')+'</div><span class="ix">'+
     (i>=0?'<button data-insp-board="'+i+'" data-nav="1" title="open this player\u2019s Empire view">empire ▸</button>':'')+'<button data-insp-x="1" data-nav="1" title="close">✕</button></span></div>';}
 function inspCell(k,v,cls){return '<div'+(cls?' class="'+cls+'"':'')+'><span class="k">'+k+'</span>'+v+'</div>';}
+// Dec 13 2026 (designer): the Army card's stats show the card icons; the stat's name is the hover text
+const INSP_IC={STRIKE:["strike","Strike"],INIT:["initiative","Initiative"],SAVE:["save","Save"],MORALE:["morale","Morale"],AP:["ap","AP"],SPEED:["speed","Speed"],SIZE:["size","Size"]};
+function inspStat(k,v,cls){const x=INSP_IC[k],ic=x&&(DATA.icons||{})[x[0]];
+  if(k==="END")return '<div'+(cls?' class="'+cls+'"':'')+' title="Endurance"><span class="k ki">'+stIcon("endurance",20)+'</span>'+v+'</div>';
+  return ic?'<div'+(cls?' class="'+cls+'"':'')+' title="'+esc(x[1])+'"><span class="k ki">'+ic+'</span>'+v+'</div>':inspCell(k,v,cls);}
 function g$(n){n=Math.round(+n||0);return n===0?"0":(n>0?"+":"")+n.toLocaleString();}
 function inspCan(pid){return !lockOn()||ADMIN||canHost()||(!!myClaimP()&&String(myClaimP().id)===String(pid));}
 function inspArmy(k){const {p,a}=cellArmy(k),cell=mapState().cells[k];if(!p)return inspHead("","Army","unowned",null);
@@ -445,8 +453,8 @@ function inspArmy(k){const {p,a}=cellArmy(k),cell=mapState().cells[k];if(!p)retu
   const rt=EQ.retinues[a.retinue]||{},u=armyUFor(p),v=armyVals(a,u),m=boardMetrics(p.board),sp=speedOf(p,a,k),nxs=nextSeason(),spN=speedOf(p,a,k,nxs).speed;
   let h=inspHead(sprSVG("army:"+(a.retinue||BANDIT_DEFAULT_RETINUE),36,false,p.color),a.label||("Army "+a.id),pTok(p,12)+esc(p.name)+' · '+esc(a.retinue||"")+' ×'+(a.count||0)+'/'+(EQ.army_max||25),p);
   h+='<div class="ir">'+armyGear(a).map(n=>'<span title="'+esc(n)+'">'+eqSVG(n,22)+'</span>').join("")+'</div>';
-  h+='<div class="ig">'+inspCell("STRIKE",v.toStrike+"+")+inspCell("INIT",(v.init>=0?"+":"")+v.init)+inspCell("SAVE",v.save+"+")+inspCell("MORALE",v.morale+"+",v.routed?"neg":"")+
-    inspCell("AP",v.ap)+inspCell("SPEED",sp.speed+(spN!==sp.speed?'<span class="sea-spd '+(spN<sp.speed?'neg':'pos')+'" title="Speed next turn ('+esc(nxs)+')">→'+spN+'</span>':''))+inspCell("END",(a.endurance??0)+"/"+(rt.endurance??"—"))+inspCell("SIZE",a.count||0)+'</div>';
+  h+='<div class="ig">'+inspStat("STRIKE",v.toStrike+"+")+inspStat("INIT",(v.init>=0?"+":"")+v.init)+inspStat("SAVE",v.save+"+")+inspStat("MORALE",v.morale+"+",v.routed?"neg":"")+
+    inspStat("AP",v.ap)+inspStat("SPEED",sp.speed+(spN!==sp.speed?'<span class="sea-spd '+(spN<sp.speed?'neg':'pos')+'" title="Speed next turn ('+esc(nxs)+')">→'+spN+'</span>':''))+inspStat("END",(a.endurance??0)+"/"+(rt.endurance??"—"))+inspStat("SIZE",a.count||0)+'</div>';
   const en=Math.max(0,a.endurance||0);h+='<div class="ir"><span class="k">Endurance</span>'+(en?(en<=8?stIcon("endurance",13).repeat(en):stIcon("endurance",13)+" ×"+en):'<span class="neg">0</span>')+'</div>';
   const S_=armyStatus(p,a,k);h+='<div class="sec">Status</div>'+(S_.length?S_.map(o=>'<div class="ist">'+stIcon(o.st,16)+'<span>'+esc(o.txt)+'</span></div>').join(""):'<div class="note">—</div>');
   const mods=u.mods||[];h+='<div class="sec">Effects</div>'+(mods.length?'<div class="ir">'+mods.map(md=>'<span class="kw mod" data-tok="'+esc(md.tok)+'" title="'+esc(gloss(md.tok)+" — "+(md.node||""))+'">'+esc(md.tok)+'</span>').join("")+'</div>':'<div class="note">—</div>');
@@ -459,6 +467,7 @@ function inspArmy(k){const {p,a}=cellArmy(k),cell=mapState().cells[k];if(!p)retu
   if(!a.pillage){const T=pillageTargets(p,a);if(T.length&&inspCan(p.id))h+='<div class="ir"><span class="k">Pillage</span><select data-insp-pil="'+p.id+':'+a.id+'" data-nav="1"><option value="">—</option>'+
     T.map(o=>'<option value="'+o.q.id+':'+o.s.id+'">'+esc((o.s.name||o.s.tier)+" ("+o.q.name+")")+'</option>').join("")+'</select></div>';}
   else if(inspCan(p.id))h+='<div class="ir"><button data-insp-unpil="'+p.id+':'+a.id+'" data-nav="1">cancel Pillage</button></div>';
+  h+=onceRulesHTML(p,["army"],"Army permissions");   // standing "may" rows about Armies (70_rules.js onceWhere)
   return h;}
 function settStatus(p,s){const st=[],B=D.bandit||{};
   if(s.bt>0)st.push({st:"muster",txt:s.up?"Upgrading → "+s.up.to+" · Build Timer "+s.bt:"Building · Build Timer "+s.bt});
@@ -485,6 +494,7 @@ function inspSett(k){const {p,s}=cellSett(k),cell=mapState().cells[k];if(!p)retu
   h+='<div class="ig">'+inspCell("GOLD",g$(e.gold),e.gold<0?"neg":"pos")+inspCell(esc(e.sea.toUpperCase()),g$(e.seas))+inspCell("HLDG UPKEEP",g$(-e.hUp),"neg")+inspCell("NET",g$(e.net),e.net<0?"neg":"pos")+
     inspCell("TAX",e.tax.toLocaleString())+inspCell("CRAFT",e.craft)+inspCell("ARMY UPK −",Math.abs(e.upRed||0).toLocaleString(),e.upRed?"pos":"")+inspCell(esc(SCORE.toUpperCase()),g$(e.infl))+'</div>';
   h+='<div class="ir"><span class="k">Faith / Doubt</span><b>'+e.faith+' / '+e.doubt+'</b><span class="k">· Holdings</span><b>'+e.occ+'</b></div>';
+  h+='<div class="sec">Holdings</div>'+settChainsHTML(p,s);   // Dec 13 2026: each Ward's chain by name (15b_mapfirst.js)
   const tm=wt.src.filter(x=>x);h+='<div class="ir"><span class="k">Winter tax</span><b>'+e.tax.toLocaleString()+'</b>'+(tm.length?'<span class="note">'+esc(tm.join(" · "))+'</span>':'')+'</div>';
   if(e.mons.length)h+='<div class="sec">Monuments</div>'+e.mons.map(o=>{const sk=(SPR.key||{})[o.name];return '<div class="ist">'+(sk?sprSVG(sk,22,false):"")+'<span'+(o.on?'':' class="note"')+'>'+esc(o.name)+(o.on?'':' (inactive)')+'</span></div>';}).join("");
   const st=settStatus(p,s);
@@ -982,12 +992,54 @@ function endorsedExtort(action){const m=String(((DATA.actions||{})[action]||{}).
 // Country / within your Province don't target you and instead target another player at random"
 function banditSpared(k,armies){return D.players.filter(q=>srcMatch(q.board,"bandit_redirect").some(x=>(!armies||x.m[1])&&
   (/province/i.test(x.m[2])?provinceOf(q).has(k):outlawOwners(k).some(o=>sameP(o,q)))));}
+// "You may choose the targets of Bandit Camps within your Province & allied Territory" (Outlaw Rookery, Dec 8 2026): the
+// holder whose Province (or an ally's Territory) holds the camp names the player it acts on, at any range; the Doubt it gives
+// counts as the holder's Holding effect (Duress). board.campTarget = the chosen player id; the AI picks a rival not allied with
+// it, not yet spent for Duress and not immune, preferring one already under its Duress Timer, then the lowest Public Order.
+// Not chosen (a seat that set none): the camp acts as usual.
+// "In Winter: you may place a Bandit Camp in your Outlaw Country" (Outlaw Rookery, Dec 8 2026): once in that Season's Empire
+// Phase, a new camp (BANDIT start size) on an open Territory of the holder's own Outlaw Country. Returns the hex or null.
+function seasonCampOffer(p){const b=p&&p.board;if(!b||tPhase()!=="empire")return null;const x=srcMatch(b,"season_place_camp").find(y=>y.m[1]===curSeason());
+  if(!x)return null;const pt=PT(p);return +((pt.holdingActs||{}).placeCamp)===tTurn()?null:x;}
+function seasonCampPlace(p){const x=seasonCampOffer(p);if(!x)return null;const pt=PT(p);(pt.holdingActs=pt.holdingActs||{}).placeCamp=tTurn();
+  const k=spawnCamp(p,BAN.campStart||10,x.n+" ("+p.name+")");if(!k)bLog(x.n+": no open Territory in "+p.name+"'s Outlaw Country");return k;}
+// "In Spring: you may remove one Bandit Camp, then gain Faith +1. Its Treasury is lost." (Inquisitorial Palace, Dec 10 2026):
+// once in that Season's Empire Phase, any one Bandit Camp on the map (not a Bandit Army) is removed from play and the holder
+// gains the Faith. "Its Treasury is lost": the camp's gold leaves play (no Extort, no Spoils). Its Outlaw Country stays.
+// Dec 10 2026 (designer): its Bandit Army, if one is out, goes with it (cut off from its supply, it scatters), Siege and all.
+function seasonPacifyOffer(p){const b=p&&p.board;if(!b||tPhase()!=="empire")return null;const x=srcMatch(b,"season_remove_camp").find(y=>y.m[1]===curSeason());
+  if(!x)return null;const pt=PT(p);return +((pt.holdingActs||{}).pacify)===tTurn()?null:x;}
+function pacifyCamps(){const M=mapState();return Object.keys(M.camps||{}).filter(k=>!M.camps[k].home);}
+function seasonPacify(p,k){const x=seasonPacifyOffer(p),M=mapState(),c=M.camps&&M.camps[k];if(!x||!c||c.home)return false;
+  const pt=PT(p);(pt.holdingActs=pt.holdingActs||{}).pacify=tTurn();const g=+c.gold||0,lost=srcMatch(p.board,"camp_treasury_lost").length>0;
+  let ak=null;if(c.out!=null){ak=Object.keys(M.camps).find(j=>M.camps[j].uid===c.out&&M.camps[j].home===k)||null;
+    if(ak!=null){const T=realmTimers();for(let i=T.length-1;i>=0;i--)if(T[i].bandit&&String(T[i].bandit)===String(c.out))T.splice(i,1);delete M.camps[ak];}}
+  delete M.camps[k];addFaith(p.board,+x.m[2]||0);
+  bLog(x.n+" ("+p.name+"): Bandit Camp @ "+k+" removed"+(ak!=null?", and its Bandit Army @ "+ak+" scatters":"")+(g&&lost?", its Treasury ("+g.toLocaleString()+") is lost":"")+"; Faith +"+x.m[2]);return true;}
+// AI: the biggest camp in its own Province; then one a rival directs (an Outlaw Rookery holder's Province or allied Territory);
+// then one in an ally's Territory; else the biggest anywhere. A camp with a Bandit Army out counts that Army's Retinues too.
+function aiPacifyPick(p){const M=mapState(),L=pacifyCamps();if(!L.length)return null;const prov=provinceOf(p),own=terrOwners();
+  const size=k=>{const c=M.camps[k],a=c.out!=null?Object.values(M.camps).find(v=>v.uid===c.out):null;return (+c.n||0)+(a?+a.n||0:0);};
+  const tier=k=>{if(prov.has(k))return 3;const d=campDirector(k);if(d&&!alliedP(p,d))return 2;
+    return [...(own[k]||[])].some(id=>{const a=pById(id);return !!a&&!sameP(a,p)&&alliedP(p,a);})?1:0;};
+  const rank=k=>tier(k)*1000+size(k);
+  return L.sort((a,b)=>rank(b)-rank(a))[0];}
+function campDirector(k){const own=terrOwners()[k];return D.players.find(q=>srcMatch(q.board,"bandit_choose").some(x=>provinceOf(q).has(k)||
+  (!!x.m[1]&&!!own&&[...own].some(id=>id!==String(q.id)&&(()=>{const a=pById(id);return !!a&&alliedP(q,a);})()))))||null;}
+function campAiPick(q){const L=D.players.filter(v=>!sameP(v,q)&&!alliedP(q,v));if(!L.length)return null;
+  const ok=L.filter(v=>!v.board.wasDuress&&!poImmune(v.board)),P=ok.length?ok:L;
+  return P.map(v=>({v,d:((v.board.duress||{})[q.id]!=null)?0:1,po:+v.board.po||0,r:Math.random()})).sort((a,b)=>a.d-b.d||a.po-b.po||a.r-b.r)[0].v;}
+function campChosen(q){if(!q)return null;const id=q.board.campTarget,v=id!=null&&id!==""?pById(id):null;
+  if(v&&!sameP(v,q))return v;return aiOn(q)?campAiPick(q):null;}
+// "Whenever a Bandit Camp within your Province Extorts, you may Extort that amount instead" (Syndicate Hub, Dec 8 2026): always taken
+function campDivert(k){return k==null?null:D.players.find(h=>srcMatch(h.board,"camp_extort_divert").length&&provinceOf(h).has(k))||null;}
+function campKeyOf(cp){const M=mapState();return Object.keys(M.camps||{}).find(k=>M.camps[k]===cp);}
 function banditAct(k){const M=mapState(),cp=M.camps[k],B=BST(),F=BAN.faces||10,roll=1+Math.floor(Math.random()*F),act=cunningAction(roll);
   cp.roll=roll;if(!act){bLog("camp @ "+k+" rolls "+roll+" → no action",k);return;}
   // targets: pieces of the players whose Province covers the camp (BANDIT_CAMP_REACH); Outlaw Rookery-style carve-out:
   // camps in that player's Province (or Outlaw Country) skip them and pick another player at random, at any range
-  const NK=banditSpared(k,false),nook=NK.length>0,
-    TO=terrOwners(),okT=t=>{const p=cellPlayer(mapState().cells[t]);return !!p&&(nook?!NK.some(q=>sameP(q,p)):campInRange(k,t,TO));};
+  const DIR=campDirector(k),DT=campChosen(DIR),NK=banditSpared(k,false),nook=NK.length>0||!!DT,
+    TO=terrOwners(),okT=t=>{const p=cellPlayer(mapState().cells[t]);return !!p&&(DT?sameP(DT,p):nook?!NK.some(q=>sameP(q,p)):campInRange(k,t,TO));};
   let L=byDist(k,mapSetts(),true).filter(x=>okT(x.k));if(nook)L=L.map(x=>({x,r:Math.random()})).sort((a,b)=>a.r-b.r).map(o=>o.x);
   let tgt=null;
   if(act==="Raze")tgt=L.map(x=>Object.assign({k:x.k},cellSett(x.k))).find(t=>t.s&&razeHoldings(t.p).some(r=>r.k==="h"&&r.x.sid===t.s.id));
@@ -1000,12 +1052,12 @@ function banditAct(k){const M=mapState(),cp=M.camps[k],B=BST(),F=BAN.faces||10,r
   const rk=[];D.players.forEach(q=>srcMatch(q.board,"bandit_cunning_auth").forEach(x=>{rk.push({v:+x.m[1],src:x.n+" ("+q.name+")"});}));
   const base=STAND_INF[domBand(banditDomain(cp.n))]||1,tm=banditTargetMods(tgt.p,act);tm.v+=rk.reduce((a,x)=>a+x.v,0);rk.forEach(x=>tm.src.push(x.src+" "+sgn(x.v)));
   const net=base+(+cp.cmod||0)+tm.v,oc=envoyOutcome(net);
-  const head="camp @ "+k+" rolls "+roll+" → "+act+" vs "+tgt.p.name+(tgt.s?" ("+(tgt.s.name||tgt.s.tier)+")":tgt.army?" ("+(tgt.a?(tgt.a.label||"Army "+tgt.a.id):"Army")+" @ "+tgt.k+")":"")+" · Influence "+base+((+cp.cmod)?" "+sgn(+cp.cmod):"")+(tm.src.length?" "+tm.src.join(" "):"")+" = "+net+" → "+oc;
+  const head="camp @ "+k+" rolls "+roll+" → "+act+" vs "+tgt.p.name+(DT&&sameP(DT,tgt.p)?" (chosen by "+DIR.name+")":"")+(tgt.s?" ("+(tgt.s.name||tgt.s.tier)+")":tgt.army?" ("+(tgt.a?(tgt.a.label||"Army "+tgt.a.id):"Army")+" @ "+tgt.k+")":"")+" · Influence "+base+((+cp.cmod)?" "+sgn(+cp.cmod):"")+(tm.src.length?" "+tm.src.join(" "):"")+" = "+net+" → "+oc;
   cp.last=head;const rec={t:BST()._t||tTurn(),camp:k,act,tgt:String(tgt.p.id),sub:tgt.s?(tgt.s.name||tgt.s.tier):tgt.army?(tgt.a?(tgt.a.label||"Army "+tgt.a.id):"Army")+" @ "+tgt.k:"",out:oc,fx:[]};
   B.acts=(B.acts||[]).concat([rec]).slice(-80);
   if(oc!=="Passed"&&oc!=="Endorsed"){bLog(head,k);return;}
   let fx="";
-  {const dz=+RC.CUNNING_DOUBT||0;if(dz){const g=gainDoubt(tgt.p.board,dz);fx=tgt.p.name+": Doubt +"+dz+(g<dz?" ("+(dz-g)+" reduced, first Doubt)":"")+" · ";}}   // a Cunning action's target gains Doubt
+  {const dz=+RC.CUNNING_DOUBT||0;if(dz){const g=gainDoubt(tgt.p.board,dz,undefined,DT&&sameP(DT,tgt.p)?[{pid:String(DIR.id),kind:"holding"}]:undefined);fx=tgt.p.name+": Doubt +"+dz+(g<dz?" ("+(dz-g)+" reduced, first Doubt)":"")+" · ";}}   // a Cunning action's target gains Doubt
   if(act==="Raze"){const pool=razeHoldings(tgt.p).filter(r=>r.k==="h"&&r.x.sid===tgt.s.id).map(r=>r.x),q=pool[Math.floor(Math.random()*pool.length)],rt=((DATA.timers||{})["Repair Timer"]||{}).default||2;
     q.dmg=rt;delete q.rep;delete q.shut;q.dmgBy=dmgMark({camp:k});fx+="Bandits raze "+tgt.p.name+"'s "+q.name+" (Damaged: inactive until Repaired)";}
   else if(act==="Destabilize"){B.dest[tgt.p.id+":"+tgt.s.id]={camp:k};fx+="next Winter: "+(tgt.s.name||tgt.s.tier)+"'s tax → camp";}
@@ -1016,7 +1068,7 @@ function banditAct(k){const M=mapState(),cp=M.camps[k],B=BST(),F=BAN.faces||10,r
   // Extort instead. Rogue Network: a Bandit Cunning action that Passes Extorts more too
   const more=cunningExtortMore(),x0=oc==="Endorsed"?endorsedExtort(act):(+RC.CUNNING_EXTORT||0);
   if(x0||more){const x=x0+more,b=tgt.p.board,t=Math.min(x,Math.max(0,b.treasury||0)),lbl=oc+" "+act+(more?" + Rogue Network":"");
-    tGold(b,-t,"Extorted by Bandits ("+lbl+")");cp.gold=(cp.gold||0)+t;fx+=" · "+oc+": Extort "+t+(more?" (incl. "+more+" more)":"");
+    const H=campDivert(k);tGold(b,-t,"Extorted by Bandits ("+lbl+")"+(H?" → "+H.name:""));if(H)tGold(H.board,t,"Bandit Extort from "+tgt.p.name+" (camp @ "+k+")");else cp.gold=(cp.gold||0)+t;fx+=" · "+oc+": Extort "+t+(more?" (incl. "+more+" more)":"")+(H?" → "+H.name+" instead":"");
     if(t){const own=terrOwners()[k];D.players.forEach(h=>{if(!own||!own.has(String(h.id)))return;srcMatch(h.board,"syndicate_camp_extort").forEach(y=>{const take=Math.min(Math.floor(t/2),Math.max(0,+cp.gold||0));if(take){cp.gold-=take;tGold(h.board,take,y.n+": half of Bandit Extort");fx+=" · "+h.name+" "+y.n+" takes "+take+" from camp";}});});}}
   rec.fx=[fx];bLog(head+": "+fx,k);}
 // Uprising (Nov 26 2026): triggers at the first Bandit Mechanics step that finds a player at PO_MIN; again only after a step finds

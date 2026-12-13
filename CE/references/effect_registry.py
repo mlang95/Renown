@@ -75,6 +75,10 @@ REG = {
     "trade_doubt":         ("clause", "hiwf", r"Whenever (?:a|another) player who isn.t your Trade Partner receives Trade Income, they gain Doubt \+(\d+)"),
     # Outlaw Rookery: in the Extort step, every Bandit Camp in its owner's Province is emptied into their Treasury
     "province_camp_extort":("clause", "hiwf", r"(?:Each Empire Phase|In (?:Spring|Summer|Fall|Winter))[,:] Extort the whole Treasury of every Bandit Camp within your Province"),
+    # Syndicate Hub (Dec 8 2026): a camp in your Province that Extorts pays you instead of its own Treasury ("you may": always taken)
+    "camp_extort_divert":  ("clause", "hiwf", r"Whenever a Bandit Camp within your Province Extorts, you may Extort that amount instead"),
+    # Outlaw Rookery (Dec 8 2026): you pick the player that Bandit Camps within your Province (and your allies' Territory) act on
+    "bandit_choose":       ("clause", "hiwf", r"You may choose the targets of Bandit Camps within your Province( & allied Territory)?"),
     "syndicate_camp_extort":("clause", "hiwf",r"Whenever a Bandit Camp within your Province Extorts, you Extort the Bandit Camp for half the amount"),
     "forge_oppose_extort":("clause", "hiwf", r"Extort (?:an additional )?(\d+) anytime a player Opposes an Envoy of yours"),   # Dec 3 2026: + Forgery Workshop's "an additional"
     "forge_retry":         ("clause", "hiwf", r"Once per Envoy Phase: attempt another Cunning Envoy if your Cunning Envoy Failed|(?:At the end of the Tally Phase,|Tally Phase end:) if a Cunning Envoy you sent Failed, you may send another Cunning Envoy"),
@@ -168,6 +172,8 @@ REG = {
     "faith_sacred_war":    ("clause", "hiwf", r"While a Sacred War is active, gain (\d+) Faith during each Empire Phase"),
     "faith_per_war":       ("clause", "hiwf", r"Faith \+(\d+) for every player you.re At War with"),
     "faith_army_inside":   ("clause", "hiwf", r"Faith \+(\d+) per Army within (?:its |this )?Settlement"),   # Castle Hall (Dec 4 2026): your Armies inside its Settlement
+    # Inn (Dec 8 2026): all Inn Faith a player gains in a turn (own Inn + Trade Partners' Inns) together, at most m[1]
+    "inn_faith_cap":       ("clause", "hiwf", r"Faith from Inns is capped at \+(\d+) per player each turn"),
     "trade_partner_faith": ("clause", "hiwf", r"Faith \+(\d+) per Trade Partner with Craft (\d+)\+, and (?:each of those partners gains|those Trade Partners gain) Faith \+(\d+)"),
     # ---- economy ----
     "gold_per_craft":      ("clause", "hiwf", r"(?:Gain \+?|Gold \+)(\d+)(?: gold)? per (?:total )?Craft"),
@@ -193,7 +199,12 @@ REG = {
     "diplo_extort":        ("clause", "hiwf", r"Whenever another player performs a Diplomacy action targeting another player, Extort (\d+) from both players"),
     # Aristocratic Court: m[1] outcome word (Endorsed / Passed, default Passed), m[2] Domain
     # "In Spring: you may perform Foster Rebellion" (Outlaw Rookery, Dec 6 2026): once that Season's Empire Phase; m[1] Season, m[2] outcome, m[3] the action
-    "season_action":       ("clause", "hiwf", r"^In (Spring|Summer|Fall|Winter)[,:] you may perform (?:an? )?(?:(Endorsed|Passed) )?([A-Z][A-Za-z' ]*[a-z])$"),
+    # Outlaw Rookery (Dec 8 2026): once in that Season's Empire Phase, a new Bandit Camp on an open Territory of your own Outlaw Country
+    "season_place_camp":   ("clause", "hiwf", r"^In (Spring|Summer|Fall|Winter)[,:] you may place a Bandit Camp in your Outlaw Country$"),
+    # Inquisitorial Palace (Dec 10 2026): once in that Season's Empire Phase, remove any one Bandit Camp, then gain Faith +m[2]
+    "season_remove_camp":  ("clause", "hiwf", r"^In (Spring|Summer|Fall|Winter)[,:] you may remove one Bandit Camp, then gain Faith \+(\d+)$"),
+    "camp_treasury_lost":  ("clause", "hiwf", r"^Its Treasury is lost$"),
+    "season_action":       ("clause", "hiwf", r"^In (Spring|Summer|Fall|Winter)[,:] (?:you may )?perform (?:an? )?(?:(Endorsed|Passed) )?([A-Z][A-Za-z' ]*[a-z])$"),
     "ep_action":           ("clause", "hiwf", r"Each Empire Phase[,:] perform an? (?:(Endorsed|Passed) )?(Diplomacy|Prowess|Cunning|Piety|Industry) action"),
     "extort_target_faith": ("clause", "hiwf", r"Targets of Extort from (.+?) gain Faith \+(\d+)"),
     "no_sally_forth":     ("clause", "hiwf", r"Settlements you Siege can.t Sally Forth"),
@@ -423,7 +434,7 @@ def build_efx(ns, records, infra, wonders, strip_md):
                     cc = c[cm + 2:] if cm > 0 else c
                     x = XCH_RE.search(cc)
                     once.append({"c": cc, "ph": once_phase(cc), "game": bool(re.search(r"Once per game", cc, F)),
-                                 "x": _groups(x) if x else None, "w": window_of(cc)})
+                                 "x": _groups(x) if x else None, "w": window_of(cc), **({"full": c} if cc != c else {})})   # full: the whole clause (board shows it)
             for cl in _clauses(text, trim=False):
                 for m in CANT_RE.finditer(cl):
                     if not CANT_SKIP.search(m.group(1)): cant.append(m.group(1))

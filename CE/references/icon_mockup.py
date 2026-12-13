@@ -105,7 +105,7 @@ crests = "".join(f'<div class="cell wide">{svg(d, 72, False)}<div class="reqs">'
 
 OPTIONS = [
     ("Armor Save", [("save", "Steel shield"), ("save_front", "Shield over breastplate")]),
-    ("Initiative", [("initiative", "War horn"), ("initiative_bolt", "Lightning"), ("initiative_arrow", "First arrow")]),
+    ("Initiative", [("initiative", "Two arrows"), ("initiative_horn", "War horn"), ("initiative_bolt", "Lightning"), ("initiative_arrow", "First arrow")]),
     ("Seasons: one tree through the year", [(x, x.title()) for x in ("spring", "summer", "fall", "winter")]),
     ("Seasons: the tree in front of the Season's landscape", [(x + "_land", x.title()) for x in ("spring", "summer", "fall", "winter")]),
     ("Craft: trade cargo together", [("craft", "Stacked"), ("craft_pile", "Side by side")]),

@@ -19,6 +19,10 @@ const TEMPER_NEUTRAL={war:2,targets:["leader"],fights:"battle",bandits:"hunt",cu
 function aiTemper(p){const x=PT(p),c=(p.board||{}).culture||"";if(x.aiTemper&&x.aiTemper.c===c)return x.aiTemper.v;
   const base=Object.assign({},TEMPER_NEUTRAL,(RC.AI_TEMPERAMENT||{})[c]||{},(aiTemperCfg().cultures||{})[c]||{}),sp=Math.max(0,Math.round(+base.spread||0)),v=Object.assign({},base);
   TEMPER_NUM.forEach(k=>{v[k]=Math.max(0,Math.min(5,(+base[k]||0)+(sp?Math.floor(Math.random()*(2*sp+1))-sp:0)));});
+  // troops_try (Dec 10 2026, designer: Kraghs / Vorghith experiment with Prowess builds): in try_share of games (default half) a seat
+  // puts its troops_try Retinues ahead of its usual troops; v.troopsTried records the roll
+  if((base.try_keys||[]).length){v.troopsTried=Math.random()<(base.try_share!=null?+base.try_share:0.5);
+    if(v.troopsTried)v.troop_keys=base.try_keys.concat((base.troop_keys||[]).filter(r=>!base.try_keys.includes(r)));}
   x.aiTemper={c,v};return v;}
 const aiTf=n=>0.2+0.24*n;   // a 0–5 number as a weight: 0 → ×0.2, 5 → ×1.4
 const aiCult=q=>((q&&q.board)||{}).culture||"";

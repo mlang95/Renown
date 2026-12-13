@@ -52,6 +52,10 @@ function aiBWClause(p,X,t,o){const C=aiBWCfg(),HC=aiHardCfg(),PG=+RC.AI_PO_GOLD|
   if((m=/Gain (\d+) per (\d+) in Treasury/i.exec(t)))return {gold:Math.floor(Math.max(0,+p.board.treasury||0)/+m[2])*+m[1]*T};
   if(/Destabilize every other player's Settlement within your Reach/i.test(t)){const R_=o.reach||0;return {fx:X.RS.filter(y=>y.gap<=R_).reduce((s,y)=>s+settTax(y.q.board,y.s),0)};}
   if(/Extort the whole Treasury of every Bandit Camp within your Province/i.test(t)){const pv=provinceOf(p),M=mapState();return {fx:Object.keys(M.camps||{}).filter(k=>pv.has(k)&&!M.camps[k].home).reduce((s,k)=>s+(+M.camps[k].gold||0),0)*C.collect};}
+  // Syndicate Hub (Dec 8 2026): the Extorts of camps in your Province (about one Passed action in two) come to you
+  if(/Whenever a Bandit Camp within your Province Extorts, you may Extort that amount instead/i.test(t)){const pv=provinceOf(p),M=mapState();return {fx:Object.keys(M.camps||{}).filter(k=>pv.has(k)).length*(+RC.CUNNING_EXTORT||0)*0.5*C.collect};}
+  // Outlaw Rookery (Dec 8 2026): the camps in your Province turn on a rival of your choice — their Doubt is yours
+  if(/You may choose the targets of Bandit Camps within your Province/i.test(t)){const pv=provinceOf(p),M=mapState(),n=Object.keys(M.camps||{}).filter(k=>pv.has(k)).length;return {fx:n*HC.wRivalDoubt*0.5};}
   if((m=/In Spring[,:]? Extort (\d+)( twice)?(?: (?:per player|from each other player) without (?:a |an )?(.+))?/i.exec(t)))return {fx:+m[1]*(m[2]?2:1)*(m[3]?lacking(m[3]):1)*C.collect};
   if((m=/Extort (\d+) when non-allied Army ends a Prowess action within your Province/i.exec(t)))return {fx:+m[1]*X.border*C.evtPerYear*C.collect};
   if((m=/Extort (?:an additional )?(\d+) anytime a player Opposes/i.exec(t)))return {fx:+m[1]*X.rivals.length*C.evtPerYear*C.collect};
@@ -72,7 +76,7 @@ function aiBWClause(p,X,t,o){const C=aiBWCfg(),HC=aiHardCfg(),PG=+RC.AI_PO_GOLD|
   // ---- Public Order ----
   if((m=/^Faith \+(\d+) while at War$/i.exec(t)))return {po:+m[1]*PG*T*(X.war?1:0.2)};
   if((m=/^Faith \+(\d+) while not at War$/i.exec(t)))return {po:+m[1]*PG*T*(X.war?0:1)};
-  if((m=/^Faith \+(\d+) per Trade Partner with Craft (\d+)\+/i.exec(t)))return {po:+m[1]*PG*T*X.partners.filter(q=>(+(boardMetrics(q.board).craft)||0)>=+m[2]).length};
+  if((m=/^Faith \+(\d+) per Trade Partner with Craft (\d+)\+/i.exec(t)))return {po:+m[1]*PG*T*Math.min(1,X.partners.filter(q=>(+(boardMetrics(q.board).craft)||0)>=+m[2]).length)};   // Dec 8 2026: Inn Faith capped at +1 a turn
   if((m=/gain (\d+) Faith during each Empire Phase/i.exec(t)))return {po:+m[1]*PG*T*(X.sacred?1:0.15)};
   if((m=/First (two|\d+) Doubt each turn reduced by (\d+)/i.exec(t))){const n=m[1]==="two"?2:+m[1];return {po:Math.min(X.doubtIn,n)*+m[2]*PG*T};}
   if(/Reduce the first instance of Doubt each turn by 1/i.test(t))return {po:Math.min(X.doubtIn,1)*PG*T};

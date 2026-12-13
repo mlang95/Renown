@@ -47,6 +47,11 @@ set CULTURES=random
 set SEED=1
 set WILD_OUTLAW=1
 set HARDCORE=0
+REM HARD    : which seats play the hard AI: all (every seat), none (standard AI), rotate (one seat per game),
+REM           or seat numbers from 0, e.g. 0,2. Dec 7 2026: every batch runs all.
+REM MIRROR  : 1 = also replay every game from the same seed with no hard seat (for a hard-vs-standard comparison).
+set HARD=all
+set MIRROR=0
 REM BANDIT_OPTS : the Host's Bandit options at Setup, as key=0/1 pairs separated by commas; blank = the data's BANDIT_OPTIONS.
 REM           Keys: outlaw_grows, outlaw_clearable, era_standing, spring_spawn, spring_mechanics, bandit_armies
 REM           e.g. outlaw_grows=0,outlaw_clearable=0,era_standing=1
@@ -80,7 +85,7 @@ if "%REBUILD%"=="1" (
   echo.
 )
 
-%NODE% sim_runner.js --players "%PLAYERS%" --maps "%MAPS%" --games %GAMES% --turns %TURNS% --workers %WORKERS% --seed %SEED% --age "%AGE%" --cultures "%CULTURES%" --stop-max-renown %STOP_MAX_RENOWN% --wild %WILD_OUTLAW% --hardcore %HARDCORE% %BOARD_ARG% --tag "%TAG%" --out "%OUT%"
+%NODE% sim_runner.js --players "%PLAYERS%" --maps "%MAPS%" --games %GAMES% --turns %TURNS% --workers %WORKERS% --seed %SEED% --age "%AGE%" --cultures "%CULTURES%" --stop-max-renown %STOP_MAX_RENOWN% --wild %WILD_OUTLAW% --hardcore %HARDCORE% --hard %HARD% --mirror %MIRROR% %BOARD_ARG% --tag "%TAG%" --out "%OUT%"
 if errorlevel 1 ( echo SIMULATION FAILED & pause & exit /b 1 )
 
 echo.

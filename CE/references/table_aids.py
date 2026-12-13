@@ -6,7 +6,10 @@
 #   3. Session 0 Setup  (portrait)  - Table Setup / Setup Order / Player Setup checklists + the Host's choices
 #   4. Treasury Ledger  (portrait)  - one per player: a row per turn, Seasons filled in
 #   5-6. Monument Tracks (portrait) - front & back: every Monument, its objective, where it starts (monument_tracks_sheet)
-# page_year (the Season wheel on its own landscape page) is kept but not printed: TA_YEAR_PAGE=1 adds it back.
+# Dec 2026 additions: Game Flow (landscape, the four phases as columns, each step's opening sentence), The Year (the
+# Season wheel, now printed; TA_YEAR_PAGE=0 drops it), Resources (the rules' Resources list + glossary terms, card icons,
+# what each Era gives) and Legend (card_legend.py's card-icon legend). Print order: Turn Aid, Game Flow, Envoy Flow,
+# The Year, Resources, Legend, Setup, Ledger, Monument Tracks.
 # Every step and paragraph is read from RULES_push_simple.md (rules_extract), every number and table from
 # renown_data; nothing is typed here that the rules or the data hold.
 # Usage:  python table_aids.py [out.pdf]     (default: cards/table_aids.pdf)
@@ -44,8 +47,13 @@ META = HexColor("#33333b"); GOLDC = HexColor("#8a6d1a"); WHITE = Color(1, 1, 1)
 SEA_COL = {"Winter": "#4a6a8c", "Spring": "#4f7a3a", "Summer": "#b5651a", "Fall": "#8a5a2a"}   # as domain_board
 M = 30   # page margin
 
+import re
+SEASON_PHASE_SECTIONS = ["Diplomacy Phase", "Piety Phase", "Works Phase", "Muster Phase", "Cunning Phase"]   # rules headings
 SE = getattr(rd, "SEASONAL_ECONOMY", None) or {}
 SEASON_FX = SE.get("effects") or {}
+_SEAS = list(rd.SEASONS)
+_START = SE.get("start_season") or getattr(rd, "AGE_YEAR_SEASON", _SEAS[0])
+SEASON_ORDER = (_SEAS[_SEAS.index(_START):] + _SEAS[:_SEAS.index(_START)]) if _START in _SEAS else _SEAS   # play order
 VERSION = getattr(rd, "VERSION", "")
 
 
@@ -177,19 +185,28 @@ def page_turn(c):
     yl = box(c, M, y, cw, "1 · Empire Phase", empire)
 
     xr = M + cw + gap
-    phases = [n for n, _ in RX.steps("The Turn")]
-    p2 = phases[1] if len(phases) > 1 else "Works Phase"
+    tsteps = RX.steps("The Turn")
+    p2, p2_body = tsteps[1] if len(tsteps) > 1 else ("Works Phase", "")
     def works(c, x, y, w):
-        txt = " ".join(nonempty(RX.section(p2, True)))
-        y = para(c, x, y, w, txt, size=7.2)
-        try:
-            dip = " ".join(nonempty(RX.section("Diplomacy Phase", True)))
-            y -= 3; y = label(c, x, y, "Spring — Diplomacy Phase")
-            y = para(c, x, y, w, dip, size=7.2)
-        except KeyError:
-            pass
+        # Dec 2026: step 2 is "Season's phase" (a step, not a heading): its summary, then each Season's own phase
+        # section in Season order. The "isn't voted" sentence each section repeats is left to the summary.
+        # (p2_body is already printed in The Turn box above, so it isn't repeated here)
+        found = []
+        for sec in SEASON_PHASE_SECTIONS:
+            try:
+                txt = " ".join(nonempty(RX.section(sec, True)))
+            except KeyError:
+                continue
+            sea = next((s for s in SEASON_ORDER if s in txt.split(".")[0]), "")
+            found.append((SEASON_ORDER.index(sea) if sea in SEASON_ORDER else 9, sea, sec, txt))
+        if not found:      # pre-reform rules: the step names its own section
+            return para(c, x, y, w, " ".join(nonempty(RX.section(p2, True))), size=7.2)
+        for _, sea, sec, txt in sorted(found, key=lambda f: f[0]):
+            keep = [s for s in re.split(r"(?<=\.)\s+", txt) if not re.match(r"(Like a Works action|Works actions aren't)", s)]
+            y -= 2; y = label(c, x, y, f"{sea} — {sec}" if sea else sec)
+            y = para(c, x, y, w, " ".join(keep), size=7.0)
         return y
-    yr = box(c, xr, y, cw, f"2 · {p2}", works)
+    yr = box(c, xr, y, cw, f"2 · {cap(p2)}", works)
 
     def envoy(c, x, y, w):
         for i, (n, b) in enumerate(RX.steps("Envoy Phase"), 1):
@@ -215,8 +232,9 @@ def page_turn(c):
         head, _, body = it.partition(" — ")
         if head in seasons: pays[head] = body
     def year(c, x, y, w):
-        rows = [[s, SEASON_FX.get(s, rd.SEASONS[s].get("effect", "")), cap(pays.get(s, ""))] for s in order]
-        return table(c, x, y, w, ["Season", "Season effect", "Season income"], rows, size=6.9, weights=[0.55, 1.5, 1.5])
+        # Dec 2026: Season + effect only so the page fits; what each Season pays is on the Seasons page
+        rows = [[s, SEASON_FX.get(s, rd.SEASONS[s].get("effect", ""))] for s in order]
+        return table(c, x, y, w, ["Season", "Season effect"], rows, size=6.9, weights=[0.42, 2.6])
     if yl > yr:
         box(c, M, yl, cw, "The Year · a Season per turn, the Rest Phase advances it", year)
     else:
@@ -280,6 +298,139 @@ def page_envoy(c):
     box(c, rx, y, rw, "What each outcome does", outcomes)
     footer(c, pw, "Envoy Flow")
     c.showPage()
+
+
+# ---------------- Game Flow (Dec 2026) ----------------
+def _lead_sentences(txt, soft=100):
+    """Opening sentences of a rules paragraph: the first, then more while under `soft` characters; the
+    'isn't voted' sentence every Season-phase section repeats is skipped (the phase column says it once)."""
+    out = []
+    for snt in re.split(r"(?<=\.)\s+", txt.strip()):
+        if re.match(r"(Like a Works action|Works actions aren't)", snt):
+            continue
+        if out and len(" ".join(out)) >= soft:
+            break
+        out.append(snt)
+    return " ".join(out)
+
+def arrow_right(c, x0, x1, y):
+    c.setStrokeColor(GOLDC); c.setFillColor(GOLDC); c.setLineWidth(1.6); c.line(x0, y, x1 - 5, y)
+    p = c.beginPath(); p.moveTo(x1, y); p.lineTo(x1 - 6, y + 3.5); p.lineTo(x1 - 6, y - 3.5); p.close(); c.drawPath(p, fill=1, stroke=0)
+
+def page_flow(c):
+    """The turn at a glance: the four phases left to right, each step with its opening sentence from the rules."""
+    pw, ph = landscape(letter)
+    top = header(c, pw, ph, "Game Flow", "one turn, left to right · then pass the Host and start again")
+    gap = 18; cw = (pw - 2 * M - 3 * gap) / 4
+    tsteps = RX.steps("The Turn")
+    names = [n for n, _ in tsteps]
+    fs = lambda b: re.sub(r"[;,:]$", ".", RX.first_sentence(b).strip())   # a step's opening clause, ended cleanly
+    cols = []
+    cols.append((names[0], [(n, fs(b)) for n, b in RX.steps("Empire Phase")]))
+    sp = []
+    for sec in SEASON_PHASE_SECTIONS:
+        try:
+            txt = " ".join(nonempty(RX.section(sec, True)))
+        except KeyError:
+            continue
+        sea = next((x for x in SEASON_ORDER if x in txt.split(".")[0]), "")
+        sp.append((SEASON_ORDER.index(sea) if sea in SEASON_ORDER else 9, f"{sea} — {sec}" if sea else sec, _lead_sentences(txt)))
+    cols.append((names[1] if len(names) > 1 else "Season's phase", [(h, b) for _, h, b in sorted(sp, key=lambda t: t[0])]))
+    cols.append((names[2] if len(names) > 2 else "Envoy Phase", [(n, fs(b)) for n, b in RX.steps("Envoy Phase")]))
+    cols.append((names[3] if len(names) > 3 else "Rest Phase", [(n, fs(b)) for n, b in RX.steps("Rest Phase")]))
+    bottoms = []
+    for i, (title, stps) in enumerate(cols):
+        x = M + i * (cw + gap)
+        def draw(c, x, y, w, stps=stps, seasonal=(i == 1)):
+            for k, (n, b) in enumerate(stps, 1):
+                if seasonal:
+                    y = label(c, x, y, n, GOLDC); y = para(c, x, y, w, cap(b), size=8.6) - 4
+                else:
+                    y = lead_in(c, x, y, w, n, b, size=8.6, num=k) - 4
+            return y
+        bottoms.append(box(c, x, top, cw, f"{i + 1} · {cap(title)}", draw))
+        if i < 3:
+            arrow_right(c, x + cw + 3, x + cw + gap - 3, top - 7.5)
+    # under the columns: the loop back, then the two paragraphs of The Turn that apply across it
+    y = min(bottoms) - 2
+    host = RX.paragraph("The Turn", "The Host")
+    host = host[len("The Host."):].strip() if host.startswith("The Host.") else host
+    host = ". ".join(host.split(". ")[:2]).rstrip(".") + "."
+    bat = RX.paragraph("The Turn", "Battles")
+    w = pw - 2 * M
+    def loop(c, x, y, w):
+        y = lead_in(c, x, y, w, "The Host", host, size=7.8) - 2
+        return lead_in(c, x, y, w, "Battles", bat[len("Battles"):].strip(), size=7.8, head_col=RED)
+    y = box(c, M, y, w, "Then the next turn: back to 1", loop)
+    # the four Seasons in play order, as each one's Empire Phase applies it (one Season per turn)
+    sw = (w - 3 * gap) / 4
+    for i, sea in enumerate(SEASON_ORDER):
+        def sdraw(c, x, yy, ww, sea=sea):
+            return para(c, x, yy, ww, SEASON_FX.get(sea, rd.SEASONS[sea].get("effect", "")), size=8.2)
+        box(c, M + i * (sw + gap), y, sw, f"{sea} — {rd.SEASONS[sea].get('name', '')}", sdraw, color=HexColor(SEA_COL.get(sea, "#4f6a52")))
+        if i < 3:
+            arrow_right(c, M + i * (sw + gap) + sw + 3, M + (i + 1) * (sw + gap) - 3, y - 7.5)
+    footer(c, pw, "Game Flow")
+    c.showPage()
+
+
+# ---------------- Resources (Dec 2026) ----------------
+RES_ICON = {"gold": "gold", "treasury": "gold", "influence": "influence", "faith": "faith", "doubt": "doubt",
+            "craft": "craft", "upkeep": "upkeep", "supply": "supply", "authority": "authority"}
+RES_EXTRA = ["Envoy", "Authority", "Max Influence", "Craft", "Upkeep", "Supply"]   # glossary terms (Envoy prints Edict)
+
+def page_resources(c):
+    """Every resource in the rules' Resources list, then the glossary terms a player counts and spends,
+    each with its card icon; then what the Era gives (rd.ERAS)."""
+    import card_icons as CI
+    pw, ph = letter
+    top = header(c, pw, ph, "Resources", "what you hold, spend and count · icons as on the cards")
+    w = pw - 2 * M
+    entries = []
+    for it in RX.items("Resources"):
+        head, _, body = it.partition(" — ")
+        entries.append((head, body))
+    G = getattr(rd, "GLOSSARY", {}) or {}
+    have = {h.lower() for h, _ in entries}
+    for t in RES_EXTRA:
+        if _D(t).lower() in have or t.lower() in have:
+            continue
+        if t == "Authority":
+            try:
+                body = nonempty(RX.section("Resolving an Envoy", True))[0]
+            except (KeyError, IndexError):
+                continue
+        else:
+            body = G.get(t, "")
+        if body:
+            entries.append((t, body)); have.add(t.lower())
+    IH = 15
+    def draw(c, x, y, w):
+        for head, body in entries:
+            key = re.split(r"[ /]", head.strip().lower())[0]
+            name = RES_ICON.get(key)
+            if name and name in CI.ICONS:
+                CI.pdf_icon(c, name, x, y - IH + 9, IH)
+            y = lead_in(c, x + IH + 6, y, w - IH - 6, head, body, size=9.4, indent=0) - 6
+        return y
+    y = box(c, M, top, w, "Resources", draw)
+
+    eras = getattr(rd, "ERAS", {})
+    def era_tab(c, x, y, w):
+        rows = [[n, str(v.get("renown", "")), f"+{v.get('influence_per_turn', '')}", v.get("envoys", "") or "—",
+                 str(v.get("armies", "")), str(v.get("max_settlements", "—")), v.get("unlocks", "") or "—"] for n, v in eras.items()]
+        return table(c, x, y, w, ["Era", "Season count", "Influence / turn", "Envoys", "Armies", "Max Settlements", "Unlocks"],
+                     rows, size=8.2, weights=[0.8, 0.85, 1.0, 2.5, 0.6, 1.05, 1.8])
+    if eras:
+        box(c, M, y, w, "What each Era gives", era_tab)
+    footer(c, pw, "Resources")
+    c.showPage()
+
+
+def page_legend(c):
+    """The card icon legend (card_legend.py), printed with the aids."""
+    import card_legend as CL
+    CL.draw(c, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "renown_data_d10.py"), title="Renown · Legend (card icons)")
 
 
 # ---------------- 3. The Year ----------------
@@ -467,13 +618,16 @@ def page_ledger(c):
     c.showPage()
 
 
-PAGES = [page_turn, page_envoy] + ([page_year] if os.environ.get("TA_YEAR_PAGE") == "1" else []) + [page_setup, page_ledger]
+# Dec 2026: + Game Flow, The Year (printed by default now; TA_YEAR_PAGE=0 drops it), Resources and the card icon Legend
+PAGES = ([page_turn, page_flow, page_envoy] + ([] if os.environ.get("TA_YEAR_PAGE") == "0" else [page_year])
+         + [page_resources, page_legend, page_setup, page_ledger])
+PORTRAIT = (page_turn, page_resources, page_legend, page_setup, page_ledger)
 
 def build(out):
     c = canvas.Canvas(out, pagesize=letter)
     c.setTitle("Renown — Table Aids")
     for pg in PAGES:
-        size = letter if pg in (page_turn, page_setup, page_ledger) else landscape(letter)
+        size = letter if pg in PORTRAIT else landscape(letter)
         c.setPageSize(size)
         pg(c)
     import monument_tracks_sheet as MT          # 5-6: Monument Tracks, front & back

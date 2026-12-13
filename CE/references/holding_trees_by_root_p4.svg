@@ -165,9 +165,9 @@
 <rect x="202" y="306" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
 <rect x="202" y="306" width="5" height="24" fill="#6a6a72"/>
 <text x="211" y="321" font-size="8.2" fill="#2b2620">Stew Pond</text>
-<rect x="374" y="270" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
-<rect x="374" y="270" width="5" height="24" fill="#9E2B25"/>
-<text x="383" y="285" font-size="8.2" fill="#2b2620">Marine Barracks</text>
+<rect x="374" y="270" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="374" y="270" width="5" height="24" fill="#2E5A8C"/>
+<text x="383" y="285" font-size="8.2" fill="#2b2620">Shipyard</text>
 <rect x="374" y="306" width="118" height="24" rx="4" fill="#ffffff" stroke="#C6A024" stroke-width="1.4"/>
 <rect x="374" y="306" width="5" height="24" fill="#C6A024"/>
 <text x="383" y="321" font-size="8.2" fill="#2b2620">Priory</text>
@@ -179,7 +179,7 @@
 <text x="383" y="249" font-size="8.2" fill="#2b2620">False Lights</text>
 <rect x="546" y="270" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
 <rect x="546" y="270" width="5" height="24" fill="#9E2B25"/>
-<text x="555" y="285" font-size="8.2" fill="#2b2620">Galley Slips</text>
+<text x="555" y="285" font-size="8.2" fill="#2b2620">Marine Barracks</text>
 <rect x="546" y="306" width="118" height="24" rx="4" fill="#ffffff" stroke="#C6A024" stroke-width="1.4"/>
 <rect x="546" y="306" width="5" height="24" fill="#C6A024"/>
 <text x="555" y="321" font-size="8.2" fill="#2b2620">Abbey</text>
@@ -189,9 +189,9 @@
 <rect x="546" y="234" width="118" height="24" rx="4" fill="#ffffff" stroke="#1c1c20" stroke-width="1.4"/>
 <rect x="546" y="234" width="5" height="24" fill="#1c1c20"/>
 <text x="555" y="249" font-size="8.2" fill="#2b2620">Corsair Haven</text>
-<rect x="718" y="270" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
-<rect x="718" y="270" width="5" height="24" fill="#2E5A8C"/>
-<text x="727" y="285" font-size="8.2" fill="#2b2620">Shipyard</text>
+<rect x="718" y="270" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
+<rect x="718" y="270" width="5" height="24" fill="#9E2B25"/>
+<text x="727" y="285" font-size="8.2" fill="#2b2620">Galley Slips</text>
 <rect x="718" y="306" width="118" height="24" rx="4" fill="#ffffff" stroke="#C6A024" stroke-width="1.4"/>
 <rect x="718" y="306" width="5" height="24" fill="#C6A024"/>
 <text x="727" y="321" font-size="8.2" fill="#2b2620">Monastery</text>

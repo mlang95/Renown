@@ -15,7 +15,8 @@
 const AI_PLAYS_DEF={on:1,conquest:1,crusade:1,saints:1,subvert:1,financier:1,builder:1,check:1,
   swLift:1.25,swEdge:0.55,saintsMiss:0.8,subvMiss:0.9,subvSpread:0.7,subvPO:-2,checkLead:2};
 function aiPlayCfg(){return Object.assign({},AI_PLAYS_DEF,RC.AI_PLAYS||{},globalThis.AI_PLAYS_OVERRIDE||{});}
-function aiPlaysOf(p){const x=PT(p),c=(p.board||{}).culture||"";if(x.aiPlays&&x.aiPlays.c===c)return x.aiPlays.v;
+// Dec 13 2026: kept in PT as a plain list (a Set saved as {} and crashed every Hard AI seat after a save / reload)
+function aiPlaysOf(p){const x=PT(p),c=(p.board||{}).culture||"";if(x.aiPlays&&x.aiPlays.c===c&&Array.isArray(x.aiPlays.v))return new Set(x.aiPlays.v);
   const T=typeof aiTemper==="function"?aiTemper(p):{},ds=aiDoms(p),tg=T.targets||[],war=+T.war||0,v=new Set();
   if(war>=4||tg.includes("soft_capital"))v.add("conquest");
   if(T.piety==="crusade")v.add("crusade");
@@ -24,7 +25,7 @@ function aiPlaysOf(p){const x=PT(p),c=(p.board||{}).culture||"";if(x.aiPlays&&x.
   if((ds.includes("Industry")||ds.includes("Cunning"))&&war<=1&&(T.cunning==="profit"||tg.includes("rich")))v.add("financier");
   if(ds.includes("Industry")&&T.style==="Engine")v.add("builder");
   v.add("check");
-  x.aiPlays={c,v};return v;}
+  x.aiPlays={c,v:[...v]};return v;}
 aiHardPlay=function(p,k){if(!p||!aiHard(p))return false;const C=aiPlayCfg();return !!C.on&&!!C[k]&&aiPlaysOf(p).has(k);};
 
 // ---- check: the side ahead ------------------------------------------------------------------------------------------------------

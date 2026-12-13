@@ -36,6 +36,15 @@ def scan(data):
 
 
 def build(out, data):
+    c = canvas.Canvas(out, pagesize=letter)
+    c.setTitle("Renown — card icon legend")
+    n = draw(c, data)
+    c.save()
+    print("card legend ->", out, f"({n} stat icons)")
+
+
+def draw(c, data, title="Renown · Card icons"):
+    """Draw the legend as one letter page on canvas c (table_aids.py prints it too). Returns the stat icon count."""
     toks = scan(data)
     icons = {t[1] for t in toks if t[0] == "i"}
     reqs = {(t[1], t[2]) for t in toks if t[0] == "req"}
@@ -45,12 +54,10 @@ def build(out, data):
             samples[a[2]] = [a, b]
 
     pw, ph = letter
-    c = canvas.Canvas(out, pagesize=letter)
-    c.setTitle("Renown — card icon legend")
     M = 42; W = pw - 2 * M
     y = ph - M
 
-    c.setFillColor(H.INK); c.setFont(H.SERIF_B, 20); c.drawString(M, y - 16, "Renown · Card icons")
+    c.setFillColor(H.INK); c.setFont(H.SERIF_B, 20); c.drawString(M, y - 16, title)
     y -= 40
 
     def section(title):
@@ -129,8 +136,8 @@ def build(out, data):
           (shaded, "Shaded: shared with other cards"), (tracks, "also on 2 other cards"),
           (branch, "Branches here: the Holdings below are shared")], 2)
 
-    c.showPage(); c.save()
-    print("card legend ->", out, f"({len(seen)} stat icons)")
+    c.showPage()
+    return len(seen)
 
 
 if __name__ == "__main__":

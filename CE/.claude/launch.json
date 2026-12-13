@@ -327,6 +327,19 @@
         "C:/Users/Matt/AppData/Local/Temp/claude/81c890be81f46cb9/97e9af5d-f516-4df6-ac0c-712e7263fbc9/scratchpad/wiki_dec3"
       ],
       "port": 8792
+    },
+    {
+      "name": "board-skiptest",
+      "runtimeExecutable": "C:/Users/Matt/anaconda3/envs/kotr/python.exe",
+      "runtimeArgs": [
+        "references/server.py"
+      ],
+      "env": {
+        "PORT": "8793",
+        "RENOWN_DB": "C:/Users/Matt/AppData/Local/Temp/claude/s/506272383979/scratchpad/skipg/main.db",
+        "RENOWN_GAMES": "C:/Users/Matt/AppData/Local/Temp/claude/s/506272383979/scratchpad/skipg"
+      },
+      "port": 8793
     }
   ]
 }

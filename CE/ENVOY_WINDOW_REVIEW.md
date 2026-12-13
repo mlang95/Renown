@@ -21,7 +21,7 @@ can't reach the other Phase's Envoys: it is read as that Phase's Envoys (Envoy P
 | Collegium Archives | Holding | Authority +1 on every Envoy |
 | Secret Cellar | Holding | Passed Cunning envoys Recoup 500 Gold |
 | Secret Cellar | Holding | Endorsed Cunning envoys Recoup 1000 Gold |
-| Syndicate Hub | Holding | Both Bandit Camps & you have Authority +1 on Cunning Envoys |
+| Smuggler's Nook | Holding | Both Bandit Camps & you have Authority +1 on Cunning Envoys |
 | Dark Scriptorium | Holding | Extort 500 anytime a player Opposes an Envoy of yours |
 | Forgery Workshop | Holding | Extort an additional 500 anytime a player Opposes an Envoy of yours |
 | Toxicarium | Holding | Endorsed Cunning envoys give an additional Doubt +1 to Target |
@@ -33,7 +33,7 @@ can't reach the other Phase's Envoys: it is read as that Phase's Envoys (Envoy P
 | The Inner Circle | Faction | Each player allied with you has Authority +1 on their Envoys |
 | The Velvet Hand | Faction | When a player Supports an Envoy you sent and it passes, they gain Faith +1 |
 | The Velvet Hand | Faction | if that Envoy is Endorsed, they Extort 500 gold from you |
-| The Broken Banner | Faction | Until next Winter you are its mercenary: you must Support each of its Envoys with at least 1 Influence |
+| The Broken Banner | Faction | Until then you are its mercenary: you must Support each of its Envoys with at least 1 Influence |
 | The Smoldering Crown | Faction | A Prowess Envoy you send can't fail or be condemned & will instead pass |
 | The Iron Whisper | Faction | You have Authority +1 on Cunning Envoys for each Army you control |
 | The Shadow Ledger | Faction | You no longer pay cost for Cunning Envoys |
@@ -56,7 +56,7 @@ can't reach the other Phase's Envoys: it is read as that Phase's Envoys (Envoy P
 | Courier Network | Holding | Intrigue Phase: Authority -1 on one Envoy | intrigue | once | personal (by Phase) |
 | Secret Cellar | Holding | Passed Cunning envoys Recoup 500 Gold | - | - | - |
 | Secret Cellar | Holding | Endorsed Cunning envoys Recoup 1000 Gold | - | - | - |
-| Syndicate Hub | Holding | Both Bandit Camps & you have Authority +1 on Cunning Envoys | - | - | - |
+| Smuggler's Nook | Holding | Both Bandit Camps & you have Authority +1 on Cunning Envoys | - | - | - |
 | Dark Scriptorium | Holding | Extort 500 anytime a player Opposes an Envoy of yours | - | - | - |
 | Forgery Workshop | Holding | Extort an additional 500 anytime a player Opposes an Envoy of yours | - | - | - |
 | Forgery Workshop | Holding | Tally Phase end: if a Cunning Envoy you sent Failed, you may send another Cunning Envoy | tally | once | personal (by Phase) |
@@ -74,7 +74,7 @@ can't reach the other Phase's Envoys: it is read as that Phase's Envoys (Envoy P
 | The Inner Circle | Faction | Once per Envoy Phase, you may spend 1 of an ally's Influence, targeting your own Envoys if you wish | envoy | once | personal (by Phase) |
 | The Velvet Hand | Faction | When a player Supports an Envoy you sent and it passes, they gain Faith +1 | - | - | - |
 | The Velvet Hand | Faction | if that Envoy is Endorsed, they Extort 500 gold from you | - | - | - |
-| The Broken Banner | Faction | Until next Winter you are its mercenary: you must Support each of its Envoys with at least 1 Influence | - | - | - |
+| The Broken Banner | Faction | Until then you are its mercenary: you must Support each of its Envoys with at least 1 Influence | - | - | - |
 | The Smoldering Crown | Faction | A Prowess Envoy you send can't fail or be condemned & will instead pass | - | - | - |
 | The Iron Whisper | Faction | You have Authority +1 on Cunning Envoys for each Army you control | - | - | - |
 | The Endless Host | Faction | while you don't, you must send all of your Prowess Envoys in the Envoy Phase | envoy | each | personal (by Phase) |
@@ -94,7 +94,7 @@ can't reach the other Phase's Envoys: it is read as that Phase's Envoys (Envoy P
 
 ## Registry coverage
 
-152 of 173 registry patterns match at least one piece.
+157 of 180 registry patterns match at least one piece.
 
-Patterns with no match in the current data (wording changed, or the piece is gone): `rider_your_extra`, `recoup_on_cunning`, `syndicate_camp_extort`, `envoy_invite`, `envoy_next_fewer`, `courier_defer`, `army_free_province`, `army_upkeep_outside`, `army_upkeep_home`, `beachhead`, `win_reinforce`, `toll_diplomacy`, `beacon_move`, `start_empire_move`, `start_reinforce`, `extort_half_trade`, `extort_lower_treasury`, `immune_uprising`, `muster_field`, `fac_type_bonus`, `build_edict`
+Patterns with no match in the current data (wording changed, or the piece is gone): `rider_your_extra`, `recoup_on_cunning`, `cunning_extort_more`, `province_camp_extort`, `syndicate_camp_extort`, `envoy_invite`, `envoy_next_fewer`, `courier_defer`, `army_free_province`, `army_upkeep_outside`, `army_upkeep_home`, `beachhead`, `win_reinforce`, `toll_diplomacy`, `beacon_move`, `start_empire_move`, `start_reinforce`, `extort_half_trade`, `extort_lower_treasury`, `immune_uprising`, `muster_field`, `fac_type_bonus`, `build_edict`
 

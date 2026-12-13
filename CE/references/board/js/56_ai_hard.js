@@ -83,7 +83,7 @@ function aiHardStratEval(p){const C=aiHardCfg(),cur=aiHardCur(p),left=aiHardDPLe
   const rivals=D.players.filter(q=>!sameP(q,p)&&seated().includes(q));
   const sov=d=>{if(D.players.some(q=>((q.board.edictLog||{})["Sovereign Standing"]||[]).includes(d)||aiDv(q,d)>=SOV&&!sameP(q,p)))return 0;
     const mine=SOV-cur[d],best=Math.min(...rivals.map(q=>aiHardSovRival(p,q,d)),99);if(mine>TL)return 0;return (mine<best?C.sovFirst:mine===best?C.sovTie:C.sovBehind)*(!C.agenda?1:aiDoms(p).includes(d)?C.sovFit:C.sovOff);};
-  const lead=C.agenda&&C.leadSov?aiDoms(p).find(d=>cur[d]<SOV&&SOV-cur[d]<=left):null;   // the culture's lead Domain goes Sovereign
+  const lead=C.agenda&&(C.leadSov||(typeof aiSoloDom==="function"&&aiSoloDom(p)&&+aiSoloCfg().sov))?aiDoms(p).find(d=>cur[d]<SOV&&SOV-cur[d]<=left):null;   // the culture's lead Domain goes Sovereign
   const lv=d=>[...new Set([cur[d],RIS,EST,SOV].filter(v=>v>=cur[d]))];
   // rivals' "a lower <Domain> value gains Doubt +n" effects: matching the value stops n Doubt a turn
   const matches=[];D.players.forEach(q=>{if(sameP(q,p)||alliedP(p,q))return;

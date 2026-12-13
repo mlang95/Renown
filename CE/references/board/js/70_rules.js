@@ -45,12 +45,15 @@ function siegeTextMods(def,att){const rows=[];
   return {rows,noWalls};}
 function siegeWinterOK(t){const by=pById(t.by);return !!by&&srcHas(by.board,"siege_winter");}
 function siegeDoubleOK(t){const by=pById(t.by);return !!by&&srcHas(by.board,"siege_double");}   // Battery Park: the besieger's Siege Timers count down twice each turn
-// Wavering Devotion: while your Public Order is below FAITH_FICKLE_PO you can't send Piety Envoys (Immune Wavering Devotion: Plague Pit).
-// Checked when Envoys are declared; returns why, or "".
-// "You can't send <Domain> Envoys" (Heritage); Piety also checks Wavering Devotion
-function envoyBlocked(p,dom){if(!p)return "";const c=srcMatch(p.board,"cant_send_envoy").find(x=>x.m[1].toLowerCase()===String(dom).toLowerCase());if(c)return c.n+": can't send "+dom+" Envoys";return dom==="Piety"?pietyBlocked(p):"";}
+// Wavering Devotion: while your Public Order is below FAITH_FICKLE_PO your Piety Envoys (Edicts) may only perform Hold Rites (Immune Wavering
+// Devotion: Plague Pit). Dec 12 2026 (designer): it no longer stops Piety Envoys, and touches nothing else (the Piety Phase's action, other
+// Envoys' "instead" actions are free); pfHardFlags blocks the other actions. Returns why, or "".
+// "You can't send <Domain> Envoys" (Heritage)
+function envoyBlocked(p,dom){if(!p)return "";const c=srcMatch(p.board,"cant_send_envoy").find(x=>x.m[1].toLowerCase()===String(dom).toLowerCase());if(c)return c.n+": can't send "+dom+" Envoys";return "";}
+const WAVER_ACT="Hold Rites";
+function waverBlocks(p,a,E){return (!E||(E.dom==="Piety"&&!E.council))&&actDom(a)==="Piety"&&a!==WAVER_ACT&&!!pietyBlocked(p);}
 function pietyBlocked(p){if(RC.FAITH_FICKLE_PO==null||!p||srcHas(p.board,"wavering_immune"))return "";const po=+p.board.po||0;
-  return po<+RC.FAITH_FICKLE_PO?"Wavering Devotion: Public Order "+po+" is below "+RC.FAITH_FICKLE_PO+" — no Piety Envoys":"";}
+  return po<+RC.FAITH_FICKLE_PO?"Wavering Devotion: Public Order "+po+" is below "+RC.FAITH_FICKLE_PO+" — "+WAVER_ACT+" only":"";}
 // ---- action restrictions & riders (shown as flags; hard restrictions are enforced after game start) ----
 function actRestrict(owner,action,target){const a=(DATA.actions||{})[action]||{},out=[];
   if(action==="Declare War"&&typeof isHB==="function"){if(isHB(owner))out.push(HB_NAME+": can't Declare War");if(target&&isHB(target))out.push(target.name+" ("+HB_NAME+"): can't be the target of Declare War");}
@@ -138,23 +141,44 @@ function garrisonCard(u){const b=S,p=playerOfBoard(b);if(!p||!hasGarrisons(b))re
 // tracks itself (domainBoardFx "instead": Master Conspirator)
 function standingOnceRows(b){const out=[];dbActive(b).forEach(x=>{if((((DATA.domainBoardFx||{})[x.dom]||{})[x.tier]||[]).some(f=>f.k==="instead"))return;
   efxOf("s:"+x.dom+":"+x.tier,"_once").forEach(r=>out.push({n:x.free?"Studium Generale · "+x.name:x.name,r}));});return out;}
-function onceEffects(p){return srcRows(p.board,"_once").concat(standingOnceRows(p.board)).map(({n,r})=>({n,c:r.c,key:(n+"|"+r.c).slice(0,90),game:r.game,x:r.x,ph:r.ph,w:r.w}));}
+function onceEffects(p){return srcRows(p.board,"_once").concat(standingOnceRows(p.board)).map(({n,r})=>({n,c:r.c,full:r.full||r.c,key:(n+"|"+r.c).slice(0,90),game:r.game,x:r.x,ph:r.ph,w:r.w}));}
 function onceState(p,game){const t=PT(p);if(game){t.onceG=t.onceG||{};return t.onceG;}
   if(!t.once||t.once.turn!==tTurn())t.once={turn:tTurn(),u:{}};return t.once.u;}
 // Once-per / "may" card for the action dock: rows whose window is this phase, or any phase ("turn"); rows without a window
 // (standing permissions) fold under "always". ph = the phase shown (default: the current one).
 function onceWindowNow(e,ph){return !!e.ph&&(e.ph===ph||e.ph==="turn");}
+// Dec 13 2026 (designer): a standing "may" (Joinery's Buckler with a 2H weapon, a Battle option, a Court option…) is not a decision
+// to tick each phase. Rows with no window are sorted by where they apply and shown there, read-only: Battle (battle screen),
+// Court (Court Phase), Diplomacy (Diplomacy steps), Armies & Muster (the Army card and the Muster Phase), the rest under Standing rules
+// (Log & tools). "In <Season>: you may …" rows are choices in that Season (any phase of it); per-game rows keep their checkbox.
+const ONCE_SEA=/^In (Spring|Summer|Fall|Winter):/;
+function onceWhere(e){if(e.ph)return "window";if(e.game)return "game";const c=e.c||"",m=ONCE_SEA.exec(c);if(m)return "season:"+m[1];
+  if(/Skirmish|Tactic|Fall Back|\bBattle\b/i.test(c))return "battle";
+  if(/Envoy|Condemn|Endorse|\bvote/i.test(c))return "court";
+  if(/Declare War|Treat|Alliance|Trade Agreement|Default|Sacred War/i.test(c))return "diplo";
+  if(/Equip|Shield|Weapon|Muster|Retinue|\bArm(y|ies)\b|Pillage|\bMove\b/i.test(c))return "army";
+  return "standing";}
+const ONCE_WHERE_T={battle:"Battle",court:"Court",diplo:"Diplomacy",army:"Armies & Muster",standing:"Standing rules"};
+function onceSeasonNow(e){const w=onceWhere(e);return w.startsWith("season:")&&w.slice(7)===curSeason();}
+function onceRuleRow(e){const nm=R[e.n]?'<span class="kwlink" role="button" tabindex="0" data-nav="1" data-holdn="'+esc(e.n)+'">'+esc(e.n)+'</span>':'<b>'+esc(e.n)+'</b>';
+  return '<div class="tb-row"><span style="flex:1">'+nm+': '+kwify(e.full||e.c)+'</span></div>';}
+function onceRulesHTML(p,kinds,title,open){if(!p)return "";const L=onceEffects(p).filter(e=>kinds.includes(onceWhere(e)));if(!L.length)return "";
+  return '<details class="tot dock"'+(open?' open':'')+'><summary class="dk-h">'+esc(title)+' <span class="note">'+esc(p.name)+' · '+L.length+'</span></summary>'+L.map(onceRuleRow).join("")+'</details>';}
+function onceAllRulesHTML(p){return Object.keys(ONCE_WHERE_T).map(k=>onceRulesHTML(p,[k],ONCE_WHERE_T[k])).join("")||'<div class="note">None.</div>';}
 function onceHTML(p,ph){ph=ph||tPhase();const L=onceEffects(p);if(!L.length)return "";
-  const tag=e=>e.ph?' <span class="ph-tag'+(onceWindowNow(e,ph)?' now':'')+'">'+esc(e.ph==="turn"?"Any phase":(T_PHL[e.ph]||e.ph).replace(" Phase",""))+'</span>':'';
+  const tag=e=>{const w=onceWhere(e);if(w.startsWith("season:"))return ' <span class="ph-tag now">'+esc(w.slice(7))+'</span>';
+    return e.ph?' <span class="ph-tag'+(onceWindowNow(e,ph)?' now':'')+'">'+esc(e.ph==="turn"?"Any phase":(T_PHL[e.ph]||e.ph).replace(" Phase",""))+'</span>':'';};
   const row=e=>{const st=onceState(p,e.game),u=+st[e.key]||0;
     if(e.x){const mx=+e.x[1];return '<div class="tb-row"><span style="flex:1">'+esc(e.n)+': '+esc(e.c)+tag(e)+'</span><b>'+u+'/'+mx+'</b>'+
       '<button data-do="xch" data-k="'+esc(e.key)+'" data-who="'+p.id+'"'+(u>=mx||!canAct(p)?' disabled':'')+'>exchange</button></div>';}
     return '<div class="tb-row"><label style="flex:1"><input type="checkbox" data-do="once" data-k="'+esc(e.key)+'" data-game="'+(e.game?1:0)+'" data-who="'+p.id+'"'+(u?' checked':'')+(canAct(p)?'':' disabled')+'> '+
       esc(e.n)+': '+esc(e.c)+(e.game?' <span class="note">(per game)</span>':'')+tag(e)+'</label></div>';};
-  const now=L.filter(e=>onceWindowNow(e,ph)),other=L.filter(e=>!e.ph);
-  if(!now.length&&!other.length)return "";
+  const now=L.filter(e=>onceWindowNow(e,ph)||onceSeasonNow(e)),game=L.filter(e=>onceWhere(e)==="game");
+  const ctx=(ph==="envoy"&&!springDiplo()?onceRulesHTML(p,["court"],"Court permissions"):"")+(typeof dsOn==="function"&&dsOn()?onceRulesHTML(p,["diplo"],"Diplomacy permissions"):"")+
+    (ph==="council"&&councilActNow()==="Muster"?onceRulesHTML(p,["army"],"Armies & Muster permissions"):"");
+  if(!now.length&&!game.length)return ctx;
   return '<div class="tot dock"><div class="dk-h">Once per · '+esc(T_PHL[ph].replace(" Phase",""))+' — '+esc(p.name)+'</div>'+(now.length?now.map(row).join(''):'<div class="note">Nothing limited to this phase.</div>')+
-    (other.length?'<details><summary class="note">always ('+other.length+')</summary>'+other.map(row).join('')+'</details>':'')+'</div>';}
+    (game.length?'<details><summary class="note">once per game ('+game.length+')</summary>'+game.map(row).join('')+'</details>':'')+'</div>'+ctx;}
 function onceUse(p,key,game,on){const st=onceState(p,game);
   if(on){st[key]=1;noteAdd(p,key.split("|")[0]+" used");flash(p.name+": "+key.split("|")[0]+" used");}else delete st[key];
   const oe=onceEffects(p).find(x=>x.key===key),nm=oe?oe.n:"",fw=oe&&/Performed next turn|select a Personal Action you performed this turn/i.test(oe.c)?srcMatch(p.board,"envoy_next_fewer").find(x=>x.n===nm):null;
@@ -204,6 +228,7 @@ function extortGold(from,to,amt,why,opt){
   if(from&&!from.camp&&from.b&&!(opt&&opt.pay)){const r=srcMatch(from.b,"extort_reduce").reduce((a,x)=>a+(+x.m[1]||0),0);if(r)amt=Math.max(0,(+amt||0)-r);}
   const have=Math.max(0,from.camp?(+from.camp.gold||0):(+from.b.treasury||0)),t=Math.max(0,Math.min(Math.round(+amt||0),have));
   const nm=x=>!x?"":x.camp?"Bandits":(x.name||boardOwnerName(x.b)),w=why?" ("+why+")":"";
+  if(to&&to.camp&&typeof campDivert==="function"){const H=campDivert(campKeyOf(to.camp));if(H)to={b:H.board,name:H.name};}   // Syndicate Hub: the camp's Extort goes to you
   if(from.camp)from.camp.gold=have-t;else tGold(from.b,-t,"Extorted"+(to?" by "+nm(to):"")+w);
   if(to){if(to.camp)to.camp.gold=(+to.camp.gold||0)+t;else tGold(to.b,t,"Extort from "+nm(from)+w);}
   if(t&&to&&!to.camp&&to.b){const extorter=D.players.find(p=>p.board===to.b);if(extorter){

@@ -213,7 +213,7 @@ var SIM = (function () {
     });
   }
   function setup(cfg) {
-    const n = cfg.players | 0, sz = BOARD_SIZE[n] || [26, 21];
+    const n = cfg.players | 0, sz = BOARD_SIZE[n] || [20, 20];
     D.players = []; for (let i = 1; i <= n; i++) D.players.push(newPlayer(i));
     HOTSEAT = true;                                                                         // one device acts for every seat
     D.renown = 1; D.started = true; D.tbl = { seats: n, auto: true, boardEnd: true, skip: {}, turn: 1, phase: "empire" };
@@ -466,7 +466,7 @@ var SIM = (function () {
   }
   async function run(cfg) {
     const t0 = Date.now(), dep = setup(cfg);
-    const players = D.players.map((p, i) => ({ pid: p.id, seat: i, culture: p.board.culture, faction: p.board.faction || "", archetype: ((RC.AI_PROFILES || {})[p.board.culture] || {}).archetype || "", deploy: dep[i], plan: (planOf(p) || {}).name || "", level: PT(p).aiLevel || "" }));
+    const players = D.players.map((p, i) => ({ pid: p.id, seat: i, culture: p.board.culture, faction: p.board.faction || "", archetype: ((RC.AI_PROFILES || {})[p.board.culture] || {}).archetype || "", deploy: dep[i], plan: (planOf(p) || {}).name || "", troopsTried: !!(typeof aiTemper === "function" && aiTemper(p).troopsTried), level: PT(p).aiLevel || "" }));
     // the game runs until Last Alliance Standing (every independent player in one Alliance, or only one left) or the turn limit;
     // Renown stops at its maximum but the game goes on
     const lastAlliance = () => { const live = D.players.filter(p => !isVassal(p.id)); return new Set(live.map(p => diplo().member[topSuz(p.id)] || "solo:" + p.id)).size <= 1; };

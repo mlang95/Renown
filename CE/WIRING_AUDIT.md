@@ -1,17 +1,16 @@
 # Wiring audit
 
-Board: `references\settlement_board.html` · 559 clauses: 471 wired, 49 matched only by a board regex (check by hand), **39 unwired**.
+Board: `references\settlement_board.html` · 563 clauses: 476 wired, 49 matched only by a board regex (check by hand), **38 unwired**.
 
 efx key prefixes in this build: h, i, w, f, F, s
 
-## Unwired: no rules code reads it (39)
+## Unwired: no rules code reads it (38)
 
 | Kind | Piece | Clause | Read only by the AI |
 |---|---|---|---|
 | Holding | Esteemed Bank | Each Empire Phase |  |
 | Holding | Sail Loft | gain Reinforce 5 |  |
 | Holding | Priory | it Fails instead |  |
-| Holding | Episcopal Court | min 0 |  |
 | Holding | Black Market | Extorts from a Black Market don't trigger Black Market |  |
 | Holding | Ossuary Crypt | Living Saints or Duress |  |
 | Holding | Skirmish Field | while doing so |  |
@@ -64,9 +63,9 @@ efx key prefixes in this build: h, i, w, f, F, s
 | Faction | The Gilded Path | You begin the game with an Artisan Workshop (no Ward, Natural) | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/begin the game with (?:an? )?([^(.;]+?)\s*\((?:no Ward/no upkeep)/` 30_empire.js:843 |
 | Faction | The Iron Throne | You begin the game with a Citadel (no Ward, Natural) | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/begin the game with (?:an? )?([^(.;]+?)\s*\((?:no Ward/no upkeep)/` 30_empire.js:843 |
 | Faction | The Merchant Republics | You begin the game with Stone Roads (no upkeep, can't be Razed) | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/begin the game with (?:an? )?([^(.;]+?)\s*\((?:no Ward/no upkeep)/` 30_empire.js:843 |
-| Faction | The Merchant Republics | When another player becomes eligible, you must attempt once to Sign a Trade Agreement with them | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/another player/` 70_rules.js:229 |
+| Faction | The Merchant Republics | When another player becomes eligible, you must attempt once to Sign a Trade Agreement with them | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/another player/` 70_rules.js:230 |
 | Faction | The Ancient Wilds | If that player later joins an Alliance, this is considered satisfied for that Alliance | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
-| Faction | The Bloodied Cross | You may Sacred War at Rising Piety instead of Sovereign Piety, with no cap on active Sacred Wars | `/(Rising/Established/Sovereign)\s+(Industry/Prowess/Cunning/Piety)/` 10_table.js:996 · `/(Rising/Established/Sovereign)\s+(Industry/Prowess/Cunning/Piety)/` 30_empire.js:925 |
+| Faction | The Bloodied Cross | You may Sacred War at Rising Piety instead of Sovereign Piety, with no cap on active Sacred Wars | `/(Rising/Established/Sovereign)\s+(Industry/Prowess/Cunning/Piety)/` 10_table.js:998 · `/(Rising/Established/Sovereign)\s+(Industry/Prowess/Cunning/Piety)/` 30_empire.js:925 |
 | Faction | The Blazing Standard | You begin the game with a Preceptory of the Knight's Templar (no Ward, Natural) | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/begin the game with (?:an? )?([^(.;]+?)\s*\((?:no Ward/no upkeep)/` 30_empire.js:843 |
 | Faction | The Blazing Standard | When you Declared War via Sacred War, that player takes a Panic Check at the start of every Battle, after lines are formed | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Blazing Standard | During Envoy Declaration, if you don't have an Army of 25 Knight's Templar, you must send a Prowess Envoy | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
@@ -81,7 +80,7 @@ efx key prefixes in this build: h, i, w, f, F, s
 | Faction | The Ashen Vale | You can't build an Apothecary, Infirmary, or Hospitaller | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/(?:can't/cannot) (pursue/build)/` 30_empire.js:872 |
 | Faction | The Forked Tongue | You may hold any number of Treaties at once with any number of players, even contradictory ones | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
 | Faction | The Forked Tongue | When something would normally force a Treaty to cancel, you choose which obligation to honor and keep all your Treaties intact | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
-| Faction | The Hall of Masks | Empire Phase start: choose another player's Faction | `/another player/` 70_rules.js:229 |
+| Faction | The Hall of Masks | Empire Phase start: choose another player's Faction | `/another player/` 70_rules.js:230 |
 | Faction | The Smoldering Crown | You begin the game with a Secret Cellar (no Ward, Natural) | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 · `/begin the game with (?:an? )?([^(.;]+?)\s*\((?:no Ward/no upkeep)/` 30_empire.js:843 |
 | Faction | The Squatters' Crown | You start with an additional Army | `/additional Army/` 20_state.js:575 |
 | Faction | The Squatters' Crown | To Occupy a Settlement, begin a Battle adjacent to it as if Sieging, but instead Battle the Garrison and any Armies at War with you or sharing its owner | `/,\s*(?:or\s+)?/\s+or\s+(?=(?:perform/build/enter/declare/sign/target)\/` 70_rules.js:59 |
