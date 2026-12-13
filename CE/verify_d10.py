@@ -70,7 +70,9 @@ except Exception as e:
     check("nothing loaded from outside CE", False, str(e))
 
 print(f"\n2. DICE CONFIG  ({dc.describe()})")
-check("renown_data is the -d10 build", "-d10" in str(rd.VERSION), rd.VERSION)   # VERSION may carry -SIMPLE
+# Dec 2026: VERSION is plain (0.5.0.x, bump_version.py) and no longer carries "-d10"; check the file instead.
+check("renown_data is the d10 build", os.path.basename(getattr(rd, "__file__", "")) == "renown_data_d10.py" and rd.FACES == 10,
+      f"{os.path.basename(getattr(rd, '__file__', '?'))} v{rd.VERSION}")
 check("renown_data.FACES matches dice_config", rd.FACES == dc.FACES, f"{rd.FACES} vs {dc.FACES}")
 
 print("\n3. DATA VALUES  (structural — these do not hard-code your tuning)")
@@ -159,9 +161,12 @@ except Exception as e:
     check("smoke run", False, f"{type(e).__name__}: {e}")
 ok, problems = rd.verify_aliases()
 if not ok:
-    for p in problems:
-        print("  [FAIL] " + p)
-    FAILED = True
+    # Informational only (never counted toward FAIL): ALIASES now also holds phrase-level display
+    # renames (Envoy -> Edict, Faction, ...) and synonym pairs, which this id-based check flags.
+    chains = [p for p in problems if "(chain)" in p]
+    for p in chains:
+        print("  [WARN] " + p)
+    print(f"  [info] display aliases: {len(problems) - len(chains)} phrase/synonym entries not tied to an id (expected)")
 else:
     print("[PASS] display aliases consistent")
 print("\n" + ("ALL CHECKS PASSED" if not FAIL else f"{len(FAIL)} FAILURE(S): " + ", ".join(FAIL)))

@@ -11,7 +11,7 @@ Writes into the run folder:
   report.md        the same headline tables as text
   endscreens/      one end-of-game screen per game (first N games), RTS style
 """
-import sys, json, math, io, html, argparse, collections
+import sys, json, math, io, html, argparse, collections, re
 from pathlib import Path
 import pandas as pd
 import numpy as np
@@ -233,7 +233,18 @@ def report(run, games, S, turns, ledger, envoys, battles, events, flags, stuck):
 
     # diagnostics
     diag = []
-    if len(flags): diag.append("<h3>Effects the board leaves to a human (not played)</h3>" + table_html(flags.groupby("flag").size().sort_values(ascending=False).rename("count").to_frame(), lambda v: f"{v:,.0f}", 25))
+    if len(flags):
+        # Dec 10 2026: board notes the simulator already plays itself (the AI moves its Armies, places its Villages, takes the
+        # Endorsed bonus slot; Repair Timers restore on their own; a Pillage ends when its Army lays Siege) are listed apart
+        handled = re.compile(r"offered as the next action|move the Army on the map|Restore \(automatic\)|^[^:]+: once per |"
+                             r"Place the Village on the map|^Pillage: |that Army may perform another Prowess action")
+        norm = lambda f: re.sub(r"^(Settlements|Armies|Cities) \d+ / \d+ allowed in (\w+).*", r"\1 over the Era cap (\2)",
+                                re.sub(r"Player \d+", "a player", re.sub(r"\(Map ▸ 📍 place .*", "", f)))
+        fl = flags.assign(handled=flags.flag.str.contains(handled), flag=flags.flag.map(norm))
+        per = lambda d: d.groupby("flag").size().sort_values(ascending=False).rename("count").to_frame().assign(per_game=lambda t: t["count"] / max(1, len(games)))
+        fmt = lambda v: f"{v:,.0f}" if v >= 10 or v == int(v) else f"{v:.2f}"
+        diag.append("<h3>Effects the board leaves to a human (not played)</h3>" + table_html(per(fl[~fl.handled]), fmt, 25))
+        diag.append("<h3>Board notes the simulator plays itself</h3>" + table_html(per(fl[fl.handled]), fmt, 12))
     if len(stuck): diag.append("<h3>Vote slots the simulator had to skip</h3>" + table_html(stuck.groupby(["ph", "waiting"]).size().rename("count").to_frame(), lambda v: f"{v:,.0f}"))
     dep = S.deploy_flags.sum()
     diag.append(f"<p>Deploy rule flags: {int(dep)} across {len(S)} seats. Errors: see errors.log if present.</p>")

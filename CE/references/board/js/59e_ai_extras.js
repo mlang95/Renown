@@ -64,6 +64,10 @@ function aiEmpireExtras(p){const b=p.board,pt=PT(p);pt.holdingActs=pt.holdingAct
     const L=DOMAINS.filter(d=>aiDv(p,d)<SOV&&!taken.has(d)&&(DBOARD[d]||{}).Sovereign).sort((a,c)=>sc(c)-sc(a));if(!L.length)return;const d=L[0];
     pt.studiumEffects[id]=d;if(STANDING_ACT_RE.test(String(DBOARD[d].Sovereign))){pt.standingPending=pt.standingPending||{};pt.standingPending[standingKey({free:true,id})]={due:t};}
     aiNote(p,"Studium Generale → Sovereign "+d);n++;});
+  // Inquisitorial Palace: the Spring Bandit Camp removal (its own Province first)
+  if(seasonPacifyOffer(p)){const k=aiPacifyPick(p);if(k&&seasonPacify(p,k)){aiNote(p,"Inquisitorial Palace: Bandit Camp @ "+k+" removed");n++;}}
+  // Outlaw Rookery: the Winter camp in its own Outlaw Country first (before the Foster Rebellion it may also perform)
+  if(seasonCampOffer(p)){const k=seasonCampPlace(p);aiNote(p,"Outlaw Rookery: Bandit Camp placed"+(k?" @ "+k:" — no open Territory"));n++;}
   // one-shot Standing actions and "Each Empire Phase, perform a … action" Holdings / Factions
   standingPhaseActions(p).forEach(z=>{if(+used[z.key]===t)return;
     if(z.action==="Move"){used[z.key]=t;delete (pt.standingPending||{})[z.key];aiFreeMove(p,false,z.source+" (Move)");n++;return;}

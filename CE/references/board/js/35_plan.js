@@ -14,7 +14,7 @@ function planMove(n,d){const L=planOf(S),i=L.indexOf(n),j=i+d;if(i<0||j<0||j>=L.
 function rawWhere(n){if(nodesMode())return Object.keys(RES_NODE).filter(k=>RES_NODE[k]===n);
   return Object.keys(TREF.terrain||{}).filter(t=>(((TREF.terrain[t]||{})["Raw Materials"])||[]).includes(n));}
 // one step's state: done · building · now (can start) · blocked (why) · taken (Realm Scope: another player has it)
-function planHStep(n,ctx){const own=S.placed.filter(p=>p.name===n&&p.sid!=null);
+function planHStep(n,ctx){const own=S.placed.filter(p=>p.name===n&&p.sid!=null&&!(ctx&&ctx.redo&&ctx.redo.has(n)));   // ctx.redo: a parent already feeding another line (planGoal)
   if(own.some(chainOK))return {st:"done"};
   if(own.some(p=>p.bt>0))return {st:"building",why:"Build Timer "+Math.min(...own.filter(p=>p.bt>0).map(p=>p.bt))};
   if(own.length)return {st:"blocked",why:"Damaged — Repair it"};
@@ -49,13 +49,25 @@ function planIPath(n,acc){if(acc.includes(n))return;infraReqToks(INFRA[n]||WON[n
 function planCtx(){const c=legalCtx();c.raws=mapRaws();return c;}
 // a goal's whole path: {t, h:[steps], i:[steps], done, total, taken}
 function planGoal(T,ctx){const h=[],i=[],acc=[];
-  if(R[T]){const P=planHPath(T,ctx,{},new Set());
-    P.line.forEach(n=>{h.push(Object.assign({n,k:"h",alts:P.alts[n]||null},planHStep(n,ctx)));
+  let closed="";if(R[T]){let P=planHPath(T,ctx,{},new Set());const P0=P;
+    // Dec 10 2026: a line Holding ready to Build but with no free Mastery Chain parent anywhere (its parent already carries another
+    // Holding: Ithiss's Smuggler's Nook under Rogue Network, so Black Market waited all game) needs the line again from its Root
+    if(!(ctx&&ctx.redo)){const k=P.line.findIndex(n=>planHStep(n,ctx).st==="now");
+      const ss=S.settlements.filter(x=>x.tier!=="Hamlet"),noParent=n=>ss.length>0&&ss.map(x=>canPlace(n,x.id)).every(x=>!x.ok&&/parent here/.test(String(x.why||"")));
+      if(k>0&&!R[P.line[k]].root){
+        if(noParent(P.line[k])){const tgt=P.line[k],redo=new Set(P.line.slice(0,k));let c2=ctx;
+          for(let it=0;it<6;it++){c2=Object.assign({},ctx,{redo});P=planHPath(T,c2,{},new Set());const at=P.line.indexOf(tgt);   // every held ancestor carries a Holding already: up to the Root
+            const add=P.line.filter((n,j)=>j<at&&!redo.has(n)&&planHStep(n,c2).st==="done"&&!R[P.line[j+1]].root&&noParent(P.line[j+1]));if(!add.length)break;add.forEach(n=>redo.add(n));}
+          // a Holding on the way that is one per player and already held can't be built again: the line is closed to this seat
+          const one=P.line.find(n=>redo.has(n)&&scopeBlock(n,null));   // on the path it would take (another parent may still be open)
+         if(one){closed=one+" already carries another Holding (one per player)";P=P0;}else ctx=c2;}}}
+    let gap=false;P.line.forEach(n=>{const st=planHStep(n,ctx);if(ctx&&ctx.redo&&gap&&st.st==="now")Object.assign(st,{st:"blocked",why:"needs its line first"});if(st.st!=="done")gap=true;
+      h.push(Object.assign({n,k:"h",alts:P.alts[n]||null},st));
       const r=R[n];if(r&&r.mreq)masteryInfraToks(r).forEach(t=>planIPath(t,acc));});}
   else planIPath(T,acc);
   acc.forEach(n=>i.push(Object.assign({n,k:"i"},planIStep(n))));
   const all=h.concat(i),own=(R[T]?h:i).find(s=>s.n===T)||{};
-  return {t:T,h,i,done:all.filter(s=>s.st==="done").length,total:all.length,taken:own.st==="taken"?own.why:"",
+  return {t:T,h,i,done:all.filter(s=>s.st==="done").length,total:all.length,taken:own.st==="taken"?own.why:closed,
     left:all.reduce((a,s)=>a+(s.st==="done"?0:s.st==="blocked"?3:1),0)};}
 function planGoals(b){b=b||S;const L=planOf(b);if(!L.length)return [];return withBoard(b,()=>{const ctx=planCtx();return L.map(T=>planGoal(T,ctx));});}
 // steps still to do, highest-priority goal first: name → {rank, goal, k, st}

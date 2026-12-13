@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renown at a Glance</title>
+<meta name="claude:search" content="A one-page player crib sheet for the strategy board game Renown. It lays out one turn as a four-column track, then cards for each resource, a table of every system, the four Seasons, and the Renown achievements that win the game. Dark board-style panels set in EB Garamond, like a quick-reference card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday reference: a player's crib sheet for a heavy strategy game
+   IDEA the game's own settlement board: dark panel UI, EB Garamond, the board's resource colours
+   PICTURE the turn as a four-column track: each phase a column of stations showing what you gain or spend there, Renown beneath
+   COLOUR board night #0f1115 / day white; resource colours from board.css (income green, influence purple, order amber, upkeep red, edict pink, build indigo, craft cyan)
+   TYPE EB Garamond throughout, as on the board
+   LAYOUT title band, phase track full width with Renown under it; resources as cards; systems as a stacked table; Seasons and Renown last */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1115);--panel:light-dark(#f4f5f7,#161a21);--line:light-dark(#dde1e7,#262d38);
+--ink:light-dark(#15181d,#e6eaf0);--dim:light-dark(#555e6b,#8b95a3);
+--income:light-dark(#2e7d32,#4caf50);--craft:light-dark(#00838f,#26c6da);--influence:light-dark(#8e24aa,#ab47bc);
+--order:light-dark(#b26a00,#ffb300);--upkeep:light-dark(#c62828,#ef5350);--season:light-dark(#795548,#a1887f);
+--build:light-dark(#3949ab,#7986cb);--envoy:light-dark(#c2185b,#ec407a);--battle:light-dark(#546e7a,#90a4ae)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "EB Garamond",Georgia,"Iowan Old Style",serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:600;text-wrap:balance}
+h2{font-size:30px;line-height:1.1;margin:0 0 6px;font-weight:600}
+h3{font-size:21px;margin:0;font-weight:600}
+p{margin:0 0 10px;max-width:70ch}
+.lede{font-size:20px;color:var(--dim);max-width:62ch}
+.lede b{color:var(--ink)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;margin-top:18px;padding-bottom:4px}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:16px;min-height:44px;display:inline-flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--panel);outline:none;border-color:var(--dim)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2;padding-block:8px}}
+.top{border-bottom:1px solid var(--line)}
+.track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+.ph{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 16px 14px;border-top:6px solid var(--c)}
+.ph h3{color:var(--c);padding:12px 0 6px;display:flex;justify-content:space-between;gap:8px}
+.ph h3 small{color:var(--dim);font-weight:400;font-size:15px;white-space:nowrap}
+.st{position:relative;padding:8px 0 10px 28px}
+.st::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:4px;background:var(--c);opacity:.5}
+.st:first-of-type::before{top:16px}.st:last-of-type::before{bottom:auto;height:16px}
+.st::after{content:"";position:absolute;left:2px;top:10px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:3px solid var(--c)}
+.st b{display:block;line-height:1.2}
+.st .sub{color:var(--dim);font-size:15px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.chip{font-size:14px;line-height:1;padding:4px 9px;border-radius:999px;border:1px solid var(--k);background:color-mix(in srgb,var(--k) 15%,transparent);white-space:nowrap}
+.hub{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;border:1px solid var(--line);border-radius:10px;padding:12px 18px;background:var(--panel)}
+.hub b{font-size:21px}
+@media(max-width:1000px){.track{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-top:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h3{display:flex;align-items:center;gap:10px}
+.card dl{margin:10px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
+.card dt{color:var(--dim)}
+.card dd{margin:0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.why{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-style:italic}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th{text-align:left;font-weight:600;color:var(--dim);border-bottom:1px solid var(--line);padding:8px 10px;font-size:16px}
+td{vertical-align:top;border-bottom:1px solid var(--line);padding:10px}
+td:first-child{font-weight:600;white-space:nowrap}
+tr.grp td{background:var(--panel);font-size:16px;color:var(--dim);font-weight:600;padding:6px 10px}
+.seasons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+.seasons .card h3{color:var(--season)}
+.note{color:var(--dim);font-size:16px}
+@media(max-width:900px){.seasons{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ .seasons,.track{grid-template-columns:minmax(0,1fr)}
+ table{font-size:15px}th,td{padding:6px 4px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:10px}
+ .stack td{display:block;border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;color:var(--dim);font-size:14px;font-weight:400}
+ .stack td:first-child{white-space:normal}.stack td:first-child::before{display:none}
+ tr.grp td{padding:6px 4px}tr.grp td::before{display:none}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top"><div class="wrap">
+<h1>Renown at a glance</h1>
+<p class="lede">Each turn you turn <b>gold</b>, <b>Influence</b> and <b>Domain points</b> into <b>Edicts</b>, and the table votes on every one. Each Season also gives everyone one phase of actions that nobody can vote down. What passes builds your empire; your empire pays for the next turn. You win by scoring more <b>Renown</b> than any other side.</p>
+<nav class="scroll" aria-label="Sections">
+<a href="#turn">The turn</a><a href="#resources">Resources</a><a href="#systems">Systems</a><a href="#seasons">Seasons</a><a href="#renown">Renown</a>
+</nav>
+</div></header>
+
+<section class="band" id="turn"><div class="wrap">
+<h2>One turn, and what moves in it</h2>
+<p class="note">Left to right, then back to the Empire Phase. Each step shows what you gain or spend there.</p>
+<div class="track" id="track"></div>
+<div class="hub"><b>Renown</b><span class="note">Everything above scores toward it. The Host passes clockwise and the next turn begins.</span></div>
+</div></section>
+
+<section class="band" id="resources" style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap">
+<h2>Resources</h2>
+<p class="note">What you hold, where it comes from, and why you'd want it.</p>
+<div class="cards" id="rescards"></div>
+</div></section>
+
+<section class="band" id="systems"><div class="wrap">
+<h2>Systems</h2>
+<p class="note">Every system in the rules, what it is, and the reason you touch it.</p>
+<div class="scroll"><table class="stack" id="systab"><thead><tr><th>System</th><th>What it is</th><th>Why you engage with it</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="seasons" style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap">
+<h2>The year is the economy's calendar</h2>
+<p class="note">Four turns make a year. Each Season has its own phase of actions (none of them voted) and its own income; only Winter sends the bill. The game starts in Spring.</p>
+<div class="seasons" id="seacards"></div>
+</div></section>
+
+<section class="band" id="renown"><div class="wrap">
+<h2>Renown: how you win</h2>
+<p>The game ends when every remaining player is in one Alliance, or after turn 50. Each side (an Alliance, or a lone player with their Vassals) totals its members' Renown; the most wins, and ties share. Each achievement below is worth 1 Renown.</p>
+<div class="scroll"><table class="stack" id="edtab"><thead><tr><th>Achievement</th><th>How to complete it</th><th>Pushes you toward</th></tr></thead><tbody></tbody></table></div>
+<p class="note" style="margin-top:16px">Numbers are from renown_data_d10.py, v0.5.0.5, 10 Dec 2026.</p>
+</div></section>
+
+<script>
+{
+const C=v=>`var(--${v})`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const RES=[
+ ['Gold','income','Your Treasury. Start with 10,000.','Winter tax from Settlements (1,000 Hamlet up to 5,000 Metropolis), Summer Holding income, Fall Hamlet income, Spring Trade, Extorts, Spoils of War.','Building Holdings and Infrastructure, Settle and Expand, Cunning action costs, Muster, and the Winter bill (Upkeep and Supply).','Nearly every action costs it, and running dry makes you Insolvent: Armies disband and buildings shut. 100,000 held for five turns is the Wealth achievement.'],
+ ['Domain points','build','One a turn, spent in the Rest Phase.','The Rest Phase. Everyone gets the same number.','Raising one of four Domains: Industry, Prowess, Cunning, Piety.','The turn gate on your identity. Value 3 is Rising, 6 Established, 10 Sovereign; each Standing adds Authority, Max Influence and its own effect. The first Sovereign in a Domain scores Renown.'],
+ ['Influence','influence','Tokens, discarded each Rest Phase.','The Era’s Influence each Empire Phase (1 in Founding to 4 in Zenith), plus Standings and Holdings.','Supporting or Opposing other players’ Edicts, up to your Max Influence per vote.','You can’t vote on your own Edict, so Influence is how you lift friends and bury rivals. Being At War or Condemned costs you 4.'],
+ ['Edicts','envoy','Your action slots in the Court Phase.','The Era, each Empire Phase.','Issuing one into a Domain to take an action of that Domain, if the vote lets it through.','Outside the Season phases, nothing happens without an Edict. Its net Authority decides: −4 or less Condemned, 0 or less Failed, 1+ Passed, 4+ Endorsed.'],
+ ['Authority','envoy','The starting score of your Edict.','1, plus your Standings in that Domain, plus Holdings, Infrastructure and Heritage.','Nothing: it applies on its own.','High Authority means your Edicts pass without help and need heavy opposition to stop.'],
+ ['Renown','order','Your score.','Achievements: Sovereign Standings, Monuments, Wonders, Wealth, Vassalize, Living Saints, Imperium, Duress.','Nothing: it’s counted at the end.','Each side adds up its members’ Renown, so an ally’s Renown is yours too.'],
+ ['Season count','season','The table’s shared clock.','+1 every Rest Phase; it stops at 50.','Nothing.','It sets the Era: Founding at 1, Ascension 8, Eminence 18, Zenith 30, Collapse 40 (which starts Decline). Each Era gives more Influence, Edicts, actions, Armies and Settlements.'],
+ ['Public Order','order','Your realm’s stability, −10 to +10.','Faith raises it 1 each, Doubt lowers it 1 each.','Nothing; its band acts on you.','Bands stack outward from 0. High: Influence, Speed, cheaper Upkeep, faster builds, then Living Saints. Low: less Influence, slower Armies, dearer Upkeep, then Uprising (Bandit camps, and you can be Converted).'],
+ ['Faith','order','Devotion.','Piety Holdings and Infrastructure, Piety Standings, allies’ Spread Truth and Send Disciples.','Nothing: each Faith is +1 Public Order at once.','The steady way to climb toward the good bands and Living Saints.'],
+ ['Doubt','upkeep','Instability.','Failed Edicts, rivals’ Cunning and Piety actions, Piety action costs, powerful Holdings, Insolvency, Decline.','Paid as the cost of Piety actions.','Each Doubt is −1 Public Order. Giving it to a rival is how Cunning and Piety players push them toward Uprising and Duress.'],
+ ['Craft','craft','Your trade value.','Effects that give Craft +X, mostly Commerce Holdings.','Nothing: it’s counted.','Each Spring, every Trade Agreement pays both partners 100 gold per Craft the two of you have together.']
+];
+
+const SYS=[
+ ['Politics'],
+ ['Edicts & the Court Phase','Issue Edicts into Domains; the rest of the table Supports, Opposes or Abstains, highest Domain value first, no talking.','The core of every turn. Your plans live or die on who backs you; the vote is how you help allies and stop leaders.'],
+ ['Intrigue & Tally','Steps inside the Court Phase for effects that fire before the vote (Intrigue) or after it (Tally).','Where Cunning Standings and some Holdings bend a vote: forcing an Abstain, adding a late Support.'],
+ ['Domains & Standings','Four Domains: Industry, Prowess, Cunning, Piety. Untested, Rising (3), Established (6), Sovereign (10).','Your identity. Standings give Authority, Max Influence and a unique power, and unlock the Holdings of that Domain.'],
+ ['Diplomacy Phase','Spring only: offers between players to Sign Treaty, Negotiate, End Treaty or Declare War.','The only window for Treaties. Pick your partners carefully.'],
+ ['Treaties','Peace, Trade Agreement, Non-Aggression Pact; Military Alliance from Eminence, Defensive Alliance from Zenith.','Trade pays gold; Pacts and Peace keep you safe; Alliances decide who shares the win.'],
+ ['Negotiate','One deal form: gold now or per turn until next Spring, Settlements, Armies, Treaties, and written promises.','Buy peace, end a Siege, rent an army. Deals end each Spring and are renewed in the Diplomacy Phase.'],
+ ['Vassalization','Control a rival’s capital. They become your Vassal and mirror your Treaties.','You Extort up to 5,000 from them each Spring and take their first 3 Influence a turn, and it scores the Vassalize achievement.'],
+ ['Empire'],
+ ['Settlements','Hamlet, Village, Town, City, Metropolis. Each tier adds tax, Wards, Muster limit and Reach.','Tax income, room for Holdings, and Territory. The Era caps how many you may hold (your Hamlet doesn’t count).'],
+ ['Hamlet','A small farm settlement fixed beside your capital: 1,000 tax, 3 Wards, Natural Holdings only.','Cheap early income that pays again in Fall. It goes with your capital.'],
+ ['Holdings & Mastery Chains','Buildings in Settlement Wards, in chains from Raw Materials up through 8 lines (Arms, Logistics, Works, Commerce, Devotion, Court, Secrecy, Husbandry) to Monuments.','Where income, Faith, Craft, combat unlocks and most special powers come from. Each Monument is worth Renown.'],
+ ['Infrastructure','Empire-wide buildings in tiers: Primitive, Developed, Sophisticated, Prodigious; each needs one of the tier below.','One build helps every Settlement you own: walls, roads, Influence, Faith, Muster range.'],
+ ['Wonders','The Wondrous tier, one of each per game, built in your capital: Colossus, The Center of Commerce, The Exalted Basilica, The Grand Tribunal.','Very strong effects and Renown each. The first to finish takes it; every other build of it is lost.'],
+ ['Season phases','Spring Piety Phase (1 Piety action), Summer Works Phase (2 Works actions), Fall Muster Phase (1 Muster), Winter Cunning Phase (1 Cunning action). None is voted.','Guaranteed actions every Season that no one can vote down.'],
+ ['Economy'],
+ ['Seasonal income','Spring Trade (and Vassal Extorts), Summer Holdings, Fall Hamlet Holdings again, Winter tax.','Gold arrives in pulses; plan builds around them.'],
+ ['Winter bill','Holding Upkeep (500, Monument 1,000, Natural 0), Infrastructure Upkeep, each Army’s Supply.','The cost of a bigger empire. Every build and every Army raises it.'],
+ ['Insolvency & Bankruptcy','Can’t pay: Armies disband, then buildings shut (Shuttered). Nothing left to cut: Bankrupt, with a debt.','Automatic for everyone. The penalty for overbuilding or being bled by Extorts.'],
+ ['Trade','A Trade Agreement plus a Can Trade effect on both sides; pays 100 per combined Craft each Spring.','Steady gold that grows with your partner, and a reason to keep a neighbour friendly.'],
+ ['Public Order','Faith minus Doubt sets a band from −10 to +10; bands stack outward and scale by Era.','Good bands feed Influence, Speed and building; bad ones starve you and spawn Bandits.'],
+ ['Decline','From the Collapse Era (Season count 40): extra Upkeep, Supply and Doubt every turn.','The endgame squeeze that forces the table to settle.'],
+ ['War'],
+ ['Map & Presence','Hex Territories with terrain; Settlement Reach sets your Province. Armies and Garrisons project Presence (Range 1).','Presence blocks movement: you can’t pass a non-ally without fighting. At War, entering their Presence risks Intercept.'],
+ ['Armies','Up to 25 Retinues with one weapon, shield, armour and Retinue type. Levies, Warriors, Marines, Men-at-Arms, White Princes cost 1,000 to 5,000 to Muster and the same in Supply.','Needed for Battle, Siege, Pillage, and to clear Bandits.'],
+ ['Equipment','Weapons, ranged weapons, shields and armour in tiers Crude, Cast, Wrought, Forged, Tempered, unlocked by Holdings and Industry.','Better kit wins fights at the same cost in Retinues.'],
+ ['Battles','Skirmishes of up to 10 front-line Retinues: secret Tactic, Initiative, Strike, Save, Panic, Fatigue, until a side is wiped out, Routs or Falls Back. A Hill gives +1 Initiative but no Fall Back. Armies regain 1 Endurance each Rest Phase; a Muster restores it in full.','Winning Extorts 10,000 Spoils of War from a player, and decides Sieges.'],
+ ['Sieges','Lay Siege on an at-war Settlement; a Siege Timer from its defences counts down, then Capture or Sack.','The only way to take Settlements, Monuments, capitals and Vassals.'],
+ ['Pillage','An Army within Reach of an at-war Settlement Extorts its Holding income each Season, and is Strained each time.','Bleeds a rival without a Siege.'],
+ ['World'],
+ ['Bandits','Camps in each Province’s Outlaw Country grow each turn, act with Cunning, and at 25 Retinues send out a Bandit Army.','A shared threat that taxes everyone. Clearing a camp pays Spoils and its Treasury.'],
+ ['Host','One player goes first each turn and runs Bandits and tie-breaks; passes clockwise.','Turn order and tie-breaks.'],
+ ['Eras & Ages','The Season count sets the Era; the Age picks the starting Year and everyone’s first Rising Domain.','Eras open new options: War and Expand in Ascension, Military Alliance in Eminence, Defensive Alliance in Zenith.'],
+ ['Cultures & Heritages','15 Cultures, each with Domain leanings, Monuments and Wonders. Each player also picks a Heritage, a rule of their own; any culture may take any Heritage.','Your starting edge and the Monument paths that suit you.']
+];
+
+const SEA=[
+ ['Spring','Diplomacy Phase, then Piety Phase','Trade Income paid; Suzerains Extort from Vassals. Uprising Bandit camps spawn.','Make your Treaties and deals for the year, then take one Piety action each.'],
+ ['Summer','Works Phase','Holding income paid. Armies Speed +5.','Take two Works actions each: build without a vote.'],
+ ['Fall','Muster Phase','Hamlet Holdings pay again.','Take one Muster action each: recruit without a vote.'],
+ ['Winter','Cunning Phase','Tax paid, then the year’s bill. Armies Speed −5; Siege Timers stop.','Pay the bill, and take one Cunning action each.']
+];
+
+const ED=[
+ ['Sovereign Standing','First to reach value 10 in a Domain; one per Domain.','Committing Domain points'],
+ ['Monument','Complete a Monument Holding; it counts for whoever controls its Settlement while it isn’t Damaged.','Long Mastery Chains, then defending them'],
+ ['Wonder','First to complete a Wonder in your capital.','Infrastructure and a big Build Timer'],
+ ['Wealth','Hold 100,000 gold for five consecutive turns. First player only.','Economy and not getting Extorted'],
+ ['Vassalize','Take a rival’s capital; one per player Vassalized.','Armies and Sieges'],
+ ['Living Saints','Public Order 10 for five consecutive turns. First player only.','Faith and Piety'],
+ ['Imperium','Your side (Alliance plus Vassals) holds more than 50% of the Realm’s land Territories uncontested by outsiders for five turns. First side only; its member with the most of them scores it.','Settling, Expanding, Reach and allies'],
+ ['Duress','Push a rival to Uprising with your Cunning Doubt, and keep them there five turns.','Cunning actions and Holdings'],
+ ['Last Alliance Standing','Every remaining player is in one Alliance.','Ends the game; scores no Renown itself']
+];
+
+/* turn track: phases -> steps, each step lists resource chips [label, colour] */
+const PH=[
+ ['Empire Phase','income',[
+  ['Timers','builds and Sieges resolve',[['Build','build']]],
+  ['Season step','the Season’s income; in Winter, tax then the bill',[['Gold','income'],['Upkeep','upkeep']]],
+  ['Bandits','camps grow and act',[['Doubt','upkeep']]],
+  ['Influence & Edicts','by Era and Standings',[['Influence','influence'],['Edicts','envoy']]],
+  ['Public Order','Faith minus Doubt',[['Faith','order'],['Doubt','upkeep']]]]],
+ ['Season phase','season',[
+  ['Spring','Diplomacy, then 1 Piety action',[['Treaty','influence'],['Faith','order']]],
+  ['Summer','2 Works actions, no vote',[['Build','build']]],
+  ['Fall','1 Muster action, no vote',[['Armies','battle']]],
+  ['Winter','1 Cunning action, no vote',[['Doubt','upkeep'],['Gold','income']]]]],
+ ['Court Phase','envoy',[
+  ['Issue & Forum','Edicts into Domains, then open talk',[['Edicts','envoy']]],
+  ['Intrigue, Vote, Tally','spend Influence, no talking',[['Influence','influence']]],
+  ['Resolve','Prowess, Cunning, Piety, Industry',[['Gold','income'],['Doubt','upkeep'],['Battle','battle']]]]],
+ ['Rest Phase','build',[
+  ['Heal & Sally','Armies regain Endurance',[['Armies','battle']]],
+  ['Advance','Season +1, Season count +1',[['Season count','season']]],
+  ['Domain point','spend 1, pass the Host',[['Standing','build']]]]]
+];
+
+document.getElementById('rescards').innerHTML=RES.map(r=>`<article class="card"><h3><i class="dot" style="background:${C(r[1])}"></i>${esc(r[0])}</h3><p style="color:var(--dim);margin:4px 0 0">${esc(r[2])}</p><dl><dt>From</dt><dd>${esc(r[3])}</dd><dt>Used for</dt><dd>${esc(r[4])}</dd></dl><p class="why">${esc(r[5])}</p></article>`).join('');
+document.querySelector('#systab tbody').innerHTML=SYS.map(r=>r.length===1?`<tr class="grp"><td colspan="3">${esc(r[0])}</td></tr>`:`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+document.getElementById('seacards').innerHTML=SEA.map(s=>`<article class="card"><h3>${esc(s[0])}</h3><p style="margin:2px 0 8px;font-weight:600">${esc(s[1])}</p><p>${esc(s[2])}</p><p class="why" style="margin:0">${esc(s[3])}</p></article>`).join('');
+document.querySelector('#edtab tbody').innerHTML=ED.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+document.getElementById('track').innerHTML=PH.map((p,i)=>`<div class="ph" style="--c:${C(p[1])}"><h3>${esc(p[0])}<small>step ${i+1} of 4</small></h3>${p[2].map(st=>`<div class="st"><b>${esc(st[0])}</b><span class="sub">${esc(st[1])}</span><div class="chips">${st[2].map(c=>`<span class="chip" style="--k:${C(c[1])}">${esc(c[0])}</span>`).join('')}</div></div>`).join('')}</div>`).join('');
+}
+</script>
+</body>
+</html>

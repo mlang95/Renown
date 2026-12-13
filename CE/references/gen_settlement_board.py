@@ -24,6 +24,30 @@ Notes / assumptions (also surfaced in the HTML):
 """
 import argparse, json, re, sys, os
 
+
+def pixel_icons():
+    """The card pixel icons (card_icons.py) as inline SVG: one <rect> per run of a colour along a row, crisp edges."""
+    try:
+        from card_icons import ICONS, PAL
+    except Exception as e:
+        print("pixel icons skipped:", e); return {}
+    out = {}
+    for name in ("gold", "influence", "faith", "doubt", "craft", "authority", "Industry", "Prowess", "Cunning", "Piety",
+                 "edict", "army", "settlement", "renown", "public_order",
+                 "strike", "initiative", "save", "morale", "ap", "speed", "size"):   # the Army card's stats (Dec 13 2026)
+        if name not in ICONS: print("pixel icon missing:", name); continue
+        g = ICONS[name].g; H, W = len(g), len(g[0]); rects = []
+        for y, row in enumerate(g):
+            x = 0
+            while x < W:
+                c = row[x]
+                if c == ".": x += 1; continue
+                x1 = x
+                while x1 + 1 < W and row[x1 + 1] == c: x1 += 1
+                rects.append(f'<rect x="{x}" y="{y}" width="{x1 - x + 1}" height="1" fill="{PAL[c]}"/>'); x = x1 + 1
+        out[name] = f'<svg class="px" viewBox="0 0 {W} {H}" shape-rendering="crispEdges" aria-hidden="true">{"".join(rects)}</svg>'
+    return out
+
 def load(datapath):
     ns = {}
     with open(datapath, "r", encoding="utf-8") as fh:
@@ -1167,6 +1191,7 @@ def main():
                     (("empire", "Empire Phase"), ("council", council_heading(ns)), ("envoy", "Envoy Phase"),
                      ("rest", "Rest Phase"))},
         rulesConst={k: ns.get(k) for k in RULES_CONSTS if k in ns},
+        icons=pixel_icons(),   # the card icon set (card_icons.py, Dec 5 2026) for the board's resource strip
         ages=[{"name": n, "rising": a.get("rising"), "years": list(a.get("years", (0, 0)))}
               for n, a in ns.get("AGES", {}).items()],
         domains=["Industry", "Prowess", "Cunning", "Piety"],

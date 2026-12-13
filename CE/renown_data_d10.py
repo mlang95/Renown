@@ -17,7 +17,7 @@ PHASE_REFORM = _os.environ.get("RENOWN_PHASES", "1") == "1"
 CLAIM_TERMS = _os.environ.get("RENOWN_CLAIMS", "1") == "1"
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.0.5"
+VERSION = f"0.5.0.6"
 # ── DICE ─────────────────────────────────────────────────────────────────────
 # Single source for die size, shared with the combat engines. Every threshold
 # string below is an f-string built from these, so changing the die rewrites the
@@ -52,7 +52,7 @@ DICE_PROVENANCE = (f"d{FACES} | Focused {FOCUSED_THR}+ | Parry {PARRY_BASE}+ | "
 SACK_EXTORT_PER_TIER = 4000
 SPOILS_OF_WAR_PLAYER = 10000   # Dec 5 2026 (designer): a Battle won against another player Extorts this flat (was the losing Army's Supply); Bandits keep the Retinue type's value
 INTERCEPT_EXTORT_PER_CRAFT = 100   # Intercept Caravan: Extort this x target's Craft when they have no Trade Income
-WEALTH_EDICT_GOLD    = 50000
+WEALTH_EDICT_GOLD    = 100000   # Dec 10 2026 (designer): was 50,000
 # Grand Auctions (Dec 3 2026, designer) — back end only: not in the rules text or the board yet.
 # Every Summer from turn GRAND_AUCTION_FROM_TURN, at the start of Summer (before the Works Phase and every other step), each prize
 # below that no player has won yet is auctioned, one at a time in the order listed; each prize is won once per game.
@@ -68,8 +68,8 @@ GRAND_AUCTION_PRIZES = {
     "Extra Monument":        "Choose a Monument you don't have (another player may have completed it): place it in a Ward of its own, "
                              "active at once. It doesn't score a Monument's Renown. One no player has completed now counts as taken.",
     "Domain Points":         f"Gain {GRAND_AUCTION_DOMAIN_POINTS} Domain Points and spend them at once.",
-    "Additional Settlement": "May have an additional Settlement.",
-    "Additional Army":       "May have an additional Army.",
+    "Additional Settlement": "Max Settlements +1.",   # Dec 13 2026 (designer): written as a stat so cards print it with the icon
+    "Additional Army":       "Max Armies +1.",
 }
 MUSTER_RANGE         = 2
 MUSTER_NEEDS_FIELD   = False   # Nov 24 2026: anyone may Muster; the Muster Field is Muster Limit +5 (True = Muster needs an active Muster Field)
@@ -398,7 +398,7 @@ ARMY_MAX_RETINUES   = 25   # maximum retinues a single Army may hold
 FRONT_LINE_MAX      = 10   # retinues placed in the front line per Skirmish (one Strike die each)
 RESERVE_MAX         = 5    # retinues held in reserve to replace front-line losses
 MORALE_DICE_MAX     = 5    # dice rolled on a Break or Panic check
-ENDURANCE_REGAIN    = 2    # +Endurance restored to non-Strained armies in the Rest Phase (Recover; Nov 30 2026, was the Empire Phase)
+ENDURANCE_REGAIN    = 1    # Dec 10 2026 (designer): was 2 (Muster now restores full Endurance); +Endurance restored to non-Strained armies in the Rest Phase (Recover; Nov 30 2026, was the Empire Phase)
 
 
 
@@ -418,8 +418,8 @@ WEAPONS = {
     "Daggers":        {"ap": -1, "init":  1, "tier": "Cast",    "tags": [TWO_H, DEADLY]},
     "Short Sword":    {"ap": -1, "init":  2, "tier": "Cast",    "tags": [STEADY]},
     "Spears":         {"ap": -1, "init":  3, "tier": "Cast",    "tags": [UNWIELDY, DEADLY, NO_PARRY], 'note': 'At the beginning of each equipment step, you may choose the 1H or 2H profile. Cannot Florentine.'},
-    "2HSpears":       {"ap": -2, "init":  3, "tier": "Cast",    "tags": [TWO_H, STEADY, DEADLY, NO_PARRY]},
-    "Arming Sword":   {"ap": -2, "init":  2, "tier": "Wrought", "tags": [STEADY, "Parry +1"]},
+    "2HSpears":       {"ap": -2, "init":  3, "tier": "Cast",    "tags": [TWO_H, STEADY, DEADLY, UNSTOPPABLE, NO_PARRY]},
+    "Arming Sword":   {"ap": -1, "init":  2, "tier": "Wrought", "tags": [STEADY, "Parry +1"]},
     "Flail":          {"ap": -2, "init":  1, "tier": "Wrought", "tags": [UNWIELDY, UNSTOPPABLE, CLEAVE, NO_PARRY]},
     "Halberd":        {"ap": -2, "init":  3, "tier": "Wrought", "tags": [TWO_H, HOOK_1]},
     "Battle Axe":     {"ap": -4, "init":  1, "tier": "Wrought", "tags": [TWO_H, STEADY, UNSTOPPABLE, CLEAVE, HOOK_2]},
@@ -805,7 +805,7 @@ NODES = {
         "terrain": ["Tundra", "Mountains"],
         "unlock": "-",
         "natural": True,
-        "innate": "Gold +1500; Craft +1",
+        "innate": "Gold +2000; Craft +1",
         "monument": False},
     "Salt Works": {
         "group": "g_raw",
@@ -813,7 +813,7 @@ NODES = {
         "terrain": ["Wetlands", "Tundra"],
         "unlock": "-",
         "natural": True,
-        "innate": "Gold +1500; Craft +1",
+        "innate": "Gold +2000; Craft +1",
         "monument": False},
     "Apiary": {
         "group": "g_raw",
@@ -830,7 +830,7 @@ NODES = {
         "terrain": ["Wetlands"],
         "unlock": "-",
         "natural": True,
-        "innate": "Gold +1500; Craft +1",
+        "innate": "Gold +2000; Craft +1",
         "monument": False},
     "Forestry": {                 # shown as "Carpentry" (NAME_DISPLAY); took Carpentry's effect and children Nov 8 2026
         "group": "g_raw",
@@ -846,7 +846,7 @@ NODES = {
         "terrain": ["Water"],
         "unlock": "-",
         "natural": True,
-        "innate": "Gold +1500; Craft +2",
+        "innate": "Gold +2000; Craft +2",
         "monument": False},
     "Furnace": {
         "group": "g_raw",
@@ -956,13 +956,13 @@ NODES = {
         "group": "g_arms",
         "deprecated": True,
         "unlock": "-",
-        "innate": "Craft +1; Build Timer -1",
+        "innate": "Gold +1000; Build Timer -1",
         "efficient": "Forestry",
         "monument": False},
     "Alchemy": {
         "group": "g_commerce",
         "unlock": "-",
-        "innate": "Gold +1000; Craft +2",
+        "innate": "Gold +2500; Craft +2",
         "efficient": "Peat Bog",
         "monument": False},
     "Masonry": {
@@ -996,7 +996,7 @@ NODES = {
         "group": "g_commerce",
         "deprecated": True,
         "unlock": "-",
-        "innate": "+2000; Craft +3",
+        "innate": "+3000; Craft +3",
         "efficient": "Market Square",
         "builds_into": ["Artisan Workshop", "Mill"],
         "monument": False},
@@ -1029,7 +1029,7 @@ NODES = {
     "Shieldwright": {
         "group": "g_arms",
         "unlock": "Rising Industry",
-        "innate": "Craft +2; Shield Initiative penalty reduced by 1; Unlocks Targe Shield",
+        "innate": "Supply -500; Shield Initiative penalty reduced by 1; Unlocks Targe Shield",
         "efficient": ["Joinery"],
         "monument": False},
     "Buckler School": {
@@ -1041,7 +1041,7 @@ NODES = {
     "Pavisiers' Yard": {
         "group": "g_arms",
         "unlock": "Established Industry",
-        "innate": f"Unlocks Tower Shield; Unlocks Leather; {SHIELD_WALL_TEXT}",
+        "innate": f"Craft +5; Unlocks Tower Shield; Unlocks Leather; {SHIELD_WALL_TEXT}",
         "efficient": ["Buckler School"],
         "monument": False},
     #"Furnace": {
@@ -1098,7 +1098,7 @@ NODES = {
         "group": "g_logistics",
         "unlock": "Rising Prowess",
         "natural": True,
-        "innate": "Craft +2; Supply -500",
+        "innate": "Craft +3; Supply -500",
         "efficient": ["Charcoal Burner"],
         "monument": False},
     "Workyard": {
@@ -1157,7 +1157,7 @@ NODES = {
         "unlock": "-",
         #"infrastructure_req": "Town Square",
         "natural": True,
-        "innate": "Gold +1000; Influence +1; Faith +1 per Trade Partner with Craft 5+, and those Trade Partners gain Faith +1",
+        "innate": "Gold +1000; Influence +1; Reach +1",   # Dec 13 2026 Faith +1 per Trade Partner with Craft 5+, and those Trade Partners gain Faith +1; Faith from Inns is capped at +1 per player each turn
         "monument": False},
     "Spice Merchant": {
         "group": "g_commerce",
@@ -1215,25 +1215,25 @@ NODES = {
     "Ropewalk": {
         "group": "g_logistics",
         "unlock": "Rising Prowess",
-        "innate": "Unlocks Marines for Muster; gain Steady",#Gold +500; Supply -200   (Nov 23 2026: was "Import Marines Supply +2000")
-        "efficient": "Harbor",
+        "innate": "Supply -500; Unlocks Marines for Muster; gain Steady",#Gold +500; Supply -200   (Nov 23 2026: was "Import Marines Supply +2000")
+        "efficient": "Shipyard",
         "monument": False},
     "Sail Loft": {
         "group": "g_logistics",
         "unlock": "Established Prowess",
-        "innate": "Speed +3; gain Reinforce 5", #Gold +500; Upkeep -500
+        "innate": "Gold +2000; Speed +3; gain Reinforce 5", #Gold +500; Upkeep -500
         "efficient": "Ropewalk",
         "monument": False},
     "Shipyard": {
         "group": "g_commerce",
-        "unlock": "Established Industry",
+        "unlock": "Rising Industry",
         "innate": "Import Cast Equipment Supply +1000; gain Sea Lanes",#Upkeep -500; Craft +4; Water Territory treated as Grassland for movement
-        "efficient": "Sail Loft",
+        "efficient": "Harbor",
         "monument": False},
     "False Lights": {
         "group": "g_secrecy",
         "unlock": "Rising Cunning",
-        "innate": "Non-allied Armies that Move onto a Water Territory in your Province gain Blocked",
+        "innate": "In Spring: Extort 2000; Non-allied Armies that Move onto a Water Territory in your Province gain Blocked",
         "efficient": "Harbor",
         "monument": False},
     "Corsair Haven": {
@@ -1264,13 +1264,13 @@ NODES = {
     "Interrogation Chambers": {
         "group": "g_devotion",
         "unlock": "Rising Piety",
-        "innate": "In Spring: Extort 1000; Doubt from actions targeting you is reduced by 1 (minimum 0)",
+        "innate": "In Spring: Extort 1000; Doubt from actions targeting you is reduced by 1",   # Dec 10 2026 (designer): '(minimum 0)' dropped, Core Principle 13 covers it
         "efficient": "Episcopal Court",
         "monument": False},
     "Stew Pond": {
         "group": "g_devotion",
         "unlock": "-",
-        "innate": "Upkeep -1500",
+        "innate": "Upkeep -3000",
         "efficient": "Fishmongery",
         "monument": False},
     "Priory": {
@@ -1282,7 +1282,7 @@ NODES = {
     "Abbey": {
         "group": "g_devotion",
         "unlock": "Established Piety",
-        "innate": f"Upkeep -1500; {PREPARED} Piety 1",   # Dec 3 2026 (designer): was Authority -2 on Piety actions targeting you #Once per Envoy Phase: Authority +2 another player's Piety Envoy;
+        "innate": f"Upkeep -2000; {PREPARED} Piety 1",   # Dec 3 2026 (designer): was Authority -2 on Piety actions targeting you #Once per Envoy Phase: Authority +2 another player's Piety Envoy;
         "efficient": "Priory",
         "monument": False},
     "Reliquary": {
@@ -1358,7 +1358,7 @@ NODES = {
         "group": "g_devotion",
         "unlock": "Rising Piety",
         ##"infrastructure_req": "Town Square",
-        "innate": "Faith +1; Reduce the first instance of Doubt each turn by 1, min 0",
+        "innate": "Faith +1; Reduce the first instance of Doubt each turn by 1",   # Dec 10 2026 (designer): ', min 0' dropped, Core Principle 13 covers it
         "efficient": "Market Square",
         "monument": False},
     "Conditioning Field": {
@@ -1370,7 +1370,7 @@ NODES = {
     "Grand Tournament": {
         "group": "g_logistics",
         "unlock": "Established Prowess",
-        "innate": "Faith +2 while not at War; Armies gain Riposte",   # Dec 3 2026 (designer): peace Faith moved here from Conditioning Field; Reach +1 dropped #3x in the Intrigue Phase: exchange 500 gold for Influence +1; ; Parry +1
+        "innate": "Reach +1; Faith +2 while not at War; Armies gain Riposte",   # Dec 3 2026 (designer): peace Faith moved here from Conditioning Field; Reach +1 dropped #3x in the Intrigue Phase: exchange 500 gold for Influence +1; ; Parry +1
         "efficient": ["Coliseum"],
         "monument": False},
     "Apothecary": {
@@ -1459,26 +1459,26 @@ NODES = {
     "Smuggler's Nook": {
         "group": "g_secrecy",
         "unlock": "Rising Cunning",   # Dec 7 2026 (designer): was Established Cunning
-        "innate": "Whenever you perform a Cunning Action, gain Faith +1",
+        "innate": "Whenever you perform a Cunning Action, gain Faith +1; Both Bandit Camps & you have Authority +1 on Cunning Envoys",   # Dec 8 2026 (designer): + the Authority clause (from Syndicate Hub)
         "efficient": ["Secret Cellar"],
         "monument": False},
     "Syndicate Hub": {
         "group": "g_secrecy",
         "unlock": "Established Cunning",
-        "innate": "Both Bandit Camps & you have Authority +1 on Cunning Envoys; Endorsed Foster Rebellion places a Bandit Camp of 25 Retinues instead",   # Dec 4 2026 (designer): a camp, not an Army
+        "innate": "Whenever a Bandit Camp within your Province Extorts, you may Extort that amount instead; Endorsed Foster Rebellion places a Bandit Camp of 25 Retinues instead",   # Dec 8 2026 (designer): the Authority clause moved to Smuggler's Nook; + the camp Extort (was Outlaw Rookery's Spring Extort of camp Treasuries). Dec 4 2026: a camp, not an Army
         "efficient": ["Rogue Network"],
         "monument": False},
     "Rogue Network": {
         "group": "g_secrecy",
         "unlock": "Established Cunning",
-        "innate": "Immune Local Unrest; Whenever any player or Bandit performs a Cunning action, it Extorts 1000 more from its target; Bandit Camps and Armies within your Province don't target you and instead target another player at random",   # Dec 3 2026 (designer): + Immune Local Unrest; Dec 6 2026: + the camp redirect (from Outlaw Rookery)
+        "innate": "Immune Local Unrest; Bandit Camps and Armies within your Province don't target you and instead target another player at random",   # Dec 8 2026 (designer): Cunning actions Extort 1000 more removed. Dec 3 2026 (designer): + Immune Local Unrest; Dec 6 2026: + the camp redirect (from Outlaw Rookery)
         "efficient": ["Smuggler's Nook"],
         "monument": False},
     "Black Market": {
         "group": "g_secrecy",
         "unlock": "Established Cunning",
         "innate": "Whenever another player Extorts or Recoups Gold, Extort 500 from that player; Extorts from a Black Market don't trigger Black Market",
-        "efficient": ["Smuggler's Nook", "Corsair Haven"],
+        "efficient": ["Rogue Network", "Corsair Haven"],   # Dec 10 2026 (designer): branches off Rogue Network instead of Smuggler's Nook
         "monument": False},
     "Dark Scriptorium": {
         "group": "g_secrecy",
@@ -1554,7 +1554,7 @@ NODES = {
         "group": "g_husbandry",
         "unlock": "Rising Industry",
         "natural": True,
-        "innate": "Supply -200; Upkeep -1500",
+        "innate": "Supply -500; Upkeep -1500",
         "efficient": ["Bakery", "Forge", "Forestry", "Masonry"],
         "monument": False},
     #"Kiln": {
@@ -1778,9 +1778,9 @@ NODES = {
         "monument": True},
     "Inquisitorial Palace": {
         "group": "g_devotion",
-        "unlock": "Sovereign Piety + Rising Cunning",
+        "unlock": "Sovereign Piety",   # Dec 10 2026 (designer): was Sovereign Piety + Rising Cunning
         #"infrastructure_req": "Cathedral",
-        "innate": "Doubt +1; Unlocks Grand Vizier which uses your Piety Value instead of Cunning; All player actions that cause Doubt are increased by 1",
+        "innate": "Doubt +1; Unlocks Grand Vizier which uses your Piety Value instead of Cunning; All player actions that cause Doubt are increased by 1; In Spring: you may remove one Bandit Camp, then gain Faith +1. Its Treasury is lost.",   # Dec 10 2026 (designer): Pacify Rebellion lives here, not as a Piety action
         "efficient": "Execution Dock",
         "monument": True},
     "Preceptory of the Knight's Templar": {
@@ -1823,7 +1823,7 @@ NODES = {
     "Outlaw Rookery": {
         "group": "g_secrecy",
         "unlock": "Sovereign Cunning",
-        "innate": "In Spring: Extort the whole Treasury of every Bandit Camp within your Province; In Spring: you may perform Foster Rebellion",   # Dec 6 2026 (designer): the camp redirect moved to Rogue Network; + In Spring: you may perform Foster Rebellion. Older note: gain Immune Uprising (your Uprising spawns no Bandit Camps); 
+        "innate": "In Winter: you may place a Bandit Camp in your Outlaw Country; In Winter: you may perform Endorsed Foster Rebellion; You may choose the targets of Bandit Camps within your Province & allied Territory",   # Dec 8 2026 (designer, 2nd pass): + the Winter camp in your own Outlaw Country (both optional, place first); 1st pass: In Winter: perform Endorsed Foster Rebellion. Was In Spring: Extort the whole Treasury of every Bandit Camp within your Province (now Syndicate Hub's camp Extort); In Spring: you may perform Foster Rebellion. Dec 6 2026 (designer): the camp redirect moved to Rogue Network; + In Spring: you may perform Foster Rebellion. Older note: gain Immune Uprising (your Uprising spawns no Bandit Camps); 
         "efficient": "Syndicate Hub",
         "monument": True},
     "Advanced Blast Furnace": {
@@ -1868,9 +1868,9 @@ NODES = {
         "monument": True},
     "Fleet Anchorage": {
         "group": "g_logistics",
-        "unlock": "Sovereign Prowess + Established Industry",
+        "unlock": "Sovereign Prowess + Rising Industry",
         "innate": "Import Wrought Equipment Supply +2000; gain Corsair Fleet",#If your Army begins a Move adjacent to a Water Territory, it may end that Move adjacent to any Water Territory connected to it; If your Army wins a Battle, it Reinforces 10 Retinues of its current type at once (no cost or Muster Timer, up to the Army's Retinue cap)
-        "efficient": ["Shipyard"],
+        "efficient": ["Sail Loft"],
         "monument": True}
 }
 # Deprecated Holdings ("deprecated": True) stay written above but leave play: every reader of NODES / NODES
@@ -1927,7 +1927,7 @@ LINE_LABELS = {
     "l_statecraft": {"label": "Statecraft", "members": ["Courtyard", "Jester's Court", "Bell Tower", "Embassy", "Senate Hall"]},
     "l_trivium": {"label": "Trivium", "members": ["Alchemy", "Academy", "University", "Studium Generale"]},
     "l_smuggling": {"label": "Smuggling", "members": ["Inn", "Courier Network", "Smuggler's Nook", "Rogue Network", "Syndicate Hub", "Outlaw Rookery"]},
-    "l_thievery": {"label": "Thievery", "members": ["Smuggler's Nook", "Black Market", "Thieves' Guild"]},
+    "l_thievery": {"label": "Thievery", "members": ["Smuggler's Nook", "Rogue Network", "Black Market", "Thieves' Guild"]},   # Dec 10 2026: Black Market rides Rogue Network
     "l_whispers": {"label": "Whispers", "members": ["Academy", "University", "Forgery Workshop", "Cipher Chamber", "Whispering Undercroft"]},
     "l_pestilence": {"label": "Pestilence", "members": ["Secret Cellar", "Forgotten Catacombs", "Alchemy", "Toxicarium", "Charnel House", "Plague Pit"]},
     "l_watch": {"label": "Watch", "members": ["Caravanery", "Toll House", "Beacon Towers", "Outrider Intercept Post"]},
@@ -2973,7 +2973,8 @@ WARD_RULES = {
                  "Ward per tier: a Village has {Village}, a Town {Town}, a City {City} and a Metropolis {Metropolis}. A Hamlet has {Hamlet} Wards."),
 }
 WARD_RULE = WARD_RULES[WARD_MODEL].format(**{k: v["wards"] for k, v in SETTLEMENTS.items()})
-# Wavering Devotion (Piety rule): while your Public Order is below this value, you can't send Piety Envoys.
+# Wavering Devotion (Piety rule): while your Public Order is below this value, your Piety Envoys may only perform Hold Rites
+# (Dec 12 2026, designer: was "you can't send Piety Envoys"; only Piety Envoys, nothing else is limited).
 FAITH_FICKLE_PO = 0
 
 # Era progression: Season count thresholds (the "renown" key; Dec 7 2026 the track prints as the Season count); caps on armies/cities; influence.
@@ -3073,7 +3074,7 @@ def _rank_step(dom, tier):
 DOMAIN_BOARD = {
     "Industry": {
         "Rising":      f"Trade Secrets: {_rank_step('Industry', 'Rising')} Perform endorsed Build.",
-        "Established": f"Grand Architect: {_rank_step('Industry', 'Established')} May have an additional Settlement. Perform endorsed Settle.",
+        "Established": f"Grand Architect: {_rank_step('Industry', 'Established')} Max Settlements +1. Perform endorsed Settle.",
         "Sovereign":   f"Titan of Industry: {_rank_step('Industry', 'Sovereign')} Your capital may Expand to a Metropolis. Perform endorsed Expand.",
     },
     "Prowess": {
@@ -3375,7 +3376,7 @@ MOVEMENT_MODIFIERS = {
 # Strategy > Hill > Forest (defender) > general rule (attacker).
 TACTICAL_TERRAIN = {
     "Hill":       {"identify": "Grassland fully ringed by grassland",
-                   "effect": "If you Battle while your army is on a Hill, gain +1 Initiative every Skirmish. A Hill counts as Open Field: Ranged Weapons gain +1 to Strike."},
+                   "effect": "If you Battle while your army is on a Hill, gain +1 Initiative every Skirmish, and you can't play Fall Back. A Hill counts as Open Field: Ranged Weapons gain +1 to Strike."},   # Dec 10 2026 (designer): no Fall Back on a Hill (offsets the Initiative); applies to a Garrison or Sally Forth from a Hill Settlement
     "Open Field": {"identify": "Any other grassland",
                    "effect": "Ranged Weapons gain +1 to Strike."},
     "Forest":     {"identify": "Forest",
@@ -3554,7 +3555,7 @@ ACTIONS = {
                    f"and equipment while an army has an active Muster Timer; changing to a type that costs more pays the "
                    f"difference (no refund for a cheaper one). Reinforcing costs nothing. Reinforcing an Army that already has an active "
                    f"Muster Timer instead hurries it: reduce that Muster Timer by 1, and the Army gains Retinues up to your "
-                   f"combined muster limit at once."),
+                   f"combined muster limit at once. A Mustered Army (Raised or Reinforced) is restored to full Endurance."),   # Dec 10 2026 (designer): full Endurance
         'endorsed': 'Perform a Prowess action.',
         'notes': list(_PROWESS_NOTES) + ["Combined muster limit: the total muster limit of your Settlements whose Reach includes the Army's Territory.",
                   "While a Settlement is besieged, its muster limit is 0; an active Muster Timer doesn't count down and may be cancelled at any time."],
@@ -3563,7 +3564,7 @@ ACTIONS = {
         'domain': 'Prowess',
         'cost': 'None',
         'requires': 'Established Prowess',   # Dec 6 2026 (designer): Standing tiers for actions
-        'effect': "Move one of your Armies up to its Speed in Territories, ending within Reach of an at-war player's Settlement without an active Siege Timer. While that Army remains within Reach of that Settlement and doesn't Battle, Lay Siege or March, it may Extort that Settlement's Holding income (the gold its Holdings give in Summer) in the Season step of every Season. A Settlement may be Pillaged once per Empire Phase. Pillage ends if [war ends / army leaves Reach / Settlement is besieged].",
+        'effect': "Move one of your Armies up to its Speed in Territories, ending within Reach of an at-war player's Settlement without an active Siege Timer. While that Army remains within Reach of that Settlement and doesn't Battle, Lay Siege or March, it may Extort that Settlement's Holding income (the gold its Holdings give in Summer) in the Season step of every Season; each time it Extorts, the Army gains Strained. While it Pillages, the Army pays no Supply. A Settlement may be Pillaged once per Empire Phase. Pillage ends if [war ends / army leaves Reach / Settlement is besieged].",
         'endorsed': 'Perform a Prowess action.',
         'notes': list(_PROWESS_NOTES),
     },
@@ -3871,7 +3872,7 @@ BANDIT_BEHAVIOR = {
     "Treasury":      "Bandit camps keep Extorted gold in their treasury and pay no costs or upkeep. Winning a Battle against a camp or army destroys it and Extorts its whole treasury (an army's includes its camp's).",
     "Army Behavior": "After bandit mechanics, a Bandit Army performs a Move: Battle (player army in range) > Pillage (the player settlement with the highest Holding income in range by a direct route, one Presence doesn't make longer: its Holding income each Summer) > March (along a direct route toward the player settlement with the highest Holding income, stopping short of Presence rather than going around it). Host breaks ties. After each Battle it doesn't lose, the Army returns to its camp; losing a Battle destroys it and its camp.",
     "Hardcore Army Behavior": "With Hardcore on, a Bandit Army's Move is instead: Pillage (the player settlement with the highest Holding income, the closest of them, if it's in range); if it isn't: Battle (the closest player army in range) > Lay Siege (the closest player settlement in range) > March (toward that highest-income settlement). Host breaks ties.",
-    "Attacking":     "Move to end adjacent to a camp; another player rolls bandit tactics (D{FACES}; a Focused result = Fall Back) and resolves to-strike/save as a Battle. Bandits never Fall Back but may Rout as normal. Winning the Battle destroys the camp and Extorts its whole treasury.",
+    "Attacking":     "Move to end adjacent to a camp; another player rolls the Bandits' Tactic on the Bandit Tactic table each Skirmish and resolves to-strike/save as a Battle. Bandits never Fall Back but may Rout as normal. Winning the Battle destroys the camp and Extorts its whole treasury.",
 }
 
 # ── UPKEEP — THREE SEPARATE TRACKS ────────────────────────────────────────────
@@ -4020,9 +4021,9 @@ AGE_YEAR_ROLL_SD = 1 / 6
 CAPITAL_EDGE_RANGE = 4       # capital Town is deployed within this range of the board edge (or corner)
 
 BOARD_SIZES = {
-    "Tight":    {3: (12,10), 4: (16,12), 5: (18,14), 6: (20,16)},
-    "Standard": {3: (18,14), 4: (20,16), 5: (22,18), 6: (24,20)},
-    "Campaign": {3: (30,24), 4: (30,24), 5: (30,24), 6: (30,24)},
+    "Tight":    {3: (12,10), 4: (16,16), 5: (18,14), 6: (20,16)},
+    "Standard": {3: (18,14), 4: (20,20), 5: (22,18), 6: (24,20)},
+    "Campaign": {3: (30,24), 4: (30,30), 5: (30,24), 6: (30,24)},
 }
 
 SIEGE_CALCULUS = {
@@ -4052,7 +4053,7 @@ GLOSSARY.update({
                      f"Garrisons have cost and {SUPPLY_TERM} 0 and don't count toward your Army limit. All your Garrisons share the same "
                      "Retinue type and equipment, and gain the benefits of all unlocked keywords that apply to your Armies."),
     "War Weariness":"While At War, Doubt 1 each Empire Phase per consecutive Battle you've lost to another player. A Battle against Bandits neither adds to it nor ends it.",
-    "Wavering Devotion": f"While your Public Order is below {FAITH_FICKLE_PO}, you can't send Piety Envoys.",
+    "Wavering Devotion": f"While your Public Order is below {FAITH_FICKLE_PO}, your Piety Envoys may only perform Hold Rites.",
     INDUSTRY_OF_PEACE:   "Unless you are At War with the player sending it, you can't Oppose an Industry Envoy.",
     "Settlement Ward": ("A slot in a Settlement that holds one Holding; a Settlement has one Ward per tier (a Hamlet has 3 Wards, Natural Holdings only)."
                         + (" Wards are not placed on the map." if WARD_MODEL == "abstract" else " Each Ward occupies a Territory within Range 1 of the Settlement.")),
@@ -4689,6 +4690,11 @@ AI_TEMPERAMENT_OPTIONS = {
         "White Princes": "the holy royal order (Sacred Preceptory)",
         "any":           "whatever is strongest that it has unlocked",
     },
+    "troops_try":   "optional list: other troops a seat tries first in some games (same names as troops)",   # Dec 10 2026 (designer): Kraghs / Vorghith experiment with Prowess builds
+    "try_share":    "0–1   the share of games a seat puts troops_try ahead of troops (default 0.5)",
+    "threat_mon":   "optional list: Monuments or Holdings whose chain a seat puts first once it is threatened (At War, a stronger Prowess neighbour, Bandits at home), worked in order",
+    "mon_prefer":   "optional list: Monuments a seat works toward first, in this order, when they are open to it",
+    "mon_avoid":    "optional list: Monuments a seat leaves out of its plan while it has anything else to build toward",
     "bandits": {
         "hunt":    "attacks Bandit Camps for Spoils of War",
         "police":  "attacks camps that threaten anyone nearby",
@@ -4749,6 +4755,8 @@ AI_TEMPERAMENT = {
         "targets":      ["soft_capital", "weaker", "in_the_way"],
         "fights":       "battle",
         "troops":       ["Warriors"],
+        "troops_try":   ["Men-at-Arms"],   # Dec 10 2026 (designer): experiment with Prowess builds (War College -> Ministry)
+        "try_share":    0.7,   # Dec 10 2026 (designer): Men-at-Arms first 70/30 (sims: 41% first vs 12%)
         "bandits":      "hunt",
         "cunning":      "none",
         "cunning_harm": 0,
@@ -4782,9 +4790,12 @@ AI_TEMPERAMENT = {
         "spread":       2,
         "likes":        ["Prezish"],
         "dislikes":     ["all"],
+        "mon_prefer":   ["Thieves' Guild", "Black Hold", "Serfdom", "Ossuary Crypt"],   # Dec 10 2026 (designer): better Cunning choices
+        "mon_avoid":    ["Outlaw Rookery", "Whispering Undercroft"],                     # (sims: no payoff past their own Edict)
     },
     "Trusteki": {
         "lore":         "insular craft republic; cooperative, the virtue is progress and mastery",
+        "threat_mon":   ["Coliseum", "Office of Works", "Court Armoury", "College of Arms", "Advanced Blast Furnace"],   # Dec 11 2026 (designer): threatened Trusteki build Office of Works, then "towards Warriors, Advanced Blast Furnace, Court Armoury, or the shield / armor monument"; order is the AI's
         "pace":         "Pure",
         "style":        "Engine",
         "war":          0,
@@ -4816,7 +4827,7 @@ AI_TEMPERAMENT = {
         "cunning":      "none",
         "cunning_harm": 0,
         "piety":        "convert",
-        "piety_harm":   3,
+        "piety_harm":   1,   # Dec 10 2026 (designer): free up actions (was 3: Send Missionaries ~20% of actions, no measurable effect)
         "trade":        "friends",
         "generosity":   3,
         "grudge":       3,
@@ -4824,6 +4835,7 @@ AI_TEMPERAMENT = {
         "spread":       1,
         "likes":        ["same"],
         "dislikes":     ["Shassolin", "Ossensteins", "Ithiss"],
+        "threat_mon":   ["Sacristy Redoubt"],   # Dec 10 2026 (designer): "If they're being threatened they need to use the Sacristy Redoubt"
     },
 
     # ==================== pairs ====================
@@ -4856,6 +4868,7 @@ AI_TEMPERAMENT = {
         "targets":      ["soft_capital", "rich", "weaker", "leader"],
         "fights":       "raid",
         "troops":       ["Warriors"],
+        "troops_try":   ["Men-at-Arms"],   # Dec 10 2026 (designer): experiment with Prowess builds (War College -> Ministry)
         "bandits":      "harness",
         "cunning":      "chaos",
         "cunning_harm": 4,
@@ -5070,6 +5083,8 @@ for _c, _t in AI_TEMPERAMENT.items():
 _RET_SHOWN = {NAME_DISPLAY.get(_k, _k): _k for _k in RETINUES}
 for _c, _t in AI_TEMPERAMENT.items():
     _t["troop_keys"] = [_RET_SHOWN[_x] for _x in _t.get("troops", []) if _x in _RET_SHOWN]
+    if _t.get("troops_try"):
+        _t["try_keys"] = [_RET_SHOWN[_x] for _x in _t["troops_try"] if _x in _RET_SHOWN]
 # AI_PROFILES is built at the end of this file, from CULTURES.
 
 
@@ -5157,7 +5172,7 @@ GLOSSARY.update({
     "Sack":            (f"When a Siege resolves in your favor: Damage the top Holding of each Ward, Extort {SACK_EXTORT_PER_TIER} per "
                         "Settlement tier, reduce it one tier and remove one Ward."),
     "Pillage":         ("A Prowess action: while your Army stays within Reach of an at-war Settlement, it Extorts that "
-                        "Settlement's Holding income each Season, until it Battles, Lays Siege or Marches."),
+                        "Settlement's Holding income each Season, gaining Strained each time and paying no Supply, until it Battles, Lays Siege or Marches."),
 })
 
 GLOSSARY_CATEGORIES = [

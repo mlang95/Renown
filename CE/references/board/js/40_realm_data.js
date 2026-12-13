@@ -81,11 +81,17 @@ function poModRows(b,next){b.poMods=b.poMods||{};const p=playerOfBoard(b),pid=p?
     const K="Sacred Wars · "+q.board.faction,cnt=+((q.board.poMods||{})[K])||0;
     if(q.board===b)rows.push({side:x.m[1].toLowerCase(),k:K,desc:"Sacred Wars you're on (each other player: "+x.m[1]+" +"+x.m[2]+" each)",auto:false,n:0});
     else if(cnt)rows.push({side:x.m[1].toLowerCase(),k:x.n+" · "+q.name,desc:cnt+" Sacred War"+(cnt>1?"s":"")+" ("+q.name+")",auto:true,n:cnt*+x.m[2],by:[{pid:String(q.id),kind:"faction"}]});}));
-  if(p){const INN="trade_partner_faith",cr=q=>boardMetrics(q.board).craft;
+  if(p){const INN="trade_partner_faith",cr=q=>boardMetrics(q.board).craft,IR=[],caps=[];
     srcMatch(b,INN).forEach(x=>{const L=D.players.filter(q=>!sameP(q,p)&&effPair(p.id,q.id).trade&&cr(q)>=+x.m[2]);
-      rows.push({side:"faith",k:x.n,desc:"Trade Partners with Craft "+x.m[2]+"+: "+(L.map(q=>q.name).join(", ")||"none"),auto:true,n:+x.m[1]*L.length});});
+      IR.push({side:"faith",k:x.n,desc:"Trade Partners with Craft "+x.m[2]+"+: "+(L.map(q=>q.name).join(", ")||"none"),auto:true,n:+x.m[1]*L.length});});
+    srcMatch(b,"inn_faith_cap").forEach(x=>caps.push(+x.m[1]));
     if(boardMetrics(b).craft>0)D.players.forEach(q=>{if(sameP(q,p)||!effPair(p.id,q.id).trade)return;
-      srcMatch(q.board,INN).forEach(x=>{if(boardMetrics(b).craft>=+x.m[2])rows.push({side:"faith",k:x.n+" · "+q.name,desc:"your Craft "+boardMetrics(b).craft+" ≥ "+x.m[2],auto:true,n:+x.m[3]});});});}
+      srcMatch(q.board,INN).forEach(x=>{if(boardMetrics(b).craft>=+x.m[2]){IR.push({side:"faith",k:x.n+" · "+q.name,desc:"your Craft "+boardMetrics(b).craft+" ≥ "+x.m[2],auto:true,n:+x.m[3]});
+        srcMatch(q.board,"inn_faith_cap").forEach(y=>caps.push(+y.m[1]));}});});
+    // "Faith from Inns is capped at +N per player each turn" (Inn, Dec 8 2026): your Inn and your partners' Inns together
+    const tot=IR.reduce((a,r)=>a+r.n,0),cap=caps.length?Math.min(...caps):null;
+    if(cap!=null&&tot>cap)rows.push({side:"faith",k:"Inn",desc:"Inns: "+IR.filter(r=>r.n>0).map(r=>r.k+" +"+r.n).join(", ")+" (capped at +"+cap+" each turn)",auto:true,n:cap});
+    else IR.forEach(r=>rows.push(r));}
   if(p)bordersOf(p).forEach(q=>srcMatch(q.board,"border_fd").forEach(x=>
     rows.push({side:x.m[1].toLowerCase(),k:x.n+" · "+q.name,desc:"bordering "+q.name,auto:true,n:+x.m[2],by:[{pid:String(q.id),kind:srcKind(x.n)}]})));
   return rows.concat(epRows(b));}

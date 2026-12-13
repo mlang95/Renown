@@ -7,7 +7,7 @@
 // No Diplomacy Envoys, Authority or Influence: those are deprecated under PHASE_REFORM.
 function dsOn(){if(!RC.PHASE_REFORM)return false;const ph=tPhase();return (ph==="envoy"&&(isSpring()?springDiplo():!!RC.FORUM_DOMAIN))||(ph==="council"&&councilDomNow()==="Diplomacy");}
 function dsKey(){return tTurn()+":"+tPhase();}
-function DS(){if(!D.dstep||D.dstep.key!==dsKey())D.dstep={key:dsKey(),offers:[],acts:[],pass:{},n:0,emb:{}};D.dstep.emb=D.dstep.emb||{};return D.dstep;}
+function DS(){if(!D.dstep||D.dstep.key!==dsKey()){if(D.dstep)dsAudit(D.dstep);D.dstep={key:dsKey(),offers:[],acts:[],pass:{},n:0,emb:{},cap:dsCap()};}D.dstep.emb=D.dstep.emb||{};return D.dstep;}
 // Winter's Negotiation Phase (COUNCIL_SEASON Winter: "Negotiate"): the same offers, Negotiate only; no End Treaty or Declare War
 function dsDealsOnly(){const s=seasonPh();return !!s&&s[1]==="Negotiate";}
 function dsCap(){return isSpring()?Math.max(1,+eraRec().diplomacy_agreements||1):dsDealsOnly()?Math.max(1,+RC.WINTER_NEGOTIATIONS||1):Math.max(1,+RC.FORUM_ACTIONS||1);}
@@ -72,9 +72,14 @@ function dsWar(p,q){const S=DS();if(dsDone(p)||!dsWarTargets(p).some(x=>sameP(x,
 // a player is done: withdraw what they offered, decline what was offered to them
 function dsClose(p){const S=DS(),id=String(p.id);S.offers.forEach(o=>{if(o.status!=="open")return;if(o.from===id)o.status="withdrawn";else if(o.to===id)o.status="declined";});}
 function dsLog(msg,ps){ps.forEach(p=>noteAdd(p,msg));}
+// Dec 13 2026 (designer): one open offer per pair — sending to a player who has an open offer to you counters it (theirs closes as
+// "countered"). Ids carry the sender and a random tail: two devices offering at once no longer both make "o1" (the sync merges by id).
+function dsOpenFrom(q,p){return DS().offers.find(o=>o.status==="open"&&o.from===String(q.id)&&o.to===String(p.id))||null;}
 function dsOffer(p,q,type,terms,deal){const S=DS();if(dsDone(p)||dsDone(q)||dsPartner(p,q))return false;
-  S.offers.push(Object.assign({id:"o"+(++S.n),from:String(p.id),to:String(q.id),type,terms:terms||"",status:"open",ts:tnow()},deal?{deal:JSON.parse(JSON.stringify(deal))}:{}));return true;}
+  const prior=dsOpenFrom(q,p);if(prior)prior.status="countered";
+  S.offers.push(Object.assign({id:"o"+(++S.n)+"_"+p.id+"_"+Math.random().toString(36).slice(2,6),from:String(p.id),to:String(q.id),type,terms:terms||"",status:"open",ts:tnow()},deal?{deal:JSON.parse(JSON.stringify(deal))}:{}));return true;}
 function dsAccept(o){const S=DS(),p=pById(o.from),q=pById(o.to);if(!p||!q||o.status!=="open"||dsDone(p)||dsDone(q)||dsPartner(p,q))return false;
+  S.offers.forEach(x=>{if(x!==o&&x.status==="open"&&((x.from===o.from&&x.to===o.to)||(x.from===o.to&&x.to===o.from)))x.status="superseded";});
   {const b=hbBest(q);if(b&&b!==o)return false;}   // The Highest Bidder takes only the highest bid
   if(o.deal&&negProblems(p,q,o.deal).length)return false;   // a Negotiate deal that can't be carried out now
   o.prev=dsSnap([o.from,o.to]);o.status="accepted";if(o.type!=="Negotiate")applyTreaty(p,q,o.type);o.court=dsCourt(p,q);
@@ -120,7 +125,7 @@ function diploStepHTML(p){if(!dsOn())return "";const S=DS(),W=dsWho();if(!W.leng
     if(to&&types.length)h+='<div class="lbl">Make an offer</div><div class="tb-row"><select data-do="dsSel" data-k="to" data-who="'+id+'">'+tg.map(q=>'<option value="'+q.id+'"'+(sameP(q,to)?' selected':'')+'>'+esc(q.name)+'</option>').join("")+'</select>'+
       '<select data-do="dsSel" data-k="type" data-who="'+id+'">'+types.map(t=>'<option'+(t===sel.type?' selected':'')+'>'+esc(t)+'</option>').join("")+'</select>'+
       (sel.type==="Negotiate"?'</div>'+negEditorHTML(me,to,"ds:"+id+":"+to.id)+'<div class="tb-row">':'')+
-      '<button data-do="dsSend" data-who="'+id+'">send ▸</button>'+(dsFlag(me,to,sel.type)?' <span class="neg">⚑ '+esc(dsFlag(me,to,sel.type))+'</span>':'')+'</div>';
+      '<button data-do="dsSend" data-who="'+id+'">'+(dsOpenFrom(to,me)?'counter-offer ▸':'send ▸')+'</button>'+(dsOpenFrom(to,me)?' <span class="note">replaces '+esc(to.name)+'\'s offer to you</span>':'')+(dsFlag(me,to,sel.type)?' <span class="neg">⚑ '+esc(dsFlag(me,to,sel.type))+'</span>':'')+'</div>';
     const E=dsEnds(me);if(E.length)h+='<div class="lbl">End Treaty <span class="note">(no answer needed; uses an action)</span></div><div class="tb-row">'+E.map((e,i)=>'<button data-do="dsEndT" data-i="'+i+'" data-who="'+id+'">end '+esc(e.t)+(e.q?' with '+esc(e.q.name):'')+'</button>').join("")+'</div>';
     h+='<div class="tb-row"><button data-do="dsPass" data-who="'+id+'">pass — done for this step</button></div>';}
   if(!done){const W_=dsWarTargets(me);if(W_.length)h+='<div class="lbl">Declare War <span class="note">(no answer needed; uses an action)</span></div><div class="tb-row">'+W_.map(q=>'<button data-do="dsWar" data-q="'+q.id+'" data-who="'+id+'">war on '+esc(q.name)+'</button>').join("")+'</div>';}

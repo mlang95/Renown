@@ -100,7 +100,24 @@ def icon(name):
 def _():
     g = G(); g.D(8, 8, 6.3, "y"); g.RING(8, 8, 3.3, 4.2, "Y"); g.P(5, 4, "s"); g.P(4, 5, "s"); return g.finish()
 
-@icon("extort")           # dagger stabbed into a coin purse, coins spilling from the cut (hand-drawn, 24 x 24)
+@icon("extort")           # bloodied dagger over a handful of coins (Dec 10 2026: was a dagger in a coin purse, now "extort_purse")
+def _():
+    out = G(24, 24, sc=1)
+    for cx, cy in ((7.6, 14.6), (4.4, 19.6), (11.2, 20.0)):              # a handful of coins
+        c = G(24, 24, sc=1); c.D(cx, cy, 3.4, "y"); c.RING(cx, cy, 2.1, 2.6, "Y"); c.finish(shade=False)
+        c.PX(int(cx) - 1, int(cy) - 1, "s"); out.over(c)
+    d = G(24, 24, sc=1)
+    d.POLY([(7.6, 9.4), (9.4, 7.6), (17.8, 16.0), (19.4, 19.4), (16.0, 17.8)], "s")  # blade, point down-right
+    d.POLY([(13.2, 15.0), (15.0, 13.2), (17.8, 16.0), (19.4, 19.4), (16.0, 17.8)], "c")  # blood on the point
+    d.L(4, 10, 10, 4, "y", w=2)                                          # crossguard
+    d.POLY([(5.0, 6.4), (6.4, 5.0), (3.4, 2.0), (2.0, 3.4)], "B")        # grip
+    d.D(2.0, 2.0, 1.6, "y"); d.finish()
+    for i in range(4): d.PX(10 + i, 10 + i, "Z")                         # fuller
+    out.over(d)
+    b = G(24, 24, sc=1); b.D(20.6, 22.0, 1.5, "c"); b.POLY([(19.3, 21.6), (21.9, 21.6), (20.6, 19.4)], "c"); b.finish(shade=False)
+    b.PX(20, 21, "i"); return out.over(b)
+
+@icon("extort_purse")     # (retired Dec 10 2026) dagger stabbed into a coin purse, coins spilling from the cut (hand-drawn, 24 x 24)
 def _():
     p = G(24, 24, sc=1)
     p.D(9.5, 15.5, 7.2, "b")                                     # sack
@@ -430,7 +447,14 @@ def _():
     for L_ in (b, f): L_.keep(lambda px, py: (px - 8) ** 2 + (py - 8) ** 2 <= 6.4 ** 2)
     return g.over(b).over(f)
 
-@icon("initiative")       # war horn sounding
+@icon("initiative")       # two arrows >> (Dec 10 2026: back from the war horn, now "initiative_horn")
+def _():
+    g = G(24, 24, sc=1)
+    for x0 in (1.0, 11.0):
+        g.POLY([(x0, 3.5), (x0 + 4.6, 3.5), (x0 + 11, 12), (x0 + 4.6, 20.5), (x0, 20.5), (x0 + 6.4, 12)], "y")
+    g.finish(); return g
+
+@icon("initiative_horn")  # war horn sounding
 def _():
     h = G(24, 24, sc=1); P0, P1, P2 = (2.5, 18.5), (5, 6), (15, 8.5)
     for i in range(61):
@@ -481,6 +505,172 @@ for n, g in ICONS.items():
 # ---------------------------------------------------------------- card text -> tokens
 # Standing pips = the Standing's rank (an Envoy's starting Authority there): data STANDING_RANK, loaded with set_standing().
 # The values here are only the fallback when no data is loaded (designer, Dec 5 2026: Rising shows 2 pips = Authority 2).
+
+# ---- Dec 13 2026 candidates for the board's resource strip; the designer picked (Dec 13): Edicts = edict_sealed, Armies = army_banner,
+# Settlements = sett_town, Renown = renown_laurel, Public Order = order_candles (aliases below). The others stay as options. ----
+@icon("edict_sealed")      # a proclamation, rolled top and bottom, with a red wax seal and ribbons
+def _():
+    g = G(); g.R(4, 2, 11, 12, "w"); g.R(3, 1, 12, 2, "t"); g.R(3, 12, 12, 13, "t")
+    for y in (4, 6, 8): g.R(5, y, 10, y, "W")
+    g.R(6, 12, 6, 15, "c"); g.R(9, 12, 9, 15, "c"); g.D(7.9, 11.4, 2.3, "c"); g.finish(); g.P(7, 11, "C"); g.P(8, 11, "C"); return g
+
+@icon("edict_roll")        # a rolled scroll tied with a red ribbon
+def _():
+    g = G(); g.R(2, 5, 13, 10, "w"); g.D(2, 7.9, 2.6, "t"); g.D(14, 7.9, 2.6, "t"); g.R(7, 4, 8, 11, "c")
+    g.L(7, 11, 5, 14, "c", 2); g.L(8, 11, 10, 14, "c", 2); g.finish(); g.D(14, 7.9, 1.0, "T"); return g
+
+@icon("edict_quill")       # a quill over a written page
+def _():
+    g = G(); g.R(2, 4, 11, 14, "w")
+    for y in (6, 8, 10, 12): g.R(3, y, 9, y, "W")
+    g.finish()
+    q = G(); q.POLY([(15, 0), (15.6, 1.6), (9.5, 9.5), (7.6, 10.4), (8.6, 8.4)], "s"); q.L(14, 1, 7, 12, "T"); q.finish(); q.P(7, 12, "k")
+    return g.over(q)
+
+@icon("army_banner")       # a war banner, swallow-tailed, on a pole
+def _():
+    g = G(); g.R(3, 2, 3, 15, "b"); g.POLY([(4, 2), (15, 2), (11.5, 5.6), (15, 9.2), (4, 9.2)], "c"); g.finish()
+    g.D(8, 5.6, 1.7, "y"); g.D(3.5, 1.2, 1.2, "y"); return g
+
+@icon("army_helm")         # a great helm with an eye slit and a red crest
+def _():
+    g = G(); g.R(3, 5, 12, 14, "m"); g.D(7.9, 5.6, 4.9, "m", clip=lambda x, y: y <= 6); g.POLY([(6, 1.6), (10, 1.6), (8, 0)], "c"); g.finish()
+    g.R(4, 8, 11, 8, "k"); g.R(7, 9, 8, 13, "M")
+    for y in (10, 12): g.P(5, y, "k"); g.P(10, y, "k")
+    return g
+
+@icon("army_spears")       # three spears raised together
+def _():
+    g = G()
+    for x in (3, 8, 13): g.R(x, 5, x, 15, "b"); g.POLY([(x - 1.3, 5.2), (x + .5, 0), (x + 2.3, 5.2)], "m")
+    g.R(2, 10, 14, 10, "c"); return g.finish()
+
+@icon("sett_keep")         # a stone keep with battlements and a gate
+def _():
+    g = G(); g.R(3, 5, 12, 14, "t"); g.R(2, 3, 4, 5, "t"); g.R(7, 3, 8, 5, "t"); g.R(11, 3, 13, 5, "t"); g.finish()
+    g.R(7, 10, 8, 14, "d"); g.P(5, 7, "k"); g.P(10, 7, "k"); g.R(4, 9, 11, 9, "T"); return g
+
+@icon("sett_houses")       # two houses with red roofs
+def _():
+    g = G(); g.R(1, 9, 7, 14, "w"); g.POLY([(0, 9.6), (4, 5), (8, 9.6)], "c"); g.R(8, 7, 14, 14, "w"); g.POLY([(7, 7.6), (11, 2.4), (15.6, 7.6)], "c")
+    g.finish(); g.R(3, 11, 4, 14, "d"); g.R(10, 10, 11, 14, "d"); g.P(13, 9, "k"); return g
+
+@icon("sett_town")         # a walled town: wall and gate in front, a spire behind
+def _():
+    g = G(); g.R(9, 4, 12, 9, "w"); g.POLY([(8.4, 4.4), (10.5, 0), (12.6, 4.4)], "c"); g.R(1, 9, 14, 14, "t")
+    for x in (1, 4, 7, 10, 13): g.R(x, 8, x + 1, 9, "t")
+    g.finish(); g.D(7.9, 12.6, 2.0, "d"); g.R(6, 13, 9, 14, "d"); return g
+
+@icon("renown_laurel")     # a laurel wreath tied with a red ribbon
+def _():
+    g = G(); g.RING(8, 8, 3.8, 6.4, "l", clip=lambda x, y: y >= 3 and not (6 <= x <= 9 and y >= 11)); g.finish()
+    for x, y in ((3, 6), (4, 10), (12, 6), (11, 10), (6, 3), (9, 3)): g.P(x, y, "L")
+    r = G(); r.D(8, 13, 1.4, "c"); r.L(7, 13, 5, 15, "c"); r.L(8, 13, 10, 15, "c"); r.finish(); return g.over(r)
+
+@icon("renown_crown")      # a gold crown with jewels
+def _():
+    g = G(); g.R(3, 9, 12, 12, "y"); g.POLY([(3, 9.6), (3, 4), (5.6, 7.2), (8, 2.6), (10.4, 7.2), (13, 4), (13, 9.6)], "y"); g.finish()
+    g.P(8, 10, "c"); g.P(5, 10, "E"); g.P(11, 10, "E"); return g
+
+@icon("renown_medal")      # a star medal on a red ribbon
+def _():
+    g = G(); g.POLY([(4, 0), (8, 6.4), (12, 0)], "c"); g.R(7, 0, 8, 1, "C"); g.D(8, 10.2, 4.7, "y"); g.finish()
+    g.POLY([(8, 6.6), (9, 9.2), (11.6, 9.4), (9.6, 11), (10.4, 13.6), (8, 12.2), (5.6, 13.6), (6.4, 11), (4.4, 9.4), (7, 9.2)], "Y"); return g
+
+@icon("order_scales")      # scales of justice
+def _():
+    g = G(); g.R(7, 2, 8, 13, "b"); g.R(4, 13, 11, 14, "b"); g.R(2, 3, 13, 4, "y"); g.D(7.9, 2, 1.3, "y")
+    g.L(2, 4, 1, 8, "T"); g.L(2, 4, 4, 8, "T"); g.L(13, 4, 11, 8, "T"); g.L(13, 4, 15, 8, "T")
+    g.D(2.6, 8.6, 2.6, "y", clip=lambda x, y: y >= 9); g.D(13.4, 8.6, 2.6, "y", clip=lambda x, y: y >= 9); return g.finish()
+
+@icon("order_candles")     # Faith and Doubt side by side: a lit candle and a smoking one
+def _():
+    g = G(); g.R(2, 7, 5, 12, "s"); g.R(10, 7, 13, 12, "t"); g.R(1, 13, 14, 14, "m"); g.P(2, 8, "Z")
+    f = G(); f.POLY([(3.6, 1.2), (5.6, 4.6), (3.6, 6.4), (1.6, 4.6)], "f"); f.D(3.6, 4.4, 1.0, "y"); f.finish(shade=False)
+    g.finish(); g.over(f); g.P(4, 6, "d"); g.P(11, 6, "d")
+    for x, y in ((11, 5), (10, 4), (10, 3), (11, 2), (12, 1)): g.P(x, y, "u")
+    return g
+
+# Dec 13 2026 (designer asked for the Army card's stat labels as icons): Morale, AP, Size had none (Endurance uses the map's status icon)
+@icon("morale")            # a red heart
+def _():
+    g = G(); g.D(5.2, 5.6, 3.3, "c"); g.D(10.8, 5.6, 3.3, "c"); g.POLY([(2.1, 7), (13.9, 7), (8, 14.2)], "c"); g.finish()
+    g.P(4, 4, "s"); g.P(5, 3, "s"); return g
+
+@icon("ap_shield")         # (first draft) an arrow through a shield
+def _():
+    g = _shield(2, 4, 15, 21, rim=1)
+    a = G(24, 24, sc=1); a.L(11, 12, 20, 3, "b", w=2); a.POLY([(3.5, 20.5), (13.2, 13.6), (10.4, 10.8)], "s")
+    a.POLY([(18.5, 1), (22.5, 1), (22.5, 5), (20.5, 6.5), (17, 3)], "c"); a.finish()
+    for x, y in ((2, 15), (3, 16), (8, 21), (9, 22)): a.PX(x, y, "f")
+    return g.over(a)
+
+def _split(g, gap=2, drop=1, x0=12, shards=()):
+    """Break a 24 x 24 icon in two along a jagged line near column x0: the right piece moves gap right and drop down."""
+    cut = lambda y: x0 + (1 if (y // 3) % 2 else -1)
+    out = G(24, 24, sc=1)
+    for y in range(24):
+        for x in range(24):
+            c = g.g[y][x]
+            if c in ".k": continue
+            if x < cut(y): out.PX(x - 1, y, c)
+            else: out.PX(x + gap - 1, y + drop, c)
+    out.finish(shade=False)
+    for x, y, c in shards: out.PX(x, y, c)
+    return out
+
+@icon("ap_plate")          # broken armour: a breastplate split in two
+def _():
+    t = G(24, 24, sc=1)
+    t.POLY([(4.5, 2.5), (9, 2.5), (12, 6), (15, 2.5), (19.5, 2.5), (20.5, 9), (18.5, 12), (18.5, 21.5), (5.5, 21.5), (5.5, 12), (3.5, 9)], "m"); t.finish()
+    for y in range(7, 18): t.PX(11, y, "s")
+    t.R(6, 15, 18, 15, "M"); t.R(6, 18, 18, 18, "M"); t.PX(8, 5, "s"); t.PX(7, 6, "s")
+    return _split(t, gap=2, drop=2, x0=13, shards=((14, 1, "m"), (16, 3, "M"), (22, 1, "m"), (3, 23, "M")))
+
+@icon("ap_helm")           # broken armour: a great helm cracked open
+def _():
+    g = G(24, 24, sc=1); g.POLY([(5, 7), (8, 3.5), (16, 3.5), (19, 7), (19, 21), (5, 21)], "m"); g.POLY([(10, 1.5), (14, 1.5), (12, 0)], "c"); g.finish()
+    g.R(6, 10, 18, 11, "k"); g.R(11, 12, 12, 19, "M")
+    for y in (14, 17): g.PX(7, y, "k"); g.PX(16, y, "k")
+    return _split(g, gap=2, drop=1, x0=13, shards=((20, 1, "m"), (22, 4, "M"), (21, 7, "m")))
+
+@icon("size_three")        # (first draft) three figures
+def _():
+    g = G()
+    for cx, c in ((3.6, "t"), (12.4, "t"), (8, "m")):
+        b = G(); b.D(cx, 4.6 if c == "m" else 6.2, 2.4, "h"); b.POLY([(cx - 3.2, 15), (cx - 3.2, 10.6 if c == "m" else 12), (cx, 8.2 if c == "m" else 9.6), (cx + 3.2, 10.6 if c == "m" else 12), (cx + 3.2, 15)], c); b.finish()
+        g.over(b)
+    return g
+
+def _soldier(cx, top, tabard="c"):
+    """A spearman, 24 x 24 pixel space: kettle helmet, face, tabard, spear held upright at his right."""
+    b = G(24, 24, sc=1)
+    b.L(cx + 4, top - 6, cx + 4, top + 15, "b"); b.POLY([(cx + 2.8, top - 5.5), (cx + 4.5, top - 10), (cx + 6.2, top - 5.5)], "m")
+    b.D(cx + .5, top + 2.2, 2.6, "m", clip=lambda x, y: y <= top + 2); b.R(cx - 3, top + 2, cx + 3, top + 2, "m")
+    b.R(cx - 1, top + 3, cx + 1, top + 4, "h")
+    b.POLY([(cx - 3.5, top + 23), (cx - 3.5, top + 7.5), (cx - 1.5, top + 5.5), (cx + 2.5, top + 5.5), (cx + 4.5, top + 7.5), (cx + 4.5, top + 23)], tabard)
+    b.finish(); b.R(cx - 3, top + 11, cx + 3, top + 11, "d"); return b
+
+@icon("size_ranks")        # troops: three spearmen, the middle one forward
+def _():
+    g = G(24, 24, sc=1)
+    for s_ in (_soldier(3, 10, "a"), _soldier(17, 10, "a"), _soldier(10, 12, "c")): g.over(s_)
+    return g
+
+@icon("size_wall")         # troops: a shield wall, helmets and spears above
+def _():
+    g = G(24, 24, sc=1)
+    for cx in (4, 12, 20):
+        h = G(24, 24, sc=1); h.L(cx + 2, 0, cx + 2, 12, "b"); h.POLY([(cx + 1, 2.5), (cx + 2.5, -1), (cx + 4, 2.5)], "m")
+        h.D(cx + .5, 9.5, 3, "m", clip=lambda x, y: y <= 9); h.R(cx - 3, 9, cx + 3, 9, "m"); h.finish(); g.over(h)
+    for x0 in (0, 8, 16):
+        sh = G(24, 24, sc=1); sh.POLY(_heater(x0 + .5, 11, x0 + 8.5, 23.5), "c"); sh.finish(); sh.R(x0 + 4, 12, x0 + 4, 21, "y"); g.over(sh)
+    return g
+
+for _alias, _pick in (("edict", "edict_sealed"), ("army", "army_banner"), ("settlement", "sett_town"), ("renown", "renown_laurel"), ("public_order", "order_candles"),
+                      ("ap", "ap_helm"), ("size", "size_ranks")):
+    ICONS[_alias] = ICONS[_pick]   # the chosen icons (designer, Dec 13 2026)
+
 STAND = {"Rising": 2, "Established": 3, "Sovereign": 4}
 
 
@@ -498,7 +688,10 @@ NUM = r"([+\-\u2212]\d[\d,]*)"
 STATS = [("Upkeep", "upkeep", False), ("Supply", "supply", False), ("Gold", "gold", True), ("Faith", "faith", True),
          ("Doubt", "doubt", False), ("Influence", "influence", True), ("Authority", "authority", "always"),
          ("Craft", "craft", True), ("Speed", "speed", "always"), ("Build Timer", "build_timer", False), ("Repair Timer", "repair_timer", False),
-         ("Siege Timer", "siege_timer", "always"), ("Initiative", "initiative", True)]
+         ("Siege Timer", "siege_timer", "always"), ("Initiative", "initiative", True),
+         # Dec 13 2026 (designer): the board's resource icons, for card text written "<word> +N" (none in the data yet)
+         ("Public Order", "public_order", True), ("Renown", "renown", True), ("Edicts", "edict", True), ("Envoys", "edict", True),
+         ("Armies", "army", True), ("Settlements", "settlement", True)]
 
 
 def runs(text, seasons="", join_stats=False):

@@ -296,16 +296,16 @@ function hudTips(p,h){h=h||hudData(p);const b=p.board,sg=v=>(v>0?"+":"")+v;
     infl:["Influence this turn "+inflPool(p)].concat(infl).join("\n"),
     env:["Envoys "+h.env,"  "+currentEra()+" (Era) "+(+eraRec().personal_envoys||1)].join("\n"),
     po:po.join("\n"),
-    armies:["Armies "+h.armies+(h.armyCap!=null?" / "+h.armyCap+" ("+currentEra()+")":"")].concat((b.armies||[]).map(a=>"  "+(a.label||("Army "+a.id))+" · "+(a.retinue||"")+" ×"+(a.count||0))).join("\n"),
-    setts:["Settlements "+h.setts+(h.settCap!=null?" / "+h.settCap:"")+" · Wards "+h.wu.u+"/"+h.wu.c].concat(W).join("\n"),
+    armies:["Armies "+h.armies+(h.armyCap!=null?" / "+h.armyCap+" ("+currentEra()+")":"")+(eraNextTxt("armies")?" · "+eraNextTxt("armies"):"")].concat((b.armies||[]).map(a=>"  "+(a.label||("Army "+a.id))+" · "+(a.retinue||"")+" ×"+(a.count||0))).join("\n"),
+    setts:["Settlements "+h.setts+(h.settCap!=null?" / "+h.settCap:"")+(eraNextTxt("max_settlements")?" · "+eraNextTxt("max_settlements"):"")+" · Wards "+h.wu.u+"/"+h.wu.c].concat(W).join("\n"),
     edicts:"Renown "+h.edicts,
     dom:DOMAINS.map(d=>d+" "+(+(h.dom[d])||0)+" · "+domBand(+(h.dom[d])||0)).join("\n")};}
 function renderHUD(){const el=document.getElementById("hud");if(!el)return;const p=D.players[D.active];if(!p){el.innerHTML="";return;}
   const h=hudData(p),cls=v=>v>0?"up":v<0?"dn":"";
   let left=null;try{const R=tSim();const pool=R.pool[p.id]??inflPool(p);left=pool-(R.spent[p.id]||0);}catch(e){}
-  const cell=(col,lab,val,pop,tip)=>{const [cv,cx]=col.split(" ");return '<div class="hc'+(cx?' '+cx:'')+(HPOP===pop?' on':'')+'" style="--hcol:var('+cv+')" data-pop="'+pop+'" title="'+esc(tip||"")+'"><span class="hl">'+lab+'</span><span class="hv">'+val+'</span></div>';};
+  const cell=(col,lab,val,pop,tip)=>{const [cv,cx]=col.split(" ");return '<div class="hc'+(cx?' '+cx:'')+(HPOP===pop?' on':'')+'" style="--hcol:var('+cv+')" data-pop="'+pop+'" title="'+esc(tip||"")+'">'+(HUD_ICON[pop]?'<span class="hi">'+HUD_ICON[pop]+'</span>':'')+'<span class="hl">'+lab+'</span><span class="hv">'+val+'</span></div>';};
   const ST=["Untested","Rising","Established","Sovereign"],dom=DOMAINS.map(d=>{const v=h.dom[d]||0,i=ST.indexOf(domBand(v)),rk=(DBOARD.innate_influence_own_envoys||{})[domBand(v)];
-    return '<span title="'+esc(d+" "+v+" · "+domBand(v)+(rk!=null?" · Rank "+rk+" (Authority "+rk+", vote up to "+rk+")":""))+'" class="st'+i+'"><em>'+d.slice(0,3)+'</em>'+v+(rk!=null?'<sup>'+rk+'</sup>':'')+'</span>';}).join("");
+    return '<span title="'+esc(d+" "+v+" · "+domBand(v)+(rk!=null?" · Rank "+rk+" (Authority "+rk+", vote up to "+rk+")":""))+'" class="st'+i+'">'+(domIcon(d)?'<span class="hi">'+domIcon(d)+'</span>':'')+'<em>'+d.slice(0,3)+'</em>'+v+(rk!=null?'<sup>'+rk+'</sup>':'')+'</span>';}).join("");
   const poTip=["Public Order "+h.po+" · "+h.band,"Faith +"+h.faith+" / Doubt +"+h.doubt+" at the next Empire Phase"+(h.dbl>1?" (modifiers ×2)":""),
     "  pieces: Faith +"+h.pieceF+" / Doubt +"+h.pieceD].concat(h.fRows.map(r=>"  Faith +"+r.n+" · "+r.k)).concat(h.dRows.map(r=>"  Doubt +"+r.n+" · "+r.k)).join("\n");
   const bst=Math.max(0,...D.players.map(edictTotal)),lead=bst>0&&h.edicts===bst;
@@ -436,7 +436,7 @@ function renderTurnStrip(){const el=document.getElementById("turnStrip");if(!el)
     '<span class="ts-i"><span class="note" title="Season count">Season</span><button data-ts="rn-">−</button><b>'+(D.renown||1)+'</b><button data-ts="rn+">+</button><b class="ts-era" title="Era">'+esc(currentEra())+'</b></span>'+
     '<span class="ts-i"><span class="note">Host</span> <b>'+(hp?esc(hp.name):'—')+'</b>'+(hp&&!TB().hostSet?' <span class="note">(default)</span>':'')+(unseated?'':firstHostBtn())+'</span>'+
     (pre?'':'<span class="ts-i ts-ph"><b>'+esc(T_PHL[ph])+'</b>'+(hc?'<button data-ts="ph" title="'+esc(T_PHL[nx])+'">▸</button>':'')+'</span>')+
-    (steps.length?'<span class="ts-steps">'+steps.map((s,k)=>'<span class="ts-step" data-tip="'+esc(s[1])+'"><i>'+(k+1)+'</i>'+esc(cap(s[0]))+'</span>').join('')+'</span>':'')+
+    (steps.length?(()=>{const cs=phaseStepIdx();return '<span class="ts-steps">'+steps.map((s,k)=>'<span class="ts-step'+(k===cs?' on':cs>k?' done':'')+'" data-tip="'+esc(s[1])+'"><i>'+(k+1)+'</i>'+esc(cap(s[0]))+'</span>').join('')+'</span>';})():'')+
     ((ADMIN||hc)?'<span class="ts-endg">'+(ADMIN?'<b style="color:var(--order)">♛ DUKE</b>':'')+(hc&&!pre&&ph==="rest"?'<button class="ts-end" data-ts="end">End turn</button>':'')+'</span>':'');}   // End turn: the Rest Phase only (the phase card has it too)
 document.addEventListener("click",e=>{const b=e.target.closest("#turnStrip [data-ts]");if(!b)return;const k=b.dataset.ts;
   if(k==="sea-"||k==="sea+"){const ys=RC.AGE_YEAR_SEASON,was=curSeason();stepSeason(k==="sea+"?1:-1);

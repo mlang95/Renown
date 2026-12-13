@@ -77,7 +77,8 @@ function hudPopFill(){const pop=document.getElementById("hudPop");if(!pop||!HPOP
     dbActive(p.board).map(x=>'<div class="hp-r"><span class="note">'+esc(x.tier+" "+x.dom)+'</span><span>'+kwify(x.text)+'</span></div>').join("")+
     standingFxOf(dv).map(x=>'<div class="hp-r"><span class="note">'+esc(x.t+" "+x.d)+'</span><span>Battle: '+kwify(x.text)+'</span></div>').join("");}
   else if(k==="armies")body=((p.board.armies||[]).map(a=>'<div class="hp-r"><span>'+esc(a.label||("Army "+a.id))+'</span><b>'+esc(a.retinue||"")+' ×'+(a.count||0)+(a.muster&&a.muster.n>0?' · Muster '+a.muster.t:'')+'</b></div>').join("")||'<div class="note">No Armies.</div>')+
-    (h.armyCap!=null?'<div class="hp-r tot"><span>'+esc(currentEra())+' allows</span><b>'+h.armyCap+'</b></div>':'');
+    (h.armyCap!=null?'<div class="hp-r tot"><span>'+esc(currentEra())+' Era allows</span><b>'+h.armies+'/'+h.armyCap+'</b></div>':'')+eraPopRow("armies");
+  else if(k==="setts")body=(h.settCap!=null?'<div class="hp-r tot"><span>'+esc(currentEra())+' Era allows</span><b>'+h.setts+'/'+h.settCap+'</b></div>':'')+eraPopRow("max_settlements")+eraPopRow("cities","Cities");
   else if(k==="edicts"){const bst=Math.max(0,...D.players.map(edictTotal));body=D.players.map(q=>'<div class="hp-r"><span>'+tName(q)+'</span><b>'+edictTotal(q)+(edictTotal(q)===bst&&bst?' ★':'')+'</b></div>').join("");}
   const go={gold:"board:summary",infl:"table",env:"table",po:"board:summary",craft:"board:summary",dom:"reference#refStanding",armies:"board:board",setts:"board:board",edicts:"table#rlEdicts"}[k];
   pop.innerHTML='<div class="hp-h"><b>'+T[k]+'</b> <span class="note">'+esc(p.name)+'</span>'+(go?' <a href="#" data-goto="'+go+'" data-nav="1">go ▸</a>':'')+'<button class="tb-mini" data-hpx="1" data-nav="1">✕</button></div><div class="hp-body">'+body+'</div>';
@@ -85,6 +86,8 @@ function hudPopFill(){const pop=document.getElementById("hudPop");if(!pop||!HPOP
   if(k==="infl"){}   // generated above
   const cell=document.querySelector('#hud [data-pop="'+k+'"]');if(cell){const r=cell.getBoundingClientRect();pop.style.left=Math.max(6,Math.min(r.left,window.innerWidth-pop.offsetWidth-6))+"px";pop.style.top=(r.bottom+4)+"px";}
   pop.hidden=false;}
+// the next Era's change to a cap, and when (15b_mapfirst.js eraNext)
+function eraPopRow(key,lab){const x=eraNext(key);return x?'<div class="hp-r"><span>'+(lab?esc(lab)+' ':'')+(x.d>0?'+':'')+x.d+' in '+x.turns+' turn'+(x.turns===1?'':'s')+'</span><b>'+esc(x.era)+' Era</b></div>':'';}
 function hudPop(k){if(HPOP===k){hudPopClose();return;}HPOP=k;hudPopFill();}
 function hudPopClose(){hudPopBack();HPOP=null;const pop=document.getElementById("hudPop");if(pop)pop.hidden=true;}
 document.addEventListener("click",e=>{const c=e.target.closest("#hud [data-pop]");if(c){e.preventDefault();hudPop(c.dataset.pop);return;}

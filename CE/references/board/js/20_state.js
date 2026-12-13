@@ -357,8 +357,29 @@ function merge3(b,l,r){
     new Set([...Object.keys(l),...Object.keys(r),...Object.keys(bb)]).forEach(k=>{
       const v=merge3(bb[k],l[k],r[k]);if(v!==undefined)out[k]=v;});return out;}
   if(typeof l==="number"&&typeof r==="number"&&typeof b==="number")return r+(l-b);
+  if(idList(l)&&idList(r)&&(b==null||idList(b))&&(l.length||r.length))return mergeIdList(b||[],l,r);
   return clone(l);
 }
+// Dec 13 2026: lists whose entries all carry an id (offers, deals, Armies…) merge entry by entry, so two devices adding at once keep
+// both (before, the local list won whole: a Diplomacy offer sent from one device vanished). An id new on both sides with different
+// contents keeps the local one, as before; an entry removed on one side and untouched on the other is removed.
+// ids must be unique in the list: board.tbl.acts repeats an Envoy's id turn after turn, and merging it by id copied the last entry over
+// the earlier ones (bug hunt, Dec 13 2026) — such a list merges the old way (the local list wins)
+function idList(a){if(!Array.isArray(a)||!a.every(x=>isObj(x)&&x.id!=null))return false;const s=new Set(a.map(x=>String(x.id)));return s.size===a.length;}
+function mergeIdList(b,l,r){const key=x=>String(x.id),B=new Map(b.map(x=>[key(x),x])),L=new Map(l.map(x=>[key(x),x])),Rm=new Map(r.map(x=>[key(x),x])),out=[];
+  const ids=[...l.map(key),...r.map(key).filter(k=>!L.has(k))];
+  ids.forEach(k=>{const bb=B.get(k),ll=L.get(k),rr=Rm.get(k);
+    if(bb!==undefined){if(ll===undefined&&rr!==undefined){if(!jeq(rr,bb))out.push(clone(rr));return;}
+      if(rr===undefined&&ll!==undefined){if(!jeq(ll,bb))out.push(clone(ll));return;}
+      out.push(stMerge(bb,ll,rr,merge3(bb,ll,rr)));return;}
+    out.push(clone(ll!==undefined?ll:rr));});
+  return out;}
+// Dec 13 2026 (two-device test): an offer accepted on one device while the other withdrew, declined or accepted the crossing one kept
+// whichever status pushed last, though the accept had already applied its treaty / gold. When both sides change an entry's status at
+// once, the one with effects wins: failed (Embassy) > accepted > anything else; otherwise the local side, as before.
+const ST_RANK={failed:2,accepted:1};
+function stMerge(b,l,r,m){if(!isObj(m)||!isObj(b)||!isObj(l)||!isObj(r))return m;const sb=b.status,sl=l.status,sr=r.status;
+  if(sl===sr||sl===sb||sr===sb)return m;if((ST_RANK[sr]||0)>(ST_RANK[sl]||0))m.status=sr;return m;}
 function splitD(){
   const parts={},shared={roster:{}};
   Object.keys(D).forEach(k=>{if(!LOCAL_KEYS.has(k)&&k!=="players")shared[k]=D[k];});
@@ -394,6 +415,7 @@ let _saveT=null,_savedSig=null;
 function save(){
   try{chronTick();}catch(e){}
   try{edictWatch();}catch(e){}
+  try{dsAuditStale();}catch(e){}
   try{(D.players||[]).forEach(p=>glogSync(p.board));}catch(e){}
   undoRecord();if(!ACT.saving)actSchedule();
   try{_savedSig=JSON.stringify(D);localStorage.setItem(gkey("renown_dash"),_savedSig);}catch(e){}
@@ -571,8 +593,13 @@ function standingKey(x){return "standing:"+(x.free?"studium:"+x.id:x.dom+":"+x.t
 function armStanding(p,d,old,next){if(!p||!(next>old))return;[["Rising",RIS],["Established",EST],["Sovereign",SOV]].forEach(([tier,th])=>{
   if(old>=th||next<th||!STANDING_ACT_RE.test(String((DBOARD[d]||{})[tier]||"")))return;
   const pt=PT(p);pt.standingPending=pt.standingPending||{};pt.standingPending[standingKey({dom:d,tier})]={due:tTurn()+1};});}
-// DOMAIN_BOARD "May have an additional City / Settlement / Army" → +1 to the Era cap
-const DB_CAP={cities:/additional City/i,max_settlements:/additional Settlement/i,armies:/additional Army/i};
+// Dec 12 2026: a Standing you start with (the Age's Rising Domain: Trade Secrets in the Age of Plenty) was offered only in the setup
+// check-in, so a game begun straight away never got it. The first Empire Phase now arms any Standing action not yet used (once a game).
+function armStartStandings(){(D.players||[]).forEach(p=>{const pt=PT(p);if(pt.startStandArmed)return;pt.startStandArmed=tTurn();
+  const done=pt.holdingActs||{};dbActive(p.board).forEach(x=>{if(x.free||!STANDING_ACT_RE.test(String(x.text||"")))return;const k=standingKey(x);
+    if(+done[k]||(pt.standingPending||{})[k])return;pt.standingPending=pt.standingPending||{};pt.standingPending[k]={due:tTurn()};});});}
+// DOMAIN_BOARD "Max Settlements +1" / "Max Armies +1" (Dec 13 2026 wording; before: "May have an additional …") → +1 to the Era cap
+const DB_CAP={cities:/additional City|Max Cities \+1/i,max_settlements:/additional Settlement|Max Settlements \+1/i,armies:/additional Army|Max Armies \+1/i};
 function capBonus(k,b){const re=DB_CAP[k];return re?dbActive(b).filter(x=>re.test(x.text)):[];}
 function eraCapBase(k){const E=ERAS[currentEra()]||{};return typeof E[k]==="number"?E[k]:null;}
 function eraCap(k){const c=eraCapBase(k);return c==null?null:c+capBonus(k).length;}
@@ -597,6 +624,26 @@ function metroWhy(id){
 // flags that point at a rules section (rulebook anchors use the same slug as rules_payload)
 const FLAG_RULE=[[/^Treasury negative|^Insolvent|^INSOLVENT/,"Insolvency & Bankruptcy"],[/^Settle:/,"Chartering Settlements"],[/Muster Field/,"Mustering"]];
 function rslug(t){return "rb-"+String(t).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
+// Dec 13 2026 (designer): two devices accepting each other's crossing offers at once both stand (see stMerge) — flagged for the Duke,
+// not undone: over the step's agreement limit, or two agreements with the same player.
+function dsOverList(st,id,cap){const f=[];id=String(id);
+  const ag=(st.offers||[]).filter(o=>(o.status==="accepted"||o.status==="failed")&&(o.from===id||o.to===id)),used=ag.length+(st.acts||[]).filter(a=>a.pid===id).length;
+  if(used>cap)f.push(used+" agreements ("+cap+" allowed)");
+  const by={};ag.forEach(o=>{const q=o.from===id?o.to:o.from;by[q]=(by[q]||0)+1;});
+  Object.keys(by).forEach(q=>{if(by[q]>1)f.push(by[q]+" agreements with "+pname(q)+" (1 allowed)");});
+  return f;}
+// live, while the step is open (reads D.dstep: DS() would reset it)
+function dsOverFlags(p){const st=D.dstep,me=String(p.id),out=[];
+  if(st&&st.key===dsKey())dsOverList(st,me,st.cap!=null?st.cap:dsCap()).forEach(x=>out.push("Diplomacy: "+x+" this step"));
+  (D.dsAudit||[]).filter(a=>a.pid===me&&a.t>=tTurn()-3).forEach(a=>out.push(a.msg));   // the end-of-step check, kept 4 turns
+  return out;}
+// the end-of-step check (designer, Dec 13 2026): once the step is over, look for duplicate / over-limit agreements once, note them to the
+// players and keep them in D.dsAudit for the Duke's Inbox. Runs from DS() before a new step replaces it and from save() after the phase moves on.
+function dsAudit(st){if(!st||st.audited||!(st.offers||[]).some(o=>o.status==="accepted"||o.status==="failed"))return;st.audited=true;
+  const t=+String(st.key).split(":")[0]||tTurn(),cap=st.cap!=null?st.cap:dsCap(),L=[];
+  D.players.forEach(p=>dsOverList(st,p.id,cap).forEach(x=>{const msg="Diplomacy check (turn "+t+"): "+p.name+" — "+x;L.push({t,pid:String(p.id),msg});noteAdd(p,"⚑ "+msg);}));
+  if(L.length)D.dsAudit=(D.dsAudit||[]).concat(L).slice(-20);}
+function dsAuditStale(){const st=D.dstep;if(st&&!st.audited&&st.key!==dsKey())dsAudit(st);}
 function boardFlags(){
   const f=[],era=currentEra();
   const cc=cityCount(),cCap=eraCap("cities");if(cCap!=null&&cc>cCap)f.push("Cities "+cc+" / "+cCap+" allowed in "+era+capSrc("cities"));
@@ -605,6 +652,7 @@ function boardFlags(){
   pendingOf(S).forEach(x=>f.push(x.act+" performed (turn "+x.turn+") — "+x.msg));
   const aCap=eraCap("armies");if(aCap!=null&&S.armies.length>aCap)f.push("Armies "+S.armies.length+" / "+aCap+" allowed in "+era+capSrc("armies"));
   if(!capitalSett())f.push("No capital set");
+  {const me=playerOfBoard(S);if(me)dsOverFlags(me).forEach(x=>f.push(x));}
   {const cut=(S.booksLog||[]).filter(x=>x.t>=tTurn()-1&&/^Insolvent: /.test(x.m)).map(x=>x.m.replace(/^Insolvent: /,""));
     if((S.treasury||0)<0||S.insolvent)f.push("INSOLVENT"+((S.treasury||0)<0?" (Treasury "+(+S.treasury).toLocaleString()+")":"")+" — Build Timers halted"+(cut.length?" · cut automatically: "+cut.join("; "):""));}
   {const me=playerOfBoard(S);if(me){charterFlags(me).forEach(x=>f.push(x));

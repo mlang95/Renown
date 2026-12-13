@@ -840,7 +840,7 @@ function aiIntents(p){const b=p.board,C=aiCandidates(p),out=[],needs={};let gold
   const hostileTo=(x,t)=>String(x.tgt||"")===String(t)&&(x.war||x.act==="Declare War");
   const noPiety=!!pietyBlocked(p);   // Wavering Devotion
   const envoyAct=c=>c.act==="Move"||((DATA.actions||{})[c.act]||{}).domain===c.dom;   // Nov 27 2026: Declare War is a Diplomacy Phase action; Demand Tribute is retired
-  C.forEach(c=>{if(!envoyAct(c))return;const wa=aiWinterAdd(p,c);if(c.cost&&c.cost>gold)return;if(wa&&(+c.cost||0)+wa>gold)return;if(c.dom==="Piety"&&noPiety)return;if(envoyBlocked(p,c.dom)||actRestrict(p,c.act,c.tgt?pById(c.tgt):null).length)return;if(c.doubt&&po-c.doubt<=floor)return;if(out.some(x=>x.act===c.act&&String(x.tgt||"")===String(c.tgt||"")&&x.sub===c.sub))return;
+  C.forEach(c=>{if(!envoyAct(c))return;const wa=aiWinterAdd(p,c);if(c.cost&&c.cost>gold)return;if(wa&&(+c.cost||0)+wa>gold)return;if(c.dom==="Piety"&&noPiety&&c.act!==WAVER_ACT)return;if(envoyBlocked(p,c.dom)||actRestrict(p,c.act,c.tgt?pById(c.tgt):null).length)return;if(c.doubt&&po-c.doubt<=floor)return;if(out.some(x=>x.act===c.act&&String(x.tgt||"")===String(c.tgt||"")&&x.sub===c.sub))return;
     if(c.act==="Sign Treaty"&&out.some(x=>hostileTo(x,c.tgt)))return;if(c.act==="Declare War"&&out.some(x=>x.act==="Sign Treaty"&&String(x.tgt)===String(c.tgt)))return;   // war or a treaty with someone, not both
     gold-=c.cost;if(wa)gold-=wa;po-=c.doubt;out.push(Object.assign({},c,{floor,why:c.why+" ["+c.prio+" "+c.score.toFixed(1)+", net "+c.net+(c.style?", style: "+[...new Set(c.style)].join("/"):"")+(c.arch>1?", "+aiArch(p).name+" ×"+c.arch.toFixed(2):"")+"]"}));});
   return out;}
@@ -854,7 +854,7 @@ function aiPlanFor(p,dom){const P=PT(p).aiPlan;return P&&P.turn===tTurn()?P.list
 // Perform: the planned intent for this Envoy's Domain, else any action of the Domain that passes against some target
 function aiPerform(p,E){const c=tCurW(p);c.perform=c.perform||{};
   // seasonal economy: an unplanned action must leave next Winter's bill covered (its cost + the Upkeep it adds); off: no check
-  const SE=seasonEcon(),bud=SE?Math.min(+p.board.treasury||0,aiCashOutlook(p).low)-aiArch(p).reserve-aiCashMargin(p):Infinity,fits=(act,sub)=>(act!=="Build"||!aiNeedsWard(p,sub)||aiPicked(p).wards<aiFreeWards(p))&&(!SE||(g=>g<=0||g<=bud)(actCost(act,sub,p).gold+aiWinterAdd(p,{act,sub})));   // Wards already promised to this turn's Builds; an action that costs no gold always fits
+  const SE=seasonEcon(),bud=SE?Math.min(+p.board.treasury||0,aiCashOutlook(p).low)-aiArch(p).reserve-aiCashMargin(p):Infinity,fits=(act,sub)=>(act!=="Settle"||aiSettleNow(p))&&(act!=="Build"||!aiNeedsWard(p,sub)||aiPicked(p).wards<aiFreeWards(p))&&(!SE||(g=>g<=0||g<=bud)(actCost(act,sub,p).gold+aiWinterAdd(p,{act,sub})));   // Wards already promised to this turn's Builds; an action that costs no gold always fits
   const tryAct=(act,tgt,sub)=>{const T=pfTargets(E,act),t=tgt!=null?T.find(x=>x.v===String(tgt)):T.find(x=>x.ok);if(!t||!t.ok)return null;
     let s=sub||"";const sp=pfSpec(act);if(sp.sub&&s){const x=(pfSubs(p,act,t.v)||[]).find(y=>y.v===s);if(x&&x.dis)return null;}   // e.g. a Build that no longer has a free Ward
     if(sp.sub&&!s&&!sp.subOpt){const S_=pfSubs(p,act,t.v)||[];const f=S_.find(x=>!x.dis&&x.v!=="hand");if(!f)return null;s=f.v;}
@@ -965,7 +965,7 @@ function aiPickTactic(X){const B=battle(),O=X==="A"?"B":"A",T=(BT.tactics||[]).f
   return {t:pick.t,why:(me.off?"aggressive":"steady")+(me.losing?", losing":"")+" · expects "+likely.o+" ("+Math.round(likely.w*100)+"%) · "+order.slice(0,3).map(x=>x.t+" "+x.u.toFixed(2)).join(", ")};}
 // pick for any AI side in the open Battle that hasn't picked this Skirmish
 function aiBattleTick(){const B=battle();if(!B||!B.id||(B.rev&&B.rev.sk===B.sk))return false;let ch=false;B.aiPk=B.aiPk||{};
-  ["A","B"].forEach(X=>{const sd=B[X];if(!sd||sd.kind==="bandit")return;const p=pById(sd.pid);if(!p||!aiOn(p)||(PICKS[X]||{}).picked||B.aiPk[X]===B.id+":"+pickKey())return;
+  ["A","B"].forEach(X=>{const sd=B[X];if(!sd||sd.kind==="bandit")return;const p=pById(sd.pid);if(!p||!aiOn(p)||(PICKS.key===B.id+":"+pickKey()&&(PICKS[X]||{}).picked)||B.aiPk[X]===B.id+":"+pickKey())return;
     const r=aiPickTactic(X);if(!r)return;B.aiPk[X]=B.id+":"+pickKey();blog(X+" (AI "+p.name+") picks a Tactic");aiNote(p,"Battle Tactic → "+r.t+": "+r.why,true);pickTactic(X,r.t);ch=true;});
   return ch;}
 
@@ -1085,6 +1085,10 @@ function aiSettleWant(p,V,k){return 0;}   // extra site score (59a_ai_warmachine
 // not Mountains / Water, Range SETTLE_MIN_RANGE+ from every Settlement, in the Province or an Army's Presence (settleWhere)
 function aiSettleOK(p,V,k){const M=mapState(),h=V.hex[k];if(!h||h.t!=="plains"||!hexFree(k)||M.outlaw[k]||terrainBlock(p,k,"settle"))return false;
   const ob=+RC.OUTLAW_BUFFER_RANGE||0;if(ob>0&&Object.keys(M.outlaw).some(o=>hexDist(hk(o),hk(k))<ob))return false;return !settleWhere(p,k);}
+// Dec 10 2026: a Settle planned at Declare (or a spare Envoy copying it) is checked again when performed: under the Era cap now,
+// no Village of this seat still waiting for its hex, and a legal site free (was: a second Settle went over the cap or found no site)
+function aiSettleNow(p){const b=p.board,cap=withBoard(b,()=>eraCap("max_settlements"));if(cap!=null&&settCount(b)>=cap)return false;
+  if(mapState().grid&&(b.settlements||[]).some(s=>s.tier!=="Hamlet"&&!settHex(p,s)))return false;return aiHasSettleSite(p);}
 // does the seat have any legal Village site now (cached per turn, phase and map pieces): no site, no Settle action
 const AI_SSITE={};
 function aiHasSettleSite(p){const M=mapState(),g=M.grid;if(!g)return true;const key=[tTurn(),(D.tbl||{}).phase,p.id,Object.keys(M.cells).length,mapArmies().map(x=>x.k).join("|")].join(":");
@@ -1133,15 +1137,19 @@ function aiTick(){if(!D.started&&!TB().begun)return false;if(!aiDriver())return 
       if(aiVoteAll(p,R))ch=true;
       if(aiSlotTurn(p,R))ch=true;
       });
-    // Resolve in order (RULES › Resolve): an AI seat chooses its action only when its Envoy is the next to resolve, after every earlier one
-    for(let g=0;g<80;g++){if(autoRes())tApply(R);const E=resolveNext(R);if(!E)break;const p=E.owner;
-      if(!aiOn(p)||!(E.out==="Passed"||E.out==="Endorsed")||((tCur(p).perform||{})[E.id]))break;
-      aiPerform(p,E);ch=true;}
+    // Dec 12 2026 (designer): no resolve order — each AI Envoy performs now, in resolve order among themselves; one whose Build is a
+    // Monument / Wonder that an earlier Envoy still to perform could also build waits for it (AI_CWAIT: until that Envoy has performed)
+    for(let g=0;g<80;g++){if(autoRes())tApply(R);
+      const E=resolveQueue(R).find(E=>{const p=E.owner;if(!aiOn(p)||!(E.out==="Passed"||E.out==="Endorsed")||((tCur(p).perform||{})[E.id]))return false;
+        const w=AI_CWAIT[E.id];if(!w)return true;const E1=resolveQueue(R).find(x=>x.id===w);return !(E1&&!((tCur(E1.owner).perform||{})[E1.id]));});
+      if(!E)break;const p=E.owner;aiPerform(p,E);ch=true;delete AI_CWAIT[E.id];
+      const rec=(tCur(p).perform||{})[E.id],cw=rec&&rec.action?contestWait(R,E,rec.action,rec.sub):null;
+      if(cw){delete tCurW(p).perform[E.id];AI_CWAIT[E.id]=cw.E.id;aiNote(p,contestMsg(cw));}}
     if(ch&&autoRes())tApply(R);}
   return ch;}
 function booksTick(){if(!AI_AUTO_BATTLE||!D.started||setupOn())return false;let ch=false;
   seated().filter(p=>!aiOn(p)&&(!lockOn()||mine(p))).forEach(p=>{if(booksAuto(p,m=>noteAdd(p,m)))ch=true;});return ch;}
-let AI_BUSY=false;
+let AI_BUSY=false;const AI_CWAIT={};
 function aiAfterRender(){if(AI_BUSY)return;AI_BUSY=true;try{if(booksTick()|aiTick()){save();setTimeout(()=>{AI_BUSY=false;render();},0);return;}}catch(e){console.warn("ai",e);}AI_BUSY=false;}
 // seat control: Player / AI / Hard AI (PT.aiLevel "hard" = 56_ai_hard.js, as the simulator's --hard)
 DO.ailevel=(el,e)=>{if(e)e.stopPropagation();const p=pOf(el);if(!p)return;const v=el.value;PT(p).ai=v==="ai"||v==="hard";PT(p).aiLevel=v==="hard"?"hard":"";if(!PT(p).ai)delete PT(p).aiDP;rlCommit();};

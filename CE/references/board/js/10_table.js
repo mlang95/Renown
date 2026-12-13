@@ -49,7 +49,9 @@ function TB(){D.tbl=D.tbl||{};D.tbl.skip=D.tbl.skip||{};return D.tbl;}
 // seat count: the Host's setting, never below the players in the game; unset = one seat per player (or up to the highest taken seat)
 function seatFloor(){return Math.max(1,D.players.length);}
 function tSeats(){const v=+TB().seats;if(v)return Math.max(v,seatFloor());let hi=0;D.players.forEach(p=>{const s=PT(p).seat;if(Number.isInteger(s))hi=Math.max(hi,s+1);});return Math.max(seatFloor(),hi);}
-function tTimer(){const v=TB().timer;return v===undefined?20:Math.max(0,+v||0);}
+// Dec 12 2026: no vote timer unless the Host sets one (was 20 s): each slot's clock runs from the vote before it, in real time, so a
+// voter busy elsewhere (an earlier Envoy's Perform) was abstained without seeing the vote
+function tTimer(){const v=TB().timer;return v===undefined?0:Math.max(0,+v||0);}
 function tTurn(){return +TB().turn||1;}
 function tBegun(){return tTurn()>1||!!TB().begun;}   // set when the Host begins Turn 1's first phase
 function tPhase(){const t=TB();if(t.phase==="battle")return "rest";if(T_PH.includes(t.phase))return t.phase;
@@ -275,10 +277,11 @@ function tSim(){
     const silent=intrigueSilenced(E);                                                    // Intrigue Phase: Clandestine Councilor
     for(const v of (E.council?[]:voteOrd(ord,E.dom))){if(sameP(v,E.owner))continue;
       if(+RC.TWO_PLAYER_NO_VOTES&&(D.players||[]).length===2){E.votes.push({who:v,a:"A",x:0,eff:0,auto:true,twoPlayer:true});continue;}   // two-player: no votes
-      if(fxOf(v,"noVote").length){E.votes.push({who:v,a:"A",x:0,eff:0,auto:true});continue;}   // Council Envoys auto-Abstain: no votes
+      if(fxOf(v,"noVote").length){E.votes.push({who:v,a:"A",x:0,eff:0,auto:true,noVote:true});continue;}   // Council Envoys auto-Abstain: no votes
       const sl=silent.find(s=>sameP(s.who,v));if(sl){E.votes.push({who:v,a:"A",x:0,eff:0,auto:true,silenced:sl.src});continue;}
       if(!E.retry&&tallyVoter(v))continue;                                               // casts this vote in the Tally Phase
       if(Math.max(0,R.pool[v.id]-R.spent[v.id])<=0){E.votes.push({who:v,a:"A",x:0,eff:0,auto:true,broke:true});continue;}   // no Influence left: auto-Abstain
+      if(voteCap(v,E.dom,E.council)<=0){E.votes.push({who:v,a:"A",x:0,eff:0,auto:true,nocap:true});continue;}            // Max Influence 0 on this Envoy: auto-Abstain
       const merc=typeof hbPatron==="function"&&sameP(hbPatron(v),E.owner);   // The Highest Bidder's patron: Support 1 or more
       const r=runSlot(E.id+">"+v.id,v,tCur(v).votes[E.id]);
       if(!r){R.curEnvoy=E;return false;}
@@ -321,8 +324,17 @@ function tSim(){
 function performEval(E){if(!(E.out==="Passed"||E.out==="Endorsed"))return null;
   const rec=((tCur(E.owner).perform)||{})[E.id];if(!rec)return null;
   if(rec.failAccept)return {rec,tgt:rec.target?pById(rec.target):null,parts:[],adj:rec.failNet??E.net,out:rec.failOut||"Failed",accepted:true};   // the would-be fail stands
+  if(rec.skip)return {rec,tgt:null,parts:[],adj:E.net,out:E.out,skip:true,ok:true};   // no action: the Envoy's own outcome stands
   if(!rec.action)return null;
   return Object.assign({rec},comboEval(E,rec.action,rec.target));}
+// Dec 12 2026 (designer): an action with nothing legal to do is skipped, never forced. True when no action of E has a legal target,
+// option and placement (the same checks as the Perform button), judged as a player, not the Duke
+function envNoLegal(E){if(!gameStarted()||!E||!E.owner)return false;const a0=ADMIN;ADMIN=false;
+  try{const o=E.owner;return !pfActs(E).some(a=>{const sp=pfSpec(a);return pfTargets(E,a).some(t=>{if(!t.legal)return false;
+      const subs=pfSubs(o,a,t.v);if(subs&&!subs.some(x=>!x.dis))return false;
+      if(sp.place){const sv=subs?subs.filter(x=>!x.dis).map(x=>x.v):[""];if(!sv.some(s=>{const pl=sp.place(o,s);return !pl||!pl.length||pl.some(x=>!x.dis);}))return false;}
+      return true;});});}
+  catch(e){console.warn("envNoLegal",e);return false;}finally{ADMIN=a0;}}
 // post-Envoy Influence modifiers for one action + target (RULES: they apply once the action and target are chosen)
 function comboEval(E,action,tid){const tgt=tid&&!String(tid).startsWith("al:")?D.players.find(p=>String(p.id)===String(tid)):null,parts=[],ad=actDom(action,E);
   if(E.council&&RFM)return {tgt,parts,adj:1,out:"Passed",saved:null,capped:null,ok:true};   // Works action: no post-Envoy modifiers
@@ -462,7 +474,8 @@ const AA={
       c.log(c.o.name+" begins to Convert "+c.q.name+"'s "+(r.st.name||r.st.tier)+" · Convert Timer "+r.n);}},
   "Sacred War":{tgt:"player",elig:(o,q)=>AA["Declare War"].elig(o,q),
     run:c=>{const x=topPair(c.o,c.q);if(x){x.war=true;x.sacredWar=true;x.trade=false;x.nap=false;}c.log(c.o.name+" and "+c.q.name+" are At War (Sacred War); their treaties end");warOnFac(c);
-      c.flag("Perform a Prowess action with one of your Armies");c.flag("Sacred War restrictions (no treaties, negotiation or tribute between you) aren't tracked");}},
+      if(typeof aiOn==="function"&&aiOn(c.o)&&typeof aiMove==="function"){const r=aiMove(c.o);c.log(c.o.name+" (Sacred War): Prowess action · "+aiMoveAct(r)+" · "+r);}   // Dec 10 2026: the AI takes the Prowess action (was a flag only)
+      else c.flag("Perform a Prowess action with one of your Armies");c.flag("Sacred War restrictions (no treaties, negotiation or tribute between you) aren't tracked");}},
   "Improve":{tgt:"none",sub:o=>improveOpts(o),run:c=>runImprove(c)},
   "Build":{tgt:"none",sub:o=>buildOpts(o),place:(o,sub)=>buildPlaces(o,sub),run:c=>runBuild(c)},
   "Settle":{tgt:"none",run:c=>runSettle(c)},
@@ -498,6 +511,8 @@ function runMuster(c){const o=c.o,b=o.board,k=c.sub.slice(0,1),v=c.sub.slice(2),
     if(s&&armiesInside(o,s).length>1)c.flag((s.name||s.tier)+": more than one Army inside");}
   else a=b.armies.find(x=>String(x.id)===v);
   if(!a){c.flag("Muster: Army not found");return;}
+  // Dec 10 2026 (designer): "A Mustered Army (Raised or Reinforced) is restored to full Endurance" (Muster action text)
+  if(endMax(a)<Infinity)a.endurance=endMax(a);
   // Reinforce of an Army already mustering: hurry it (Muster Timer -1, gains up to the combined muster limit now) instead of a new Muster
   if(k==="r"&&a.muster&&a.muster.n>0){const t0=a.muster.t,x=musterStep(o,a);c.log((a.label||("Army "+a.id))+": Muster hurried · Muster Timer "+t0+" → "+((a.muster||{}).t||0)+(x?" · "+x:""));}
   else{const L=musterLimit(o,a),n=Math.min(MUSTER_DEFAULT,Math.max(0,mx-(a.count||0)));a.muster={n,t:L.lim?Math.ceil(n/L.lim):0};
@@ -619,6 +634,8 @@ function pfHardFlags(E,a,target){if(!gameStarted()||ADMIN)return [];const o=E.ow
   {const g=SIZED_ACTS.has(a)?(minBuildCost(o,a)||0):actCost(a).gold,tr=+o.board.treasury||0;
     if(g>0&&g>tr&&!SM(o.board,"no_envoy_cost").some(x=>x.m[1].toLowerCase()===String(E.dom||"").toLowerCase()))out.push(tr<0?"Bankrupt: can't spend gold":"can't pay "+g.toLocaleString()+" gold (Treasury "+tr.toLocaleString()+")");}
   if(sp.gate){const w=sp.gate(o);if(w)out.push(w);}
+  if(waverBlocks(o,a,E))out.push(pietyBlocked(o));
+  if(a==="Settle"&&!aiHasSettleSite(o))out.push("no legal Village site");
   if(E.retry&&E.excludeTarget&&target&&String(target)===String(E.excludeTarget))out.push("Forgery Workshop: retry must target a different player");
   {const iv=inviteOf(E);if(iv&&!(qs.length===1&&sameP(qs[0],iv.q)))out.push(iv.src+": must target "+iv.q.name);}
   qs.forEach(q=>{out.push(...actRestrict(o,a,q));if(sp.elig){const why=sp.elig(o,q);if(why)out.push(why);}
@@ -685,8 +702,10 @@ function pfForm(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[i
     if(subs)h+=subs.length?'<select data-do="pf" data-pf="'+esc(id)+'|sub">'+subs.map(x=>'<option value="'+esc(x.v)+'"'+(x.v===d.sub?' selected':'')+(x.dis?' disabled':'')+'>'+esc(x.label)+'</option>').join("")+'</select>':'<span class="note">nothing eligible</span>';
     if(pls&&pls.length)h+='<select data-do="pf" data-pf="'+esc(id)+'|place" title="where it is placed">'+pls.map(x=>'<option value="'+esc(x.v)+'"'+(x.v===d.place?' selected':'')+(x.dis?' disabled':'')+'>'+esc(x.label)+'</option>').join("")+'</select>';
     const okGo=T&&T.legal&&(!L||T.ok)&&(!subs||subs.some(x=>x.v===d.sub&&!x.dis))&&(!pls||!pls.length||pls.some(x=>x.v===d.place&&!x.dis)||!gameStarted());
-    h+='<button data-do="'+(W?'whisperDeclare':M?'standingPerform':'perf')+'" data-env="'+esc(id)+'" data-who="'+o.id+'"'+(okGo?'':' disabled')+'>'+(W?'Declare action &amp; target':M?'resolve effect':'Perform')+'</button></div>';
+    h+='<button data-do="'+(W?'whisperDeclare':M?'standingPerform':'perf')+'" data-env="'+esc(id)+'" data-who="'+o.id+'"'+(okGo?'':' disabled')+'>'+(W?'Declare action &amp; target':M?'resolve effect':'Perform')+'</button>'+
+      (W||M||L?'':'<button data-do="perfskip" data-env="'+esc(id)+'" data-who="'+o.id+'" title="perform no action">Skip</button>')+'</div>';
     {const sv=String(d.sub||""),m=/^(?:b|i|w):(.+)$/.exec(sv),fx=m?fxFull(m[1]):"";if(fx)h+='<div class="note">'+esc(m[1])+': '+kwify(fx)+'</div>';}   // the chosen option's full effect
+    if(!W&&!M){let cw=null;try{cw=contestWait(tSim(),E,d.action,d.sub);}catch(e){}if(cw)h+='<div class="note neg">⚑ '+esc(contestMsg(cw))+'</div>';}
     if(T&&!W&&!M){const ev=T.ev;h+='<div class="pfx">'+(ev.parts.length?ev.parts.map(x=>esc(x.src)+' '+sgn(x.val)).join(', ')+' → ':'')+evTxt(ev)+
         (ev.saved?' · '+esc(ev.saved)+': Fail → Pass':'')+(ev.capped?' · '+esc(ev.capped)+': Endorsed → Passed':'')+
         (actCost(d.action,d.sub,E.owner).txt?' · cost <b>'+esc(actCost(d.action,d.sub,E.owner).txt)+'</b>':'')+(T.flag?' · <span class="neg">⚑ '+esc(T.flag)+'</span>':'')+
@@ -723,6 +742,9 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
     if(/pay the action/i.test(rest)){const tried=pe&&pe.rec&&(pe.rec.tried||[])[0],c=act?actCost(act,pe&&pe.rec&&pe.rec.sub,o):tried?actCost(tried):domCost(E.dom);
       if(c)pay(c,"the action's cost (Condemned)");else flags.push("Condemned: pay the cost of the "+E.dom+" action you'd have performed");}
     else if(gm||dm)pay({gold:gm?+gm[1].replace(/,/g,""):0,doubt:dm?+dm[1]:0},"Condemned"+(/cannot Recoup/i.test(rest)?" (no Recoup)":""));
+    else if(/each of your Armies gains Strained/i.test(rest)){let ns=0,nb=0;   // Dec 10 2026: Prowess Condemned (was a flag only)
+      (o.board.armies||[]).forEach(a=>{if(a.strained){if(!/gains Blocked/i.test(rest)||immuneBlocked(o)||a.blocked)return;a.blocked=true;delete a.blockedT;nb++;}else{a.strained=true;ns++;}});
+      if(ns||nb)fx.push(o.name+" (Condemned): "+[ns?ns+" Arm"+(ns>1?"ies":"y")+" gain Strained":"",nb?nb+" gain Blocked":""].filter(Boolean).join(", "));}
     else if(rest&&rest!==txt)flags.push("Condemned: "+rest);}
   const iv=act?pfInsteadSrc(E,act):null,AD=A.domain||E.dom;
   if((fin==="Passed"||fin==="Endorsed")&&act&&A.domain&&A.domain!==E.dom&&!iv){flags.push(act+" isn't a "+E.dom+" action — resolve by hand");return res;}
@@ -785,15 +807,30 @@ function campExtort(k,o,n,why){const M=mapState(),c0=M.camps[k],cp=c0&&c0.home&&
 function autoRes(){return TB().auto!==false;}   // default on
 // RULES › Resolve: "resolve each Envoy in the same order: choose and perform its action". Dec 4 2026: Envoys resolve strictly in that
 // order — the first one not yet resolved (still waiting for its Perform, or for the device that drives its owner) holds every later one.
+// Dec 12 2026 (designer): actions resolve in any order — no waiting on earlier Envoys — except a race for a Monument or Wonder: an
+// action that builds one waits for each earlier Envoy (resolve order) still to perform whose owner also meets its Holding and Standing
+// requirements (gold and a free Ward aside). resolveQueue: Envoys still to apply, in resolve order.
+function resolveQueue(Rs){return ((Rs&&Rs.log)||[]).filter(l=>l.kind==="envoy").flatMap(l=>withSlots([l.E])).filter(E=>!(tCur(E.owner).applied||{})[E.id]&&resolveOpen(Rs,E));}
+function contestTarget(action,sub){const m=/^(b|w):(.+)$/.exec(String(sub||""));if(!m)return "";const n=m[2];
+  if(action==="Build"&&m[1]==="b"&&(R[n]||{}).monument)return n;if(action==="Improve"&&m[1]==="w")return n;return "";}
+function canAlsoBuild(E1,action,sub){if(!pfActs(E1).includes(action))return false;const L=pfSubs(E1.owner,action,"")||[],o=L.find(x=>x.v===sub);
+  return !!o&&!(o.dis&&/requires /.test(String(o.label||"")));}
+// the earlier Envoy E must wait for (its action builds a Monument / Wonder that Envoy's owner could also build), else null
+function contestWait(Rs,E,action,sub){const n=contestTarget(action,sub);if(!n||!E)return null;
+  for(const E1 of resolveQueue(Rs)){if(E1.id===E.id)return null;if(sameP(E1.owner,E.owner)||!(E1.out==="Passed"||E1.out==="Endorsed"))continue;
+    if((tCur(E1.owner).perform||{})[E1.id])continue;if(canAlsoBuild(E1,action,sub))return {E:E1,name:n};}
+  return null;}
+function contestMsg(w){return w?"Waiting for "+w.E.owner.name+": they resolve first and can also build "+w.name:"";}
 function resolveNext(R){for(const l of (R&&R.log)||[]){if(l.kind!=="envoy")continue;for(const E of withSlots([l.E])){
   if((tCur(E.owner).applied||{})[E.id]||!resolveOpen(R,E))continue;return E;}}return null;}
 function tApply(R){if(!autoRes())return;let ch=false,hold=false;
   R.log.forEach(l=>{if(l.kind!=="envoy"||hold)return;withSlots([l.E]).forEach(E=>{if(hold)return;const p=E.owner;
     if((tCur(p).applied||{})[E.id])return;
     if(!resolveOpen(R,E))return;                                                       // Resolve waits for the end of the Tally Phase
-    if(!(HOTSEAT||(lockOn()?mine(p):sameP(meP(),p))||(aiOn(p)&&aiDriver()))){hold=true;return;}   // AI seats: resolved by the device that drives them
+    if(!(HOTSEAT||(lockOn()?mine(p):sameP(meP(),p))||(aiOn(p)&&aiDriver())))return;   // AI seats: resolved by the device that drives them
     const c=tCurW(p);c.applied=c.applied||{};
-    const pe=performEval(E);if(!pe&&(E.out==="Passed"||E.out==="Endorsed")){hold=true;return;}   // wait for Perform (later Envoys wait too)
+    if(!aiOn(p)&&(E.out==="Passed"||E.out==="Endorsed")&&!(c.perform||{})[E.id]&&envNoLegal(E)){c.perform=c.perform||{};c.perform[E.id]={skip:1,auto:1,ts:tnow()};}
+    const pe=performEval(E);if(!pe&&(E.out==="Passed"||E.out==="Endorsed"))return;   // waits for its Perform (Dec 12 2026: later Envoys don't)
     const fin=pe?pe.out:E.out;c.applied[E.id]={out:fin,f:0,d:0,fx:[],flags:[],dom:E.dom+(E.council?" ("+cTag()+")":""),act:pe&&pe.rec&&pe.rec.action||"",sub:pe&&pe.rec&&pe.rec.sub?pfSubLabel(p,pe.rec.action,pe.rec.target,pe.rec.sub):""};    // marked first: never applied twice
     if(E.slot)c.applied[E.id].dom+=slotLabel(E);if(pe&&pe.rec&&pe.rec.target)c.applied[E.id].tgt=String(pe.rec.target);
     Object.assign(c.applied[E.id],resolveEnvoy(E,pe,fin));recAct(p,E,c.applied[E.id]);ch=true;});});
@@ -820,7 +857,7 @@ function realmActsHTML(qp){const ph=tPhase(),T=tTurn(),t=(ph==="empire"||ph==="c
 function tNext(ph){const i=T_PH.indexOf(ph);let nx=T_PH[(i+1)%T_PH.length];if(nx==="council"&&councilOff())nx="envoy";return nx;}
 function tSetPhase(ph){if(ph==="council"&&councilOff())ph="envoy";const t=TB(),old=tPhase();if(ph!==old||!t.phaseTs){let snap;try{snap=JSON.parse(JSON.stringify(D));if(snap.tbl)delete snap.tbl.phaseStart;}catch(e){snap=null;}t.phaseStart=snap?{phase:ph,turn:tTurn(),data:snap}:null;}
   if(typeof PLACE_OPEN!=="undefined"){mtool="Select";PLACE_OPEN=false;}   // a new phase disarms the map's Place tool (no stray placements)
-  t.phase=ph;t.begun=true;t.phaseTs=(ph==="council"||ph==="envoy")?tnow():0;t.skip={};t.extraTime={};t.deadlines={};t.moreUsed={};if(ph==="rest"){restOpen();grantDP();}
+  t.phase=ph;t.begun=true;t.phaseTs=(ph==="council"||ph==="envoy")?tnow():0;t.skip={};t.extraTime={};t.deadlines={};t.moreUsed={};if(ph==="rest"){restOpen();grantDP();}if(ph==="empire"&&gameStarted()&&!setupOn())armStartStandings();
   if(ph==="council")t.councilTie=null;save();render();}
 function tRestartPhase(){const t=TB(),s=t.phaseStart,ph=tPhase();if(!s||s.phase!==ph||s.turn!==tTurn()||!s.data){flash("This phase has no saved restart point");return;}
   if(!confirm("Restart the "+T_PHL[ph]+" from its starting state? Votes, declarations, and effects from this phase will be undone."))return;
@@ -882,7 +919,7 @@ function tSig(R){return [tPhase(),tTurn(),R.waiting||"",R.cur?R.cur.key:"",R.log
   D.players.map(p=>Object.keys(tCur(p).applied||{}).length+"/"+Object.keys(tCur(p).perform||{}).length).join(","),
   JSON.stringify(R.spent)].join("|");}
 function tName(p){return pTok(p,14)+esc(p.name);}
-function tVoteTxt(v){return v.a==="S"?'<span class="pos">+'+v.x+'</span>':v.a==="O"?'<span class="neg">−'+(v.eff!==undefined&&v.eff!==v.x?v.eff+'</span><span class="note"> (paid '+v.x+')</span>':v.x+'</span>'):'<span class="note">'+(v.timeout?"timeout":v.forced?"skipped":v.broke?"abstain (no Influence)":"abstain")+'</span>';}
+function tVoteTxt(v){return v.a==="S"?'<span class="pos">+'+v.x+'</span>':v.a==="O"?'<span class="neg">−'+(v.eff!==undefined&&v.eff!==v.x?v.eff+'</span><span class="note"> (paid '+v.x+')</span>':v.x+'</span>'):'<span class="note">'+(v.timeout?"abstain (vote timer ran out)":v.forced?"abstain (skipped by the Host)":v.broke?"abstain (no Influence)":v.nocap?"abstain (Max Influence 0)":v.silenced?"abstain ("+v.silenced+")":v.twoPlayer?"abstain (two players: no votes)":v.noVote?"abstain (can't vote)":v.auto?"abstain (auto-abstain is on)":"abstain")+'</span>';}
 function envBadges(E){const b=[];
   if(E.dom==="Industry")b.push(esc(RC.INDUSTRY_OF_PEACE||"Industry of Peace")+": Oppose only if at war with "+esc(E.owner.name));
   fxOf(E.owner,"noOppose").filter(f=>f.dom===E.dom).forEach(f=>b.push(esc(f.src)+": no Oppose"+(f.lower?" (lower "+esc(f.lower)+")":"")));
@@ -895,7 +932,8 @@ function tOutCls(o){return o==="Endorsed"||o==="Passed"?"pos":"neg";}
 function tPerformHtml(E){if(!(E.out==="Passed"||E.out==="Endorsed"))return "";
   const pe=performEval(E),rec=((tCur(E.owner).perform)||{})[E.id]||{},mine=canAct(E.owner),ap=(tCur(E.owner).applied||{})[E.id];
   let h='<div class="tb-perf">';
-  if(pe&&pe.accepted){h+='<b class="neg">'+esc(pe.out)+'</b> <span class="note">— '+esc((rec.tried||[]).join(", ")||"no action")+(pe.tgt?' against '+esc(pe.tgt.name):'')+' would fail (net '+pe.adj+')</span>'+(ap?apLines(ap):'');}
+  if(pe&&pe.skip){h+='<span class="note">Skipped — '+(rec.auto?'nothing legal to perform':'no action')+'</span>'+(ap?apLines(ap):'');}
+  else if(pe&&pe.accepted){h+='<b class="neg">'+esc(pe.out)+'</b> <span class="note">— '+esc((rec.tried||[]).join(", ")||"no action")+(pe.tgt?' against '+esc(pe.tgt.name):'')+' would fail (net '+pe.adj+')</span>'+(ap?apLines(ap):'');}
   else if(pe&&!rec.edit){const rf=actReqFlag(E.owner,pe.rec.action),rs=actRestrict(E.owner,pe.rec.action,pe.tgt),rd=actRiders(E.owner,pe.rec.action,pe.tgt);
     const rc=recoupNote(E.owner,pe.rec.action,pe.out),sl=pe.rec.sub?pfSubLabel(E.owner,pe.rec.action,pe.rec.target,pe.rec.sub):"";
     const mf=pe.out==="Passed"||pe.out==="Endorsed"?moveSpeedFlag(E.owner,pe.rec.action,pe.rec.sub):"";

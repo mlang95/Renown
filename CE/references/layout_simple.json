@@ -470,15 +470,15 @@
     1,
     0
    ],
-   "Ropewalk": [
+   "Shipyard": [
     2,
     0
    ],
-   "Sail Loft": [
+   "Ropewalk": [
     3,
     0
    ],
-   "Shipyard": [
+   "Sail Loft": [
     4,
     0
    ],
@@ -489,7 +489,7 @@
   },
   "edges": [
    [
-    "Shipyard",
+    "Sail Loft",
     "Fleet Anchorage"
    ],
    [
@@ -497,7 +497,7 @@
     "Harbor"
    ],
    [
-    "Harbor",
+    "Shipyard",
     "Ropewalk"
    ],
    [
@@ -505,7 +505,7 @@
     "Sail Loft"
    ],
    [
-    "Sail Loft",
+    "Harbor",
     "Shipyard"
    ]
   ]
@@ -1803,11 +1803,15 @@
     0,
     0
    ],
+   "Inn": [
+    0,
+    1
+   ],
    "Harbor": [
     1,
     0
    ],
-   "Inn": [
+   "Secret Cellar": [
     1,
     1
    ],
@@ -1815,7 +1819,7 @@
     2,
     0
    ],
-   "Secret Cellar": [
+   "Smuggler's Nook": [
     2,
     1
    ],
@@ -1823,7 +1827,7 @@
     3,
     0
    ],
-   "Smuggler's Nook": [
+   "Rogue Network": [
     3,
     1
    ],
@@ -1838,7 +1842,7 @@
   },
   "edges": [
    [
-    "Smuggler's Nook",
+    "Rogue Network",
     "Black Market"
    ],
    [
@@ -1856,6 +1860,10 @@
    [
     "Fishmongery",
     "Harbor"
+   ],
+   [
+    "Smuggler's Nook",
+    "Rogue Network"
    ],
    [
     "Inn",

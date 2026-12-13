@@ -706,7 +706,7 @@
     "Beacon Towers"
    ],
    [
-    "Smuggler's Nook",
+    "Rogue Network",
     "Black Market"
    ],
    [
@@ -1476,7 +1476,7 @@
     1,
     2
    ],
-   "Ropewalk": [
+   "Shipyard": [
     2,
     1
    ],
@@ -1492,7 +1492,7 @@
     2,
     0
    ],
-   "Sail Loft": [
+   "Ropewalk": [
     3,
     1
    ],
@@ -1508,7 +1508,7 @@
     3,
     0
    ],
-   "Shipyard": [
+   "Sail Loft": [
     4,
     1
    ],
@@ -1571,7 +1571,7 @@
     "Fish Weir"
    ],
    [
-    "Shipyard",
+    "Sail Loft",
     "Fleet Anchorage"
    ],
    [
@@ -1595,7 +1595,7 @@
     "Priory"
    ],
    [
-    "Harbor",
+    "Shipyard",
     "Ropewalk"
    ],
    [
@@ -1603,7 +1603,7 @@
     "Sail Loft"
    ],
    [
-    "Sail Loft",
+    "Harbor",
     "Shipyard"
    ],
    [

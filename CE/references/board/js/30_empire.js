@@ -439,7 +439,7 @@ function render(){
   const base=view;
   document.body.classList.toggle("spectating",spectating());
   renderTurnStrip();try{renderSetup();}catch(e){console.warn("setup",e);}syncBoardEndBtn();try{renderHUD();}catch(e){console.warn("HUD",e);}
-  document.body.dataset.view=base;
+  document.body.dataset.view=base;try{mfChrome();}catch(e){}   // map-first: the turn ribbon and resources float over the map on the Realm view
   document.querySelectorAll(".modcb").forEach(cb=>{cb.checked=!!mods()[cb.dataset.m];
     if(!cb._w){cb._w=1;cb.onchange=()=>{mods()[cb.dataset.m]=cb.checked;save();render();};}});
   document.getElementById("viewBattle").style.display = view==="battle"?"":"none";
@@ -1704,6 +1704,7 @@ function calcMetrics(have,earned,tc){
      out=srcMatch(S,"army_upkeep_outside").reduce((t,x)=>t+(+x.m[1]||0),0),home=srcMatch(S,"army_upkeep_home").reduce((t,x)=>t+(+x.m[1]||0),0);
    S.armies.forEach(a=>{const c=armyUpkeep(a,S),wc=winterSupply(a.retinue)+(DATA.seasonEcon?armyImportSupply(a,S):0),k=onMap?armyHex(me,a):null;armyGross+=c;winterArmyGross+=wc;
      if(k&&free&&prov.has(k))return;                                                   // pays nothing inside the Province
+     if(a.pillage)return;                                                              // Dec 10 2026 (designer): "While it Pillages, the Army pays no Supply" (Pillage)
      let cut=reduce;if(k&&out&&!prov.has(k))cut+=out;if(k&&home&&(S.settlements||[]).some(s=>settHex(me,s)===k))cut+=home;
      netArmy+=Math.max(0,c-cut);winterArmy+=Math.max(0,wc-cut);if(cut>c)unusedReduce+=cut-c;});}
   const duesCut=Math.max(0,Math.min(dues,infraUp+pursUp));   // never below 0

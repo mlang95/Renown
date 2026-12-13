@@ -37,16 +37,26 @@ def _lines():
     return wm.preprocess_inline(txt).split("\n")
 
 
+def _display(s):
+    """The display-layer name of a canonical rules term ("Envoy Phase" prints "Court Phase"); unchanged when none."""
+    try:
+        import renown_data as rd
+        return rd.display_text(s) if hasattr(rd, "display_text") else s
+    except Exception:
+        return s
+
+
 def section(title, own=False):
     """Lines under the first heading named `title` (exact, case-insensitive), up to the next heading at its level or
     higher (own=True: up to the next heading of any level, i.e. the section's own text without its subsections)."""
     lines, out, lvl = _lines(), None, None
+    names = {title.lower(), _display(title).lower()}   # headings come through the display layer (Envoy Phase -> Court Phase)
     for ln in lines:
         m = HEAD_RE.match(ln)
         if m:
             if out is not None and (own or len(m.group(1)) <= lvl):
                 break
-            if out is None and plain(m.group(2)).lower() == title.lower():
+            if out is None and plain(m.group(2)).lower() in names:
                 out, lvl = [], len(m.group(1))
                 continue
         if out is not None and not BLOCK_RE.match(ln):
@@ -79,7 +89,7 @@ def items(title, own=True):
 def paragraph(title, lead):
     """The paragraph in a section that starts with **lead**."""
     for ln in section(title, True):
-        if ln.lstrip().startswith(f"**{lead}"):
+        if ln.lstrip().startswith(f"**{lead}") or ln.lstrip().startswith(f"**{_display(lead)}"):
             return plain(ln)
     raise KeyError(f"rules_extract: no '**{lead}' paragraph under '{title}'")
 

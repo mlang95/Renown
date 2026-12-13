@@ -109,6 +109,8 @@ REM ============================================================================
 REM Exported so spawned workers inherit the same dice settings.
 set RENOWN_PARRY_BASE=%PARRY%
 set RENOWN_RECOVER_BASE=%RECOVER%
+REM UTF-8 output: progress lines use arrows/dashes that crash cp1252 when the log is piped or redirected.
+set PYTHONIOENCODING=utf-8
 
 set MODES=
 if not "%RANDOM%"=="1"    set MODES=%MODES% --no-random
