@@ -804,7 +804,7 @@
   .ifp th,.ifp td{padding:2px 4px;text-align:left;white-space:nowrap;border-bottom:1px dashed var(--line);vertical-align:top;line-height:1.25}.ifp th{font-weight:600;color:var(--dim)}
   .ifp tr.me td{background:var(--sel)}.ifp td span{margin-left:2px}
   .hc{cursor:pointer}.hc.on{background:var(--sel)}
-  .hudpop{position:fixed;z-index:31;width:min(420px,calc(100vw - 12px));max-height:min(70vh,640px);overflow:auto;background:var(--panel);border:1px solid var(--line2);
+  .hudpop{position:fixed;z-index:55;   /* above the map-first panels (30–32, front = 32), Dec 14 2026 */ width:min(420px,calc(100vw - 12px));max-height:min(70vh,640px);overflow:auto;background:var(--panel);border:1px solid var(--line2);
     border-radius:var(--radius);padding:8px 10px;box-shadow:0 10px 26px rgba(0,0,0,.5);font-size:12.5px}
   .hudpop .hp-h{display:flex;gap:8px;align-items:baseline;margin-bottom:6px}.hudpop .hp-h .tb-mini{margin-left:auto}
   .hudpop .hp-r{display:flex;gap:8px;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--line)}
