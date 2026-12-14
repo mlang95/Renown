@@ -1,0 +1,3586 @@
+[
+ {
+  "id": "realm.tagline",
+  "doc": "01 The Realm.docx",
+  "title": "The Realm — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "realm.summary",
+  "doc": "01 The Realm.docx",
+  "title": "The Realm — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "realm.overview",
+  "doc": "01 The Realm.docx",
+  "title": "The Realm — overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "realm.hook",
+  "doc": "01 The Realm.docx",
+  "title": "The Hook",
+  "words": "as long as it needs",
+  "max_words": null
+ },
+ {
+  "id": "realm.premise",
+  "doc": "01 The Realm.docx",
+  "title": "The Premise",
+  "words": "as long as it needs",
+  "max_words": null
+ },
+ {
+  "id": "realm.essay.the-world",
+  "doc": "01 The Realm.docx",
+  "title": "The World",
+  "words": "as long as it needs",
+  "max_words": null
+ },
+ {
+  "id": "realm.essay.how-peoples-form",
+  "doc": "01 The Realm.docx",
+  "title": "How Peoples Form",
+  "words": "as long as it needs",
+  "max_words": null
+ },
+ {
+  "id": "realm.essay.the-fifteen",
+  "doc": "01 The Realm.docx",
+  "title": "The Fifteen",
+  "words": "as long as it needs",
+  "max_words": null
+ },
+ {
+  "id": "realm.essay.the-timeline",
+  "doc": "01 The Realm.docx",
+  "title": "The Timeline",
+  "words": "as long as it needs",
+  "max_words": null
+ },
+ {
+  "id": "realm.essay.the-four-heartlands",
+  "doc": "01 The Realm.docx",
+  "title": "The Four Heartlands",
+  "words": "as long as it needs",
+  "max_words": null
+ },
+ {
+  "id": "realm.essay.the-six-pairs",
+  "doc": "01 The Realm.docx",
+  "title": "The Six Pairs",
+  "words": "as long as it needs",
+  "max_words": null
+ },
+ {
+  "id": "realm.essay.the-four-polymaths",
+  "doc": "01 The Realm.docx",
+  "title": "The Four Polymaths",
+  "words": "as long as it needs",
+  "max_words": null
+ },
+ {
+  "id": "thread.what-the-world-is-made-of",
+  "doc": "01 The Realm.docx",
+  "title": "What The World Is Made Of — opening",
+  "words": "as long as it needs",
+  "max_words": null
+ },
+ {
+  "id": "thread.the-faith-and-its-breaking",
+  "doc": "01 The Realm.docx",
+  "title": "The Faith, And Its Breaking — opening",
+  "words": "as long as it needs",
+  "max_words": null
+ },
+ {
+  "id": "thread.the-war-that-did-not-end",
+  "doc": "01 The Realm.docx",
+  "title": "The War That Did Not End — opening",
+  "words": "as long as it needs",
+  "max_words": null
+ },
+ {
+  "id": "thread.the-centre",
+  "doc": "01 The Realm.docx",
+  "title": "The Centre — opening",
+  "words": "as long as it needs",
+  "max_words": null
+ },
+ {
+  "id": "domain.prowess.tagline",
+  "doc": "01 The Realm.docx",
+  "title": "Prowess — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "domain.prowess.summary",
+  "doc": "01 The Realm.docx",
+  "title": "Prowess — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "domain.prowess.codex",
+  "doc": "01 The Realm.docx",
+  "title": "Prowess — codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "domain.prowess.quotes",
+  "doc": "01 The Realm.docx",
+  "title": "Prowess — voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "domain.cunning.tagline",
+  "doc": "01 The Realm.docx",
+  "title": "Cunning — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "domain.cunning.summary",
+  "doc": "01 The Realm.docx",
+  "title": "Cunning — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "domain.cunning.codex",
+  "doc": "01 The Realm.docx",
+  "title": "Cunning — codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "domain.cunning.quotes",
+  "doc": "01 The Realm.docx",
+  "title": "Cunning — voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "domain.industry.tagline",
+  "doc": "01 The Realm.docx",
+  "title": "Industry — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "domain.industry.summary",
+  "doc": "01 The Realm.docx",
+  "title": "Industry — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "domain.industry.codex",
+  "doc": "01 The Realm.docx",
+  "title": "Industry — codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "domain.industry.quotes",
+  "doc": "01 The Realm.docx",
+  "title": "Industry — voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "domain.piety.tagline",
+  "doc": "01 The Realm.docx",
+  "title": "Piety — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "domain.piety.summary",
+  "doc": "01 The Realm.docx",
+  "title": "Piety — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "domain.piety.codex",
+  "doc": "01 The Realm.docx",
+  "title": "Piety — codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "domain.piety.quotes",
+  "doc": "01 The Realm.docx",
+  "title": "Piety — voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "faith.summary",
+  "doc": "02 The Faith.docx",
+  "title": "The Faith — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "faith.tetramorph",
+  "doc": "02 The Faith.docx",
+  "title": "The Tetramorph",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "god.esselantheum.tagline",
+  "doc": "02 The Faith.docx",
+  "title": "Esselantheum — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "god.esselantheum.summary",
+  "doc": "02 The Faith.docx",
+  "title": "Esselantheum — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "god.esselantheum.codex",
+  "doc": "02 The Faith.docx",
+  "title": "Esselantheum — codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "god.esselantheum.quotes",
+  "doc": "02 The Faith.docx",
+  "title": "Esselantheum — voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "god.ollanenor.tagline",
+  "doc": "02 The Faith.docx",
+  "title": "Ollanenor — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "god.ollanenor.summary",
+  "doc": "02 The Faith.docx",
+  "title": "Ollanenor — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "god.ollanenor.codex",
+  "doc": "02 The Faith.docx",
+  "title": "Ollanenor — codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "god.ollanenor.quotes",
+  "doc": "02 The Faith.docx",
+  "title": "Ollanenor — voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "god.anumaranth.tagline",
+  "doc": "02 The Faith.docx",
+  "title": "Anumaranth — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "god.anumaranth.summary",
+  "doc": "02 The Faith.docx",
+  "title": "Anumaranth — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "god.anumaranth.codex",
+  "doc": "02 The Faith.docx",
+  "title": "Anumaranth — codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "god.anumaranth.quotes",
+  "doc": "02 The Faith.docx",
+  "title": "Anumaranth — voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "god.melvanar.tagline",
+  "doc": "02 The Faith.docx",
+  "title": "Melvanar — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "god.melvanar.summary",
+  "doc": "02 The Faith.docx",
+  "title": "Melvanar — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "god.melvanar.codex",
+  "doc": "02 The Faith.docx",
+  "title": "Melvanar — codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "god.melvanar.quotes",
+  "doc": "02 The Faith.docx",
+  "title": "Melvanar — voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "god.lorenthal.tagline",
+  "doc": "02 The Faith.docx",
+  "title": "Lorenthal — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "god.lorenthal.summary",
+  "doc": "02 The Faith.docx",
+  "title": "Lorenthal — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "god.lorenthal.codex",
+  "doc": "02 The Faith.docx",
+  "title": "Lorenthal — codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "god.lorenthal.quotes",
+  "doc": "02 The Faith.docx",
+  "title": "Lorenthal — voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "god.the-false-prophet.tagline",
+  "doc": "02 The Faith.docx",
+  "title": "The False Prophet — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "god.the-false-prophet.summary",
+  "doc": "02 The Faith.docx",
+  "title": "The False Prophet — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "god.the-false-prophet.codex",
+  "doc": "02 The Faith.docx",
+  "title": "The False Prophet — codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "god.the-false-prophet.quotes",
+  "doc": "02 The Faith.docx",
+  "title": "The False Prophet — voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "map.sea",
+  "doc": "03 The Map.docx",
+  "title": "The Sea",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.stretch.the-lonely-sea",
+  "doc": "03 The Map.docx",
+  "title": "The Lonely Sea",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.stretch.the-sea-of-drakes",
+  "doc": "03 The Map.docx",
+  "title": "The Sea of Drakes",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.stretch.the-sea-of-miracles",
+  "doc": "03 The Map.docx",
+  "title": "The Sea of Miracles",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.stretch.the-sea-of-damnation",
+  "doc": "03 The Map.docx",
+  "title": "The Sea of Damnation",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.corner.prowess",
+  "doc": "03 The Map.docx",
+  "title": "The Prowess corner",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.corner.industry",
+  "doc": "03 The Map.docx",
+  "title": "The Industry corner",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.corner.cunning",
+  "doc": "03 The Map.docx",
+  "title": "The Cunning corner",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.corner.piety",
+  "doc": "03 The Map.docx",
+  "title": "The Piety corner",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.sea-of-ash",
+  "doc": "03 The Map.docx",
+  "title": "Sea of Ash",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.weary-mountains",
+  "doc": "03 The Map.docx",
+  "title": "Weary Mountains",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.lemstet-bay",
+  "doc": "03 The Map.docx",
+  "title": "Lemstet Bay",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.crooked-bay",
+  "doc": "03 The Map.docx",
+  "title": "Crooked Bay",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.flat-pass",
+  "doc": "03 The Map.docx",
+  "title": "Flat Pass",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.the-duchy-s-mouth",
+  "doc": "03 The Map.docx",
+  "title": "The Duchy's Mouth",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.bay-of-renown",
+  "doc": "03 The Map.docx",
+  "title": "Bay of Renown",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "history.summary",
+  "doc": "04 History.docx",
+  "title": "History — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "darkness.summary",
+  "doc": "04 History.docx",
+  "title": "The Age of Darkness — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "darkness.codex",
+  "doc": "04 History.docx",
+  "title": "The Age of Darkness — in depth",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "history.year-zero",
+  "doc": "04 History.docx",
+  "title": "THE GREAT FRACTURE",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.prowess.tagline",
+  "doc": "04 History.docx",
+  "title": "The Age of Fracture — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "age.prowess.summary",
+  "doc": "04 History.docx",
+  "title": "The Age of Fracture — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "age.prowess.overview",
+  "doc": "04 History.docx",
+  "title": "The Age of Fracture — overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "age.prowess.event.0-the-great-fracture-draggath-falls",
+  "doc": "04 History.docx",
+  "title": "Year 0",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.prowess.event.0–~400-geography-transforms-over-several-generations",
+  "doc": "04 History.docx",
+  "title": "Year 0–~400",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.prowess.event.0–~400-the-ithiss-leave-their-underground",
+  "doc": "04 History.docx",
+  "title": "Year 0–~400",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.prowess.event.0–1352-the-civil-war-the",
+  "doc": "04 History.docx",
+  "title": "Year 0–1352",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.prowess.event.0–1352-the-trusteki-endure-the-blight",
+  "doc": "04 History.docx",
+  "title": "Year 0–1352",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.industry.tagline",
+  "doc": "04 History.docx",
+  "title": "The Age of Plenty — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "age.industry.summary",
+  "doc": "04 History.docx",
+  "title": "The Age of Plenty — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "age.industry.overview",
+  "doc": "04 History.docx",
+  "title": "The Age of Plenty — overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "age.industry.event.1352-from-the-proliferation-of-the",
+  "doc": "04 History.docx",
+  "title": "Year 1352",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.industry.event.1352-the-soil-south-of-blighthold",
+  "doc": "04 History.docx",
+  "title": "Year 1352",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.industry.event.1352–1942-the-migrations-some-trusteki-not",
+  "doc": "04 History.docx",
+  "title": "Year 1352–1942",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.industry.event.1352–1942-the-utopia-survival-and-cooperative",
+  "doc": "04 History.docx",
+  "title": "Year 1352–1942",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.piety.tagline",
+  "doc": "04 History.docx",
+  "title": "The Age of the Tetramorph — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "age.piety.summary",
+  "doc": "04 History.docx",
+  "title": "The Age of the Tetramorph — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "age.piety.overview",
+  "doc": "04 History.docx",
+  "title": "The Age of the Tetramorph — overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "age.piety.event.1942-lenavorites-are-scattered-in-tiny",
+  "doc": "04 History.docx",
+  "title": "Year 1942",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.piety.event.1942–2100-the-unifying-force-the-four",
+  "doc": "04 History.docx",
+  "title": "Year 1942–2100",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.piety.event.1942–2100-the-inquisition-appears-mostly",
+  "doc": "04 History.docx",
+  "title": "Year 1942–2100",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.piety.event.2100–3066-peak-reach-missions-carry-the",
+  "doc": "04 History.docx",
+  "title": "Year 2100–3066",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.cunning.tagline",
+  "doc": "04 History.docx",
+  "title": "The Age of Doubt — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "age.cunning.summary",
+  "doc": "04 History.docx",
+  "title": "The Age of Doubt — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "age.cunning.overview",
+  "doc": "04 History.docx",
+  "title": "The Age of Doubt — overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "age.cunning.event.3066-consolidating-the-small-orders-into",
+  "doc": "04 History.docx",
+  "title": "Year 3066",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.cunning.event.3066-the-false-god-manifests-on",
+  "doc": "04 History.docx",
+  "title": "Year 3066",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.cunning.event.3100–4516-the-inquisition-seizes-government-it",
+  "doc": "04 History.docx",
+  "title": "Year 3100–4516",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.cunning.event.3100–4516-the-paranoia-engine-the-inquisition",
+  "doc": "04 History.docx",
+  "title": "Year 3100–4516",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.cunning.event.3100–4516-the-ossensteins-little-known-until",
+  "doc": "04 History.docx",
+  "title": "Year 3100–4516",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.cunning.event.3300–4516-the-edges-break-off-the",
+  "doc": "04 History.docx",
+  "title": "Year 3300–4516",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.cunning.event.3300–4516-the-reign-of-the-puppetmasters",
+  "doc": "04 History.docx",
+  "title": "Year 3300–4516",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.influence.tagline",
+  "doc": "04 History.docx",
+  "title": "The Age of Renown — tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "age.influence.summary",
+  "doc": "04 History.docx",
+  "title": "The Age of Renown — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "age.influence.overview",
+  "doc": "04 History.docx",
+  "title": "The Age of Renown — overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "age.influence.event.4516-the-return-to-power-stable",
+  "doc": "04 History.docx",
+  "title": "Year 4516",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "age.influence.event.~4570s–4580s-the-present-day-a-generation",
+  "doc": "04 History.docx",
+  "title": "Year ~4570s–4580s",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "era.founding.summary",
+  "doc": "04 History.docx",
+  "title": "The Founding Era — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "era.ascension.summary",
+  "doc": "04 History.docx",
+  "title": "The Ascension Era — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "era.eminence.summary",
+  "doc": "04 History.docx",
+  "title": "The Eminence Era — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "era.zenith.summary",
+  "doc": "04 History.docx",
+  "title": "The Zenith Era — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "era.collapse.summary",
+  "doc": "04 History.docx",
+  "title": "The Collapse Era — summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.trusteki.tagline",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.trusteki.pitch",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.trusteki.summary",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.trusteki.overview",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.trusteki.codex",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "culture.trusteki.aspect.trade",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Trade",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "culture.trusteki.aspect.internal-conflict",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Internal conflict",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "culture.trusteki.aspect.winter-voyage",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Winter voyage",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "map.place.blighthold",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Blighthold",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.scarlet-forest",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Scarlet Forest",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.coloured-mountains",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Coloured Mountains",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.trusteki.relation.lenavorites",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Lenavorites — mixed with",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.trusteki.relation.sarkopekt",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Sarkopekt — ally",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.trusteki.relation.ithiss",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Ithiss — wary of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.trusteki.relation.vorghith",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Vorghith — preys on them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.trusteki.relation.madekites",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Madekites — supplies them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.trusteki.relation.kraghs",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Kraghs — depends on them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "flavour.monument.office-of-works",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Office of Works",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.manor-house",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Manor House",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.polish-house",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Polish House",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.port-authority",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Port Authority",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.wonder.the-grand-exchange",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "The Center of Commerce",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.wonder.high-chancery",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "The Grand Tribunal",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "culture.trusteki.quotes",
+  "doc": "Cultures\\Trusteki.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.ithiss.tagline",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.ithiss.pitch",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.ithiss.summary",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.ithiss.overview",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.ithiss.codex",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "culture.ithiss.aspect.trade",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Trade",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "map.place.dreadwood",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Dreadwood",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.crag-pass",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Crag Pass",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.ithiss.relation.shassolin",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Shassolin — preys on",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.ithiss.relation.prezish",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Prezish — supplies",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.ithiss.relation.trusteki",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Trusteki — preys on",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.ithiss.relation.lenavorites",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Lenavorites — seeks to convert them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "flavour.monument.thieves-guild",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Thieves' Guild",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.outlaw-rookery",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Outlaw Rookery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.whispering-undercroft",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Whispering Undercroft",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.outrider-intercept-post",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Outrider Intercept Post",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "culture.ithiss.quotes",
+  "doc": "Cultures\\Ithiss.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.prezish.tagline",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.prezish.pitch",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.prezish.summary",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.prezish.overview",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.prezish.codex",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "map.place.bay-of-pigs",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Bay of Pigs",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.marrow-shoals",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Marrow Shoals",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.prezish.relation.sarkopekt",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Sarkopekt — ally",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.prezish.relation.ithiss",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Ithiss — patron of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.prezish.relation.voldrastel",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Voldrastel — rival of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.prezish.relation.astravantheliad",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Astravantheliad — patron of them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.prezish.relation.ossensteins",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Ossensteins — controls them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "flavour.monument.aristocratic-court",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Aristocratic Court",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "culture.prezish.quotes",
+  "doc": "Cultures\\Prezish.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.voldrastel.tagline",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.voldrastel.pitch",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.voldrastel.summary",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.voldrastel.overview",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.voldrastel.codex",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "culture.voldrastel.aspect.role",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Role",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "culture.voldrastel.aspect.doctrine",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Doctrine",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "culture.voldrastel.aspect.strategy",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Strategy",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "culture.voldrastel.aspect.limits",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Limits",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "culture.voldrastel.aspect.pragmatism",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Pragmatism",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "map.place.the-twelfth-reach",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "The Twelfth Reach",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.voldrastel.relation.lenavorites",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Lenavorites — protects",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.voldrastel.relation.vorghith",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Vorghith — rival of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.voldrastel.relation.drakteni",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Drakteni — rival of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.voldrastel.relation.madekites",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Madekites — protects",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.voldrastel.relation.cailendroffs",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Cailendroffs — wary of them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.voldrastel.relation.prezish",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Prezish — rival of them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.voldrastel.quotes",
+  "doc": "Cultures\\Voldrastel.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.lenavorites.tagline",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.lenavorites.pitch",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.lenavorites.summary",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.lenavorites.overview",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.lenavorites.codex",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "culture.lenavorites.aspect.internal-conflict",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Internal conflict",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "map.place.lenaveron",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Lenaveron",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.tombs-of-the-old-gods",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Tombs of the Old Gods",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.lenavorites.relation.astravantheliad",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Astravantheliad — depends on",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.lenavorites.relation.belvareth",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Belvareth — reveres",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.lenavorites.relation.ossensteins",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Ossensteins — no relation with",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.lenavorites.relation.ithiss",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Ithiss — seeks to convert",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.lenavorites.relation.kraghs",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Kraghs — conditional toward them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.lenavorites.relation.trusteki",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Trusteki — mixed with them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.lenavorites.relation.voldrastel",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Voldrastel — protects them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.lenavorites.relation.shassolin",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Shassolin — preys on them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.lenavorites.relation.cailendroffs",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Cailendroffs — resents them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "flavour.monument.senate-hall",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Senate Hall",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.inquisitorial-palace",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Inquisitorial Palace",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.exalted-basilica",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Eternal Sepulchre",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.papal-palace",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Papal Palace",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.wonder.the-eternal-sepulchre",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "The Exalted Basilica",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "culture.lenavorites.quotes",
+  "doc": "Cultures\\Lenavorites.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.madekites.tagline",
+  "doc": "Cultures\\Madekites.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.madekites.pitch",
+  "doc": "Cultures\\Madekites.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.madekites.summary",
+  "doc": "Cultures\\Madekites.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.madekites.overview",
+  "doc": "Cultures\\Madekites.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.madekites.codex",
+  "doc": "Cultures\\Madekites.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "map.place.fair-whitewood",
+  "doc": "Cultures\\Madekites.docx",
+  "title": "Fair Whitewood",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.madekites.relation.voldrastel",
+  "doc": "Cultures\\Madekites.docx",
+  "title": "Voldrastel — protects",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.madekites.relation.trusteki",
+  "doc": "Cultures\\Madekites.docx",
+  "title": "Trusteki — supplies",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.madekites.relation.astravantheliad",
+  "doc": "Cultures\\Madekites.docx",
+  "title": "Astravantheliad — ally them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.madekites.relation.drakteni",
+  "doc": "Cultures\\Madekites.docx",
+  "title": "Drakteni — enemy of them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.madekites.quotes",
+  "doc": "Cultures\\Madekites.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.belvareth.tagline",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.belvareth.pitch",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.belvareth.summary",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.belvareth.overview",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.belvareth.codex",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "culture.belvareth.aspect.doctrine",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "Doctrine",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "culture.belvareth.aspect.limits",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "Limits",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "map.place.lost-woods",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "Lost Woods",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.wheat-fields",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "Wheat Fields",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.belvareth.relation.lenavorites",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "Lenavorites — preys on",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.belvareth.relation.kraghs",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "Kraghs — holds in contempt",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "event.the-pincer-of-dead-waters",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "The Pincer of Dead Waters",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "flavour.monument.preceptory-of-the-knight-s-templar",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "Sacred Preceptory",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "culture.belvareth.quotes",
+  "doc": "Cultures\\Belvareth.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.shassolin.tagline",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.shassolin.pitch",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.shassolin.summary",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.shassolin.overview",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.shassolin.codex",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "map.place.shallow-mire-quiet-hollow",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Shallow Mire / Quiet Hollow",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.strait-of-sorrow",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Strait of Sorrow",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.shassolin.relation.lenavorites",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Lenavorites — preys on",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.shassolin.relation.ithiss",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Ithiss — seeks to convert",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.shassolin.relation.astravantheliad",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Astravantheliad — tolerates them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.shassolin.relation.cailendroffs",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Cailendroffs — rival of them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.shassolin.relation.ossensteins",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Ossensteins — controls them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "flavour.monument.ossuary-crypt",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Ossuary Crypt",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.serfdom",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Serfdom",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "culture.shassolin.quotes",
+  "doc": "Cultures\\Shassolin.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.kraghs.tagline",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.kraghs.pitch",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.kraghs.summary",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.kraghs.overview",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.kraghs.codex",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "culture.kraghs.aspect.warbands",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Warbands",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "map.place.draggath-wastes",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Draggath Wastes",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.bleak-highlands",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Bleak Highlands",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.glen-of-pravak",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Glen of Pravak",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.cravencroft",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Cravencroft",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.kraghs.relation.lenavorites",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Lenavorites — conditional toward",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.kraghs.relation.belvareth",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Belvareth — reveres",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.kraghs.relation.trusteki",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Trusteki — depends on",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.kraghs.relation.sarkopekt",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Sarkopekt — no relation with them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.kraghs.relation.drakteni",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Drakteni — enemy of them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.kraghs.relation.vorghith",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Vorghith — enemy of them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "flavour.monument.royal-pavilion",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Royal Pavilion",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.marshal-tiltyard",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Marshal Tiltyard",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.ministry-of-military-strategy",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Ministry of Military Strategy",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.baggage-train",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Baggage Train",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.wonder.colossus",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Colossus",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "culture.kraghs.quotes",
+  "doc": "Cultures\\Kraghs.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.vorghith.tagline",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.vorghith.pitch",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.vorghith.summary",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.vorghith.overview",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.vorghith.codex",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "map.place.vogen-s-gallows",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Vogen's Gallows",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.vorghith.relation.kraghs",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Kraghs — enemy of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.vorghith.relation.trusteki",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Trusteki — preys on",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.vorghith.relation.voldrastel",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Voldrastel — preys on",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.vorghith.relation.astravantheliad",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Astravantheliad — preys on",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.vorghith.relation.drakteni",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Drakteni — preys on",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.vorghith.relation.sarkopekt",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Sarkopekt — enemy of them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "event.vogen",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Vogen",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.vorghith.quotes",
+  "doc": "Cultures\\Vorghith.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.drakteni.tagline",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.drakteni.pitch",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.drakteni.summary",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.drakteni.overview",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.drakteni.codex",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "map.place.heathport",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Heathport",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.drakenheart",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Drakenheart",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.hermit-s-row",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Hermit's Row",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.drakteni.relation.sarkopekt",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Sarkopekt — ally",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.drakteni.relation.astravantheliad",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Astravantheliad — ally",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.drakteni.relation.madekites",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Madekites — enemy of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.drakteni.relation.kraghs",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Kraghs — enemy of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.drakteni.relation.voldrastel",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Voldrastel — rival of them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.drakteni.relation.vorghith",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Vorghith — preys on them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "flavour.monument.advanced-blast-furnace",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Advanced Blast Furnace",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.artillery-park",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Ordnance Yard",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.imperial-palace",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Imperial Palace",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "culture.drakteni.quotes",
+  "doc": "Cultures\\Drakteni.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.cailendroffs.tagline",
+  "doc": "Cultures\\Cailendroffs.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.cailendroffs.pitch",
+  "doc": "Cultures\\Cailendroffs.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.cailendroffs.summary",
+  "doc": "Cultures\\Cailendroffs.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.cailendroffs.overview",
+  "doc": "Cultures\\Cailendroffs.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.cailendroffs.codex",
+  "doc": "Cultures\\Cailendroffs.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "map.place.cailendroff-isles",
+  "doc": "Cultures\\Cailendroffs.docx",
+  "title": "Cailendroff Isles",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.cailendroffs.relation.lenavorites",
+  "doc": "Cultures\\Cailendroffs.docx",
+  "title": "Lenavorites — resents",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.cailendroffs.relation.astravantheliad",
+  "doc": "Cultures\\Cailendroffs.docx",
+  "title": "Astravantheliad — rival of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.cailendroffs.relation.shassolin",
+  "doc": "Cultures\\Cailendroffs.docx",
+  "title": "Shassolin — rival of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.cailendroffs.relation.sarkopekt",
+  "doc": "Cultures\\Cailendroffs.docx",
+  "title": "Sarkopekt — wary of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.cailendroffs.relation.voldrastel",
+  "doc": "Cultures\\Cailendroffs.docx",
+  "title": "Voldrastel — wary of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.cailendroffs.quotes",
+  "doc": "Cultures\\Cailendroffs.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.sarkopekt.tagline",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.sarkopekt.pitch",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.sarkopekt.summary",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.sarkopekt.overview",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.sarkopekt.codex",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "map.place.ivory-isle",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Ivory Isle",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.dead-waters",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Dead Waters",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.bay-of-lost-hope",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Bay of Lost Hope",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "map.place.wharf-of-st-brannoch",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Wharf of St. Brannoch",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.sarkopekt.relation.drakteni",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Drakteni — ally",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.sarkopekt.relation.prezish",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Prezish — ally",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.sarkopekt.relation.vorghith",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Vorghith — enemy of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.sarkopekt.relation.kraghs",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Kraghs — no relation with",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.sarkopekt.relation.trusteki",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Trusteki — ally",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.sarkopekt.relation.cailendroffs",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Cailendroffs — wary of them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "event.mason-king-karalius-ii",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Mason-King Karalius II",
+  "words": "a line or a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.sarkopekt.quotes",
+  "doc": "Cultures\\Sarkopekt.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.astravantheliad.tagline",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.astravantheliad.pitch",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.astravantheliad.summary",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.astravantheliad.overview",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.astravantheliad.codex",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "culture.astravantheliad.aspect.the-fund",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "The fund",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "culture.astravantheliad.aspect.their-army",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Their army",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "culture.astravantheliad.aspect.governance",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Governance",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "culture.astravantheliad.aspect.diplomacy",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Diplomacy",
+  "words": "a paragraph or two",
+  "max_words": 250
+ },
+ {
+  "id": "map.place.vaelohk",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Vaelohk",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.astravantheliad.relation.lenavorites",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Lenavorites — depends on",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.astravantheliad.relation.prezish",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Prezish — patron of",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.astravantheliad.relation.shassolin",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Shassolin — tolerates",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.astravantheliad.relation.cailendroffs",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Cailendroffs — tolerates",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.astravantheliad.relation.ossensteins",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Ossensteins — denies",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.astravantheliad.relation.madekites",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Madekites — ally",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.astravantheliad.relation.drakteni",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Drakteni — ally them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.astravantheliad.relation.vorghith",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Vorghith — preys on them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.astravantheliad.quotes",
+  "doc": "Cultures\\Astravantheliad.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "culture.ossensteins.tagline",
+  "doc": "Cultures\\Ossensteins.docx",
+  "title": "Tagline",
+  "words": "up to 15 words",
+  "max_words": 15
+ },
+ {
+  "id": "culture.ossensteins.pitch",
+  "doc": "Cultures\\Ossensteins.docx",
+  "title": "Pitch",
+  "words": "40–80 words",
+  "max_words": 80
+ },
+ {
+  "id": "culture.ossensteins.summary",
+  "doc": "Cultures\\Ossensteins.docx",
+  "title": "Summary",
+  "words": "40–60 words",
+  "max_words": 60
+ },
+ {
+  "id": "culture.ossensteins.overview",
+  "doc": "Cultures\\Ossensteins.docx",
+  "title": "Overview",
+  "words": "150–300 words",
+  "max_words": 300
+ },
+ {
+  "id": "culture.ossensteins.codex",
+  "doc": "Cultures\\Ossensteins.docx",
+  "title": "Codex entry",
+  "words": "1–5 pages",
+  "max_words": null
+ },
+ {
+  "id": "map.place.prophet-s-landing",
+  "doc": "Cultures\\Ossensteins.docx",
+  "title": "Prophet's Landing",
+  "words": "a paragraph",
+  "max_words": 200
+ },
+ {
+  "id": "culture.ossensteins.relation.prezish",
+  "doc": "Cultures\\Ossensteins.docx",
+  "title": "Prezish — controls",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.ossensteins.relation.shassolin",
+  "doc": "Cultures\\Ossensteins.docx",
+  "title": "Shassolin — controls",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.ossensteins.relation.lenavorites",
+  "doc": "Cultures\\Ossensteins.docx",
+  "title": "Lenavorites — no relation with them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "culture.ossensteins.relation.astravantheliad",
+  "doc": "Cultures\\Ossensteins.docx",
+  "title": "Astravantheliad — denies them",
+  "words": "a paragraph",
+  "max_words": 150
+ },
+ {
+  "id": "flavour.monument.studium-generale",
+  "doc": "Cultures\\Ossensteins.docx",
+  "title": "Studium Generale",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "culture.ossensteins.quotes",
+  "doc": "Cultures\\Ossensteins.docx",
+  "title": "Voices",
+  "words": "1–3 short quotes, each with its speaker",
+  "max_words": 90
+ },
+ {
+  "id": "flavour.holding.archery-butts",
+  "doc": "05 Flavour.docx",
+  "title": "Archery Butts",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.armory",
+  "doc": "05 Flavour.docx",
+  "title": "Armory",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.blacksmith",
+  "doc": "05 Flavour.docx",
+  "title": "Blacksmith",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.buckler-school",
+  "doc": "05 Flavour.docx",
+  "title": "Buckler School",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.list-yard",
+  "doc": "05 Flavour.docx",
+  "title": "Festival & Games",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.fletchery",
+  "doc": "05 Flavour.docx",
+  "title": "Fletchery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.forge",
+  "doc": "05 Flavour.docx",
+  "title": "Forge",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.gilded-foundry",
+  "doc": "05 Flavour.docx",
+  "title": "Gilded Foundry",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.joinery",
+  "doc": "05 Flavour.docx",
+  "title": "Joinery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.master-workshop",
+  "doc": "05 Flavour.docx",
+  "title": "Master Workshop",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.pavisiers-yard",
+  "doc": "05 Flavour.docx",
+  "title": "Pavisiers' Yard",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.shieldwright",
+  "doc": "05 Flavour.docx",
+  "title": "Shieldwright",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.skirmish-field",
+  "doc": "05 Flavour.docx",
+  "title": "Skirmish Field",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.stable",
+  "doc": "05 Flavour.docx",
+  "title": "Stable",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.tannery",
+  "doc": "05 Flavour.docx",
+  "title": "Tannery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.training-grounds",
+  "doc": "05 Flavour.docx",
+  "title": "Training Grounds",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.alchemy",
+  "doc": "05 Flavour.docx",
+  "title": "Alchemy",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.artisan-workshop",
+  "doc": "05 Flavour.docx",
+  "title": "Artisan Workshop",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.court-artists",
+  "doc": "05 Flavour.docx",
+  "title": "Court Artists",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.courtyard",
+  "doc": "05 Flavour.docx",
+  "title": "Courtyard",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.emporium",
+  "doc": "05 Flavour.docx",
+  "title": "Emporium",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.esteemed-bank",
+  "doc": "05 Flavour.docx",
+  "title": "Esteemed Bank",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.finery",
+  "doc": "05 Flavour.docx",
+  "title": "Finery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.fish-weir",
+  "doc": "05 Flavour.docx",
+  "title": "Fish Weir",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.harbor",
+  "doc": "05 Flavour.docx",
+  "title": "Harbor",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.jewelry-foundry",
+  "doc": "05 Flavour.docx",
+  "title": "Jewelry Foundry",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.market-square",
+  "doc": "05 Flavour.docx",
+  "title": "Market Square",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.merchant-quarter",
+  "doc": "05 Flavour.docx",
+  "title": "Merchant Quarter",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.money-lending",
+  "doc": "05 Flavour.docx",
+  "title": "Money Lending",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.shipyard",
+  "doc": "05 Flavour.docx",
+  "title": "Shipyard",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.spice-merchant",
+  "doc": "05 Flavour.docx",
+  "title": "Spice Merchant",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.academy",
+  "doc": "05 Flavour.docx",
+  "title": "Academy",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.bell-tower",
+  "doc": "05 Flavour.docx",
+  "title": "Bell Tower",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.embassy",
+  "doc": "05 Flavour.docx",
+  "title": "Chancery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.collegium-archives",
+  "doc": "05 Flavour.docx",
+  "title": "Collegium Archives",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.courier-network",
+  "doc": "05 Flavour.docx",
+  "title": "Courier Network",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.inn",
+  "doc": "05 Flavour.docx",
+  "title": "Inn",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.jester-s-court",
+  "doc": "05 Flavour.docx",
+  "title": "Jester's Court",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.university",
+  "doc": "05 Flavour.docx",
+  "title": "University",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.abbey",
+  "doc": "05 Flavour.docx",
+  "title": "Abbey",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.apothecary",
+  "doc": "05 Flavour.docx",
+  "title": "Apothecary",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.chandlery",
+  "doc": "05 Flavour.docx",
+  "title": "Chandlery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.episcopal-court",
+  "doc": "05 Flavour.docx",
+  "title": "Episcopal Court",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.execution-dock",
+  "doc": "05 Flavour.docx",
+  "title": "Execution Dock",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.hospitaller",
+  "doc": "05 Flavour.docx",
+  "title": "Hospitaller",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.infirmary",
+  "doc": "05 Flavour.docx",
+  "title": "Infirmary",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.interrogation-chambers",
+  "doc": "05 Flavour.docx",
+  "title": "Interrogation Chambers",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.monastery",
+  "doc": "05 Flavour.docx",
+  "title": "Monastery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.pilgrimage-site",
+  "doc": "05 Flavour.docx",
+  "title": "Pilgrimage Site",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.priory",
+  "doc": "05 Flavour.docx",
+  "title": "Priory",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.reliquary",
+  "doc": "05 Flavour.docx",
+  "title": "Reliquary Sanctum",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.stew-pond",
+  "doc": "05 Flavour.docx",
+  "title": "Stew Pond",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.unforgotten-shrine",
+  "doc": "05 Flavour.docx",
+  "title": "Unforgotten Shrine",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.animal-husbandry",
+  "doc": "05 Flavour.docx",
+  "title": "Animal Husbandry",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.arable-land",
+  "doc": "05 Flavour.docx",
+  "title": "Arable Land",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.arboretum",
+  "doc": "05 Flavour.docx",
+  "title": "Arboretum",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.avenery",
+  "doc": "05 Flavour.docx",
+  "title": "Avenery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.bakery",
+  "doc": "05 Flavour.docx",
+  "title": "Bakery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.brewhouse",
+  "doc": "05 Flavour.docx",
+  "title": "Brewhouse",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.cidery",
+  "doc": "05 Flavour.docx",
+  "title": "Cidery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.farriery",
+  "doc": "05 Flavour.docx",
+  "title": "Farriery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.herb-garden",
+  "doc": "05 Flavour.docx",
+  "title": "Herb Garden",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.meadery",
+  "doc": "05 Flavour.docx",
+  "title": "Meadery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.mill",
+  "doc": "05 Flavour.docx",
+  "title": "Mill",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.orchard",
+  "doc": "05 Flavour.docx",
+  "title": "Orchard",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.plant-nursery",
+  "doc": "05 Flavour.docx",
+  "title": "Plant Nursery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.saddlery",
+  "doc": "05 Flavour.docx",
+  "title": "Saddlery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.vine-nursery",
+  "doc": "05 Flavour.docx",
+  "title": "Vine Nursery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.vineyard",
+  "doc": "05 Flavour.docx",
+  "title": "Vineyard",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.winery",
+  "doc": "05 Flavour.docx",
+  "title": "Winery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.abatis-field",
+  "doc": "05 Flavour.docx",
+  "title": "Abatis Field",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.battery-park",
+  "doc": "05 Flavour.docx",
+  "title": "Battery Park",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.butchery",
+  "doc": "05 Flavour.docx",
+  "title": "Butchery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.caravanery",
+  "doc": "05 Flavour.docx",
+  "title": "Caravanery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.charcoal-burner",
+  "doc": "05 Flavour.docx",
+  "title": "Charcoal Burner",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.coliseum",
+  "doc": "05 Flavour.docx",
+  "title": "Coliseum",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.conditioning-field",
+  "doc": "05 Flavour.docx",
+  "title": "Conditioning Field",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.sail-loft",
+  "doc": "05 Flavour.docx",
+  "title": "Galley Slips",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.grand-tournament",
+  "doc": "05 Flavour.docx",
+  "title": "Grand Tournament",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.levy-hall",
+  "doc": "05 Flavour.docx",
+  "title": "Levy Hall",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.ropewalk",
+  "doc": "05 Flavour.docx",
+  "title": "Marine Barracks",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.siege-camp",
+  "doc": "05 Flavour.docx",
+  "title": "Siege Camp",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.siege-works",
+  "doc": "05 Flavour.docx",
+  "title": "Siege Works",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.smokehouse",
+  "doc": "05 Flavour.docx",
+  "title": "Smokehouse",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.war-college",
+  "doc": "05 Flavour.docx",
+  "title": "War College",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.apiary",
+  "doc": "05 Flavour.docx",
+  "title": "Apiary",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.forestry",
+  "doc": "05 Flavour.docx",
+  "title": "Carpentry",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.fishmongery",
+  "doc": "05 Flavour.docx",
+  "title": "Fishmongery",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.furnace",
+  "doc": "05 Flavour.docx",
+  "title": "Furnace",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.peat-bog",
+  "doc": "05 Flavour.docx",
+  "title": "Peat Bog",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.quarry",
+  "doc": "05 Flavour.docx",
+  "title": "Quarry",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.salt-works",
+  "doc": "05 Flavour.docx",
+  "title": "Salt Works",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.beacon-towers",
+  "doc": "05 Flavour.docx",
+  "title": "Beacon Towers",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.black-market",
+  "doc": "05 Flavour.docx",
+  "title": "Black Market",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.charnel-house",
+  "doc": "05 Flavour.docx",
+  "title": "Charnel House",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.cipher-chamber",
+  "doc": "05 Flavour.docx",
+  "title": "Cipher Chamber",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.corsair-haven",
+  "doc": "05 Flavour.docx",
+  "title": "Corsair Haven",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.dark-scriptorium",
+  "doc": "05 Flavour.docx",
+  "title": "Dark Scriptorium",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.false-lights",
+  "doc": "05 Flavour.docx",
+  "title": "False Lights",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.forgery-workshop",
+  "doc": "05 Flavour.docx",
+  "title": "Forgery Workshop",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.forgotten-catacombs",
+  "doc": "05 Flavour.docx",
+  "title": "Forgotten Catacombs",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.plague-pit",
+  "doc": "05 Flavour.docx",
+  "title": "Plague Pit",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.rogue-network",
+  "doc": "05 Flavour.docx",
+  "title": "Rogue Network",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.secret-cellar",
+  "doc": "05 Flavour.docx",
+  "title": "Secret Cellar",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.smuggler-s-nook",
+  "doc": "05 Flavour.docx",
+  "title": "Smuggler's Nook",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.syndicate-hub",
+  "doc": "05 Flavour.docx",
+  "title": "Syndicate Hub",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.toll-house",
+  "doc": "05 Flavour.docx",
+  "title": "Toll House",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.toxicarium",
+  "doc": "05 Flavour.docx",
+  "title": "Toxicarium",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.castle-hall",
+  "doc": "05 Flavour.docx",
+  "title": "Castle Hall",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.citadel",
+  "doc": "05 Flavour.docx",
+  "title": "Citadel",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.college-of-engineering",
+  "doc": "05 Flavour.docx",
+  "title": "College of Engineering",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.cooperage",
+  "doc": "05 Flavour.docx",
+  "title": "Cooperage",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.fortified-church",
+  "doc": "05 Flavour.docx",
+  "title": "Fortified Church",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.storehouse",
+  "doc": "05 Flavour.docx",
+  "title": "Labor Fief",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.masonry",
+  "doc": "05 Flavour.docx",
+  "title": "Masonry",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.masons-guild",
+  "doc": "05 Flavour.docx",
+  "title": "Masons' Guild",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.supply-depot",
+  "doc": "05 Flavour.docx",
+  "title": "Supply Depot",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.census-hall",
+  "doc": "05 Flavour.docx",
+  "title": "Tally House",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.tenebrous-oubliette",
+  "doc": "05 Flavour.docx",
+  "title": "Tenebrous Oubliette",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.trade-guild",
+  "doc": "05 Flavour.docx",
+  "title": "Trade Guild",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.burgages",
+  "doc": "05 Flavour.docx",
+  "title": "Villein Hovels",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.holding.workyard",
+  "doc": "05 Flavour.docx",
+  "title": "Workyard",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.black-hold",
+  "doc": "05 Flavour.docx",
+  "title": "Black Hold",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.sacristy-redoubt",
+  "doc": "05 Flavour.docx",
+  "title": "Sacristy Redoubt",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.court-armoury",
+  "doc": "05 Flavour.docx",
+  "title": "Court Armoury",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.ballistarium",
+  "doc": "05 Flavour.docx",
+  "title": "Ballistarium",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.college-of-arms",
+  "doc": "05 Flavour.docx",
+  "title": "College of Arms",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.monument.fleet-anchorage",
+  "doc": "05 Flavour.docx",
+  "title": "Merchant Armoury",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.edict.sovereign-standing",
+  "doc": "05 Flavour.docx",
+  "title": "Sovereign Standing",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.edict.monument",
+  "doc": "05 Flavour.docx",
+  "title": "Monument",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.edict.wonder",
+  "doc": "05 Flavour.docx",
+  "title": "Wonder",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.edict.wealth",
+  "doc": "05 Flavour.docx",
+  "title": "Wealth",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.edict.vassalize",
+  "doc": "05 Flavour.docx",
+  "title": "Vassalize",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.edict.living-saints",
+  "doc": "05 Flavour.docx",
+  "title": "Living Saints",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.edict.imperium",
+  "doc": "05 Flavour.docx",
+  "title": "Imperium",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.edict.duress",
+  "doc": "05 Flavour.docx",
+  "title": "Duress",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.edict.last-alliance-standing",
+  "doc": "05 Flavour.docx",
+  "title": "Last Alliance Standing",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.retinue.levy",
+  "doc": "05 Flavour.docx",
+  "title": "Levies",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.retinue.man-at-arms",
+  "doc": "05 Flavour.docx",
+  "title": "Warriors",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.retinue.marines",
+  "doc": "05 Flavour.docx",
+  "title": "Marines",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.retinue.sergeant",
+  "doc": "05 Flavour.docx",
+  "title": "Men-at-Arms",
+  "words": "one or two sentences",
+  "max_words": 40
+ },
+ {
+  "id": "flavour.retinue.knight-templar",
+  "doc": "05 Flavour.docx",
+  "title": "White Princes",
+  "words": "one or two sentences",
+  "max_words": 40
+ }
+]
