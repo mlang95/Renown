@@ -1808,6 +1808,8 @@ function goldBreak(b,season){return withBoard(b,()=>{const have=new Set(Object.k
   if(E){cost.length=0;   // seasonal: every bill in bill_season, at its Winter values
     if(sea===E.bill_season){if(m.winterHold)cost.push(["Holdings ×"+nh+" (Winter)",-m.winterHold]);if(m.winterInfra)cost.push(["Infrastructure & Wonders ×"+ni+" (Winter)",-m.winterInfra]);
       if(m.winterDues)cost.push([UPKEEP()+" −X",m.winterDues]);
+      {const pu=(m.winterUp||0)-(m.winterHold||0)-(m.winterInfra||0)+(m.winterDues||0);   // Public Order band Upkeep +X (Impoverished), already in winterUp (Dec 14 2026)
+        if(pu>0){const ps=poUpkeepMod(S.po||0,S).src.filter(s=>/\s\+\d/.test(s)).map(s=>s.replace(/\s+\+\d.*$/,"")).join(", ");cost.push([UPKEEP()+" +X"+(ps?" ("+ps+")":""),-pu]);}}
       if(m.winterArmyGross)cost.push(["Armies ×"+S.armies.length+" (Winter)",-m.winterArmyGross]);if(m.winterArmyGross!==m.winterArmy)cost.push([SUPPLY()+" ±X",m.winterArmyGross-m.winterArmy]);}}
   const dc=declineGold(S,tTurn()+(sea!==curSeason()?1:0));if(dc)cost.push(["Decline"+(declineArmies(S)?" (Armies ×"+declineArmies(S)+")":""),-dc]);
   return {inc,cost,sea,net:seasonBase(m,sea)+sa+tx+tr-dc};});}

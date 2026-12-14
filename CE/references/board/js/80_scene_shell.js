@@ -314,11 +314,25 @@ function renderHUD(){const el=document.getElementById("hud");if(!el)return;const
     cell("--influence","Influence",(left!=null?left:hudSign(h.infl).replace("\u00b1","")),"infl","Influence you have this turn"+(left!=null?" (gain "+h.infl+")":""))+
     cell("--envoy","Envoys",h.env+'<span class="hapx"><i>'+cTag()[0]+eraActions(true)+'</i><i>P'+eraActions(false)+'</i></span>',"env","Envoys this turn · "+(RFM?"Works actions (W)":"actions per Council Envoy (C)")+" / actions per Envoy (P)")+
     cell("--income wide","Public Order",(h.po>0?"+":"")+h.po+' <small>'+esc(h.band)+'</small> <small class="up">F'+h.faith+'</small><small class="dn">D'+h.doubt+'</small>',"po",poTip)+
-    cell("--craft","Craft",h.craft,"craft","Craft X")+
-    '<div class="hc wide'+(HPOP==="dom"?' on':'')+'" style="--hcol:var(--build)" data-pop="dom" title="Domain values (colour = Standing)"><span class="hl">Domains</span><span class="hv hdom">'+dom+'</span></div>'+
+    '<span class="hbr"></span><div class="hc wide'+(HPOP==="dom"?' on':'')+'" style="--hcol:var(--build)" data-pop="dom" title="Domain values (colour = Standing)"><span class="hl">Domains</span><span class="hv hdom">'+dom+'</span></div>'+
     cell("--battle","Armies",h.armies+(h.armyCap!=null?"/"+h.armyCap:""),"armies","Armies / Era cap")+
     cell("--season","Settlements",h.setts+(h.settCap!=null?"/"+h.settCap:"")+' <small>W'+h.wu.u+'/'+h.wu.c+'</small>',"setts","Settlements / Era cap · Wards used / available")+
-    cell("--order","Renown",h.edicts+(lead?" ★":""),"edicts","Renown earned"+(bst?" · most "+bst:""))+'</div>';}
+    cell("--order","Renown",h.edicts+(lead?" ★":""),"edicts","Renown earned"+(bst?" · most "+bst:""))+'</div>'+hudMoneyRow(p,h);}
+// HUD third row (designer, Dec 14 2026): each Season's gold under its tree (current outlined, next tinted, Winter's bill), the year,
+// Craft and Extort (what you collect / pay at the Extort step). Click a Season for its lines.
+function hudSeasons(b){const E=seasonEcon(),cur=curSeason(),O0=SEAS_ORDER.length?SEAS_ORDER:SEASONS,ci=Math.max(0,O0.indexOf(cur)),O=O0.slice(ci).concat(O0.slice(0,ci)),nx=O[1%O.length];   // from this Season on
+  return O.map(s=>{const g=goldBreak(b,s);return {s,g,net:g.net,bill:g.cost.reduce((a,x)=>a+x[1],0),cur:s===cur,next:s===nx&&!!E};});}
+function hudMoneyRow(p,h){const b=p.board,I=DATA.icons||{},cls=v=>v>0?"up":v<0?"dn":"",K=v=>v?fmtK(v):"0";   // compact (4k, 5.5k); exact figures in the hover
+  const c=(col,x,lab,val,pop,tip,ico)=>'<div class="hc'+(x?' '+x:'')+(HPOP===pop?' on':'')+'" style="--hcol:var('+col+')" data-pop="'+esc(pop)+'" title="'+esc(tip||"")+'">'+(ico?'<span class="hi">'+ico+'</span>':'')+'<span class="hl">'+lab+'</span><span class="hv">'+val+'</span></div>';
+  let out="";
+  if(seasonEcon()){const S4=hudSeasons(b),yr=S4.reduce((a,x)=>a+x.net,0);
+    out+=S4.map(x=>c("--season","hsea"+(x.cur?" cur":"")+(x.next?" nx":""),x.s,'<b class="'+cls(x.net)+'">'+K(x.net)+'</b>'+(x.bill?' <small class="dn">bill '+K(x.bill)+'</small>':''),
+        "sea:"+x.s,goldBreakTxt(x.g)+(x.cur?"\n(this Season)":x.next?"\n(next Season)":""),I[x.s.toLowerCase()])).join("")+
+      c("--order","","Year",'<b class="'+cls(yr)+'">'+K(yr)+'</b>',"year","The four Seasons' gold together: "+hudSign(yr),I.gold);}
+  let ex={i:0,o:0};try{extortFlows(p).forEach(r=>{if(r.dir==="in")ex.i+=+r.t||0;else ex.o+=+r.t||0;});}catch(e){}
+  out+=c("--craft","","Craft",h.craft,"craft","Craft X",I.craft)+
+    c("--craft","","Extort",K(ex.i-ex.o)+(ex.i&&ex.o?' <small>in '+fmtK(ex.i)+' · out '+fmtK(-ex.o)+'</small>':''),"extort","Extort at the next Extort step: collected "+fmtG(ex.i)+" / paid "+fmtG(ex.o),I.extort);
+  return '<div class="hrow hmoney">'+out+'</div>';}
 // Turn · (Year) · Age — Age, starting Year and (Age of Renown) each player's Rising are picked during setup
 function ageStripHTML(){const a=ageRec(),y=curYear(),edit=firstHostOpen()&&canHost(),me=meP();
   let h='<span class="ts-i"><span class="note">Turn</span> <b>'+tTurn()+'</b>'+(y!=null?' <span class="note">(Year '+y+')</span>':'');

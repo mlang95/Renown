@@ -212,7 +212,39 @@ function mapSprDefs(){if(MAP_SPR_DEFS!=null)return MAP_SPR_DEFS;let d="";const P
     d+='<symbol id="'+mapSprId(k)+'" viewBox="0 0 '+w+' '+rows.length+'" shape-rendering="crispEdges">'+
       Object.keys(by).map(ch=>'<path d="'+by[ch]+'" fill="'+(ter&&TV[ch]?TV[ch]:ch==="p"||ch==="P"?"currentColor":(P[ch]||"#f0f"))+'"/>'+
         (ch==="P"&&!ter?'<path d="'+by[ch]+'" fill="#000" fill-opacity=".3"/>':'')).join("")+'</symbol>';});   // P = owner colour in shade
+  d+=EDICT_FX_DEFS;
   return MAP_SPR_DEFS=d;}
+// Edicts in progress on the map (designer, Dec 14 2026): a player held under Duress has every Settlement on fire (two flicker frames,
+// smoke); a player whose Living Saints timer runs has a holy glow and rays on every Settlement. The hover names who applies Duress.
+// Wealth (designer, Dec 14 2026): the Settlement as it is, ringed by stacks and a pile of gold coins
+const EDICT_FX_FLAME=[["..f...",".fyf..",".fyyf.","fyyyf.","fFyFf.",".FFF.."],["...f..","..fyf.",".fyyf.",".fyyyf",".fFyFf","..FFF."]],
+  EDICT_FX_COINS={tall:[".kkkkk.","kWyyyyk","koooook","kyyyyYk","koooook","kyyyyYk","koooook","kyyyyYk","koooook",".kkkkk."],
+    short:[".kkkkk.","kWyyyyk","koooook","kyyyyYk","koooook",".kkkkk."],
+    pile:["...kkk...","..kWyyk..",".kyyoyYk.","kyoyyyoYk","kooyoyook",".kkkkkkk."]},
+  EDICT_FX_COL={f:"#ff8a2a",F:"#d0601a",y:"#ffd84a",Y:"#e9b83a",o:"#a8781e",W:"#fff4c8",k:"#4a3010"};
+const efxSym=(id,rows)=>'<symbol id="'+id+'" viewBox="0 0 '+rows[0].length+' '+rows.length+'" shape-rendering="crispEdges">'+rows.map((r,y)=>[...r].map((c,x)=>EDICT_FX_COL[c]?'<rect x="'+x+'" y="'+y+'" width="1.02" height="1.02" fill="'+EDICT_FX_COL[c]+'"/>':'').join("")).join("")+'</symbol>';
+const EDICT_FX_DEFS=EDICT_FX_FLAME.map((rows,i)=>efxSym("efx-fl"+i,rows)).join("")+Object.keys(EDICT_FX_COINS).map(k=>efxSym("efx-c-"+k,EDICT_FX_COINS[k])).join("")+
+  '<radialGradient id="efx-glow"><stop offset="0" stop-color="#fff6c8" stop-opacity=".95"/><stop offset=".45" stop-color="#ffe9a0" stop-opacity=".45"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>';
+function edictFx(pl){if(!pl||!pl.board)return null;const b=pl.board,du=b.duress||{},ids=Object.keys(du).filter(id=>pById(id));
+  const sa=EDICTS["Living Saints"]&&!edictClosed(b,"Living Saints")?+((b.edictTimers||{})["Living Saints"])||0:0;
+  const we=EDICTS.Wealth&&!edictClosed(b,"Wealth")?+((b.edictTimers||{}).Wealth)||0:0;
+  if(!ids.length&&!sa&&!we)return null;return {duress:ids.map(id=>({p:pById(id),t:+du[id]||0})),saints:sa,wealth:we};}
+function edictFxTxt(pl){const f=edictFx(pl);if(!f)return "";const L=edictTimerLen(EDICTS.Duress||{}),S=edictTimerLen(EDICTS["Living Saints"]||{});
+  return (f.duress.length?" · Duress "+f.duress.map(x=>x.t+"/"+L+" by "+x.p.name).join(", "):"")+(f.saints?" · Living Saints "+f.saints+"/"+S:"")+(f.wealth?" · Wealth "+f.wealth+"/"+edictTimerLen(EDICTS.Wealth||{}):"");}
+function edictFxBehind(pl,cx,cy,R){const f=edictFx(pl);if(!f||!f.saints)return "";
+  return '<circle class="efx-glow" cx="'+cx.toFixed(1)+'" cy="'+(cy-R*.08).toFixed(1)+'" r="'+(R*1.3).toFixed(1)+'" fill="url(#efx-glow)" pointer-events="none"/>';}
+function edictFxFront(pl,cx,cy,R){const f=edictFx(pl);if(!f)return "";let s="";const top=cy+R*.62-R*1.5;
+  if(f.saints)s+='<circle class="efx-glow efx-lit" cx="'+cx.toFixed(1)+'" cy="'+(cy-R*.2).toFixed(1)+'" r="'+(R*.85).toFixed(1)+'" fill="url(#efx-glow)" pointer-events="none"/>'+   // light over the Settlement itself
+    '<g class="efx-rays" stroke="#fff6c8" stroke-width="'+(R*.07).toFixed(1)+'" stroke-linecap="square" pointer-events="none">'+[[0,-1.05,0,-1.6],[-.45,-.95,-.8,-1.35],[.45,-.95,.8,-1.35],[-.8,-.55,-1.15,-.7],[.8,-.55,1.15,-.7]].map(([a,b,c,d])=>'<line x1="'+(cx+a*R).toFixed(1)+'" y1="'+(cy+b*R).toFixed(1)+'" x2="'+(cx+c*R).toFixed(1)+'" y2="'+(cy+d*R).toFixed(1)+'"/>').join("")+'</g>';
+  if(f.wealth){const u=R*.05;   // one sprite pixel
+    [["tall",-.95,-.05],["short",.55,.12],["pile",-.3,.42],["short",-.62,.38]].forEach(([k,dx,dy])=>{const rows=EDICT_FX_COINS[k];
+      s+='<use href="#efx-c-'+k+'" x="'+(cx+dx*R).toFixed(1)+'" y="'+(cy+dy*R).toFixed(1)+'" width="'+(rows[0].length*u).toFixed(1)+'" height="'+(rows.length*u).toFixed(1)+'" pointer-events="none"/>';});
+    [[-.82,-.02],[.66,.15],[-.15,.45]].forEach(([dx,dy],i)=>{const gx=cx+dx*R,gy=cy+dy*R;
+      s+='<g class="efx-glint" style="animation-delay:-'+(i*.7).toFixed(1)+'s" pointer-events="none"><rect x="'+(gx-u/2).toFixed(1)+'" y="'+(gy-u*3).toFixed(1)+'" width="'+u.toFixed(1)+'" height="'+(u*7).toFixed(1)+'" fill="#fff4c8"/><rect x="'+(gx-u*3).toFixed(1)+'" y="'+(gy-u/2).toFixed(1)+'" width="'+(u*7).toFixed(1)+'" height="'+u.toFixed(1)+'" fill="#fff4c8"/></g>';});}
+  if(f.duress.length){const w=R*.42;[[-.42,-.5],[.3,-.68],[-.05,-.15]].forEach(([dx,dy],i)=>{const x=(cx+dx*R-w/2).toFixed(1),y=(cy+dy*R-w/2).toFixed(1);
+      s+='<g class="efx-fire" style="animation-delay:-'+(i*.17).toFixed(2)+'s" pointer-events="none"><use class="fa" href="#efx-fl0" x="'+x+'" y="'+y+'" width="'+w.toFixed(1)+'" height="'+w.toFixed(1)+'"/><use class="fb" href="#efx-fl1" x="'+x+'" y="'+y+'" width="'+w.toFixed(1)+'" height="'+w.toFixed(1)+'"/></g>';});
+    s+='<g class="efx-smoke" pointer-events="none"><circle cx="'+(cx+R*.08).toFixed(1)+'" cy="'+(top+R*.1).toFixed(1)+'" r="'+(R*.12).toFixed(1)+'" fill="#6a6058" fill-opacity=".55"/><circle cx="'+(cx+R*.2).toFixed(1)+'" cy="'+(top-R*.15).toFixed(1)+'" r="'+(R*.16).toFixed(1)+'" fill="#6a6058" fill-opacity=".35"/></g>';}
+  return s;}
 // pixel terrain: relief tones mixed toward white/black from the hex fill (multiplying barely moves dark climates)
 function tMix(hex,to,t){const a=parseInt(hex.slice(1),16),b=parseInt(to.slice(1),16),f=s=>Math.round((a>>s&255)*(1-t)+(b>>s&255)*t);
   return "#"+[16,8,0].map(s=>f(s).toString(16).padStart(2,"0")).join("");}
@@ -653,7 +685,8 @@ function mapLayers(M){
     const pl=D.players.find(pp=>pp.id===cell.player),col=pl?pl.color:"#888";
     const unl=pl&&!(cell.type==="Army"?cellArmy(k).a:cellSett(k).s);
     const sk=cell.type==="Army"?"army:"+(((cellArmy(k).a||{}).retinue)||BANDIT_DEFAULT_RETINUE):"map:"+cell.type;
-    s+=(pix&&SPR.S[sk]?settBehind(cell,k,cx,cy,R)+mapSpr(sk,cx,cy,R,col,unl)+(cell.type!=="Army"&&pl?mapBanner(pl,cx,cy,R):'')+(cell.blocked?'<text x="'+(cx-R*.98).toFixed(1)+'" y="'+(cy-R*.5).toFixed(1)+'" font-size="9" font-weight="700" fill="#fff" stroke="#111" stroke-width=".4" pointer-events="none">⊘</text>':''):
+    const efx=cell.type!=="Army"&&pl&&!unl;
+    s+=(pix&&SPR.S[sk]?(efx?edictFxBehind(pl,cx,cy,R):'')+settBehind(cell,k,cx,cy,R)+mapSpr(sk,cx,cy,R,col,unl)+(efx?edictFxFront(pl,cx,cy,R):'')+(cell.type!=="Army"&&pl?mapBanner(pl,cx,cy,R):'')+(cell.blocked?'<text x="'+(cx-R*.98).toFixed(1)+'" y="'+(cy-R*.5).toFixed(1)+'" font-size="9" font-weight="700" fill="#fff" stroke="#111" stroke-width=".4" pointer-events="none">⊘</text>':''):
        '<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+(R*.62).toFixed(1)+'" fill="'+col+'" stroke="'+(unl?'#b3392f':'#111')+'"'+(unl?' stroke-width="2" stroke-dasharray="3 2"':'')+' pointer-events="none"/>'+
        '<text x="'+cx.toFixed(1)+'" y="'+(cy+4).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" pointer-events="none">'+(letter[cell.type]||"?")+(cell.blocked?"⊘":"")+'</text>')+
        (()=>{if(cell.type==="Army"||!pl)return "";const cs=cellSett(k).s;if(!cs)return "";const g=garrisonOf(pl,cs.id),ins=armiesInside(pl,cs);return settInsideMarks(cx,cy,R,pix,g,ins)+(pix&&SPR&&M.showSPlates===false?settStatusMarks(pl,k,cx,cy,R):"");})()+
@@ -764,7 +797,7 @@ function cellArmy(k){const cell=mapState().cells[k];if(!cell||cell.type!=="Army"
 function cellTitle(k){const cell=mapState().cells[k];if(!cell)return "";const p=cellPlayer(cell);
   const nm=cell.type==="Army"?(cellArmy(k).a?armyName(cellArmy(k).a):"Army — unlinked"):(cellSett(k).s?(cellSett(k).s.name||cellSett(k).s.tier):cell.type+" — unlinked");
   const ca=cell.type==="Army"?cellArmy(k):null,ast=ca&&ca.a?[...new Set(armyStatus(ca.p,ca.a,k).map(o=>o.txt))]:[];
-  return (p?p.name+" ":"")+nm+(ca&&ca.a?" · "+armyGear(ca.a).join(", "):"")+(ast.length?" · "+ast.join(" · "):"")+(cell.blocked?" · Blocked":"");}
+  return (p?p.name+" ":"")+nm+(ca&&ca.a?" · "+armyGear(ca.a).join(", "):"")+(ast.length?" · "+ast.join(" · "):"")+(cell.type!=="Army"&&p?edictFxTxt(p):"")+(cell.blocked?" · Blocked":"");}
 function byDist(k,list,randomTies){const a=hk(k);return list.map((x,i)=>({x,d:hexDist(a,hk(x.k)),r:randomTies?Math.random():i})).sort((u,v)=>u.d-v.d||u.r-v.r).map(o=>o.x);}
 // Outlaw Country: M.outlaw[k] = true (placed by a player at Deploy) or "w<n>" (placed by the Host at Setup, Wild zone n).
 // After Setup every zone works the same: a zone is a player's Outlaw Country while any of its Territories is within their

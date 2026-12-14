@@ -9,7 +9,8 @@ const MF_PANELS=[
   {id:"mfMove",t:"Your move",body:'<div id="mfSince"></div><div id="rlMove"></div><div id="rlDock"></div>'},
   {id:"mfPhase",t:"Phase",body:'<div id="rlPhase"></div><div id="rlSeason"></div>',minC:true},
   {id:"mfPlayers",t:"Players",body:'<div id="rlTable"></div>',full:true},
-  {id:"mfLog",t:"Log & tools",body:'<div id="viewRealm"></div>',minC:true}];
+  {id:"mfLog",t:"Log & tools",body:'<div id="viewRealm"></div>',minC:true},
+  {id:"mfDiplo",t:"Diplomacy",body:'<div id="viewDash"></div>',min:true}];   // Dec 13 2026 (designer): the Diplomacy table, opens itself each Diplomacy step
 // Dec 13 2026 (designer): the default layout is the designer's own (Your move centre-right; Phase, Players stacked on the right;
 // Log & tools open bottom right). The key moved to _st2 so every device starts from it once; moves / sizes are kept from then on.
 let MF_ST=(()=>{try{return JSON.parse(localStorage.getItem("renown_mf_st2")||"{}")||{};}catch(e){return {};}})();
@@ -41,7 +42,7 @@ function mfRibbonPlace(){const rib=document.getElementById("mfRibbon");if(!rib)r
   document.documentElement.style.setProperty("--ribh",rib.classList.contains("moved")?"0px":rib.offsetHeight+"px");}
 function mfTop(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tbh"))||0;}
 let MF_HOT="";
-function mfAfter(host){document.body.classList.toggle("mf-on",mfOn());mfChrome();if(!host._mf)return;inspPlace();
+function mfAfter(host){document.body.classList.toggle("mf-on",mfOn());document.body.classList.toggle("mf-nodiplo",!mods().diplomacy);mfChrome();if(!host._mf)return;inspPlace();
   const dock=host.querySelector("#rlDock"),now=[...(dock?dock.querySelectorAll(".dock.now > .dk-h, details.dock.now > summary"):[])].map(e=>e.textContent.replace(/\s+/g," ").trim()).filter(Boolean);
   const mv=host.querySelector("#mfMove");if(mv){mv.classList.toggle("hot",now.length>0);
     const sub=mv.querySelector(".mfs");if(sub)sub.textContent=now.length?now[0]+(now.length>1?" +"+(now.length-1):""):"";
@@ -95,7 +96,7 @@ const HUD_ICON={
   edicts:'<svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2 L11 7 L16 7 L12 10 L13.5 15 L9 12 L4.5 15 L6 10 L2 7 L7 7 Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'};
 
 // the card pixel icons (card_icons.py) replace the line icons; Edicts, Armies, Settlements, Renown and Public Order picked Dec 13 2026
-{const I=DATA.icons||{};[["gold","gold"],["infl","influence"],["po","public_order"],["craft","craft"],["env","edict"],["armies","army"],["setts","settlement"],["edicts","renown"]].forEach(([k,n])=>{if(I[n])HUD_ICON[k]=I[n];});}
+{const I=DATA.icons||{};[["gold","gold"],["infl","influence"],["po","public_order"],["craft","craft"],["env","edict"],["armies","army"],["setts","settlement"],["edicts","renown"],["extort","extort"]].forEach(([k,n])=>{if(I[n])HUD_ICON[k]=I[n];});}
 function domIcon(d){return (DATA.icons||{})[d]||"";}
 
 // ---- the turn ribbon (Turn, Season, Era, Host, phase and its steps) and the resource strip float over the map in map-first ----
