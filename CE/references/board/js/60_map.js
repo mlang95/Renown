@@ -467,17 +467,41 @@ function mapMarkers(R,dx,dy,pix){if(!pix||!SPR)return "";let s="";const C=k=>{co
   return s;}
 // ---- the panel ----
 function inspHTML(){if(mtool!=="Select"||!INSP)return "";const M=mapState(),k=INSP,c=M.cells[k],cp=M.camps[k];
-  let h="";if(c&&c.type==="Army")h=inspArmy(k);else if(c)h=inspSett(k);else if(cp)h=inspCamp(k);else{INSP=null;return "";}
+  let h="";if(c&&c.type==="Army")h=inspArmy(k);else if(c)h=inspSett(k);else if(cp)h=inspCamp(k);else{h=inspTerrain(k);if(!h){INSP=null;return "";}}
   return '<div class="insp" id="inspPanel">'+h+'</div>';}
+// an empty Territory (designer, Dec 14 2026): its terrain's effects from the data — map Effect, the root Holdings it supplies
+// (TERRAIN "Raw Materials"; in node mode the hex's own node), the Battle tile (TACTICAL_TERRAIN) and the movement modifiers that
+// name it — plus who Controls it
+function inspTerrain(k){const g=mapState().grid;if(!g)return "";const h=decodeGrid(g).hex[k];if(!h)return "";
+  const nm=RULE_NAME[h.t]||h.t,T=(TREF.terrain||{})[h.hill?"Hill":nm]||{},TG=(TREF.terrain||{})[nm]||{},title=h.hill?"Hill":nm;
+  const tile=h.hill?"Hill":h.t==="plains"?"Open Field":Object.keys(TREF.tactical||{}).find(n=>((TREF.tactical[n]||{}).identify||"")===nm)||null,TT=tile?(TREF.tactical||{})[tile]:null;
+  const chip=x=>'<span class="hchip" role="button" tabindex="0" data-nav="1" data-holdn="'+esc(x)+'" style="--gc:'+(HOLD_TYPE_COL[(R[x]||{}).monument?"Monument":(R[x]||{}).type]||"#8b95a3")+'"><i></i>'+esc(x)+'</span>';
+  const roots=nodesMode()?(h.res&&RES_NODE[h.res]?[RES_NODE[h.res]]:[]):(TG["Raw Materials"]||[]);
+  const own=[...((terrOwners()[k])||new Set())].map(id=>pById(id)).filter(Boolean);
+  const spd=/Speed\s*-/.test(String(TG.Effect||"")),mv=Object.keys(TREF.movement||{}).map(n=>[n,[].concat((TREF.movement[n]||{}).Effect||[])]).filter(([n,E])=>E.some(e=>
+    (h.t==="water"&&/Water/i.test(e))||(h.t==="mountain"&&/Mountain/i.test(e))||(spd&&/Speed -X from Terrain/i.test(e))));
+  let s=inspHead("",title,(h.hill?nm+" · ":"")+(own.length?(own.length>1?"Contested · ":"Controlled · ")+own.map(q=>pTok(q,12)+esc(q.name)).join(", "):"Uncontrolled"),null);
+  const eff=[h.hill?TG.Effect:T.Effect].filter(Boolean);   // a Hill's own line is its Battle effect (below); it counts as Grassland
+  if(eff.length)s+='<div class="sec">Terrain</div>'+eff.map(e=>'<div>'+kwify(e)+'</div>').join("");
+  if(roots.length)s+='<div class="sec">Root Holdings</div><div class="hchain" style="flex-wrap:wrap">'+roots.map(chip).join("")+'</div>';
+  const same=(x,y)=>String(x||"").toLowerCase().replace(/[^a-z]/g,"")===String(y||"").toLowerCase().replace(/[^a-z]/g,"");
+  if(TT&&TT.effect&&!eff.some(e=>same(e,TT.effect)))s+='<div class="sec">Battle · '+esc(tile)+'</div><div>'+kwify(TT.effect)+'</div>';
+  if(mv.length)s+='<div class="sec">Movement</div>'+mv.map(([n,E])=>'<div><b>'+esc(n)+'</b> '+E.map(kwify).join(" · ")+'</div>').join("");
+  return s;}
 function inspHead(art,title,sub,p){const i=p?D.players.indexOf(p):-1;
   return '<div class="ih">'+art+'<div><b>'+esc(title)+'</b>'+(sub?'<div class="note">'+sub+'</div>':'')+'</div><span class="ix">'+
     (i>=0?'<button data-insp-board="'+i+'" data-nav="1" title="open this player\u2019s Empire view">empire ▸</button>':'')+'<button data-insp-x="1" data-nav="1" title="close">✕</button></span></div>';}
 function inspCell(k,v,cls){return '<div'+(cls?' class="'+cls+'"':'')+'><span class="k">'+k+'</span>'+v+'</div>';}
 // Dec 13 2026 (designer): the Army card's stats show the card icons; the stat's name is the hover text
 const INSP_IC={STRIKE:["strike","Strike"],INIT:["initiative","Initiative"],SAVE:["save","Save"],MORALE:["morale","Morale"],AP:["ap","AP"],SPEED:["speed","Speed"],SIZE:["size","Size"]};
-function inspStat(k,v,cls){const x=INSP_IC[k],ic=x&&(DATA.icons||{})[x[0]];
-  if(k==="END")return '<div'+(cls?' class="'+cls+'"':'')+' title="Endurance"><span class="k ki">'+stIcon("endurance",20)+'</span>'+v+'</div>';
-  return ic?'<div'+(cls?' class="'+cls+'"':'')+' title="'+esc(x[1])+'"><span class="k ki">'+ic+'</span>'+v+'</div>':inspCell(k,v,cls);}
+// Dec 14 2026 (designer): each stat shows its glossary definition on hover; a click pins it (.tipk). Size has no glossary
+// entry of its own, so it shows Retinue's (Size = the Army's Retinue count)
+const INSP_GL={STRIKE:"to-Strike number",INIT:"Initiative",SAVE:"Save",MORALE:"Morale",AP:"AP",SPEED:"Speed X",SIZE:"Retinue",END:"Endurance"};
+function inspStatTip(k,name){const g=INSP_GL[k],d=g?glossLookup(g).def:"";if(k==="SIZE"&&d)name+=" (Retinues)";return d?' class="tipk" data-tipl="'+esc(name+"\n"+d)+'"':' title="'+esc(name)+'"';}
+function inspStat(k,v,cls){const x=INSP_IC[k],ic=x&&(DATA.icons||{})[x[0]],tip=(nm)=>inspStatTip(k,nm).replace('class="tipk"','class="tipk'+(cls?' '+cls:'')+'"');
+  if(k==="END"){const a=inspStatTip(k,"Endurance");return '<div'+(a.includes("tipk")?tip("Endurance"):(cls?' class="'+cls+'"':'')+a)+'><span class="k ki">'+stIcon("endurance",20)+'</span>'+v+'</div>';}
+  if(!ic)return inspCell(k,v,cls);const a=inspStatTip(k,x[1]);
+  return '<div'+(a.includes("tipk")?tip(x[1]):(cls?' class="'+cls+'"':'')+a)+'><span class="k ki">'+ic+'</span>'+v+'</div>';}
 function g$(n){n=Math.round(+n||0);return n===0?"0":(n>0?"+":"")+n.toLocaleString();}
 function inspCan(pid){return !lockOn()||ADMIN||canHost()||(!!myClaimP()&&String(myClaimP().id)===String(pid));}
 function inspArmy(k){const {p,a}=cellArmy(k),cell=mapState().cells[k];if(!p)return inspHead("","Army","unowned",null);

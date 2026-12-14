@@ -144,9 +144,12 @@ function holdPopShow(html,anchor){let pop=document.getElementById("holdPop");if(
   if(x+w>innerWidth-8)x=Math.max(8,r.left-w-8);if(y+h>innerHeight-8)y=Math.max(8,innerHeight-h-8);pop.style.left=x+"px";pop.style.top=y+"px";}
 document.addEventListener("click",e=>{const a=e.target.closest("[data-hold],[data-holdn]");
   if(a){e.preventDefault();e.stopPropagation();let html="";
+    // clicking the Holding that opened the card closes it (designer, Dec 14 2026)
+    const src=a.dataset.hold?"h:"+a.dataset.hold:"n:"+a.dataset.holdn,cur=document.getElementById("holdPop");
+    if(cur&&!cur.hidden&&cur.dataset.src===src&&!a.closest("#holdPop")){cur.hidden=true;return;}
     if(a.dataset.hold){const [pid,qid]=a.dataset.hold.split("|"),p=pById(pid),q=p&&(p.board.placed||[]).find(x=>String(x.id)===qid&&String(x.sid)!=null);html=q?holdCardHTML(p,q):"";}
     else html=holdCardHTML(null,null,a.dataset.holdn);
-    holdPopShow(html,a.closest("#holdPop")?document.getElementById("holdPop"):a);return;}
+    holdPopShow(html,a.closest("#holdPop")?document.getElementById("holdPop"):a);document.getElementById("holdPop").dataset.src=src;return;}
   const pop=document.getElementById("holdPop");if(pop&&!pop.hidden&&(!e.target.closest("#holdPop")||e.target.closest("[data-holdx]")))pop.hidden=true;},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const pop=document.getElementById("holdPop");if(pop&&!pop.hidden){pop.hidden=true;e.stopImmediatePropagation();}}});
 
