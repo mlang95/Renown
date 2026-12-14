@@ -17,7 +17,7 @@ PHASE_REFORM = _os.environ.get("RENOWN_PHASES", "1") == "1"
 CLAIM_TERMS = _os.environ.get("RENOWN_CLAIMS", "1") == "1"
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.0.7"
+VERSION = f"0.5.0.8"
 # ── DICE ─────────────────────────────────────────────────────────────────────
 # Single source for die size, shared with the combat engines. Every threshold
 # string below is an f-string built from these, so changing the die rewrites the
