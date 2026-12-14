@@ -62,7 +62,12 @@ function hudPopFill(){const pop=document.getElementById("hudPop");if(!pop||!HPOP
   try{computeAll();renderSettlements();renderInfluence();}catch(e){console.warn("hud pop",e);}
   const h=hudData(p),k=HPOP,T={gold:"Gold",infl:"Influence",env:"Envoys",po:"Public Order",craft:"Craft · Influence · Extort",dom:"Domains",armies:"Armies",setts:"Settlements",edicts:"Renown"};
   let body="";
-  if(k==="gold")body=goldBreakHTML(goldBreak(p.board));
+  if(k.startsWith("sea:"))T[k]=k.slice(4);Object.assign(T,{year:"Year",extort:"Extort"});
+  if(k.startsWith("sea:"))body=goldBreakHTML(goldBreak(p.board,k.slice(4)));
+  else if(k==="year"){const S4=hudSeasons(p.board);body=S4.map(x=>'<div class="hp-r"><span>'+esc(x.s)+(x.cur?' <span class="note">now</span>':'')+'</span><b class="'+(x.net<0?'neg':'pos')+'">'+gbV(x.net)+'</b></div>').join("")+
+    '<div class="hp-r tot"><span>Year</span><b>'+gbV(S4.reduce((a,x)=>a+x.net,0))+'</b></div>';}
+  else if(k==="extort")body=extortCardHTML(p)||'<div class="note">none</div>';
+  else if(k==="gold")body=goldBreakHTML(goldBreak(p.board));
   else if(k==="infl")body=influenceRows(p.board).filter(r=>r.val||r.cnt).map(r=>'<div class="hp-r"'+(r.tip?' title="'+esc(r.tip)+'" style="cursor:help"':'')+'><span>'+kwify(r.k)+(r.tip?' <span class="note">('+esc(r.tip.split("\n").join(", "))+')</span>':'')+(r.cnt>1?' <span class="note">×'+r.cnt+'</span>':'')+'</span><b>'+(r.val>0?'+':'')+r.val+'</b></div>').join("")+
     '<div class="hp-r tot"><span>Influence this turn</span><b>'+inflPool(p)+'</b></div>';
   else if(k==="env"){const e=eraRec(),c=tCur(p),nx=PT(p).envNext;body='<div class="hp-r"><span>'+esc(currentEra())+' (Era)</span><b>'+(+e.personal_envoys||1)+'</b></div>'+
@@ -80,7 +85,7 @@ function hudPopFill(){const pop=document.getElementById("hudPop");if(!pop||!HPOP
     (h.armyCap!=null?'<div class="hp-r tot"><span>'+esc(currentEra())+' Era allows</span><b>'+h.armies+'/'+h.armyCap+'</b></div>':'')+eraPopRow("armies");
   else if(k==="setts")body=(h.settCap!=null?'<div class="hp-r tot"><span>'+esc(currentEra())+' Era allows</span><b>'+h.setts+'/'+h.settCap+'</b></div>':'')+eraPopRow("max_settlements")+eraPopRow("cities","Cities");
   else if(k==="edicts"){const bst=Math.max(0,...D.players.map(edictTotal));body=D.players.map(q=>'<div class="hp-r"><span>'+tName(q)+'</span><b>'+edictTotal(q)+(edictTotal(q)===bst&&bst?' ★':'')+'</b></div>').join("");}
-  const go={gold:"board:summary",infl:"table",env:"table",po:"board:summary",craft:"board:summary",dom:"reference#refStanding",armies:"board:board",setts:"board:board",edicts:"table#rlEdicts"}[k];
+  const go={gold:"board:summary",infl:"table",env:"table",po:"board:summary",craft:"board:summary",dom:"reference#refStanding",armies:"board:board",setts:"board:board",edicts:"table#rlEdicts",year:"board:summary",extort:"board:summary"}[k]||(k.startsWith("sea:")?"board:summary":null);
   pop.innerHTML='<div class="hp-h"><b>'+T[k]+'</b> <span class="note">'+esc(p.name)+'</span>'+(go?' <a href="#" data-goto="'+go+'" data-nav="1">go ▸</a>':'')+'<button class="tb-mini" data-hpx="1" data-nav="1">✕</button></div><div class="hp-body">'+body+'</div>';
   const B=pop.querySelector(".hp-body");(HPOP_NODES[k]||[]).forEach(id=>{const n=document.getElementById(id);if(n){B.appendChild(n);if(n.tagName==="DETAILS")n.open=true;}});
   if(k==="infl"){}   // generated above

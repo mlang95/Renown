@@ -11,7 +11,7 @@ const DEFAULT_BOARD = path.join(CE, "references", "settlement_board.html");
 let CACHE = null;
 function boardSource(file) {
   file = file || process.env.RENOWN_SIM_BOARD || DEFAULT_BOARD;
-  if (CACHE && CACHE.file === file) return CACHE;
+  if (CACHE && CACHE.file === file && CACHE.info === !!process.env.SIM_INFO) return CACHE;
   const html = fs.readFileSync(file, "utf8");
   const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   const app = scripts.find(s => s.includes("const DATA = "));
@@ -19,8 +19,12 @@ function boardSource(file) {
   const lib = scripts.filter(s => s !== app).join("\n;\n");          // map generator etc.
   const core = fs.readFileSync(path.join(__dirname, "sim_core.js"), "utf8");
   // the driver is appended inside the app's own script so it shares its scope (const / let included)
-  const src = lib + "\n;\n" + app + "\n;\n" + core;
-  CACHE = { file, src, script: new vm.Script(src, { filename: "settlement_board+sim_core.js" }), mtime: fs.statSync(file).mtimeMs };
+  // SIM_INFO=1: append info_probe.js (what each AI decision reads), with the board's top-level function names
+  let probe = "";
+  if (process.env.SIM_INFO) { const names = [...new Set([...app.matchAll(/(?:^|\n)function\s+([A-Za-z_$][\w$]*)\s*\(/g)].map(m => m[1]))];
+    probe = "\n;\nvar INFO_FNS = " + JSON.stringify(names) + ";\n" + fs.readFileSync(path.join(__dirname, "info_probe.js"), "utf8"); }
+  const src = lib + "\n;\n" + app + "\n;\n" + core + probe;
+  CACHE = { file, info: !!process.env.SIM_INFO, src, script: new vm.Script(src, { filename: "settlement_board+sim_core.js" }), mtime: fs.statSync(file).mtimeMs };
   return CACHE;
 }
 // a fresh, isolated game world: its own globals, its own RNG (seeded), the board initialised offline

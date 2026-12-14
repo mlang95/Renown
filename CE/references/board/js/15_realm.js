@@ -194,12 +194,13 @@ function renderTable(){
   renderRealmMap($("rlMap"),M,hasMap);
   patch($("rlSeason"),hasMap?seasonPlateHTML():"");seasonHerald($("rlHerald"),$("rlMap"));seasonDock($("rlFelt"));
   const w1=patch($("rlBar"),hasMap?mapBarHTML():""),w2=patch($("rlCard"),inspHTML());
-  patch($("rlPhase"),phaseCardHTML(R));
+  patch($("rlPhase"),phaseCardHTML(R)+imperiumTugHTML()+timerChipsHTML());
   patch($("rlDock"),dockHTML(R));
   {let mv=$("rlMove");if(!mv){mv=document.createElement("div");mv.id="rlMove";$("rlTable").before(mv);}patch(mv,awayHTML()+yourMoveHTML(R,$("rlDock")));awaySeen();}
+  diploAutoOpen();
   const w3=patch($("viewRealm"),drawersHTML(R));
   if(rlOpen("rlEdicts",false))try{renderRenown();}catch(e){console.warn("edicts",e);}
-  if(rlOpen("rlTools",false)&&mods().diplomacy)try{renderDash();}catch(e){console.warn("diplomacy",e);}
+  if(mods().diplomacy&&$("viewDash")&&((typeof mfOn==="function"&&mfOn())?!mfSt("mfDiplo").min:rlOpen("rlDiplo",true)))try{renderDash();}catch(e){console.warn("diplomacy",e);}
   if(w1||w2||w3){wireMap(host);wireInsp(host);if(w3){wireBanditAuto(host);wireDashExtras($("viewRealm"));}}
   mfAfter(host);
   tCountdown(R);}
@@ -242,11 +243,21 @@ function domCells(b){const dv=b.domains||{};
     const L=[d+" "+v+" · "+st].concat(["Rising","Established","Sovereign"].flatMap(t=>A.filter(x=>x.tier===t).map(x=>"  "+t+": "+x.text)
       .concat(F.filter(x=>x.t===t).map(x=>"  "+t+" · Battle: "+x.text))));
     return '<td class="num rt-d st'+i+'" data-tipl="'+esc(L.join("\n"))+'">'+v+'</td>';}).join('');}
+// Players row (designer, Dec 14 2026): your relations with this player, as Diplomacy-table chips; and a year's gold in / out
+function relChips(me,p){if(!me||!p||sameP(me,p))return "";const d=diplo(),a=String(me.id),b=String(p.id),x=effPair(a,b),st=dStatus(x),c=[];
+  const chip=(k,lab,tip)=>c.push('<span class="rel-c '+k+'" title="'+esc(tip)+'">'+esc(lab)+'</span>');
+  if(st==="W")chip("war",x.sacredWar?"Sacred War":"War","At War with you");else if(st==="TR")chip("tru","Truce "+x.truce,"Truce Timer "+x.truce);
+  if(x.trade)chip("tra","Trade","Trade Agreement");if(x.nap)chip("nap","NAP","Non-Aggression Pact");
+  if(String(d.suzerain[b])===a)chip("vas","Vassal","Your Vassal");else if(String(d.suzerain[a])===b)chip("vas","Suzerain","Your Suzerain");
+  else if(sameAlliance(a,b))chip("all","Ally",allianceLabel(d.member[topSuz(a)])||"same Alliance");
+  return c.length?' <span class="rel-cs">'+c.join("")+'</span>':"";}
+function yearFlow(b){let i=0,o=0;const now=goldBreak(b);(SEAS_ORDER.length&&seasonEcon()?SEAS_ORDER:[curSeason()]).forEach(s=>{const g=goldBreak(b,s);g.inc.forEach(x=>i+=x[1]);g.cost.forEach(x=>o+=x[1]);});
+  return {i,o,ni:now.inc.reduce((a,x)=>a+x[1],0),no:now.cost.reduce((a,x)=>a+x[1],0),sea:now.sea};}
 function realmTableHTML(R){const sm=seatMap(),n=tSeats(),me=meP(),hp=hostP(),sp=R.ord[0]||null,cw=R.cur?R.cur.who:null,ph=tPhase(),E=R.curEnvoy,EE=ERAS[currentEra()]||{};
   const bst=Math.max(0,...D.players.map(edictTotal)),sg=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toLocaleString(),sl=seatsLocked();
   let rows='';
   for(let i=0;i<n;i++){const p=sm[i];
-    if(!p){rows+='<tr class="rt-empty"><td class="num">'+(i+1)+'</td><td colspan="14"><span class="note">empty seat</span> '+(sl||!me?'':'<button data-do="sit" data-i="'+i+'" class="tb-mini">sit here</button>')+'</td></tr>';continue;}
+    if(!p){rows+='<tr class="rt-empty"><td class="num">'+(i+1)+'</td><td colspan="16"><span class="note">empty seat</span> '+(sl||!me?'':'<button data-do="sit" data-i="'+i+'" class="tb-mini">sit here</button>')+'</td></tr>';continue;}
     const h=hudData(p),pool=R.pool[p.id]??inflPool(p),left=pool-(R.spent[p.id]||0),dv=p.board.domains||{};
     // Domain values allowed: start + 1 per Renown gained; the Rest Phase's Domain Point is spent before End turn raises Renown
     const dsum=DOMAINS.reduce((a,d)=>a+(+dv[d]||0),0),dmax=startDomTotal(p)+dpGained(p);
@@ -262,10 +273,12 @@ function realmTableHTML(R){const sm=seatMap(),n=tSeats(),me=meP(),hp=hostP(),sp=
     const cls=["rt-row"];if(sameP(p,cw))cls.push("act");if(sameP(p,me))cls.push("me");
     rows+='<tr class="'+cls.join(" ")+'" data-do="spectate" data-who="'+p.id+'"><td class="num">'+(i+1)+'</td>'+
       '<td class="rt-p" data-hov="'+p.id+'">'+tName(p)+
-        (sameP(p,hp)?' <span class="tb-b h" title="Host — goes first">♔ Host</span>':'')+(sameP(p,me)?' <span class="tb-b">you</span>':'')+
+        (sameP(p,hp)?' <span class="tb-b h" title="Host — goes first">♔ Host</span>':'')+(sameP(p,me)?' <span class="tb-b">you</span>':'')+relChips(me,p)+
         ((!sl&&sameP(p,me))||ADMIN?' <button data-do="stand" data-who="'+p.id+'" class="tb-mini">stand</button>':'')+
         (aiOn(p)||!lockOn()||ADMIN?' <select class="tb-b" title="who plays this seat ('+esc(p.board.culture||"no culture")+')" data-do="ailevel" data-who="'+p.id+'"'+((!lockOn()||ADMIN)?'':' disabled')+'>'+[["","Player"],["ai","AI"],["hard","Hard AI"]].map(([v,l])=>'<option value="'+v+'"'+((aiOn(p)?(PT(p).aiLevel==="hard"?"hard":"ai"):"")===v?' selected':'')+'>'+l+'</option>').join("")+'</select>':'')+'</td>'+
       '<td class="num"'+tl("gold")+'>'+fmtG(h.gold)+' <span class="'+(h.net<0?"neg":"pos")+'">'+sg(h.net)+'</span></td>'+
+      (yf=>'<td class="num" data-tipl="'+esc(yf.sea+": in "+sg(yf.ni)+" · out "+sg(yf.no))+'"><span class="pos">'+sg(yf.i)+'</span></td>'+
+        '<td class="num" data-tipl="'+esc(yf.sea+": out "+sg(yf.no))+'"><span class="'+(yf.o<0?"neg":"note")+'">'+sg(yf.o)+'</span></td>')(yearFlow(p.board))+
       '<td class="num"'+tl("infl")+'>'+left+'<span class="note">/'+pool+'</span></td>'+
       '<td class="num"'+tl("env")+'>'+personalEnvoys(p)+'</td>'+
       '<td class="num"'+tl("po")+'>'+(h.po>0?"+":"")+h.po+'</td>'+
@@ -277,7 +290,7 @@ function realmTableHTML(R){const sm=seatMap(),n=tSeats(),me=meP(),hp=hostP(),sp=
   const unl=EE.unlocks&&EE.unlocks!=="—"?esc(EE.unlocks):'—',unseated=D.players.filter(p=>!Object.values(sm).includes(p));
   return '<div class="rt-wrap"><div class="rt-era note"><b>'+esc(currentEra())+'</b> · Cities <b>'+(EE.cities??'?')+'</b> · Unlocks: '+unl+
       (unseated.length?' · <span>Not seated: '+unseated.map(p=>esc(p.name)).join(", ")+'</span>':'')+'</div>'+
-    '<div class="rt-scroll"><table class="dtable rtable"><thead><tr><th>#</th><th>Player</th><th>Gold</th><th title="Influence left / this turn">Infl</th><th>Envoys</th><th title="Public Order">PO</th><th>Armies</th><th title="Settlements">Setts</th><th>Renown</th>'+
+    '<div class="rt-scroll"><table class="dtable rtable"><thead><tr><th>#</th><th>Player</th><th>Gold</th><th title="gold in over a year (the four Seasons)">Yield / yr</th><th title="bills over a year (the four Seasons)">Spend / yr</th><th title="Influence left / this turn">Infl</th><th>Envoys</th><th title="Public Order">PO</th><th>Armies</th><th title="Settlements">Setts</th><th>Renown</th>'+
     DOMAINS.map(d=>'<th class="rt-dh" style="--dc:'+DOMC[d]+'" title="'+d+'">'+d.slice(0,3)+'</th>').join('')+'<th>Status</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';}
 DO.sit=el=>{const p=meP();if(!p)return;const x=PT(p);x.seat=+el.dataset.i;x.seatTs=tnow();rlCommit();};
 DO.stand=(el,e)=>{e.stopPropagation();const p=pOf(el)||meP(),x=PT(p);delete x.seat;delete x.seatTs;rlCommit();};
@@ -306,6 +319,31 @@ function miniCardHTML(p){const b=p.board,S_=b.settlements||[],cul=b.culture||"";
     '<div class="mc-s">'+((b.armies||[]).length?(b.armies||[]).map(a=>esc((a.label||"Army "+a.id)+" · "+(a.retinue||"")+" ×"+(a.count||0))).join('<br>'):'<span class="note">no Armies</span>')+'</div>';}
 
 // ---- phase card (Host controls fold in here for the Host; hidden for everyone else) ----
+// Phase panel extras (designer, Dec 14 2026). Imperium as a tug of war: every side's uncontested land as a share of the Realm's land,
+// largest first, against the over-side_pct line; pips = that side's Imperium timer. Sides as sideOf (Alliance + Vassals).
+function imperiumShares(){const e=EDICTS.Imperium,M=mapState(),g=M.grid;if(!e||e.side_pct==null||!g||!D.started)return null;
+  const land=realmLand();if(!land)return null;const own=reachOwners(M,g.width,g.height),H=decodeGrid(g).hex,seen=new Set(),S=[];
+  D.players.forEach(p=>{const side=sideOf(p),key=side.map(q=>String(q.id)).sort().join("|");if(seen.has(key))return;seen.add(key);
+    const ids=new Set(side.map(q=>String(q.id)));let n=0;
+    Object.keys(own).forEach(k=>{const o=own[k];if(o.size&&isLandHex(H[k])&&[...o].every(id=>ids.has(String(id))))n++;});
+    const t=Math.max(0,...side.map(q=>+((q.board.edictTimers||{}).Imperium)||0));
+    S.push({side,n,pc:n*100/land,t,closed:side.every(q=>edictClosed(q.board,"Imperium"))});});
+  S.sort((a,b)=>b.n-a.n);return {S,land,need:+e.side_pct,len:edictTimerLen(e)};}
+function imperiumTugHTML(){const I=imperiumShares();if(!I||!I.S.length||I.S.every(x=>x.closed))return "";
+  const d=diplo(),nm=x=>{const g=d.member[topSuz(String(x.side[0].id))];return x.side.length>1&&g?allianceLabel(g):x.side.map(q=>q.name).join(" + ");},
+    cols=x=>x.side.map(q=>q.color||"#888"),pr=v=>Math.round(v),taken=I.S.reduce((a,x)=>a+x.pc,0),open=Math.max(0,100-taken);
+  const pips=x=>'<em class="imp-pips" title="turns over the line">'+Array.from({length:I.len},(_,j)=>'<u class="'+(j<x.t?'on':'')+'"></u>').join("")+'</em>';
+  const seg=I.S.filter(x=>x.n>0).map(x=>{const c=cols(x);return '<i class="imp-s" style="width:'+x.pc.toFixed(2)+'%;background:linear-gradient(90deg,'+c[0]+','+c[c.length-1]+')" title="'+esc(nm(x)+": "+x.n+" / "+I.land+" land ("+pr(x.pc)+"%)")+'">'+(x.pc>=8?'<b>'+pr(x.pc)+'%</b>':'')+'</i>';}).join("")+
+    '<i class="imp-s imp-open" title="'+esc("contested or no one's: "+pr(open)+"%")+'">'+(open>=8?'<b>'+pr(open)+'%</b>':'')+'</i>';
+  const leg=I.S.map(x=>'<span><i style="background:'+cols(x)[0]+'"></i>'+esc(nm(x))+' <b>'+pr(x.pc)+'%</b>'+(x.t?pips(x):'')+'</span>').join("")+
+    '<span><i class="imp-open"></i>contested / no one <b>'+pr(open)+'%</b></span>';
+  return '<div class="imp-box"><div class="imp-h"><b>Imperium</b><span class="note">uncontested land by side · over '+I.need+'%</span></div>'+
+    '<div class="imp-tug">'+seg+'<b class="imp-line" style="left:'+I.need+'%"></b></div><div class="imp-leg">'+leg+'</div></div>';}
+// Realm Timers by kind, and Duress in progress; hover lists each one
+function timerChipsHTML(){const T=realmTimers(),by={};T.forEach(t=>{(by[t.type]=by[t.type]||[]).push(t);});const ic=DATA.icons||{},L=edictTimerLen(EDICTS.Duress||{});
+  const ch=Object.keys(by).map(k=>'<span class="tm-c" title="'+esc(by[k].map(t=>t.type+" "+t.n+(t.label?" · "+t.label:"")).join("\n"))+'">'+(ic[/siege|sack/i.test(k)?"siege_timer":"timer"]||'')+' '+by[k].length+' '+esc(k.replace(/ Timer$/,""))+'</span>');
+  D.players.forEach(v=>Object.keys((v.board||{}).duress||{}).forEach(id=>{const q=pById(id);if(q)ch.push('<span class="tm-c" title="'+esc("Duress on "+v.name+" by "+q.name)+'">'+(ic.timer||'')+' Duress '+(+v.board.duress[id]||0)+'/'+L+' on '+esc(v.name)+'</span>');}));
+  return ch.length?'<div class="tm-cs">'+ch.join("")+'</div>':"";}
 function phaseCardHTML(R){
   const t=TB(),ph=tPhase(),me=meP(),hp=hostP(),cw=R.cur?R.cur.who:null,E=R.curEnvoy,hc=canHost();
   let h='<div class="tot tb-phase rl-phase"><div class="note">Turn '+tTurn()+' · '+esc(curSeason())+' · '+esc(currentEra())+'</div><h2>'+T_PHL[ph]+'</h2>'+
@@ -563,13 +601,21 @@ DO.declined=el=>{const c=tCurW(pOf(el));c.perform=c.perform||{};const r=c.perfor
 
 // ---- drawers: Turn log · Edicts · Tools ----
 function drawersHTML(R){
-  const dr=(id,title,body,sub)=>{const op=rlOpen(id,id==="rlLog");return '<details class="rl-dr" id="'+id+'" data-keep="'+(id==="rlLog"?1:0)+'"'+(op?' open':'')+'><summary><b>'+title+'</b>'+(sub?' <span class="note">'+sub+'</span>':'')+'</summary><div class="rl-db">'+(op?body():'')+'</div></details>';};
+  const dr=(id,title,body,sub)=>{const dk=id==="rlLog"||id==="rlDiplo",op=rlOpen(id,dk);return '<details class="rl-dr" id="'+id+'" data-keep="'+(dk?1:0)+'"'+(op?' open':'')+'><summary><b>'+title+'</b>'+(sub?' <span class="note">'+sub+'</span>':'')+'</summary><div class="rl-db">'+(op?body():'')+'</div></details>';};
   const bst=Math.max(0,...D.players.map(edictTotal));
   return dr("rlLog","Turn log",()=>turnLogHTML(R))+
+    (mods().diplomacy&&!(typeof mfOn==="function"&&mfOn())?dr("rlDiplo","Diplomacy",()=>'<div id="viewDash"></div>',"relations · treaties · alliances"):"")+
     dr("rlEdicts","Renown",()=>'<div id="viewRenown"></div>',bst?"most "+bst:"")+
     dr("rlRules","Permissions",()=>onceAllRulesHTML(D.players[D.active]),"standing “may” rules, by where they apply")+
     dr("rlTools","Tools",()=>'<div class="tb-tools">'+mapToolsHTML()+'</div>'+banditPanelHTML()+
-      '<div class="tot">'+timerAddHTML()+'</div>'+activeTimersHTML()+(mods().diplomacy?'<div id="viewDash"></div>':''),"map · bandits · timers"+(mods().diplomacy?" · diplomacy":""));}
+      '<div class="tot">'+timerAddHTML()+'</div>'+activeTimersHTML(),"map · bandits · timers");}
+// the Diplomacy table opens itself once per Diplomacy step on this device (map-first panel / classic drawer), Dec 13 2026 (designer)
+let DIPLO_KEY=null;try{DIPLO_KEY=localStorage.getItem("renown_diplo_key");}catch(e){}
+function diploAutoOpen(){if(!mods().diplomacy||typeof dsOn!=="function"||!dsOn())return;const k=location.pathname+"|"+dsKey();if(k===DIPLO_KEY)return;
+  DIPLO_KEY=k;try{localStorage.setItem("renown_diplo_key",k);}catch(e){}
+  if(typeof mfOn==="function"&&mfOn()){const s=mfSt("mfDiplo");s.min=false;mfSave();const el=document.getElementById("mfDiplo");
+    if(el){el.classList.remove("min");document.querySelectorAll(".mfp.front,#mfRibbon.front").forEach(x=>x.classList.remove("front"));el.classList.add("front");}}
+  else if(RL_SHUT.has("rlDiplo")){RL_SHUT.delete("rlDiplo");try{localStorage.setItem("renown_rl_shut",JSON.stringify([...RL_SHUT]));}catch(e){}}}
 // Turn log: one list for the turn (Envoys, Empire Phase, timers, bandits, notices, edits, story), newest turn first; filter chips per device
 let LOGF="all";try{LOGF=localStorage.getItem("renown_logf")||"all";}catch(e){}
 DO.logf=el=>{LOGF=el.dataset.f;try{localStorage.setItem("renown_logf",LOGF);}catch(e){}renderTable();};

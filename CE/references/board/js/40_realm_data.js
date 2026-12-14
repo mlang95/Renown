@@ -310,7 +310,7 @@ function renderDash(){const host=document.getElementById("viewDash");if(!host)re
 function domBand(v){return v>=SOV?"Sovereign":v>=EST?"Established":v>=RIS?"Rising":"Untested";}
 // ============================================================================
 // ---- optional modules (shared table settings) ----
-function mods(){D.modules=D.modules||{};if(D.modules.battle===undefined)D.modules.battle=true;return D.modules;}   // Battle tab on unless turned off
+function mods(){D.modules=D.modules||{};if(D.modules.battle===undefined)D.modules.battle=true;if(D.modules.diplomacy===undefined)D.modules.diplomacy=true;return D.modules;}   // Battle tab + Diplomacy table on unless turned off (Diplomacy: Dec 13 2026, designer)
 
 // ---- Diplomacy (Dashboards) ----
 const TREATIES=DATA.treaties||{};

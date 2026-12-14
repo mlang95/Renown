@@ -1155,3 +1155,44 @@ body.mf-compact .mf-ribbon{max-width:min(560px,calc(100vw - 380px))}
 body.mf-compact .mf-lens{max-width:calc(100vw - 420px)}
 /* the Army card's stat icons (Dec 13 2026) */
 .insp .ig .k.ki{display:flex;justify-content:center;margin-bottom:1px}.insp .ig .k.ki svg{width:20px;height:20px}
+
+/* Dec 13 2026: the Diplomacy table panel (map-first), bottom centre; hidden when the Diplomacy module is off */
+#mfDiplo{right:630px;bottom:10px;width:460px;max-height:40vh}
+body.mf-compact #mfDiplo{right:810px;bottom:90px;width:420px;max-height:40vh}
+body.mf-nodiplo #mfDiplo{display:none}
+#mfDiplo #viewDash .tot{margin-top:0!important}
+#mfDiplo #viewDash h3{display:none}
+/* HUD money row (designer, Dec 14 2026): each Season's gold under its tree, the year, Craft, Extort */
+.hbr{display:none}
+.hrow.hmoney{border-top:1px solid var(--line);padding-top:3px;margin-top:2px}
+.mf-ribbon .hrow.hmoney{display:flex;flex-wrap:wrap;gap:4px 6px}
+.hc.hsea.cur{background:color-mix(in srgb,var(--season) 22%,transparent);outline:1px solid var(--season);outline-offset:-1px}
+.hc.hsea.nx{background:color-mix(in srgb,var(--season) 9%,transparent)}
+.hc .hv b.up{color:var(--income)}.hc .hv b.dn{color:var(--upkeep)}
+/* Players row: your relations with that player (Dec 14 2026) */
+.rel-cs{display:inline-flex;gap:3px;margin-left:4px;vertical-align:1px}
+.rel-c{font:600 10px var(--mono);padding:0 4px;border:1px solid currentColor;white-space:nowrap;line-height:1.5}
+.rel-c.war{color:var(--upkeep)}.rel-c.tru{color:var(--order)}.rel-c.tra,.rel-c.nap{color:var(--craft)}.rel-c.all{color:var(--income)}.rel-c.vas{color:var(--influence)}
+.mf-ribbon{max-width:min(640px,calc(100vw - 660px))}   /* room for the money row on one line (Dec 14 2026) */
+body.mf-on[data-view="table"] .mf-ribbon .hmoney .hc{padding:2px 7px 2px 6px}
+/* Edicts in progress on the map (Dec 14 2026): Duress fire, Living Saints glow, Wealth coin glints */
+@keyframes efxfa{0%,49%{opacity:1}50%,100%{opacity:0}} @keyframes efxfb{0%,49%{opacity:0}50%,100%{opacity:1}}
+.efx-fire .fa{animation:efxfa .36s steps(1) infinite}.efx-fire .fb{animation:efxfb .36s steps(1) infinite}
+@keyframes efxsm{0%{transform:translateY(0);opacity:.9}100%{transform:translateY(-8px);opacity:0}} .efx-smoke{animation:efxsm 1.6s linear infinite}
+@keyframes efxgl{0%,100%{opacity:.55}50%{opacity:1}} .efx-glow{animation:efxgl 2.4s ease-in-out infinite}
+@keyframes efxry{0%,100%{opacity:.25}50%{opacity:.9}} .efx-rays{animation:efxry 2.4s ease-in-out infinite}
+@keyframes efxgn{0%,70%,100%{opacity:0}80%{opacity:1}} .efx-glint{animation:efxgn 2.2s linear infinite}
+@media (prefers-reduced-motion:reduce){.efx-fire .fb,.efx-smoke,.efx-glow,.efx-rays,.efx-glint{animation:none}.efx-fire .fa{animation:none;opacity:1}}
+/* Phase panel: Imperium tug of war + Realm Timer chips (Dec 14 2026) */
+.imp-box{margin-top:8px;border:1px solid var(--line2);padding:6px 8px;background:var(--panel2)}
+.imp-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.imp-tug{position:relative;display:flex;height:20px;background:var(--barbg);margin:7px 0 5px;border:1px solid var(--line2)}
+.imp-s{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border-right:2px solid var(--bg);flex:0 0 auto}
+.imp-s b{font:700 11px var(--mono);color:#fff;text-shadow:0 1px 0 #000}
+.imp-s.imp-open{background:repeating-linear-gradient(45deg,#3b4660 0 4px,#2c3548 4px 8px);flex:1 1 auto;border-right:0}
+.imp-line{position:absolute;top:-5px;bottom:-5px;width:2px;background:#fff;box-shadow:0 0 0 1px #000}
+.imp-leg{display:flex;flex-direction:column;gap:2px;font-size:12px}.imp-leg span{display:flex;align-items:center;gap:6px}
+.imp-leg i{display:inline-block;width:10px;height:10px;flex:0 0 auto}.imp-leg i.imp-open{background:repeating-linear-gradient(45deg,#56638a 0 2px,#2c3548 2px 4px)}
+.imp-pips u{display:inline-block;width:8px;height:8px;border:1px solid var(--order);margin-left:2px;text-decoration:none}.imp-pips u.on{background:var(--order)}
+.tm-cs{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:12px}.tm-c{display:inline-flex;align-items:center;gap:4px}.tm-c svg{width:18px;height:18px}
+.efx-lit{mix-blend-mode:screen;opacity:.7}

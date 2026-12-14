@@ -33,7 +33,7 @@ def pixel_icons():
         print("pixel icons skipped:", e); return {}
     out = {}
     for name in ("gold", "influence", "faith", "doubt", "craft", "authority", "Industry", "Prowess", "Cunning", "Piety",
-                 "edict", "army", "settlement", "renown", "public_order",
+                 "edict", "army", "settlement", "renown", "public_order", "extort", "spring", "summer", "fall", "winter", "timer", "siege_timer",   # HUD money row, Phase panel timers (Dec 14 2026)
                  "strike", "initiative", "save", "morale", "ap", "speed", "size"):   # the Army card's stats (Dec 13 2026)
         if name not in ICONS: print("pixel icon missing:", name); continue
         g = ICONS[name].g; H, W = len(g), len(g[0]); rects = []

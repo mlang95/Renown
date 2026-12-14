@@ -323,7 +323,8 @@ function extortTargetRows(qp){const L=extortSlots(qp.board),T=exTargets(qp.board
 // Empire Phase Extort card: what qp collects and pays in the Extort step at End turn (runAutoExtort run dry, Pillage, Destabilize /
 // Intercept Caravan, Bandit Camps in the Province), the Extort targets to choose, and qp's Extorts that fire at other moments
 const EXTORT_TRIGGERS=["toll_extort","forge_oppose_extort","black_market","extort_bonus","cunning_extort_more","trade_doubt","syndicate_camp_extort","diplo_extort"];
-function extortCardHTML(qp){const id=String(qp.id),rows=[],fmt=n=>(+n||0).toLocaleString(),add=(dir,who,t,of,src)=>rows.push({dir,who,t,of,src});
+// what qp collects (in) and pays (out) at the Extort step: {dir,who,t,of,src} (also the HUD Extort cell, Dec 14 2026)
+function extortFlows(qp){const id=String(qp.id),rows=[],add=(dir,who,t,of,src)=>rows.push({dir,who,t,of,src});
   let dry=[];try{dry=runAutoExtort(true);}catch(e){console.warn("extort preview",e);}
   dry.forEach(x=>{if(!x.from||!x.to)return;if(String(x.to.id)===id)add("in",x.from.name,x.t,x.amt,x.why);else if(String(x.from.id)===id)add("out",x.to.name,x.t,x.amt,x.why);});
   D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{if(!a.pillage||pillageCheck(p,a))return;const q=pById(a.pillage.tp),s=q&&settById(q,a.pillage.sid);if(!s)return;
@@ -333,6 +334,8 @@ function extortCardHTML(qp){const id=String(qp.id),rows=[],fmt=n=>(+n||0).toLoca
     if(by&&sameP(by,qp))add("in",x.p?x.p.name:"?",x.amt,x.amt,nm);else if(x.p&&sameP(x.p,qp))add("out",by?by.name:"Bandits @ "+x.camp,x.amt,x.amt,nm);});
   if(mapState().grid)srcMatch(qp.board,"province_camp_extort").filter(x=>inSeasonOK(x.m[0])).forEach(x=>{const pv=provinceOf(qp);Object.keys(mapState().camps||{}).forEach(k=>{const cp=mapState().camps[k];
     if(!cp.home&&pv.has(k)&&+cp.gold>0)add("in","Bandit Camp @ "+k,+cp.gold,+cp.gold,x.n);});});
+  return rows;}
+function extortCardHTML(qp){const rows=extortFlows(qp),fmt=n=>(+n||0).toLocaleString();
   const tr=EXTORT_TRIGGERS.flatMap(k=>srcMatch(qp.board,k).map(x=>({src:x.n,txt:x.m[0]})));{const f=facHit(qp.board,"raze_extort");if(f)tr.push({src:qp.board.faction,txt:f[0]});}
   const line=r=>'<div class="tb-row"><b class="'+(r.dir==="in"?'pos':'neg')+'" style="min-width:64px">'+(r.dir==="in"?'+':'−')+fmt(r.t)+'</b><span style="flex:1">'+(r.dir==="in"?'from ':'to ')+esc(r.who)+
     (r.t<r.of?' <span class="note">(of '+fmt(r.of)+')</span>':'')+'</span><span class="note">'+esc(r.src)+'</span></div>';
