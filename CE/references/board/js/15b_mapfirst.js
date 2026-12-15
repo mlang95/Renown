@@ -122,15 +122,15 @@ function eraNextTxt(key){const x=eraNext(key);return x?(x.d>0?"+":"")+x.d+" in "
 
 
 // ---- a Holding's card: click a Holding chip (or a name under Builds into) — what it is, what it does, its state ----
-function holdCardHTML(p,q,name){const n=q?q.name:name,r=R[n];if(!r)return "";const c=HOLD_TYPE_COL[r.monument?"Monument":r.type]||"#8b95a3";
+function holdCardHTML(p,q,name,bodyOnly){const n=q?q.name:name,r=R[n];if(!r)return "";const c=HOLD_TYPE_COL[r.monument?"Monument":r.type]||"#8b95a3";
   const lines=t=>String(t||"").split(/;\s*/).filter(Boolean).map(x=>'<div>'+kwify(x)+'</div>').join("");
   let earned=null;if(p&&q&&r.mastery_raw){try{earned=q.fac||withBoard(p.board,()=>!!computeEarned(new Set(Object.keys(PC))).earned[n]);}catch(e){}}
   const st=q&&p?settById(p,q.sid):null,chip=x=>'<span class="hchip" role="button" tabindex="0" data-nav="1" data-holdn="'+esc(x)+'" style="--gc:'+(HOLD_TYPE_COL[(R[x]||{}).monument?"Monument":(R[x]||{}).type]||"#8b95a3")+'"><i></i>'+esc(x)+'</span>';
   const cost=[r.build_cost?(+r.build_cost).toLocaleString()+" gold":"",r.build_time?"Build Timer "+r.build_time:"",r.upkeep?"Upkeep "+(+r.upkeep).toLocaleString():""].filter(Boolean).join(" · ");
   const dm=q&&q.dmg>0?(q.dmgBy?(q.dmgBy.act||"")+(q.dmgBy.t?" (turn "+q.dmgBy.t+")":""):""):"";
-  return '<div class="hp-h" style="border-left:4px solid '+c+';padding-left:8px"><b>'+esc(n)+'</b> <span class="note">'+esc(r.monument?"Monument":r.type||"")+(r.natural?" · Natural":"")+'</span>'+
-      '<button class="tb-mini" data-holdx="1" data-nav="1">✕</button></div><div class="hp-body hold-c">'+
-    (q?'<div class="note">'+esc(p.name)+(st?' · '+esc(st.name||"")+'':'')+(q.rideOn?' · built on '+esc(q.rideOn):'')+'</div>'+
+  return (bodyOnly?'':'<div class="hp-h" style="border-left:4px solid '+c+';padding-left:8px"><b>'+esc(n)+'</b> <span class="note">'+esc(r.monument?"Monument":r.type||"")+(r.natural?" · Natural":"")+'</span>'+
+      '<button class="tb-mini" data-holdx="1" data-nav="1">✕</button></div>')+'<div class="hp-body hold-c">'+
+    (q?(bodyOnly?'':'<div class="note">'+esc(p.name)+(st?' · '+esc(st.name||"")+'':'')+(q.rideOn?' · built on '+esc(q.rideOn):'')+'</div>')+
       (q.bt>0?'<div><b>Build Timer '+q.bt+'</b></div>':'')+(q.dmg>0?'<div class="neg"><b>Damaged</b>'+(dm?' · '+esc(dm):'')+'</div>':''):'')+
     '<div class="lbl">Innate</div>'+(r.innate_raw?lines(r.innate_raw):'<div class="note">—</div>')+
     (r.mastery_raw?'<div class="lbl">Mastery'+(earned===true?' <b class="pos">✓</b>':earned===false?' <b class="neg">✗</b>':'')+'</div>'+lines(r.mastery_raw)+(r.mreq_raw?'<div class="note">needs '+kwify(r.mreq_raw)+'</div>':''):'')+

@@ -24,7 +24,7 @@ Arable Land | [Arable Land](https://mlang95.github.io/RenownWiki/pursuits.html) 
 Arboretum | [Arboretum](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Husbandry). Effect: Gold +1000
 Archery Butts | [Archery Butts](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Arms). Effect: Unlocks Throwing Spear; Gain Advanced Ranger
 Aristocratic Court | [Aristocratic Court](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Monument). Effect: Whenever another player performs a Diplomacy action targeting another player, Extort 3000 from both players
-armies (supply) upkeep | [Armies (Supply) upkeep](https://mlang95.github.io/RenownWiki/economy-ref.html): Σ(each Army's cost by Retinue type) - Supply −X. Reduced by Levies Hall, Tannery, Saddlery, Butchery, Smokehouse, Advanced Blast Furnace, High Quartermaster, etc.
+armies (supply) upkeep | [Armies (Supply) upkeep](https://mlang95.github.io/RenownWiki/economy-ref.html): Σ(each Army's cost by Retinue type) - Supply −X. Reduced by Levy Hall, Tannery, Saddlery, Butchery, Smokehouse, Advanced Blast Furnace, High Quartermaster, etc.
 Arming Sword | [Arming Sword](https://mlang95.github.io/RenownWiki/equipment-ref.html) Melee weapon (Wrought). AP −1, Init +2. Keywords: Steady, Parry +1.
 Armory | [Armory](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Arms). Effect: Craft +3; Unlocks Chainmail
 Army | [Army](https://mlang95.github.io/RenownWiki/glossary.html#army): Retinues on the map under your Control. Armies Move, Battle and Lay Siege, and pay Supply by Retinue type.
@@ -268,7 +268,7 @@ Last Alliance Standing | [Last Alliance Standing](https://mlang95.github.io/Reno
 Lay Siege | [Lay Siege](https://mlang95.github.io/RenownWiki/actions-ref.html): Prowess action. Cost: None. Requires: Rising Prowess. Move one of your Armies up to its Speed in Territories, ending adjacent to an at-war Settlement, then begin a Siege (see Siege Warfare). Endorsed: Perform a Prowess action.
 Leather | [Leather](https://mlang95.github.io/RenownWiki/equipment-ref.html) Armor (Cast). Save 7+. Keywords: none.
 Levies | [Levies](https://mlang95.github.io/RenownWiki/equipment-ref.html) Retinue. Strike 6+, Endurance 3, Morale 6+, cost 1000.
-Levies Hall | [Levies Hall](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Logistics). Effect: Supply −500; Unlocks Cast Equipment
+Levy Hall | [Levy Hall](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Logistics). Effect: Supply −500; Unlocks Cast Equipment
 Library | [Library](https://mlang95.github.io/RenownWiki/infrastructure-ref.html) Infrastructure (Sophisticated). Upkeep 1500 (each Winter), build 3. Influence +2; Max Influence +1
 Festival & Games | [Festival & Games](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Arms). Effect: Faith +1; Gain Florentine
 Living Saints | [Living Saints](https://mlang95.github.io/RenownWiki/glossary.html#living-saints): Public Order band (+10): Begin Pious Timer.

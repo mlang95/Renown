@@ -17,7 +17,7 @@ PHASE_REFORM = _os.environ.get("RENOWN_PHASES", "1") == "1"
 CLAIM_TERMS = _os.environ.get("RENOWN_CLAIMS", "1") == "1"
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.0.8"
+VERSION = f"0.5.0.9"
 # ── DICE ─────────────────────────────────────────────────────────────────────
 # Single source for die size, shared with the combat engines. Every threshold
 # string below is an f-string built from these, so changing the die rewrites the
@@ -4104,6 +4104,7 @@ NAME_DISPLAY = {
     "Knight's Templar": "White Princes",
     "Knight Templar": "White Princes",
     "Levy":"Levies",
+    "Levy Hall": "Levy Hall",   # Dec 14 2026: the Holding keeps its name (longest match first, so "Levy" above can't reach it)
     "Man-at-Arms":"Warriors",
     "Sergeant":"Men-at-Arms",
     "Sergeants":"Men-at-Arms",   # plural (War College "Unlocks Sergeants")
