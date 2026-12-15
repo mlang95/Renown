@@ -4104,6 +4104,7 @@ NAME_DISPLAY = {
     "Knight's Templar": "White Princes",
     "Knight Templar": "White Princes",
     "Levy":"Levies",
+    "Levy Hall": "Levy Hall",   # Dec 14 2026: the Holding keeps its name (longest match first, so "Levy" above can't reach it)
     "Man-at-Arms":"Warriors",
     "Sergeant":"Men-at-Arms",
     "Sergeants":"Men-at-Arms",   # plural (War College "Unlocks Sergeants")

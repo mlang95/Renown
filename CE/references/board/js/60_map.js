@@ -467,8 +467,15 @@ function mapMarkers(R,dx,dy,pix){if(!pix||!SPR)return "";let s="";const C=k=>{co
   return s;}
 // ---- the panel ----
 function inspHTML(){if(mtool!=="Select"||!INSP)return "";const M=mapState(),k=INSP,c=M.cells[k],cp=M.camps[k];
-  let h="";if(c&&c.type==="Army")h=inspArmy(k);else if(c)h=inspSett(k);else if(cp)h=inspCamp(k);else{h=inspTerrain(k);if(!h){INSP=null;return "";}}
+  let h="";if(c&&c.type==="Army")h=inspArmy(k);else if(c)h=inspSett(k);else if(cp)h=inspCamp(k);else if(M.wards[k]&&(h=inspWard(k))){}else{h=inspTerrain(k);if(!h){INSP=null;return "";}}
   return '<div class="insp" id="inspPanel">'+h+'</div>';}
+// a Ward hex (designer, Dec 14 2026): its Holdings, root to top, then the top Holding's card; a chip opens that Holding's card
+function inspWard(k){const W=mapState().wards[k],p=pById(W.player),st=p&&settById(p,W.sid);if(!st)return "";
+  const F=wardFill(p,st),i=F.findIndex(f=>f.root===String(W.root));if(i<0)return "";
+  const ch=F[i].chain,top=ch[0],r=R[top.name]||{},sp=(SPR.key||{})[top.name];
+  let h=inspHead(sp?sprSVG(sp,36,false,p.color):"",top.name,pTok(p,12)+esc(p.name)+' · '+esc(st.name||st.tier)+' · Ward '+(i+1)+'/'+F.length+' · '+esc(r.monument?"Monument":r.type||""),p);
+  if(ch.length>1)h+='<div class="sec">Ward</div><div class="hchain">'+ch.slice().reverse().map(q=>holdChipHTML(q,p.id)).join('<span class="hsep">›</span>')+'</div>';
+  return h+holdCardHTML(p,top,null,true);}
 // an empty Territory (designer, Dec 14 2026): its terrain's effects from the data — map Effect, the root Holdings it supplies
 // (TERRAIN "Raw Materials"; in node mode the hex's own node), the Battle tile (TACTICAL_TERRAIN) and the movement modifiers that
 // name it — plus who Controls it
