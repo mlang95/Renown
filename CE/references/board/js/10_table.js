@@ -677,13 +677,44 @@ function actDom(a,E){return ((DATA.actions||{})[a]||{}).domain||(E?E.dom:"");}
 function pfActs(E){if(E&&E.standingAction)return actionsOf(E.dom).filter(a=>a.toLowerCase()===String(E.standingAction).toLowerCase());
   if(E&&E.bonus)return E.bonus.act?[E.bonus.act]:actionsOf(E.bonus.dom);const L=actionsOf(E.dom),x=[];insteadFx(E).forEach(f=>actionsOf(f.to).forEach(a=>{if(!L.includes(a)&&!x.includes(a))x.push(a);}));const all=L.concat(x);return E.retry?all.filter(a=>pfSpec(a).tgt==="player"):all;}
 function pfInsteadSrc(E,a){if(actDom(a,E)===E.dom)return null;const f=insteadFx(E).find(f=>f.to===actDom(a,E));return f||null;}
+// Dec 14 2026 (designer): the Perform picker as cards — action tiles (a blocked one says why), target / option / place chips
+// (options that can't be chosen sit under "Not yet", grouped by reason), then a result strip (gold before → after, Build Timer)
+// over Perform. The map lights where each option goes and a click there picks it (pfMapOpts, 60_map.js).
+let PFM=null;const PFM_LIVE={};   // the form the map picks for: the last one touched, else the first drawn this phase
+function pfOptName(v){const m=/^(?:b|i|w|x|h|n|r):(.+)$/.exec(String(v||""));return m?m[1]:"";}
+function pfOptCol(v){const r=R[pfOptName(v)];return r&&typeof HOLD_TYPE_COL!=="undefined"?(HOLD_TYPE_COL[r.monument?"Monument":r.type]||"#8b95a3"):"";}
+function pfWhy(label){const p=String(label||"").split(/ · | — /);return p.length>1?p[p.length-1]:"unavailable";}
+function pfChip(id,k,x,on,dis,col){const p=String(x.label||x.v).split(" · "),nm=p[0],rest=p.slice(1).join(" · ");
+  return '<button class="pf-chip'+(on?' on':'')+'" data-do="pf" data-pf="'+esc(id)+'|'+k+'" value="'+esc(x.v)+'"'+(dis?' disabled':'')+' title="'+esc(x.label||x.v)+'">'+
+    (col?'<i style="background:'+col+'"></i>':'')+'<span><b>'+esc(nm)+'</b>'+(rest&&!dis?'<small>'+esc(rest.length>70?rest.slice(0,69)+"…":rest)+'</small>':'')+'</span></button>';}
+// the Holding a new one would ride on in that Settlement (the board's own efficient pairing), "" = a Ward of its own
+function pfBuildHost(o,n,sid){if(sid==null||sid==="faction")return "";return withBoard(o.board,()=>{const occ=occupants(sid),ex=exemptionsOf(occ.concat([{id:1e9,name:n}]));return ex.hostOf[1e9]||"";});}
+function pfTimerOf(o,a,sub){const s=String(sub||""),n=s.slice(2);return withBoard(o.board,()=>{
+  let b=null;if(a==="Build"&&s.startsWith("b:")&&R[n])b=pursuitBaseTime(n);else if(a==="Improve"&&/^[iw]:/.test(s))b=infraBaseTime(n);
+  else if(a==="Expand"&&s.startsWith("x:")){const st=S.settlements.find(x=>String(x.id)===n),nt=st&&nextTier(st.tier);b=nt?settBaseTime(nt):null;}
+  else if(a==="Settle")b=settBaseTime("Village");return b==null?null:withBuildMod(b);});}
+function pfSummary(E,d,T){const o=E.owner,a=d.action||"",s=String(d.sub||""),n=pfOptName(s);
+  if(a==="Build"&&n){const sid=buildTarget(o,s,d.place),st=sid!=null&&sid!=="faction"?settById(o,sid):null,h=st?pfBuildHost(o,n,st.id):"";
+    return "Build <b>"+esc(n)+"</b>"+(h?" onto "+esc(h):"")+(sid==="faction"?" — "+esc(FAC_TERM):st?" — "+esc(st.name||st.tier)+(h?"":" (a new Ward)"):"");}
+  return "<b>"+esc(a)+"</b>"+(T&&T.v?" → "+esc(T.label||""):"")+(s&&s!=="hand"?": "+esc(String(pfSubLabel(o,a,d.target,s)||n).split(" · ")[0]):s==="hand"?": by hand":"");}
 function pfForm(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[id]||{},L=rec&&rec.lock,W=mode==="whisper",M=mode==="empire";
   const tgtKind=a=>pfSpec(a).tgt==="none"?"none":"player";
   if(L)d.target=String(L.target||"");
+  if(!W&&!M){const pk=tTurn()+"|"+tPhase();Object.keys(PFM_LIVE).forEach(k=>{if(PFM_LIVE[k].pk!==pk)delete PFM_LIVE[k];});
+    const nw=!PFM_LIVE[id];PFM_LIVE[id]={E,pk,t:Date.now()};if(nw&&typeof renderTable==="function")setTimeout(()=>{if(typeof mapState==="function")renderTable();},0);}   // the map lights this form's options
   let st=acts.map(a=>{let tg=pfTargets(E,a);if(L)tg=tg.filter(t=>t.v===String(L.target||""));
-    const tried=L&&(L.tried||[]).includes(a),ok=L?(!tried&&tg.some(t=>t.ok)):tg.some(t=>t.legal);return {a,tg,ok,tried};});
+    const tried=L&&(L.tried||[]).includes(a),ok=L?(!tried&&tg.some(t=>t.ok)):tg.some(t=>t.legal);
+    // an option-picking action with nothing to pick can't be performed (by hand still can)
+    let line="",none=false;const sp2=pfSpec(a);
+    if(ok&&sp2.sub&&sp2.tgt==="none"){const S2=pfSubs(o,a,"")||[],n=S2.filter(x=>!x.dis&&x.v!=="hand").length,hand=S2.some(x=>x.v==="hand"&&!x.dis);
+      none=!n&&!hand;line=n?n+" to choose":hand?"by hand only":"";}
+    else if(ok&&sp2.tgt!=="none"){const n=tg.filter(t=>t.legal).length;line=n+" target"+(n===1?"":"s");}
+    else if(ok){const c=actCost(a,"",o).txt;line=c.length<=24?c:"";}
+    const gate=sp2.gate?sp2.gate(o)||"":"";   // a gate is a flag, not a lock: the tile stays open
+    const why=tried?"would fail":!ok?(L?"fails":((tg.find(t=>t.flag)||{}).flag||"no legal target")):none?"nothing eligible":"";
+    return {a,tg,ok,tried,pick:ok&&!none,line,why,gate};});
   if(L){const lk=L.target?"player":"none";st=st.filter(x=>tgtKind(x.a)===lk||(pfSpec(x.a).opt&&!L.target));}
-  if(!st.some(x=>x.a===d.action&&x.ok))d.action=(st.find(x=>x.ok)||st[0]||{}).a;
+  if(!st.some(x=>x.a===d.action&&x.ok))d.action=(st.find(x=>x.pick)||st.find(x=>x.ok)||st[0]||{}).a;
   const cur=st.find(x=>x.a===d.action)||{tg:[]},sp=pfSpec(d.action);
   if(!cur.tg.some(t=>t.v===d.target))d.target=((cur.tg.find(t=>t.legal&&!t.flag)||cur.tg.find(t=>t.legal)||cur.tg[0])||{v:""}).v;
   const T=cur.tg.find(t=>t.v===d.target)||null,subs=pfSubs(o,d.action,d.target);
@@ -695,24 +726,35 @@ function pfForm(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[i
     (anyLeft?'Choose a different '+esc(E.dom)+' action against the same target, or ':'No other '+esc(E.dom)+' action against it passes — ')+
     '<button data-do="pffail" data-env="'+esc(id)+'" data-who="'+o.id+'">accept '+esc(L.out)+'</button></div>';
   if(!L||anyLeft){
-    h+='<div class="pfr"><span class="note">'+(W?'Declare':'Perform')+'</span><select data-do="pf" data-pf="'+esc(id)+'|action">'+
-      st.map(x=>{const rq=actReqFlag(o,x.a),iv=pfInsteadSrc(E,x.a);return '<option value="'+esc(x.a)+'"'+(x.a===d.action?' selected':'')+(x.ok?'':' disabled')+'>'+esc(x.a)+(iv?' ('+esc(actDom(x.a,E))+' · '+esc(iv.src)+')':'')+(x.tried?' — would fail':!x.ok&&L?' — fails':'')+(rq?' · ⚑ requires '+esc(rq):'')+(moveSpeedFlag(o,x.a)?' · ⚑ '+esc(moveSpeedFlag(o,x.a)):'')+'</option>';}).join("")+'</select>';
-    if(sp.tgt!=="none")h+='<select data-do="pf" data-pf="'+esc(id)+'|target"'+(L?' disabled':'')+'>'+cur.tg.map(t=>'<option value="'+esc(t.v)+'"'+(t.v===d.target?' selected':'')+(t.legal?'':' disabled')+'>'+
-        esc(t.label)+(W||M?'':' · net '+t.ev.adj+' '+t.ev.out)+(t.flag?' · ⚑ '+esc(t.flag):'')+'</option>').join("")+'</select>';
-    if(subs)h+=subs.length?'<select data-do="pf" data-pf="'+esc(id)+'|sub">'+subs.map(x=>'<option value="'+esc(x.v)+'"'+(x.v===d.sub?' selected':'')+(x.dis?' disabled':'')+'>'+esc(x.label)+'</option>').join("")+'</select>':'<span class="note">nothing eligible</span>';
-    if(pls&&pls.length)h+='<select data-do="pf" data-pf="'+esc(id)+'|place" title="where it is placed">'+pls.map(x=>'<option value="'+esc(x.v)+'"'+(x.v===d.place?' selected':'')+(x.dis?' disabled':'')+'>'+esc(x.label)+'</option>').join("")+'</select>';
-    const okGo=T&&T.legal&&(!L||T.ok)&&(!subs||subs.some(x=>x.v===d.sub&&!x.dis))&&(!pls||!pls.length||pls.some(x=>x.v===d.place&&!x.dis)||!gameStarted());
-    h+='<button data-do="'+(W?'whisperDeclare':M?'standingPerform':'perf')+'" data-env="'+esc(id)+'" data-who="'+o.id+'"'+(okGo?'':' disabled')+'>'+(W?'Declare action &amp; target':M?'resolve effect':'Perform')+'</button>'+
-      (W||M||L?'':'<button data-do="perfskip" data-env="'+esc(id)+'" data-who="'+o.id+'" title="perform no action">Skip</button>')+'</div>';
-    {const sv=String(d.sub||""),m=/^(?:b|i|w):(.+)$/.exec(sv),fx=m?fxFull(m[1]):"";if(fx)h+='<div class="note">'+esc(m[1])+': '+kwify(fx)+'</div>';}   // the chosen option's full effect
+    h+='<div class="pf-lbl">'+(W?'Declare':'Action')+'</div><div class="pf-tiles">'+st.map(x=>{const rq=actReqFlag(o,x.a),iv=pfInsteadSrc(E,x.a),mv=moveSpeedFlag(o,x.a),on=x.a===d.action;
+      return '<button class="pf-tile'+(on?' on':'')+'" data-do="pf" data-pf="'+esc(id)+'|action" value="'+esc(x.a)+'"'+(x.pick||on&&x.ok?'':' disabled')+(x.why?' title="'+esc(x.why)+'"':'')+'>'+
+        '<b>'+esc(x.a)+'</b>'+(iv?'<small>'+esc(actDom(x.a,E))+' · '+esc(iv.src)+'</small>':'')+(x.line?'<small>'+esc(x.line)+'</small>':'')+
+        (x.why?'<small class="why">'+esc(x.why)+'</small>':'')+(x.gate&&!x.why?'<small class="why">⚑ '+esc(x.gate)+'</small>':'')+(rq?'<small class="why">⚑ requires '+esc(rq)+'</small>':'')+(mv?'<small class="why">⚑ '+esc(mv)+'</small>':'')+'</button>';}).join("")+'</div>';
+    if(sp.tgt!=="none")h+='<div class="pf-lbl">Target</div><div class="pf-chips">'+cur.tg.map(t=>{const on=t.v===d.target;
+        return '<button class="pf-chip'+(on?' on':'')+'" data-do="pf" data-pf="'+esc(id)+'|target" value="'+esc(t.v)+'"'+((t.legal&&!L)||on?'':' disabled')+'><span><b>'+esc(t.label)+'</b>'+
+          (W||M?'':'<small class="'+tOutCls(t.ev.out)+'">net '+t.ev.adj+' · '+esc(t.ev.out)+'</small>')+(t.flag?'<small class="why">⚑ '+esc(t.flag)+'</small>':'')+'</span></button>';}).join("")+'</div>';
+    if(subs){const ok=subs.filter(x=>!x.dis),no=subs.filter(x=>x.dis),G={};no.forEach(x=>{const w=pfWhy(x.label);(G[w]=G[w]||[]).push(x);});
+      h+='<div class="pf-lbl">'+(d.action==="Build"?"Holding":d.action==="Improve"?"Infrastructure / Wonder":"Choose")+'</div>';
+      h+=subs.length?'<div class="pf-chips">'+ok.map(x=>pfChip(id,"sub",x,x.v===d.sub,false,pfOptCol(x.v))).join("")+'</div>':'<div class="note">nothing eligible</div>';
+      if(no.length){h+='<button class="pf-more" data-do="pfnot" data-env="'+esc(id)+'">'+(d.notOpen?'▾':'▸')+' Not yet: '+no.length+'</button>';
+        if(d.notOpen)h+='<div class="pf-not">'+Object.keys(G).map(w=>'<div class="why">'+esc(w)+'</div><div class="pf-chips">'+G[w].map(x=>pfChip(id,"sub",x,false,true,pfOptCol(x.v))).join("")+'</div>').join("")+'</div>';}}
+    if(pls&&pls.length)h+='<div class="pf-lbl">Where'+(PFM_LIVE[id]?' <span class="note">— or click a lit hex on the map</span>':'')+'</div><div class="pf-chips">'+pls.map(x=>pfChip(id,"place",x,x.v===d.place,x.dis,"")).join("")+'</div>';
+    {const sv=String(d.sub||""),m=/^(?:b|i|w):(.+)$/.exec(sv),fx=m?fxFull(m[1]):"";if(fx)h+='<div class="pf-fx"><b>'+esc(m[1])+'</b> '+kwify(fx)+'</div>';}   // the chosen option's full effect
     if(!W&&!M){let cw=null;try{cw=contestWait(tSim(),E,d.action,d.sub);}catch(e){}if(cw)h+='<div class="note neg">⚑ '+esc(contestMsg(cw))+'</div>';}
+    const okGo=T&&T.legal&&(!L||T.ok)&&(!subs||subs.some(x=>x.v===d.sub&&!x.dis))&&(!pls||!pls.length||pls.some(x=>x.v===d.place&&!x.dis)||!gameStarted());
+    // the result strip: what Perform does, the gold it costs, its Build Timer, the vote arithmetic
+    h+='<div class="pf-res"><div>'+pfSummary(E,d,T)+'</div>';
+    {const ac=actCost(d.action,d.sub,o),free=SM(o.board,"no_envoy_cost").some(x=>x.m[1].toLowerCase()===String(actDom(d.action,E)||E.dom).toLowerCase()),g0=+o.board.treasury||0,bt=pfTimerOf(o,d.action,d.sub);
+      const bits=[];if(ac.gold>0&&!free)bits.push('Gold '+g0.toLocaleString()+' → <b class="'+(g0-ac.gold<0?'neg':'')+'">'+(g0-ac.gold).toLocaleString()+'</b>');else if(ac.gold>0)bits.push('no gold cost (Industry)');
+      if(bt)bits.push('Build Timer '+(bt.mod?bt.base+' → <b>'+bt.t+'</b> ('+esc(bt.src.join(", "))+')':bt.t));if(ac.doubt)bits.push('Doubt +'+ac.doubt);if(bits.length)h+='<div class="pf-resl">'+bits.join(' · ')+'</div>';}
     if(T&&!W&&!M){const ev=T.ev;h+='<div class="pfx">'+(ev.parts.length?ev.parts.map(x=>esc(x.src)+' '+sgn(x.val)).join(', ')+' → ':'')+evTxt(ev)+
-        (ev.saved?' · '+esc(ev.saved)+': Fail → Pass':'')+(ev.capped?' · '+esc(ev.capped)+': Endorsed → Passed':'')+
-        (actCost(d.action,d.sub,E.owner).txt?' · cost <b>'+esc(actCost(d.action,d.sub,E.owner).txt)+'</b>':'')+(T.flag?' · <span class="neg">⚑ '+esc(T.flag)+'</span>':'')+
+        (ev.saved?' · '+esc(ev.saved)+': Fail → Pass':'')+(ev.capped?' · '+esc(ev.capped)+': Endorsed → Passed':'')+(T.flag?' · <span class="neg">⚑ '+esc(T.flag)+'</span>':'')+
         (actReqFlag(o,d.action)?' · <span class="neg">⚑ requires '+esc(actReqFlag(o,d.action))+'</span>':'')+
         (moveSpeedFlag(o,d.action,d.sub)?' · <span class="neg">⚑ '+esc(moveSpeedFlag(o,d.action,d.sub))+'</span>':'')+
         (!ev.ok&&!L?' · <span class="neg">if chosen, only other '+esc(E.dom)+' actions against this target remain</span>':'')+'</div>';}
     {const rd=actRiders(o,d.action,T&&T.ev.tgt);if(rd.length)h+='<div class="note">'+rd.map(esc).join(' · ')+'</div>';}
+    h+='<div class="pf-go"><button class="pf-perform" data-do="'+(W?'whisperDeclare':M?'standingPerform':'perf')+'" data-env="'+esc(id)+'" data-who="'+o.id+'"'+(okGo?'':' disabled')+'>'+(W?'Declare action &amp; target':M?'Resolve effect':'Perform')+'</button>'+
+      (W||M||L?'':'<button data-do="perfskip" data-env="'+esc(id)+'" data-who="'+o.id+'" title="perform no action">Skip</button>')+'</div></div>';
     h+='<details><summary class="note">'+esc(d.action||"")+' — rules</summary>'+actInfoHTML(o,d.action||acts[0],T&&T.ev.tgt)+'</details>';}
   return h+'</div>';}
 // ---- pending Industry flags: cleared when the build shows up on the board, or by hand ----

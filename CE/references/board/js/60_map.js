@@ -311,7 +311,19 @@ const ST_K=2;        // status icon scale (plates and Settlement marks)
 // statuses → one icon per kind, its texts joined for the hover title
 function stDedup(L){const by={},out=[];L.forEach(o=>{if(!SPR.S["st:"+o.st])return;if(!by[o.st]){by[o.st]={st:o.st,txt:[]};out.push(by[o.st]);}by[o.st].txt.push(o.txt);});
   return out.map(o=>({st:o.st,txt:o.txt.filter(Boolean).join("\n")}));}
-function stIconSVG(o,x,y,w){return '<g pointer-events="all" style="cursor:help"><title>'+esc(o.txt||o.st)+'</title><rect x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" width="'+(w*.92).toFixed(2)+'" height="'+(w*.92).toFixed(2)+'" fill="'+(SPR.eqTile||"#3a404c")+'"/>'+
+// Dec 14 2026 (designer): plate and map icons say what they mean on hover (the board's tooltip, not a slow <title>):
+// a status: its own text, then the glossary meaning; a piece of equipment: tier and kind, its stats, each keyword's meaning
+const ST_GL={strained:["Strained"],fatigue:["Fatigue"],blocked:["Blocked"],muster:["Muster"],pillage:["Pillage"],damaged:["Damaged"],routed:["Routed","Rout"],
+  besieged:["Besieged","Siege"],sieging:["Lay Siege","Siege"],intercept:["Intercept Caravan"],destabilize:["Destabilize"],endurance:["Endurance"],battle:["Battle"]};
+function stTip(o){const t=String(o.txt||o.st);let terms=ST_GL[o.st]||[];if(o.st==="muster"&&/Build Timer/.test(t)&&!/Muster/.test(t))terms=["Build Timer"];
+  const g=terms.map(x=>glossLookup(x)).find(x=>x&&x.def);return t+(g?"\n"+g.def:"");}
+function eqTip(n){const E=EQ,o=E.weapons[n]||E.ranged[n]||E.shields[n]||E.armors[n]||{},
+    kind=E.weapons[n]?"weapon":E.ranged[n]?"ranged weapon":E.shields[n]?"shield":E.armors[n]?"armour":"",sg=v=>(v>0?"+":"\u2212")+Math.abs(v);
+  const st=[o.save!=null?"Save "+o.save+"+":"",o.save_bonus?"Save "+sg(o.save_bonus):"",o.ap?"AP "+sg(o.ap):"",o.init?"Initiative "+sg(o.init):""].filter(Boolean).join(" · ");
+  const L=[n+(o.tier||kind?" · "+[o.tier,kind].filter(Boolean).join(" "):""),st,o.note||""];
+  (o.tags||[]).forEach(x=>{const g=glossLookup(String(x));L.push(" "+x+(g&&g.def?": "+g.def:""));});
+  return L.filter(Boolean).join("\n");}
+function stIconSVG(o,x,y,w){return '<g pointer-events="all" style="cursor:help" data-tipl="'+esc(stTip(o))+'"><rect x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" width="'+(w*.92).toFixed(2)+'" height="'+(w*.92).toFixed(2)+'" fill="'+(SPR.eqTile||"#3a404c")+'"/>'+
   '<use href="#'+mapSprId("st:"+o.st)+'" x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" width="'+(w*.92).toFixed(2)+'" height="'+(w*.92).toFixed(2)+'"/></g>';}
 function plateStatus(sts,x0,sy,pad,si){return sts.map((o,i)=>stIconSVG(o,x0+pad+i*si,sy,si)).join("");}
 function plateBox(cx,cy,R,x0,y0,w,h,lead,col,op){return (lead?'<line x1="'+cx.toFixed(1)+'" y1="'+cy.toFixed(1)+'" x2="'+Math.max(x0,Math.min(x0+w,cx)).toFixed(1)+'" y2="'+Math.max(y0,Math.min(y0+h,cy)).toFixed(1)+'" stroke="'+col+'" stroke-opacity=".7" stroke-width=".7"/>':'')+
@@ -323,9 +335,12 @@ function mapPlate(k,cx,cy,R){const {p,a}=cellArmy(k);if(!p||!a)return "";R=R*PLA
     pos=PLATE_AT?PLATE_AT(cx,cy,w,h):{x:cx+R*.72,y:cy-R*1.1,lead:false},x0=pos.x,y0=pos.y,gy=y0+pad+th,sy=gy+gh+(gh?pad*.6:0);
   return '<g pointer-events="none" font-family="ui-monospace,Consolas,\'DejaVu Sans Mono\',monospace">'+plateBox(cx,cy,R,x0,y0,w,h,pos.lead,p.color,".8")+
     (title?'<text x="'+(x0+pad).toFixed(1)+'" y="'+(y0+pad+f0*.85).toFixed(1)+'" font-size="'+f0.toFixed(2)+'" font-weight="700" fill="#f3d38a">'+esc(title)+'</text>':'')+
-    g.map((n,i)=>'<rect x="'+(x0+pad+i*ic+ic*.03).toFixed(2)+'" y="'+gy.toFixed(2)+'" width="'+(ic*.94).toFixed(2)+'" height="'+(ic*.94).toFixed(2)+'" rx="'+(ic*.07).toFixed(2)+'" fill="'+(SPR.eqTile||"#3a404c")+'"/>'+
-      '<use href="#'+mapSprId("eq:"+n)+'" x="'+(x0+pad+i*ic).toFixed(1)+'" y="'+gy.toFixed(1)+'" width="'+ic.toFixed(1)+'" height="'+ic.toFixed(1)+'"/>').join("")+
+    g.map((n,i)=>'<g pointer-events="all" style="cursor:help" data-tipl="'+esc(eqTip(n))+'"><rect x="'+(x0+pad+i*ic+ic*.03).toFixed(2)+'" y="'+gy.toFixed(2)+'" width="'+(ic*.94).toFixed(2)+'" height="'+(ic*.94).toFixed(2)+'" rx="'+(ic*.07).toFixed(2)+'" fill="'+(SPR.eqTile||"#3a404c")+'"/>'+
+      '<use href="#'+mapSprId("eq:"+n)+'" x="'+(x0+pad+i*ic).toFixed(1)+'" y="'+gy.toFixed(1)+'" width="'+ic.toFixed(1)+'" height="'+ic.toFixed(1)+'"/></g>').join("")+
     plateStatus(sts,x0,sy,pad,si)+'</g>';}
+// the badge line in words: Holdings, Monuments (★ built / ☆ building), gold (as on the Settlement card)
+function settBadgeTip(p,s){const H=settHoldings(p,s),mon=H.filter(q=>(R[q.name]||{}).monument),e=settEconC(p,s);
+  return ["Hld = Holdings: "+H.length,mon.length?"Monuments: "+mon.map(q=>q.name+(q.bt>0?" ☆ building":" ★")).join(", "):"",e?"Gold: "+g$(e.gold):""].filter(Boolean).join("\n");}
 // Settlement plate: name (if set), then status icons — Tax / Reach / Wards / Garrison live in the inspector (click the Settlement)
 function settPlate(k,cx,cy,R){const {p,s}=cellSett(k);if(!p||!s)return "";R=R*PLATE_K;const pad=R*.1,f0=R*.24,si=R*.34*ST_K;
   const title=s.name?(s.capital?"★ ":"")+s.name:"",
@@ -335,7 +350,7 @@ function settPlate(k,cx,cy,R){const {p,s}=cellSett(k);if(!p||!s)return "";R=R*PL
     pos=PLATE_AT?PLATE_AT(cx,cy,w,h):{x:cx+R*.72,y:cy-R*1.1,lead:false},x0=pos.x,y0=pos.y,sy=y0+pad+th;
   return '<g pointer-events="none" font-family="ui-monospace,Consolas,\'DejaVu Sans Mono\',monospace">'+plateBox(cx,cy,R,x0,y0,w,h,pos.lead,p.color,".8")+
     (title?'<text x="'+(x0+pad).toFixed(1)+'" y="'+(y0+pad+f0*.85).toFixed(1)+'" font-size="'+f0.toFixed(2)+'" font-weight="700" fill="#f3d38a">'+esc(title)+'</text>':'')+
-    (bd?'<text x="'+(x0+pad).toFixed(1)+'" y="'+(y0+pad+(title?f0+R*.06:0)+fb*.85).toFixed(1)+'" font-size="'+fb.toFixed(2)+'" fill="#d9dee6">'+esc(bd)+'</text>':'')+
+    (bd?'<text x="'+(x0+pad).toFixed(1)+'" y="'+(y0+pad+(title?f0+R*.06:0)+fb*.85).toFixed(1)+'" font-size="'+fb.toFixed(2)+'" fill="#d9dee6" pointer-events="all" style="cursor:help" data-tipl="'+esc(settBadgeTip(p,s))+'">'+esc(bd)+'</text>':'')+
     plateStatus(sts,x0,sy,pad,si)+'</g>';}
 // Armies inside a Settlement: up to 3 mini retinue banners in their owners' colours (+N), Garrison as a shield with its size
 // the (single) Army inside a Settlement stands behind it, peeking out at the right, in its owner's colour
@@ -515,7 +530,7 @@ function inspArmy(k){const {p,a}=cellArmy(k),cell=mapState().cells[k];if(!p)retu
   if(!a)return inspHead(sprSVG("army:"+BANDIT_DEFAULT_RETINUE,36,false,p.color),"Army","Army — unlinked (link it under Map ↔ board)",p);
   const rt=EQ.retinues[a.retinue]||{},u=armyUFor(p),v=armyVals(a,u),m=boardMetrics(p.board),sp=speedOf(p,a,k),nxs=nextSeason(),spN=speedOf(p,a,k,nxs).speed;
   let h=inspHead(sprSVG("army:"+(a.retinue||BANDIT_DEFAULT_RETINUE),36,false,p.color),a.label||("Army "+a.id),pTok(p,12)+esc(p.name)+' · '+esc(a.retinue||"")+' ×'+(a.count||0)+'/'+(EQ.army_max||25),p);
-  h+='<div class="ir">'+armyGear(a).map(n=>'<span title="'+esc(n)+'">'+eqSVG(n,22)+'</span>').join("")+'</div>';
+  h+='<div class="ir">'+armyGear(a).map(n=>'<span class="tipk" data-tipl="'+esc(eqTip(n))+'">'+eqSVG(n,22)+'</span>').join("")+'</div>';
   h+='<div class="ig">'+inspStat("STRIKE",v.toStrike+"+")+inspStat("INIT",(v.init>=0?"+":"")+v.init)+inspStat("SAVE",v.save+"+")+inspStat("MORALE",v.morale+"+",v.routed?"neg":"")+
     inspStat("AP",v.ap)+inspStat("SPEED",sp.speed+(spN!==sp.speed?'<span class="sea-spd '+(spN<sp.speed?'neg':'pos')+'" title="Speed next turn ('+esc(nxs)+')">→'+spN+'</span>':''))+inspStat("END",(a.endurance??0)+"/"+(rt.endurance??"—"))+inspStat("SIZE",a.count||0)+'</div>';
   const en=Math.max(0,a.endurance||0);h+='<div class="ir"><span class="k">Endurance</span>'+(en?(en<=8?stIcon("endurance",13).repeat(en):stIcon("endurance",13)+" ×"+en):'<span class="neg">0</span>')+'</div>';
@@ -745,7 +760,7 @@ function mapLayers(M){
     s+=pix&&SPR.S[ck]?mapSpr(ck,cx,cy,R,null,false)+'<text x="'+(cx+R*.8).toFixed(1)+'" y="'+(cy+R*.8).toFixed(1)+'" text-anchor="end" font-size="8" font-weight="700" fill="#f3d38a" stroke="#111" stroke-width=".4" pointer-events="none">'+cp.n+'</text>':
        '<rect x="'+(cx-R*.62).toFixed(1)+'" y="'+(cy-R*.5).toFixed(1)+'" width="'+(R*1.24).toFixed(1)+'" height="'+(R).toFixed(1)+'" fill="'+(army?"#5a0d0d":"#1b1b1b")+'" stroke="#e0b060" pointer-events="none"/>'+
        '<text x="'+cx.toFixed(1)+'" y="'+(cy+3.5).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#f3d38a" pointer-events="none">☠'+cp.n+'</text>';});
-  return {key,W,H,z,defs:MAP_BASE.defs,base:MAP_BASE.base,over:s+plates+hits};
+  return {key,W,H,z,defs:MAP_BASE.defs,base:MAP_BASE.base,over:s+hits+plates+pfMapLayer(XY,pts,R)};
 }
 function mapSVG(M){const L=mapLayers(M);
   return '<svg width="'+(L.W*L.z).toFixed(0)+'" height="'+(L.H*L.z).toFixed(0)+'" viewBox="0 0 '+L.W.toFixed(0)+' '+L.H.toFixed(0)+'" style="display:block"><defs>'+L.defs+'</defs>'+L.base+L.over+'</svg>';}
@@ -1459,7 +1474,39 @@ function mapGuard(kind){if(!lockOn())return "";if(kind==="setup")return ADMIN?""
   if(kind==="bandit")return canHost()?"":"Host only";return myClaimP()?"":"spectators can't change the map";}
 function guarded(kind,fn){return function(...a){const w=mapGuard(kind);if(w){flash(w);render();return;}return fn.apply(this,a);};}
 // a map hex was clicked (one delegated listener; the overlay redraws without re-wiring)
+// ---- Perform on the map (designer, Dec 14 2026): while a Perform form is open (10_table.js pfForm), each option that goes to a
+// place lights its hex — Build: the Ward it rides on (or its Settlement, for a new Ward), Expand / Raise: the Settlement, Repair:
+// the Damaged Holding's Ward, Reinforce: the Army — and a click there picks it (again: the next option on that hex)
+function pfMapCtx(){if(typeof PFM_LIVE==="undefined")return null;const pk=tTurn()+"|"+tPhase(),L=Object.values(PFM_LIVE).filter(x=>x.pk===pk&&x.E&&canAct(x.E.owner)&&(()=>{
+    const rec=((tCur(x.E.owner).perform)||{})[x.E.id];return !rec||rec.edit||rec.lock;})());
+  return (L.find(x=>x.E.id===PFM)||L[0]||{}).E||null;}
+function wardHexOf(p,s,name){const W=mapState().wards,F=wardFill(p,s);let hit="";
+  wardsOf(p,s).forEach(k=>{if(hit)return;const f=F.find(x=>x.root===String(W[k].root));if(f&&f.chain.some(q=>q.name===name))hit=k;});return hit;}
+function armyHexOf(p,aid){const M=mapState();return Object.keys(M.cells).find(k=>{const c=M.cells[k];if(c.type!=="Army"||String(c.player)!==String(p.id))return false;const a=cellArmy(k).a;return a&&String(a.id)===String(aid);})||"";}
+function pfMapOpts(){const E=pfMapCtx();if(!E)return [];const o=E.owner,d=PF[E.id]||{},a=d.action;if(!a||pfSpec(a).tgt!=="none")return [];
+  const out=[],S2=(pfSubs(o,a,"")||[]).filter(x=>!x.dis&&x.v!=="hand"),nm=x=>String(x.label||x.v).split(" · ")[0];
+  S2.forEach(x=>{const v=String(x.v),id=v.slice(2);
+    if(a==="Build"&&v.startsWith("b:"))(buildPlaces(o,v)||[]).filter(q=>!q.dis&&q.v!=="faction").forEach(q=>{const s=settById(o,q.v);if(!s)return;
+      const host=pfBuildHost(o,id,s.id),k=(host&&wardHexOf(o,s,host))||settHex(o,s);if(k)out.push({k,sub:v,place:q.v,name:id,host,sett:s.name||s.tier});});
+    else if(a==="Expand"&&v.startsWith("x:")){const s=settById(o,id),k=s&&settHex(o,s);if(k)out.push({k,sub:v,name:nm(x)});}
+    else if(a==="Repair"&&v.startsWith("h:")){const q=(o.board.placed||[]).find(z=>String(z.id)===id),s=q&&settById(o,q.sid),k=s&&(wardHexOf(o,s,q.name)||settHex(o,s));if(k)out.push({k,sub:v,name:q.name});}
+    else if(a==="Muster"&&v.startsWith("n:")){const s=settById(o,id.split(":")[0]),k=s&&settHex(o,s);if(k)out.push({k,sub:v,name:nm(x)});}
+    else if(a==="Muster"&&v.startsWith("r:")){const k=armyHexOf(o,id);if(k)out.push({k,sub:v,name:nm(x)});}});
+  return out;}
+function pfMapPick(k){const E=pfMapCtx();if(!E||!inspCan(E.owner.id))return false;const P=pfMapOpts().filter(x=>x.k===k);if(!P.length)return false;
+  const d=PF[E.id]=PF[E.id]||{},i=P.findIndex(x=>x.sub===d.sub&&(x.place==null||String(x.place)===String(d.place)));
+  if(P.length===1&&i===0)return false;   // already picked: the click inspects the hex as usual
+  const x=P[(i+1)%P.length];d.sub=x.sub;if(x.place!=null)d.place=String(x.place);else delete d.place;PFM=E.id;renderTable();return true;}
+// the lit hexes, and beside the picked one what Perform will put there
+function pfMapLayer(XY,pts,R){const P=pfMapOpts();if(!P.length)return "";const E=pfMapCtx(),d=PF[E.id]||{};let s="",lab="";const seen={};
+  P.forEach(x=>{const on=x.sub===d.sub&&(x.place==null||String(x.place)===String(d.place));if(seen[x.k]&&!on)return;seen[x.k]=1;const [cx,cy]=XY(x.k);
+    s+='<polygon class="'+(on?'':'pf-lit')+'" points="'+pts(cx,cy)+'" fill="#f3d38a" fill-opacity="'+(on?'.28':'.14')+'" stroke="#f3d38a" stroke-width="'+(on?4:3)+'" pointer-events="none"/>';
+    if(on){const t="+ "+x.name+(x.host?" onto "+x.host:x.sett?" · new Ward":""),f=R*.36,w=t.length*f*.58+f,x0=cx+R*.95,y0=cy-f*.85;
+      lab='<g pointer-events="none"><rect x="'+x0.toFixed(1)+'" y="'+y0.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+(f*1.7).toFixed(1)+'" rx="'+(f*.3).toFixed(1)+'" fill="#141006" fill-opacity=".92" stroke="#f3d38a" stroke-dasharray="4 3" stroke-width="1.5"/>'+
+        '<text x="'+(x0+f*.5).toFixed(1)+'" y="'+(y0+f*1.18).toFixed(1)+'" font-size="'+f.toFixed(1)+'" font-weight="700" fill="#f3d38a" font-family="ui-monospace,Consolas,monospace">'+esc(t)+'</text></g>';}});
+  return s+lab;}
 function mapCellClick(k){const M=mapState();MAPSEL=k;
+    if(mtool==="Select"&&!WARDPICK&&pfMapPick(k))return;
     if(mtool==="Select"&&WARDPICK){const p=pById(WARDPICK.pid),st=p&&settById(p,WARDPICK.sid);
       if(st&&inspCan(p.id)){const W=M.wards[k];
         if(W&&String(W.player)===String(p.id)&&String(W.sid)===String(st.id)){delete M.wards[k];save();render();return;}
