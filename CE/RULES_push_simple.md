@@ -5,7 +5,7 @@
 
 # Introduction
 
-Within the Realm, Empires expand, specialize, confer, and when diplomacy fails—battle. You will lead your humble Province to greatness. **Settle** new Villages and **Expand** them, **build** your economy, and **negotiate** your way to victory. Will your religion dominate the **Realm**? Will your economy grow until your wealth is undeniable? Can you build a **world wonder**? Can you **extort** your way to victory? Pick your Faction, command your Domain, and pursue your Craft in this political grand strategy, where every action you attempt can be **endorsed** or **condemned** by your allies and other players.
+Within the Realm, Empires expand, specialize, confer, and when diplomacy fails—battle. You will lead your humble Province to greatness. **Settle** new Villages and **Expand** them, **build** your economy, and **negotiate** your way to victory. Will your religion dominate the **Realm**? Will your economy grow until your wealth is undeniable? Can you build a **world wonder**? Can you **extort** your way to victory? {{IF:HERITAGES}}Pick your Faction, command{{ELSE}}Command{{ENDIF}} your Domain, and pursue your Craft in this political grand strategy, where every action you attempt can be **endorsed** or **condemned** by your allies and other players.
 
 ### Game Synopsis
 
@@ -29,7 +29,7 @@ This game is for:
 
 ### How to Win (Renown)
 
-The game ends when the Last Alliance Standing condition is met (every remaining player is in one Alliance; a Vassal counts with its Suzerain), at the end of turn {{VAL:GAME_TURN_LIMIT}}, or as long as players would like. Each Alliance that existed at the end of the game then adds up the **Renown** its members have earned from the list below; a Vassal counts with its Suzerain, and a player in no Alliance counts alone (with their own Vassals). The side with the most Renown wins, and every player on it shares the victory. If sides tie for the most, every player on the tied sides shares the victory.
+The game ends when the Last Alliance Standing condition is met (every remaining player is in one Alliance; a Vassal counts with its Suzerain), {{IF:YEAR_TRACK}}after Winter of Year {{VAL:GAME_YEARS}} (turn {{VAL:GAME_TURN_LIMIT}}){{ENDIF}}{{IF:!YEAR_TRACK}}at the end of turn {{VAL:GAME_TURN_LIMIT}}{{ENDIF}}, or as long as players would like. Each Alliance that existed at the end of the game then adds up the **Renown** its members have earned from the list below; a Vassal counts with its Suzerain, and a player in no Alliance counts alone (with their own Vassals). The side with the most Renown wins, and every player on it shares the victory. If sides tie for the most, every player on the tied sides shares the victory.
 
 {{VAL:EDICT_UNIQUE_RULE}}
 
@@ -39,7 +39,7 @@ An achievement that requires consecutive turns uses a timer that must advance ea
 
 ### Game Structure
 
-A game of Renown runs over many turns, grouped into Eras. Each Era grants bonuses to all players once it becomes active, and an Era becomes active once the Season count reaches its requirement.{{IDX:Era}}
+A game of Renown runs over many turns, grouped into Eras. Each Era grants bonuses to all players once it becomes active, and an Era becomes active {{IF:YEAR_TRACK}}in the {{VAL:AGE_YEAR_SEASON}} its Year begins{{ENDIF}}{{IF:!YEAR_TRACK}}once the Season count reaches its requirement{{ENDIF}}.{{IDX:Era}}
 
 {{TABLE:eras}}
 
@@ -55,7 +55,7 @@ A few conventions make every rule in this book read the same way:
 - Limits are written by *window*: **At the Start of the Empire Phase** happens once, in that step; **Each <Phase>** happens every time that phase does; **Once per <Phase>** can be used once, only during that phase; **Once per turn** can be used once, in any phase — a trigger such as *when an Army ends a Prowess action* fires in whichever phase the Move happens.
 - A **bold label** opening an effect names when it happens or the keyword it grants. **Empire Phase start:** happens at the Start of the Empire Phase; **Each Empire Phase:** happens every Empire Phase; **Intrigue Phase:**, **Tally Phase:** and **Tally Phase end:** happen in those steps of the Envoy Phase; **Once per … Phase:** can be used once in that phase. A keyword label (*Ranger:*, *Guige Strap:*) is followed by what the keyword does.
 - **Choose one:** marks a set of options from which you pick exactly one.
-- **You** and **your** mean the player whose Holding, Infrastructure, Faction or Standing it is. Anything **targeting you** also covers what you own — your Settlements, Armies and Holdings.
+- **You** and **your** mean the player whose Holding, Infrastructure{{IF:HERITAGES}}, Faction{{ENDIF}} or Standing it is. Anything **targeting you** also covers what you own — your Settlements, Armies and Holdings.
 - **Influence +X** gives you X Influence tokens in the Empire Phase, unless it names another time. **Authority ±X** changes an Envoy's Authority while it's sent and resolved. **Max Influence +X** raises how much you may spend on one vote.
 - *Italic text is reminder, example, or strategy — it explains the rule but never changes it; the plain-text rule governs.*
 - Capitalized terms (Army, Envoy, Standing, Holding, Treaty…) are defined terms — each section closes with a glossary of the terms it introduces, and the Index at the back lists every term with its page numbers.
@@ -69,7 +69,7 @@ A few conventions make every rule in this book read the same way:
 2. **Specific over general.** A more specific rule overrides a general one.
     2.1 *Example: Inquisitorial Palace ≥ Established Cunning > general Cunning rule.*
     2.2 When two effects conflict, the one that says can't (or doesn't) takes precedence over one that says you may or must.
-    2.3 When effects from different sources conflict, the higher source wins: Faction > Monument > Wonder > Standing > Infrastructure = Holding > Action > general rule. Between two effects from the same level, 2.2 decides.
+    2.3 When effects from different sources conflict, the higher source wins: {{IF:HERITAGES}}Faction > {{ENDIF}}Monument > Wonder > Standing > Infrastructure = Holding > Action > general rule. Between two effects from the same level, 2.2 decides.
 
 3. **Public information.** All information is public: resources, Domains, Treaties, Armies, Holdings, and Garrisons are known to all players.
 
@@ -103,7 +103,7 @@ A few conventions make every rule in this book read the same way:
 - **Gold / Treasury** — your spendable wealth. Pays for Actions, Muster recruitment, and the Winter bill ({{VAL:SUPPLY_TERM}} and {{VAL:UPKEEP_TERM}}). Running out triggers Insolvency (see Treasury & Upkeep).
 - {{TERM:Domain Point}}
 - **Influence** — the weight you bring to Envoy votes: spend it to Support or Oppose other players' Envoys (see Actions & Voting).
-- **Season count** — how many Seasons the game has run: it rises by {{VAL:RENOWN_PER_TURN}} each Rest Phase as the Season advances, up to {{VAL:RENOWN_MAX}}, and it sets the Era. {{RULE:season-count}}
+{{IF:YEAR_TRACK}}- **Year** — the game lasts {{VAL:GAME_YEARS}} Years of four Seasons. Year 1 is the starting Year set for the Age at Setup, a new Year begins each {{VAL:AGE_YEAR_SEASON}}, and the Year sets the Era. {{RULE:season-count}}{{ENDIF}}{{IF:!YEAR_TRACK}}- **Season count** — how many Seasons the game has run: it rises by {{VAL:RENOWN_PER_TURN}} each Rest Phase as the Season advances, up to {{VAL:RENOWN_MAX}}, and it sets the Era. {{RULE:season-count}}{{ENDIF}}
 - **Renown** — the score: earned from the achievements in the Renown table (see How to Win). The side with the most Renown wins.
 - **Public Order** — the stability of your realm, raised by Faith and lowered by Doubt. Its band sets ongoing effects (see Public Order).
 - **Faith** — devotion, generated mostly by Piety Holdings; each Faith raises your Public Order by 1.
@@ -117,7 +117,7 @@ Each turn runs through four phases in order, then passes the Host and repeats:
 {{IF:PHASE_REFORM}}2. **Season's phase** — each Season has its own, and none is voted: in Spring the **Diplomacy Phase**{{IDX:Diplomacy Phase}} (Diplomacy offers between players), then the **Piety Phase**{{IDX:Piety Phase}} ({{VAL:PIETY_PHASE_ACTIONS}} Piety action each); in Summer the **Works Phase**{{IDX:Works Phase}} ({{VAL:WORKS_PHASE_ACTIONS}} Works actions each, Industry); in Fall the **Muster Phase**{{IDX:Muster Phase}} ({{VAL:MUSTER_PHASE_ACTIONS}} Muster action each); in Winter the **Cunning Phase**{{IDX:Cunning Phase}} ({{VAL:CUNNING_PHASE_ACTIONS}} Cunning action each), alongside tax and the year's bill.
 3. **Envoy Phase**{{IDX:Envoy Phase}} — send all Envoys, a Forum,{{ELSE}}2. **Council Phase**{{IDX:Council Phase}} — a Council vote on a Domain; each player then performs one action of that Domain.
 3. **Envoy Phase**{{IDX:Envoy Phase}} — {{IF:CLAIM_TERMS}}issue all Edicts, a Forum,{{ELSE}}send all Envoys, a Forum,{{ENDIF}}{{ENDIF}} the Intrigue Phase, vote on every Envoy, the Tally Phase, then resolve them all ({{IF:!PHASE_REFORM}}Diplomacy → {{ENDIF}}Prowess → Cunning → Piety → Industry).
-4. **Rest Phase**{{IDX:Rest Phase}} — cleanup, Armies recover Endurance, Sally Forth, advance the Season and the Season count, spend one Domain Point, pass the Host.
+4. **Rest Phase**{{IDX:Rest Phase}} — cleanup, Armies recover Endurance, Sally Forth, advance the Season{{IF:YEAR_TRACK}} (a new Year begins in {{VAL:AGE_YEAR_SEASON}}){{ENDIF}}{{IF:!YEAR_TRACK}} and the Season count{{ENDIF}}, spend one Domain Point, pass the Host.
 
 **Battles** have no phase of their own: a Battle resolves the moment the action or Timer that causes it resolves. When the order makes no difference, the players may agree to fight the turn's Battles after every Envoy has resolved.
 
@@ -181,7 +181,7 @@ The Diplomacy Phase is Spring's phase after the Empire Phase. This is the only t
 1. **Discard** any unused Envoy and Influence tokens.
 2. **Recover** — every Army without **Strained** gains +{{VAL:ENDURANCE_REGAIN}} Endurance, then Strained is removed from all Armies. An Army in or besieging a Settlement under Siege stays Strained; if that Siege ends in the next Empire Phase's Timers step, its Armies lose that Strained. *(An Army can immediately regain these effects after losing them, if applicable.)*
 3. **Sally Forth** — each player with a besieged Settlement may Sally Forth or Negotiate with the besieger (see Negotiate), Host first, then clockwise; each Sally Forth Battles at once.
-4. **Season** — advance the Season by 1, and the Season count by {{VAL:RENOWN_PER_TURN}} (it stops at {{VAL:RENOWN_MAX}}).
+4. **Season** — advance the Season by 1{{IF:YEAR_TRACK}}; moving to {{VAL:AGE_YEAR_SEASON}} begins a new Year{{ENDIF}}{{IF:!YEAR_TRACK}}, and the Season count by {{VAL:RENOWN_PER_TURN}} (it stops at {{VAL:RENOWN_MAX}}){{ENDIF}}.
 5. **Domain Point** — gain and spend {{VAL:DOMAIN_POINTS_PER_TURN}} Domain Point.
 6. **Change Host** — pass the Host token clockwise.
 
@@ -199,17 +199,17 @@ The Seasons are also the economy's calendar: trade pays in {{VAL:SEASONAL_ECONOM
 
 ## Table Setup
 
-- Domain Board: set the Season count to {{VAL:ERAS.Founding.renown}}, set each player's Standing in each Domain to {{VAL:STANDING_THRESHOLDS.Untested}}, set Season to {{VAL:SEASONAL_ECONOMY.start_season}}, and set Public Order to 0.
+- Domain Board: {{IF:YEAR_TRACK}}set the Year to 1{{ENDIF}}{{IF:!YEAR_TRACK}}set the Season count to {{VAL:ERAS.Founding.renown}}{{ENDIF}}, set each player's Standing in each Domain to {{VAL:STANDING_THRESHOLDS.Untested}}, set Season to {{VAL:SEASONAL_ECONOMY.start_season}}, and set Public Order to 0.
 - Tactic Decks, Equipment & Retinue Cards, Holding Tiles, Bandit Camps, and the various tokens.
 
 ## Setup Order
 
 1. **Select Map** — choose the Hex Map.
 2. **Select Age** — choose an Age and a starting Year within its range (see Ages). Every player starts Rising in that Age's Domain: set that Domain to {{VAL:STANDING_THRESHOLDS.Rising}}. In the Age of Renown, each player chooses their own Rising Domain. Turn 1 takes place in the starting Year.
-3. **Select Faction** — pick a Faction Card (optional for new players).
-4. **Determine Host** — give the Host Card to the most experienced player. If tied, to whoever wants to Host; if still tied, roll off.
-5. **Deploy** — taking turns from the Host, each player places their capital Town within Range {{VAL:CAPITAL_EDGE_RANGE}} of the board edge or corner. Then each player places their Hamlet exactly Range {{VAL:HAMLET_RANGE}} from their Town. Then each player places their Outlaw Country: its first Territory exactly Range {{VAL:OUTLAW_BUFFER_RANGE}} from their Town, and no Outlaw Country Territory within Range {{VAL:OUTLAW_BUFFER_RANGE}} of their Hamlet.
-6. **Wild Outlaw Country** — the Host chooses whether the game is Hardcore (see Hardcore) and sets the Bandit Options (see Bandit Options){{IF:WILD_OUTLAW_ZONES}}, then places Wild zones on the parts of the map outside every player's Province (see Outlaw Country){{ELSE}}; in a Hardcore game, the Host then places its Wild zones (see Hardcore){{ENDIF}}.{{IF:!BANDIT_OPTIONS.spring_spawn}} Then each player places {{VAL:BANDIT_SETUP_CAMPS}} Bandit Camp on an open Territory of their Outlaw Country, and each Wild zone gains {{VAL:BANDIT_SETUP_CAMPS}}.{{ENDIF}}
+{{IF:HERITAGES}}3. **Select Faction** — pick a Faction Card (optional for new players).
+{{ENDIF}}{{IF:HERITAGES}}4{{ELSE}}3{{ENDIF}}. **Determine Host** — give the Host Card to the most experienced player. If tied, to whoever wants to Host; if still tied, roll off.
+{{IF:HERITAGES}}5{{ELSE}}4{{ENDIF}}. **Deploy** — taking turns from the Host, each player places their capital Town on a Hill within Range {{VAL:CAPITAL_EDGE_RANGE}} of the board edge or corner. Then each player places their Hamlet exactly Range {{VAL:HAMLET_RANGE}} from their Town. Then each player places their Outlaw Country: its first Territory exactly Range {{VAL:OUTLAW_BUFFER_RANGE}} from their Town, and no Outlaw Country Territory within Range {{VAL:OUTLAW_BUFFER_RANGE}} of their Hamlet.
+{{IF:HERITAGES}}6{{ELSE}}5{{ENDIF}}. **Wild Outlaw Country** — the Host chooses whether the game is Hardcore (see Hardcore) and sets the Bandit Options (see Bandit Options){{IF:WILD_OUTLAW_ZONES}}, then places Wild zones on the parts of the map outside every player's Province (see Outlaw Country){{ELSE}}; in a Hardcore game, the Host then places its Wild zones (see Hardcore){{ENDIF}}.{{IF:!BANDIT_OPTIONS.spring_spawn}} Then each player places {{VAL:BANDIT_SETUP_CAMPS}} Bandit Camp on an open Territory of their Outlaw Country, and each Wild zone gains {{VAL:BANDIT_SETUP_CAMPS}}.{{ENDIF}}
 
 ### Ages
 
@@ -250,7 +250,7 @@ Envoys are the currency of actions: {{IF:CLAIM_TERMS}}to perform an action you i
 
 ### Resolving an Envoy
 
-{{IF:CLAIM_TERMS}}Your Authority starts at {{VAL:STANDING_RANK.Untested}}, plus{{ELSE}}Your Envoy begins at Authority {{VAL:STANDING_RANK.Untested}}, plus{{ENDIF}} the Authority your Standings in its Domain give (domain board), plus any automatic Authority ±X modifiers. *(These come from your Holdings, Infrastructure, and Faction, and apply on their own; you never spend Influence for them.)*{{IF:!PHASE_REFORM}} Diplomacy has no Standing; a Diplomacy Envoy uses the Era's rank instead: Founding {{VAL:ERAS.Founding.rank}}, Ascension {{VAL:ERAS.Ascension.rank}}, Eminence {{VAL:ERAS.Eminence.rank}}, Zenith {{VAL:ERAS.Zenith.rank}}.{{ENDIF}}
+{{IF:CLAIM_TERMS}}Your Authority starts at {{VAL:STANDING_RANK.Untested}}, plus{{ELSE}}Your Envoy begins at Authority {{VAL:STANDING_RANK.Untested}}, plus{{ENDIF}} the Authority your Standings in its Domain give (domain board), plus any automatic Authority ±X modifiers. *(These come from your Holdings{{IF:HERITAGES}}, Infrastructure, and Faction{{ELSE}} and Infrastructure{{ENDIF}}, and apply on their own; you never spend Influence for them.)*{{IF:!PHASE_REFORM}} Diplomacy has no Standing; a Diplomacy Envoy uses the Era's rank instead: Founding {{VAL:ERAS.Founding.rank}}, Ascension {{VAL:ERAS.Ascension.rank}}, Eminence {{VAL:ERAS.Eminence.rank}}, Zenith {{VAL:ERAS.Zenith.rank}}.{{ENDIF}}
 
 {{IF:VOTE_BY_DOMAIN}}Then every other player may respond, highest Standing first: by value in the Envoy's Domain, highest first (ties clockwise from the Host), with no talking during the vote:{{ELSE}}Then, clockwise from the Host and skipping the sender, every other player may respond, with no talking during the vote:{{ENDIF}} {{RULE:vote}}
 
@@ -258,7 +258,7 @@ Envoys are the currency of actions: {{IF:CLAIM_TERMS}}to perform an action you i
 - **Oppose X** — spend X of your Influence to lower it.
 - **Abstain** — spend nothing.
 
-You spend Influence only when you **Support** or **Oppose**; abstaining is free. **You can't vote on your own Envoy.** On a single vote, each player may spend up to their Max Influence{{IDX:Max Influence}}: {{VAL:STANDING_RANK.Untested}}, plus the Max Influence their Standings in that Domain give{{IF:!PHASE_REFORM}} (on Diplomacy Envoys, the Era's rank){{ENDIF}}. Holdings, Infrastructure, and Factions may raise it (*Max Influence +X*). Unused Influence is discarded in the Rest Phase.
+You spend Influence only when you **Support** or **Oppose**; abstaining is free. **You can't vote on your own Envoy.** On a single vote, each player may spend up to their Max Influence{{IDX:Max Influence}}: {{VAL:STANDING_RANK.Untested}}, plus the Max Influence their Standings in that Domain give{{IF:!PHASE_REFORM}} (on Diplomacy Envoys, the Era's rank){{ENDIF}}. Holdings{{IF:HERITAGES}}, Infrastructure, and Factions{{ELSE}} and Infrastructure{{ENDIF}} may raise it (*Max Influence +X*). Unused Influence is discarded in the Rest Phase.
 
 *Each player declares in turn, so the running net Influence is public — later voters can react to it.{{IF:VOTE_BY_DOMAIN}} The strongest in a Domain commit first; the rest of the table answers.{{ENDIF}}*
 
@@ -490,7 +490,7 @@ Your Treasury is the gold you Control.{{IDX:Treasury}}{{IDX:Revenue}} Your Reven
 
 Holdings and Infrastructure only pay {{VAL:UPKEEP_TERM}} while active: none while being built, Damaged, under repair, or {{VAL:SHUTTER_TERM}}. A Holding's Build Timer follows its Standing requirement — {{VAL:HOLDING_BUILD_TEXT}}.
 
-**Mustering** pays up front: raising an Army pays its Retinue type's Muster cost (see Mustering), plus its import {{VAL:SUPPLY_TERM}}, plus every {{VAL:SUPPLY_TERM}} +X. Reinforcing costs nothing.
+**Mustering** pays up front: raising an Army pays its Retinue type's Muster cost (see Mustering), plus its import {{VAL:SUPPLY_TERM}}, plus every {{VAL:SUPPLY_TERM}} +X, minus every {{VAL:SUPPLY_TERM}} −X, never below 0. Reinforcing costs nothing.
 
 **Import {{VAL:SUPPLY_TERM}}.** An effect that reads *Import X {{VAL:SUPPLY_TERM}} +Y* unlocks X, and each Army that uses X pays {{VAL:SUPPLY_TERM}} +Y. An Army pays only one import {{VAL:SUPPLY_TERM}}, the highest, and none for anything it could use from another unlock you have.
 
@@ -516,7 +516,7 @@ If you've cut everything and a debt still remains, you're Bankrupt: your Treasur
 {{IF:DECLINE}}
 ### Decline{{IDX:Decline}}
 
-When the Season count reaches {{VAL:DECLINE_RENOWN}}, the {{VAL:DECLINE_ERA}} Era begins and the realm declines from the next turn. In the Empire Phase of each turn of the Decline in the table below (turn 1 is the turn after {{VAL:DECLINE_ERA}} begins), every player pays that turn's {{VAL:UPKEEP_TERM}} once and its {{VAL:SUPPLY_TERM}} once for each Army they hold, at the Season step (every Season, on top of the Winter bill), and gains that turn's Doubt with their innate Public Order modifiers. {{VAL:UPKEEP_TERM}} -X and {{VAL:SUPPLY_TERM}} -X don't reduce it.
+When {{IF:YEAR_TRACK}}Year {{VAL:DECLINE_YEAR}} begins{{ENDIF}}{{IF:!YEAR_TRACK}}the Season count reaches {{VAL:DECLINE_RENOWN}}{{ENDIF}}, the {{VAL:DECLINE_ERA}} Era begins and the realm declines {{IF:DECLINE_FROM_COLLAPSE}}at once{{ENDIF}}{{IF:!DECLINE_FROM_COLLAPSE}}from the next turn{{ENDIF}}. In the Empire Phase of each turn of the Decline in the table below (turn 1 is {{IF:DECLINE_FROM_COLLAPSE}}the turn {{VAL:DECLINE_ERA}} begins{{ENDIF}}{{IF:!DECLINE_FROM_COLLAPSE}}the turn after {{VAL:DECLINE_ERA}} begins{{ENDIF}}), every player pays that turn's {{VAL:UPKEEP_TERM}} once and its {{VAL:SUPPLY_TERM}} once for each Army they hold, at the Season step (every Season, on top of the Winter bill), and gains that turn's Doubt with their innate Public Order modifiers. {{VAL:UPKEEP_TERM}} -X doesn't reduce it. {{VAL:SUPPLY_TERM}} -X beyond an Army's own {{VAL:SUPPLY_TERM}} reduces that Army's Decline {{VAL:SUPPLY_TERM}} by the excess.
 
 {{TABLE:decline}}
 {{ENDIF}}
@@ -815,10 +815,10 @@ Holdings are listed by the Standing they require, Domain by Domain; Monuments ar
 
 {{GLOSSARY:Equipment Tiers}}
 
-# Factions
+{{IF:HERITAGES}}# Factions
 
 {{TABLE:factions}}
 
-# Index
+{{ENDIF}}# Index
 
 {{INDEX}}

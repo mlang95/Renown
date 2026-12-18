@@ -121,6 +121,7 @@ REG = {
     "spoils_always":       ("clause", "hiwf", r"collect the Spoils of War whether you win or lose"),
     "faith_battle_loss":   ("clause", "hiwf", r"Faith \+(\d+) in every Battle where you lose (\d+) or more Retinues"),
     "army_free_province":  ("clause", "hiwf", r"Armies do not pay " + _SUPPLY + r" while in (?:your )?Province"),
+    "army_free_siege":     ("clause", "hiwf", r"Armies do not pay " + _SUPPLY + r" while laying Siege"),
     "army_upkeep_outside": ("clause", "hiwf", _SUPPLY + r" -(\d+) while not in (?:your )?Province"),
     "army_upkeep_home":    ("clause", "hiwf", _SUPPLY + r" -(\d+) while an army is (?:within )?range 0 of (?:controlled settlement|a Settlement you Control)"),
     "danegeld":            ("clause", "hiwf", r"While At War, your Armies (?:within reach of at-war Settlements Extort their upkeep|pay no upkeep in Territory your at-war player controls)"),
@@ -135,6 +136,8 @@ REG = {
     # "When your Army [of <Retinue>] collects Spoils of War, it Reinforces N Retinues" (Marines line): fires when that Army
     # actually collects Spoils (from a player's Army or from Bandits); m[1] = the Retinue it is limited to, m[2] = N
     "spoils_reinforce":    ("clause", "hiwf", r"When your Army(?: of ([A-Z][\w' -]*?))? collects Spoils of War, it Reinforces (\d+) Retinues"),
+    # Spoils Wharf (Dec 17 2026): "When you would collect Spoils of War or Sack a Settlement, Extort twice the amount"
+    "spoils_double":       ("clause", "hiwf", r"When you would collect Spoils of War or Sack a Settlement, Extort twice the amount"),
     "toll_extort":         ("clause", "hiwf", r"Extort (\d+) when non-allied Army ends a (?:Move|Prowess) action within your Province"),
     "toll_diplomacy":      ("clause", "hiwf", r"when an Army ends a (?:Move|Prowess) action within your Province,? Perform a Diplomacy action targeting that army.s player"),
     # Beacon Towers (Dec 3 2026): any March action by a player you're at War with lets you perform a Prowess action
@@ -171,6 +174,8 @@ REG = {
     "faith_war":           ("clause", "hiwf", r"Faith \+(\d+) while (not )?at War"),
     "faith_sacred_war":    ("clause", "hiwf", r"While a Sacred War is active, gain (\d+) Faith during each Empire Phase"),
     "faith_per_war":       ("clause", "hiwf", r"Faith \+(\d+) for every player you.re At War with"),
+    "faith_per_standing":  ("clause", "hiwf", r"Faith \+(\d+) per (Rising|Established|Sovereign) Standing"),   # University (Dec 16 2026): each Domain at that Standing or higher
+    "faith_per_army":      ("clause", "hiwf", r"Faith \+(\d+) per Army(?! with)"),   # Castle Hall (Dec 18 2026): every Army you have (with Companies; not Garrisons)
     "faith_army_inside":   ("clause", "hiwf", r"Faith \+(\d+) per Army within (?:its |this )?Settlement"),   # Castle Hall (Dec 4 2026): your Armies inside its Settlement
     # Inn (Dec 8 2026): all Inn Faith a player gains in a turn (own Inn + Trade Partners' Inns) together, at most m[1]
     "inn_faith_cap":       ("clause", "hiwf", r"Faith from Inns is capped at \+(\d+) per player each turn"),
@@ -216,7 +221,7 @@ REG = {
     "bandit_redirect":     ("clause", "hiwf", r"Bandit Camps( and Armies)? (in your Outlaw Country|within (?:your )?Province) don.t target you and instead target another player at random"),
     "bandit_cunning_auth": ("clause", "hiwf", r"Both Bandit Camps & you have (?:Authority|Influence) \+(\d+) on (?:Personal )?Cunning Envoys"),
     # ---- direct text readers (whole text of one source kind) ----
-    "first_doubt":         ("text", "h", r"first\s+(?:(one|two|three|four|five|\d+)\s+)?\**Doubt\**\s+(?:(?:per|each) turn|each Empire Phase) reduced by (\d+)|reduce the first instance of Doubt[^.;]*?by (\d+)"),
+    "first_doubt":         ("text", "h", r"first\s+(?:(one|two|three|four|five|\d+)\s+)?\**Doubt\**\s+(?:gained\s+)?(?:(?:per|each) turn|each Empire Phase) reduced by (\d+)|reduce the first instance of Doubt[^.;]*?by (\d+)"),
     "extort_slot":         ("craw", "h", r"^\s*(?:In (?:Spring|Summer|Fall|Winter)[,:]\s*)?Extort\s*(\d+)(\s+twice)?\.?\s*$"),
     "no_upkeep_tier":      ("all", "h", r"No " + _COST + r" on (\w+) Infrastructure"),
     "tax_plus":            ("clause", "hiwf", r"^Tax\s*([+\-−])\s?(\d+)$"),   # keyword Tax +X / Tax -X (Dec 4 2026): each tax-paying Settlement
@@ -275,9 +280,15 @@ REG = {
 }
 
 # ---- once-per / "may" tracker rows (the board's Once-per card) ----
-ONCE_RE = re.compile(r"\b(?:Once\s*/\s*turn|Once per turn|Once per game|Once per \w+ Phase|\d+x\s*(?:/\s*turn|per \w+ Phase|in the \w+ Phase)|Each turn|Every turn|Every Skirmish|At the Start of the Empire Phase|Empire Phase start)\b|\bmay\b(?!\s+not)", F)
+ONCE_RE = re.compile(r"\b(?:Once\s*/\s*turn|Once per turn|Once per game|Once per \w+ Phase|\d+x\s*(?:/\s*turn|per \w+ Phase|in the \w+ Phase)|Up to (?:\w+) times (?:per turn|per \w+ Phase|in the \w+ Phase)|Each turn|Every turn|Every Skirmish|At the Start of the Empire Phase|Empire Phase start)\b|\bmay\b(?!\s+not)", F)
 ONCE_AUTO = re.compile(REG["siege_double"][2] + "|" + REG["first_doubt"][2] + "|" + REG["forge_retry"][2], F)   # clauses the board applies or prompts itself: no Once-per tracker row
-XCH_RE = re.compile(r"(\d+)x\s*(?:/\s*turn|per \w+ Phase|in the \w+ Phase):?\s*exchange (\d+) gold for (?:(\d+) Influence|Influence \+(\d+))", F)
+# "3x in the Intrigue Phase: exchange 500 gold for Influence +1" (old Grand Tournament) or
+# "Up to three times in the Intrigue Phase: spend 2000 gold for Influence +1" (Aristocratic Court, Dec 17 2026); m[1] is always digits
+XCH_RE = re.compile(r"(?:(\d+)x|Up to (\w+) times)\s*(?:/\s*turn|per turn|per \w+ Phase|in the \w+ Phase):?\s*(?:exchange|spend) (\d+) gold for (?:(\d+) Influence|Influence \+(\d+))", F)
+_NUMW = {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "twice": "2"}
+def _xch(m):   # [whole, times, gold, n Influence, Influence +n]: the shape the board's exchange reads
+    t = m.group(1) or _NUMW.get((m.group(2) or "").lower(), m.group(2))
+    return [m.group(0), t, m.group(3), m.group(4), m.group(5)]
 CANT_RE = re.compile(r"(?:can.t|cannot)\s+(.+?)(?=,?\s+and\s+(?:you\s+)?(?:can.t|cannot)\b|$)", F)
 CANT_SKIP = re.compile(r"^(?:be the target|be in an Alliance|pursue|build|equip|use shields|gain Immune|exceed|refuse|choose|vote|be modified|be Razed)|\bon you$|^target you\b", F)   # "X actions can't target you" restricts other players, not you
 # A clause's leading timing label (renown_data.TIMING_LABELS; e.g. "Intrigue Phase: "), optionally after a Standing name
@@ -434,7 +445,7 @@ def build_efx(ns, records, infra, wonders, strip_md):
                     cc = c[cm + 2:] if cm > 0 else c
                     x = XCH_RE.search(cc)
                     once.append({"c": cc, "ph": once_phase(cc), "game": bool(re.search(r"Once per game", cc, F)),
-                                 "x": _groups(x) if x else None, "w": window_of(cc), **({"full": c} if cc != c else {})})   # full: the whole clause (board shows it)
+                                 "x": _xch(x) if x else None, "w": window_of(cc), **({"full": c} if cc != c else {})})   # full: the whole clause (board shows it)
             for cl in _clauses(text, trim=False):
                 for m in CANT_RE.finditer(cl):
                     if not CANT_SKIP.search(m.group(1)): cant.append(m.group(1))

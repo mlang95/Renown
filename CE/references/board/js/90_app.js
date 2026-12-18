@@ -153,8 +153,8 @@ document.getElementById("gameNew").onclick=async()=>{if(!gameAllowed()){flash("o
 // ===================== HOVER KEYWORDS =====================
 // Glossary terms, Pursuits, Infrastructure and Wonders inside rules text become hoverable (tap on touch).
 function gslug(s){return String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");}
-const GK_LIST=[],GK_BY={},GK_LC={};
-(()=>{const add=(t,k,label)=>{const e=esc(label||t);if(!t||GK_BY[e]!=null)return;GK_BY[e]=GK_LIST.length;GK_LC[e.toLowerCase()]=GK_LIST.length;GK_LIST.push({t,k});};
+const GK_LIST=[],GK_BY={},GK_LC={},GK_NO=new Set(DATA.hoverNolink||[]);   // GK_NO: renown_data.HOVER_NOLINK, never hovered
+(()=>{const add=(t,k,label)=>{const e=esc(label||t);if(!t||GK_BY[e]!=null||(k==="g"&&GK_NO.has(t)))return;GK_BY[e]=GK_LIST.length;GK_LC[e.toLowerCase()]=GK_LIST.length;GK_LIST.push({t,k});};
   NAMES.forEach(n=>add(n,"p"));Object.keys(WON||{}).forEach(n=>add(n,"w"));Object.keys(INFRA||{}).forEach(n=>add(n,"i"));
   // equipment: "Lance", "Lances", "Cavalry Spears", "Kite Shield" … (2H profiles are part of their weapon's card)
   [["weapon",EQ.weapons],["ranged",EQ.ranged],["armor",EQ.armors],["shield",EQ.shields]].forEach(([kind,src])=>
@@ -165,6 +165,10 @@ const GK_LIST=[],GK_BY={},GK_LC={};
     if(m){const b=m[1];[b,b+"s",b+"ed",b+"ing",b+"ion"].forEach(v=>add(t,"g",v));}else add(t,"g");
     if(/^[A-Z][a-z]+$/.test(t))[t+"s",t+"ed"].forEach(v=>add(t,"g",v));
     else if(/^[A-Z][a-z]+(?: [A-Z][a-z]+)+$/.test(t))add(t,"g",t+"s");});   // "Trade Partners", "Settlement Wards"
+  // templated entries ("Prepared [Action] X", "Tax +X", "Immune [keyword]", "Negate [keyword]"): their lead word hovers too
+  Object.keys(GLOSS).filter(t=>/\[|\+X$/.test(t)).forEach(t=>{const w=t.replace(/\[[^\]]*\]/g," ").replace(/\s[+\-]?X$/,"").replace(/\s+/g," ").trim();
+    if(/^[A-Z][A-Za-z' -]{2,}$/.test(w)){add(t,"g",w);if(/^[A-Z][a-z]+$/.test(w)&&!/ed$/.test(w))[w+"s",w+"ed"].forEach(v=>add(t,"g",v));}});
+  Object.entries(DATA.glossPointers||{}).forEach(([w,k])=>{if(GLOSS[k])add(k,"g",w);});   // "Vassalize" → Vassal (renown_data.GLOSSARY_POINTERS)
   if(SCORE!=="Influence"){if(GLOSS["Net Influence"])add("Net Influence","g","Net "+SCORE);   // score text → score entries
     if(GLOSS["Influence X"])add("Influence X","g",SCORE);}})();   // Recoup → Recoups, Recouped
 const GK_RE=GK_LIST.length?new RegExp("(^|[^A-Za-z0-9])("+Object.keys(GK_BY).sort((a,b)=>b.length-a.length)

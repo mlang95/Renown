@@ -198,11 +198,12 @@ def settlements():
 def eras():
     # PHASE_REFORM: Diplomacy has no Envoys, so no Diplo Authority column (the data keeps it; Dec 5 2026, designer)
     da = not getattr(rd, "PHASE_REFORM", False)
-    rows = [[n, str(v["renown"]), str(v["armies"]), str(v["cities"]), str(v.get("max_settlements", "—")),
+    yt = getattr(rd, "YEAR_TRACK", False)   # Dec 16 2026: the 10-year game reads Eras by Year
+    rows = [[n, str(v["year"] if yt else v["renown"]), str(v["armies"]), str(v["cities"]), str(v.get("max_settlements", "—")),
              f"+{v['influence_per_turn']}"] + ([str(v["innate_diplomacy_influence"])] if da else []) + [v.get("envoys", "") or "—",
              v["unlocks"] or "—"]
             for n, v in rd.ERAS.items()]
-    return _table(["Era", "Season", "Armies", "Cities", "Max Settlements", "Infl/Turn"] + (["Diplo Authority"] if da else []) + ["Envoys", "Unlocks"], rows)
+    return _table(["Era", "Year" if yt else "Season", "Armies", "Cities", "Max Settlements", "Infl/Turn"] + (["Diplo Authority"] if da else []) + ["Envoys", "Unlocks"], rows)
 
 def public_order():
     # X = the band's value in each Era (PO_BANDS / ERAS po_scale_*); bands without a number show "—"
@@ -415,7 +416,8 @@ def _siege_text_sources(sign):
     pat = _re.compile(r"Siege Timers?\s*" + (r"\+" if sign == "+" else "[\u2212-]") + r"\s*(\d+)")
     srcs = [("Holding", n, f"{v.get('innate', '')}; {'' if getattr(rd, 'SIMPLE', False) else v.get('mastery', '')}") for n, v in rd.NODES.items()]
     srcs += [("Infrastructure", n, str(v.get("empire_bonus", ""))) for n, v in rd.INFRASTRUCTURE.items()]
-    srcs += [("Faction", n, str(v.get("mechanic", ""))) for n, v in rd.FACTIONS.items()]
+    if getattr(rd, "HERITAGES", True):   # Dec 17 2026: Heritages toggle
+        srcs += [("Faction", n, str(v.get("mechanic", ""))) for n, v in rd.FACTIONS.items()]
     out = []
     for kind, name, txt in srcs:
         for m in pat.finditer(txt.replace("**", "")):
@@ -586,10 +588,13 @@ def _bullet(runs_xml, after=20, keep_next=False):
 def _action_block(name, a):
     # Emit the block's paragraphs with keep_next set on every paragraph except the
     # final one, so an action never splits across a column or page break.
-    end = a.get("endorsed", "")
-    notes = a.get("notes", [])
-    cost = a.get("cost", "None")
-    req = a.get("requires", "")
+    dt_ = getattr(rd, "display_text", lambda x: x)   # display layer (Dec 16 2026: action blocks skipped it)
+    name = getattr(rd, "display", lambda x: x)(name)
+    a = {**a, "effect": dt_(a.get("effect", ""))}
+    end = dt_(a.get("endorsed", ""))
+    notes = [dt_(n) for n in a.get("notes", [])]
+    cost = dt_(a.get("cost", "None"))
+    req = dt_(a.get("requires", ""))
     meta = _run("Cost: ", bold=True) + _run(cost)
     if req:
         meta += _run("      Requires: ", bold=True) + _run(req)

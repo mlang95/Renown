@@ -136,7 +136,13 @@ def deadly_shift(ap, def_fluted):
 DEADLY_NO_RECOVER = (DEADLY_MODE == "set")   # Version D: a Deadly Strike can't be Recovered
 
 
-def build_save_clips(n, save_target, def_planishing, atk_ignores_tempered, deadly_shift=0):
+try:
+    from renown_data_d10 import ARTICULATED_SAVE as _ARTIC_SAVE   # Dec 18 2026: Articulated armour floor
+except Exception:
+    _ARTIC_SAVE = 8
+
+
+def build_save_clips(n, save_target, def_planishing, atk_ignores_tempered, deadly_shift=0, def_artic=None):
     """Normal + Deadly save-target arrays, with the Planishing (Tempered) cap.
 
         Deadly strikes resolve at save_target + DEADLY_AP (default +3, additive). Planishing caps
@@ -164,6 +170,10 @@ def build_save_clips(n, save_target, def_planishing, atk_ignores_tempered, deadl
     save_clipped = np.where(cap_active, np.minimum(save_clipped, CAP_THR), save_clipped)
     deadly_clipped = np.where(cap_active, np.minimum(deadly_clipped, CAP_THR), deadly_clipped)
 
+    if def_artic is not None:   # Articulated (armour): the Save can't be worse than _ARTIC_SAVE+, Deadly included; nothing negates it
+        art = _as_bool_arr(def_artic, n)
+        save_clipped = np.where(art, np.minimum(save_clipped, _ARTIC_SAVE), save_clipped)
+        deadly_clipped = np.where(art, np.minimum(deadly_clipped, _ARTIC_SAVE), deadly_clipped)
     auto_pass_save = save_t < _AP_FLOOR
     return (save_clipped.astype(np.int64).copy(),
             deadly_clipped.astype(np.int64).copy(),

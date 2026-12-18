@@ -33,6 +33,11 @@ def rules_of(data_dir):
             "outlaw_buffer": rd.OUTLAW_BUFFER_RANGE,
             "outlaw_start": rd.OUTLAW_COUNTRY_START,
             "start_tiers": list(rd.EMPIRE_START_TIERS),
+            # Dec 15 2026: a starting Town goes on a Hill within this range of the edge; its zone must hold the Town's
+            # and the Hamlet's Wards on Grassland
+            "capital_edge_range": rd.CAPITAL_EDGE_RANGE,
+            "town_wards": rd.SETTLEMENTS["Town"]["wards"],
+            "hamlet_wards": rd.SETTLEMENTS["Hamlet"]["wards"],
             "materials": materials_of(rd)}
 
 

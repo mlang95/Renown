@@ -31,11 +31,12 @@ src.forEach(([key,name,kind,text])=>{const E=EFX[key]||{};
     cmp(key,id,hits,E[id]);});
   if("hiwf".includes(kind)&&kind.length===1){
     // once-per tracker rows (old onceEffects)
-    const ONCE_RE=/\b(?:Once\s*\/\s*turn|Once per turn|Once per game|Once per \w+ Phase|\d+x\s*(?:\/\s*turn|per \w+ Phase|in the \w+ Phase)|Each turn|Every turn|Every Skirmish|At the Start of the Empire Phase|Empire Phase start)\b|\bmay\b(?!\s+not)/i;
-    const XCH_RE=/(\d+)x\s*(?:\/\s*turn|per \w+ Phase|in the \w+ Phase):?\s*exchange (\d+) gold for (?:(\d+) Influence|Influence \+(\d+))/i;
+    const ONCE_RE=/\b(?:Once\s*\/\s*turn|Once per turn|Once per game|Once per \w+ Phase|\d+x\s*(?:\/\s*turn|per \w+ Phase|in the \w+ Phase)|Up to (?:\w+) times (?:per turn|per \w+ Phase|in the \w+ Phase)|Each turn|Every turn|Every Skirmish|At the Start of the Empire Phase|Empire Phase start)\b|\bmay\b(?!\s+not)/i;
+    const XCH_RE=/(?:(\d+)x|Up to (\w+) times)\s*(?:\/\s*turn|per turn|per \w+ Phase|in the \w+ Phase):?\s*(?:exchange|spend) (\d+) gold for (?:(\d+) Influence|Influence \+(\d+))/i,
+      NUMW={one:"1",two:"2",three:"3",four:"4",five:"5",six:"6",twice:"2"},xch=m=>[m[0],m[1]||NUMW[String(m[2]||"").toLowerCase()]||m[2],m[3],m[4]??null,m[5]??null];
     const oncePhase=c=>{if(/\bOnce per turn\b/i.test(c))return "turn";const m=/per (\w+) Phase|At the (Start) of the Empire Phase|\bin the (\w+) Phase\b|(?:^|: )(Intrigue|Tally) Phase(?: end)?:|Empire Phase (start):/i.exec(c);if(!m)return "";return m[1]?m[1].toLowerCase():m[3]?m[3].toLowerCase():m[4]?m[4].toLowerCase():"empire";};
     const once=[];String(text).split(/;|\.\s+|\.$/).forEach(c=>{c=c.trim();if(!c||!ONCE_RE.test(c)||new RegExp(REG.siege_double[2]+"|"+REG.first_doubt[2]+"|"+REG.forge_retry[2],"i").test(c))return;const i=c.search(ONCE_RE);let cm=c.lastIndexOf(", ",i);const lm=/^(?:Empire Phase start|Each Empire Phase|Once per \w+ Phase|Intrigue Phase|Tally Phase(?: end)?): /i.exec(c);if(lm&&lm[0].length<=i&&lm[0].length-2>cm)cm=lm[0].length-2;if(cm>0)c=c.slice(cm+2);
-      const x=XCH_RE.exec(c);once.push({c,ph:oncePhase(c),game:/Once per game/i.test(c),x:x?arr(x):null});});
+      const x=XCH_RE.exec(c);once.push({c,ph:oncePhase(c),game:/Once per game/i.test(c),x:x?xch(x):null});});
     cmp(key,"_once",once,(E._once||[]).map(o=>({c:o.c,ph:o.ph,game:o.game,x:o.x})));
     // can't-restrictions (old actRestrict scan, before its per-action filter)
     const cant=[];String(text).split(/;|\.\s+|\.$/).forEach(cl=>{const re=/(?:can.t|cannot)\s+(.+?)(?=,?\s+and\s+(?:you\s+)?(?:can.t|cannot)\b|$)/gi;let m;

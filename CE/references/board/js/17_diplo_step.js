@@ -18,7 +18,7 @@ function dsPartner(p,q){const a=String(p.id),b=String(q.id);return dsAgreed(p).s
 function dsDone(p){return !!DS().pass[String(p.id)]||dsUsed(p)>=dsCap();}
 function dsAllDone(){return dsWho().every(dsDone)&&!dsEmb().some(dsEmbDue);}   // Embassy holders decide last
 // Treaties p may offer q now (the Realm Diplomacy panel's rules; anything it would flag is still offered, with the flag)
-function dsTreaties(p,q){const x=effPair(p.id,q.id),L=[];if(x.household)return L;
+function dsTreaties(p,q){const x=effPair(p.id,q.id),L=[];if(x.household||x.sacredWar)return L;   // Sacred War: no Treaty (Peace included) between the two
   if(x.war)L.push("Peace Treaty");if(!x.war&&!x.trade)L.push("Trade Agreement");if(!x.war&&!x.nap)L.push("Non-Aggression Pact");
   // The Highest Bidder signs an Alliance only through its Spring bid (a Negotiate in the Diplomacy Phase; dsTypes keeps it off plain offers)
   const hb=(typeof isHB==="function")&&(isHB(p)||isHB(q));
@@ -26,7 +26,7 @@ function dsTreaties(p,q){const x=effPair(p.id,q.id),L=[];if(x.household)return L
   ["Military","Defensive"].forEach(t=>{if(x.war||sameAlliance(String(p.id),String(q.id)))return;
     if(hb?hbWindow():(allianceOK(t)&&allianceRoom(p,q,t)))L.push(t+" Alliance");});
   return L;}
-function dsTypes(p,q){const x=effPair(p.id,q.id);if(x.household)return [];if(dsDealsOnly())return x.sacredWar?[]:["Negotiate"];
+function dsTypes(p,q){const x=effPair(p.id,q.id);if(x.household||x.sacredWar)return [];if(dsDealsOnly())return x.sacredWar?[]:["Negotiate"];
   const hb=(typeof isHB==="function")&&(isHB(p)||isHB(q));
   return dsTreaties(p,q).filter(t=>!(/ Alliance$/.test(t)&&(dsDealsOnly()||hb))).concat(["Negotiate"]);}
 function dsFlag(p,q,type){if(type!=="Trade Agreement")return "";return (!hasRoad(p.id)||!hasRoad(q.id))?"needs Can Trade":"";}

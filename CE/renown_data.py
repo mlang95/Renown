@@ -15,6 +15,28 @@ PHASE_REFORM = _os.environ.get("RENOWN_PHASES", "1") == "1"
 # Dec 7 2026 (designer): the score players win by prints as Renown (data keys, EDICTS and the code still say Edict), and the
 # shared progress track that sets the Era is the Season count (+1 each Rest Phase, with the Season; keys still say renown).
 CLAIM_TERMS = _os.environ.get("RENOWN_CLAIMS", "1") == "1"
+# Toggle (Dec 16 2026, designer): players read "Company" for Army (a lord's paid companies, not field armies).
+# Display only (COMPANY_DISPLAY below): data keys, data strings, effect_registry patterns and the code keep "Army".
+# build_all_CE.bat: RENOWN_COMPANIES=1|0.
+COMPANY_TERMS = _os.environ.get("RENOWN_COMPANIES", "1") == "1"
+# Toggle (Dec 17 2026, designer): Heritages (FACTIONS) aren't ready. Off: no Heritage at setup on the board or in the simulator, and the
+# rules leave out the Select Heritage step, the Heritages chapter and Heritage in the source order ({{IF:HERITAGES}} blocks).
+# build_all_CE.bat: RENOWN_HERITAGES=1|0.
+HERITAGES = _os.environ.get("RENOWN_HERITAGES", "0") == "1"
+# Toggle (Dec 15 2026, designer; under test): a 43-turn game counted in years. Era thresholds 1/5/13/25/33 (was 1/8/18/30/40):
+# Founding 1 year, Ascension 2, Eminence 3, Zenith 2, each Era beginning in a Spring; DOMAIN_MAX 24 (was 21) so the last Domain
+# Point arrives as Zenith begins (2 Sovereign + Established + Rising, or 1 Sovereign + 3 Established; 3 Sovereign needs 25);
+# Collapse at 33 and the 10 Decline turns are 34-43; Season count cap and game turn limit 43.
+# RENOWN_SHORT_GAME=2 (Dec 15 2026, designer: the 10-year game): the same Eras, but the Decline starts on the Collapse turn itself
+# (DECLINE_FROM_COLLAPSE) and the game ends after turn 40 (Year 10 Winter): Eras last 1-2-3-2-2 years, the Decline 8 turns on
+# DECLINE_TABLE rows 1-8.
+# Zenith only (Dec 16 2026, designer; was Zenith and Collapse): "Empire Phase start: you may perform a Build action".
+# build_all_CE.bat / run_sim.bat: RENOWN_SHORT_GAME=0|1|2 (default 2). The 10-year game counts Years, not the Season count
+# (YEAR_TRACK): Year 1 is the starting Year set for the Age at Setup; each Era begins in a Spring.
+_SHORT = _os.environ.get("RENOWN_SHORT_GAME", "2")   # Dec 16 2026 (designer): the 10-year game ships as the default
+SHORT_GAME = _SHORT in ("1", "2")
+SHORT_GAME_YEARS = _SHORT == "2"
+DECLINE_FROM_COLLAPSE = SHORT_GAME_YEARS   # Decline turn 1 = the turn the Collapse Era begins (else the turn after)
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
 VERSION = f"0.5.0.10"
@@ -49,7 +71,7 @@ BLUNDER_THR = CAP_THR   # Blunder sets to-Strike to the worst printable target
 DICE_PROVENANCE = (f"d{FACES} | Focused {FOCUSED_THR}+ | Parry {PARRY_BASE}+ | "
                    f"Recover {RECOVER_BASE}+ | src {DICE_SOURCE}")
 # ── Balance constants (rules text + data strings read these) ─────────────────
-SACK_EXTORT_PER_TIER = 4000
+SACK_EXTORT_PER_TIER = 10000   # Dec 18 2026 (designer): was 4000
 SPOILS_OF_WAR_PLAYER = 10000   # Dec 5 2026 (designer): a Battle won against another player Extorts this flat (was the losing Army's Supply); Bandits keep the Retinue type's value
 INTERCEPT_EXTORT_PER_CRAFT = 100   # Intercept Caravan: Extort this x target's Craft when they have no Trade Income
 WEALTH_EDICT_GOLD    = 100000   # Dec 10 2026 (designer): was 50,000
@@ -141,6 +163,8 @@ WEDGE           = "Cavalry Charge" # Nov 28 2026: was Wedge, then First Charge. 
                                    # -1 to the defender's Parry vs its Strikes (engine tokens "Charge AP -1 @<weapon>", "Charge FoeParry +1 @<weapon>"). Board: DATA.rulesConst.WEDGE
 HARDENED        = "Hardened"     # Nov 28 2026: the anti-AP keyword, one name (was Articulated on Gothic Plate + Shield Wall from Pavisiers' Yard).
                                  # Hardened X: Strikes against the Army have AP reduced by X, toward 0, after Deadly; sources add up. Board: DATA.rulesConst
+ARTICULATED     = "Articulated"   # Dec 18 2026 (designer): armour keyword (Gothic Plate): the Save can't be worse than ARTICULATED_SAVE+
+ARTICULATED_SAVE = 8
 FLUTED          = f"{HARDENED} 1"  # armor tag the engines read (Gothic Plate); legacy constant name (was "Fluted", then "Articulated")
 SHIELD_WALL_TEXT = f"{HARDENED} 1 in Defensive Formation with a Shield Equipped"   # Pavisiers' Yard's wording; the parser turns it into SHIELD_WALL
 # Keyword BUNDLES — display only. Items keep the separate tags (the engines read those); cards, tables, wiki and
@@ -191,6 +215,11 @@ def negate(keyword):
 
 # convenience aliases for the immunities currently in use
 IMMUNE_DESTROY_SHIELD = immune(DESTROY_SHIELD)
+IMMUNE_CLEAVE         = immune(CLEAVE)   # Dec 18 2026 (designer): the shield line answers Cleave (layered: Pavisiers' Yard in Defensive Formation, College of Arms always)
+CLEAVE_GUARD_DF_TEXT  = f"{IMMUNE_CLEAVE} in Defensive Formation with a Shield Equipped"   # Pavisiers' Yard (replaced SHIELD_WALL_TEXT, Hardened 1)
+CLEAVE_GUARD_TEXT     = f"{IMMUNE_CLEAVE} while a Shield is Equipped"                      # College of Arms
+CLEAVE_GUARD_DF       = "Cleave Guard DF"   # engine tokens (holding_combat_tags) for the two texts above
+CLEAVE_GUARD          = "Cleave Guard"
 IMMUNE_UNWIELDY       = immune(UNWIELDY)
 IMMUNE_STRAIN         = immune(STRAIN)
 # Negate family (offensive — cancel an enemy keyword) + atomic penalty/bundle terms
@@ -252,6 +281,7 @@ GLOSSARY = {
     ENDURING:       "Successfully Recovered Strikes don't count toward the Panic check threshold.",
     SERRATED:       f"A cumulative -{SERRATED_MOD} penalty to the defender's Recover roll.",
     GUSSETED:       f"A {PIVOTAL} Save succeeds, regardless of AP.",
+    ARTICULATED:    f"Your Armour Save can't be reduced beyond {ARTICULATED_SAVE}+.",
     "Hardened X":   "Strikes against this Army have their AP reduced by X, toward 0 (an AP 0 Strike is unaffected), after Deadly. Each source adds up.",
     FATIGUE_TOKEN:  f"Each token worsens your Army's Morale by {FATIGUE_MORALE} (a 5+ becomes a {5 + FATIGUE_MORALE}+). If your modified Morale is ever {ROUT_THR}+, your Army Routs. Tokens stack.",
     MINUS_1_TBH:    f"A cumulative -1 penalty to the Strike roll (to a maximum of {CAP_THR}+). {MINUS_1_TBH} X is -X. Hook X ignores up to X of it.",
@@ -280,7 +310,7 @@ GLOSSARY = {
     "Fatigued":      f"A side at 0 Endurance. Each Skirmish its Field takes a Break check (a Morale check that never triggers a Panic check), then it gains a Fatigue Token.",
     "Panic check":   f"The Morale check a side takes, at most once per Skirmish, once it has suffered {PANIC_CASUALTY_THRESHOLD} or more Casualties in that Skirmish. Immune Panic auto-passes.",
     "Morale":        f"How steady a Retinue is when tested (lower is steadier; see the Retinue table). Break and Panic checks roll it: a D{FACES} per Retinue in the Field, up to 5 dice, each must meet its modified value; failures are Casualties. If the modified value is ever {ROUT_THR}+, the Army Routs.",
-    "Rout":          f"The Army breaks and leaves the Battle. Apply Casualties equal to the remaining Retinues. Whenever an Army's modified Morale value reaches {ROUT_THR}+, it Routs automatically.",
+    "Rout":          f"The Army breaks and leaves the Battle. Apply Casualties equal to its remaining Retinues. An Army Routs whenever it's reduced to 0 Retinues or its modified Morale is worsened beyond {ROUT_THR - 1}+.",   # Dec 18 2026 (designer wording)
     "Fall Back":     "A controlled retreat that ends the Battle with at least one Retinue left. The side that Falls Back loses the Battle but keeps its remaining Retinues.",
     "Strike":        f"A landed hit. Roll a D{FACES}, apply modifiers to the roll, and Strike on a Modified roll >= the to-Strike number. The target may then Parry, Save, and Recover.",
     "to-Strike number": f"The D{FACES} result a Retinue needs to Strike (see the Retinue table; lower is better). Bonuses add to the roll; penalties subtract (Fatigue Tokens don't: they only worsen Morale). It is never worse than {CAP_THR}+.",
@@ -304,7 +334,7 @@ GLOSSARY = {
     "Influence":     "The political currency: spend it to Support or Oppose Envoys. Each Empire Phase you gain your Era's Influence plus every Influence +X or -X you have.",
     "[Domain] Authority +X":     "Your Envoys of that Domain start at Authority X higher.",
     "[Domain] Max Influence +X": "Your Max Influence on that Domain's Envoys is X higher.",
-    "Authority X":   "An automatic change to an Envoy's Authority from a Holding, Infrastructure or Faction, applied while it's sent and resolved (once the action and target are chosen, if it depends on them).",
+    "Authority X":   f"An automatic change to an Envoy's Authority from a Holding{', Infrastructure or Faction' if HERITAGES else ' or Infrastructure'}, applied while it's sent and resolved (once the action and target are chosen, if it depends on them).",
     "Envoy":         "The currency of actions: send an Envoy to Perform an action during the Envoy Phase. Council Envoys act on the voted Domain; Personal Envoys are sent by Era progression.",
     "Vote":          "On each Envoy, every player except the sender, in clockwise order from the Host, must Support, Oppose, or Abstain. No talking during a vote.",
     "Support X":     "Spend X Influence to increase an Envoy's Net Influence.",
@@ -402,12 +432,12 @@ ENDURANCE_REGAIN    = 1    # Dec 10 2026 (designer): was 2 (Muster now restores 
 
 
 
-RETINUES = {   # Dec 2 2026 (designer): costs halved (Muster and Winter Supply both read cost)
-    "Levy":           {"cost": 1000, "to_hit": 6, "endurance": 3, "shaking": 6, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
-    "Man-at-Arms":    {"cost": 2000, "to_hit": 5, "endurance": 4, "shaking": 5, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
-    "Marines":        {"cost": 3000, "to_hit": 5, "endurance": 4, "shaking": 4, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},   # Nov 28 2026: Endurance 3 -> 4
-    "Sergeant":       {"cost": 4000, "to_hit": 3, "endurance": 3, "shaking": 4, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
-    "Knight Templar": {"cost": 5000, "to_hit": 4, "endurance": 3, "shaking": 3, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
+RETINUES = {   # Dec 2 2026 (designer): costs halved (Muster and Winter Supply both read cost). Dec 15 2026 (designer): doubled, with every Supply -X
+    "Levy":           {"cost": 2000, "to_hit": 6, "endurance": 3, "shaking": 6, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
+    "Man-at-Arms":    {"cost": 4000, "to_hit": 5, "endurance": 4, "shaking": 5, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
+    "Marines":        {"cost": 6000, "to_hit": 5, "endurance": 4, "shaking": 4, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},   # Nov 28 2026: Endurance 3 -> 4
+    "Sergeant":       {"cost": 8000, "to_hit": 3, "endurance": 3, "shaking": 4, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
+    "Knight Templar": {"cost": 10000, "to_hit": 4, "endurance": 3, "shaking": 3, "unbreakable": False, "speed": 5, "max_size": ARMY_MAX_RETINUES},
 }
 
 WEAPONS = {
@@ -472,7 +502,7 @@ ARMORS = {
     "Leather":     {"save":  7, "tier": "Cast",    "tags": []},
     "Chainmail":   {"save":  6, "tier": "Wrought", "tags": []},
     "Full Plate":  {"save":  4, "tier": "Forged",  "tags": ["Init -1"]},   # Nov 9 2026: Initiative -1 every Skirmish (combat only)
-    "Gothic Plate":{"save":  4, "tier": "Crafted", "tags": [FLUTED, IMMUNE_STRAIN]},   # Nov 9 2026: 3+, Articulated dropped (was Fluted AP -1 + Immune Strained)
+    "Gothic Plate":{"save":  4, "tier": "Crafted", "tags": [ARTICULATED]},   # Dec 18 2026 (designer, option C): 4+, Articulated; no Hardened or Immune Strained. Earlier Dec 18: 3+. Nov 9 2026: 3+, Articulated dropped (was Fluted AP -1 + Immune Strained)
 }
 
 # ── Tier ladder ────────────────────────────────────────────────────────────
@@ -586,7 +616,7 @@ TACTIC_NOTES = {
 # Strike lines pick by how many dice made it: _high (60%+), _mid, _low, _none. Edit freely; unknown fill-ins print as-is.
 BATTLE_NARRATION = {
     # plurals as players see them (NAME_DISPLAY: Man-at-Arms shows as Warriors, Sergeant as Men-at-Arms, Knight Templar as White Princes)
-    "plural": {"Levy": "levies", "Man-at-Arms": "warriors", "Sergeant": "men-at-arms", "Marines": "marines", "Knight Templar": "white princes"},
+    "plural": {"Levy": "levies", "Man-at-Arms": "warriors", "Sergeant": "men-at-arms", "Marines": "sellswords", "Knight Templar": "white princes"},
     "reveal": ["Skirmish {sk}: {side} commit to {tactic}; {foe} answer with {foe_tactic}.",
                "Skirmish {sk} opens: {tactic} from {side}, {foe_tactic} from {foe}."],
     "first": ["{side} move first.", "{side}'s {troops} are quicker to the blow."],
@@ -821,7 +851,7 @@ NODES = {
         #"deprecated": True,
         "unlock": "-",
         "natural": True,
-        "innate": "Gold +1000; Craft +1",
+        "innate": "Gold +500; Craft +1",
         "efficient": ["Hamlet"],
         "monument": False},
     "Peat Bog": {
@@ -893,35 +923,35 @@ NODES = {
         "terrain": [],
         "unlock": "-",
         "natural": True,
-        "innate": "Supply -500; Unlocks Gambeson",
+        "innate": "Faith +1; Unlocks Gambeson",
         "efficient": "Hamlet",
         "monument": False},
     "Saddlery": {
         "group": "g_husbandry",
         "unlock": "1 Rising",
         "natural": True,
-        "innate": "Gold +1000; Craft +2; Speed +1; Unlocks Lances with Advanced Blast Furnace",
+        "innate": "Gold +1000; Speed +1; Unlocks Lances with Advanced Blast Furnace",
         "efficient": ["Stable"],
         "monument": False},
     "Avenery": {
         "group": "g_husbandry",
         "unlock": "Established Prowess",
         "natural": True,
-        "innate": f"Speed +1; Cavalry Spears gain {WEDGE}",
+        "innate": f"Gold +1000; Speed +1; Cavalry Spears gain {WEDGE}",
         "efficient": ["Saddlery"],
         "monument": False},
     "Farriery": {
         "group": "g_husbandry",
         "unlock": "Established Prowess",
         "natural": True,
-        "innate": f"Speed +1; Unlocks Cavalry Spears; Lances gain {WEDGE}",
+        "innate": f"Gold +1000; Speed +1; Unlocks Cavalry Spears; Lances gain {WEDGE}",
         "efficient": ["Avenery"],
         "monument": False},
     "Marshal Tiltyard": {
         "group": "g_husbandry",
         "unlock": "Sovereign Prowess",
         "natural": True,
-        "innate": "Unlocks Lances; Armies must be equipped with Lance; Initiative +1",
+        "innate": "Supply -2000; Unlocks Lances; Armies must be equipped with Lance; Initiative +1",
         "efficient": ["Farriery"],
         "monument": True},
     "Vine Nursery": {
@@ -975,7 +1005,7 @@ NODES = {
         "group": "g_logistics",
         "unlock": "-",
         "natural": True,
-        "innate": "Craft +3; Supply -500",
+        "innate": "Craft +3; Supply -2000",
         "efficient": ["Salt Works", "Animal Husbandry"],
         "monument": False},
     "Arable Land": {
@@ -1003,7 +1033,7 @@ NODES = {
     "Fletchery": {
         "group": "g_arms",
         "unlock": "Rising Prowess",
-        "innate": "Supply -500; Unlocks Hunting Bow",   # Nov 21 2026: "Unlocks Ranged Weapons" removed
+        "innate": "Supply -1000; Unlocks Hunting Bow",   # Nov 21 2026: "Unlocks Ranged Weapons" removed
         "efficient": "Forestry",
         "monument": False},
     "Chandlery": {
@@ -1016,20 +1046,20 @@ NODES = {
         "group": "g_arms",
         "unlock": "-",
         "natural": True,
-        "innate": "Craft +2; Unlocks Leather Armour",
+        "innate": "Craft +2; Supply -1000; Unlocks Leather Armour",
         "efficient": ["Animal Husbandry","Joinery"],
         "monument": False},
     "Joinery": {
         "group": "g_arms",
         "unlock": "Rising Industry",
-        "innate": "Supply -500; Unlocks Buckler Shield; Armies Equipped with a 2H Weapon may Equip a Buckler Shield",
+        "innate": "Supply -1000; Unlocks Buckler Shield; Armies Equipped with a 2H Weapon may Equip a Buckler Shield",
         "efficient": ["Forestry","Salt Works", "Furnace"],
         "monument": False},
     # -- Shield line (Nov 8 2026): Joinery > Shieldwright > Buckler School > Pavisiers' Yard > College of Arms --
     "Shieldwright": {
         "group": "g_arms",
         "unlock": "Rising Industry",
-        "innate": "Supply -500; Shield Initiative penalty reduced by 1; Unlocks Targe Shield",
+        "innate": "Supply -1000; Shield Initiative penalty reduced by 1; Unlocks Targe Shield",
         "efficient": ["Joinery"],
         "monument": False},
     "Buckler School": {
@@ -1041,7 +1071,7 @@ NODES = {
     "Pavisiers' Yard": {
         "group": "g_arms",
         "unlock": "Established Industry",
-        "innate": f"Craft +5; Unlocks Tower Shield; Unlocks Leather; {SHIELD_WALL_TEXT}",
+        "innate": f"Craft +5; Unlocks Tower Shield; Unlocks Leather; {CLEAVE_GUARD_DF_TEXT}",   # Dec 18 2026 (designer): was {SHIELD_WALL_TEXT} (Hardened 1)
         "efficient": ["Buckler School"],
         "monument": False},
     #"Furnace": {
@@ -1054,7 +1084,7 @@ NODES = {
     "Blacksmith": {
         "group": "g_arms",
         "unlock": "Rising Industry",
-        "innate": "Craft +2; Supply -500; Unlocks Wrought Weapons",
+        "innate": "Craft +2; Supply -1000; Unlocks Wrought Weapons",
         "efficient": "Furnace",
         "monument": False},
     "Finery": {
@@ -1085,20 +1115,20 @@ NODES = {
     "Master Workshop": {
         "group": "g_arms",
         "unlock": "Established Industry",
-        "innate": "Craft +2; Supply -500; Add Serrated to Weapons",
+        "innate": "Craft +2; Supply -1000; Add Serrated to Weapons",
         "efficient": "Forge",
         "monument": False},
     "Gilded Foundry": {
         "group": "g_arms",
         "unlock": "Established Industry",
-        "innate": f"Supply -500; Gain {GUSSETED}; Unlocks Full Plate",
+        "innate": f"Supply -1000; Gain {GUSSETED}; Unlocks Full Plate",
         "efficient": "Armory",
         "monument": False},
     "Smokehouse": {
         "group": "g_logistics",
         "unlock": "Rising Prowess",
         "natural": True,
-        "innate": "Craft +3; Supply -500",
+        "innate": "Faith +1; Supply -2000",
         "efficient": ["Charcoal Burner"],
         "monument": False},
     "Workyard": {
@@ -1157,7 +1187,7 @@ NODES = {
         "unlock": "-",
         #"infrastructure_req": "Town Square",
         "natural": True,
-        "innate": "Gold +1000; Influence +1; Reach +1",   # Dec 13 2026 Faith +1 per Trade Partner with Craft 5+, and those Trade Partners gain Faith +1; Faith from Inns is capped at +1 per player each turn
+        "innate": "Gold +500; Influence +1; Reach +1",   # Dec 13 2026 Faith +1 per Trade Partner with Craft 5+, and those Trade Partners gain Faith +1; Faith from Inns is capped at +1 per player each turn
         "monument": False},
     "Spice Merchant": {
         "group": "g_commerce",
@@ -1169,7 +1199,7 @@ NODES = {
     "Harbor": {
         "group": "g_commerce",
         "unlock": "Rising Industry",
-        "innate": "Can Trade; Craft +2; In Spring: Extort 1000 per player without Harbor",
+        "innate": "Can Trade; Craft +3; In Spring: Extort 1000 per player without Harbor",
         "efficient": "Fishmongery",
         "monument": False},
     "Merchant Quarter": {
@@ -1212,22 +1242,22 @@ NODES = {
         "innate": "Speed +2; Unlocks Cavalry Spears with Blacksmith",
         "efficient": ["Animal Husbandry","Inn"],
         "monument": False},
-    "Ropewalk": {
+    "Ropewalk": { #Quay":
         "group": "g_logistics",
         "unlock": "Rising Prowess",
-        "innate": "Supply -500; Unlocks Marines for Muster; gain Steady",#Gold +500; Supply -200   (Nov 23 2026: was "Import Marines Supply +2000")
+        "innate": "Unlocks Marines for Muster; gain Steady; gain Reinforce 5",#Gold +500; Supply -200   (Nov 23 2026: was "Import Marines Supply +2000")
         "efficient": "Shipyard",
         "monument": False},
-    "Sail Loft": {
+    "Sail Loft": { #Wharf":
         "group": "g_logistics",
         "unlock": "Established Prowess",
-        "innate": "Gold +2000; Speed +3; gain Reinforce 5", #Gold +500; Upkeep -500
+        "innate": "Unlocks Wrought Equipment; Speed +3; When you would collect Spoils of War or Sack a Settlement, Extort twice the amount", #Gold +500; Upkeep -500
         "efficient": "Ropewalk",
         "monument": False},
     "Shipyard": {
         "group": "g_commerce",
         "unlock": "Rising Industry",
-        "innate": "Import Cast Equipment Supply +1000; gain Sea Lanes",#Upkeep -500; Craft +4; Water Territory treated as Grassland for movement
+        "innate": "Craft +5; Unlocks Cast Equipment; gain Sea Lanes",#Upkeep -500; Craft +4; Water Territory treated as Grassland for movement
         "efficient": "Harbor",
         "monument": False},
     "False Lights": {
@@ -1288,7 +1318,7 @@ NODES = {
     "Reliquary": {
         "group": "g_devotion",
         "unlock": "Rising Piety",
-        "innate": "Faith +1; First two Doubt each turn reduced by 1",
+        "innate": "Faith +1; First two Doubt gained each turn reduced by 1",
         "efficient": "Chandlery",
         "monument": False},
     "Monastery": {
@@ -1315,7 +1345,7 @@ NODES = {
         "group": "g_court",
         "unlock": "Rising Piety",
         #"infrastructure_req": "Town Square",
-        "innate": "First and second Oppose on an Envoy of yours each Envoy Phase: reduce by 1",
+        "innate": "First Oppose on an Envoy of yours each Envoy Phase: reduce by 1", #DEC 15 First and second Oppose on an Envoy of yours each Envoy Phase: reduce by 1
         "efficient": "Market Square",
         "monument": False},
     "Bell Tower": {
@@ -1335,7 +1365,7 @@ NODES = {
         "group": "g_works",
         "deprecated": True,
         "unlock": "Rising Industry",
-        "innate": "Supply -300; Armies and Garrisons within your Settlements gain Immune Strained.",
+        "innate": "Supply -600; Armies and Garrisons within your Settlements gain Immune Strained.",
         "efficient": "",
         "monument": False},
     "Academy": {
@@ -1364,7 +1394,7 @@ NODES = {
     "Conditioning Field": {
         "group": "g_logistics",
         "unlock": "Rising Prowess",
-        "innate": "Armies gain Nimble; gain Immune Unwieldy",   # Dec 3 2026 (designer): Faith +1 while not at War moved to Grand Tournament (+2)
+        "innate": "Supply -1000; Armies gain Nimble; gain Immune Unwieldy",   # Dec 3 2026 (designer): Faith +1 while not at War moved to Grand Tournament (+2)
         "efficient": ["Courtyard"],
         "monument": False},
     "Grand Tournament": {
@@ -1382,13 +1412,13 @@ NODES = {
     "Infirmary": {
         "group": "g_devotion",
         "unlock": "Established Piety",
-        "innate": "Supply -500; Recover +1",
+        "innate": "Supply -1000; Recover +1",
         "efficient": "Apothecary",
         "monument": False},
     "Supply Depot": {
         "group": "g_works",
         "unlock": "Rising Industry",
-        "innate": "Upkeep -1000; Supply -500; Armies and Garrisons within your Settlements gain Immune Strained",
+        "innate": "Upkeep -1000; Supply -1000; Armies and Garrisons within your Settlements gain Immune Strained",
         "efficient": "Masonry",
         "monument": False},
     "Artisan Workshop": {
@@ -1401,7 +1431,7 @@ NODES = {
         "group": "g_court",
         "unlock": "2 Established",
         ##"infrastructure_req": "Town Hall",
-        "innate": "Influence +1 per Domain you are Rising; Max Influence +1 on every Envoy",
+        "innate": "Faith +1 per Rising Standing; Influence +1 per Rising Standing; Max Influence +1 on every Envoy",
         "efficient": "Academy",
         "monument": False},
     "Collegium Archives": {
@@ -1453,7 +1483,7 @@ NODES = {
         "group": "g_secrecy",
         "unlock": "Rising Cunning",
         "natural": True,
-        "innate": "Passed Cunning envoys Recoup 500 Gold; Endorsed Cunning envoys Recoup 1000 Gold",
+        "innate": "Passed Cunning envoys Recoup 1000 Gold", #Dec 15 Endorsed Cunning envoys Recoup 1000 Gold
         "efficient": ["Inn"],#"Courier Network"
         "monument": False},
     "Smuggler's Nook": {
@@ -1483,7 +1513,7 @@ NODES = {
     "Dark Scriptorium": {
         "group": "g_secrecy",
         "unlock": "Rising Cunning",
-        "innate": "Influence +1; Extort 500 anytime a player Opposes an Envoy of yours",
+        "innate": "Influence +2; Extort 500 anytime a player Opposes an Envoy of yours",
         "efficient": ["Alchemy"],
         "monument": False},
     "Forgery Workshop": {
@@ -1534,7 +1564,7 @@ NODES = {
         "unlock": "Established Cunning",
         #"infrastructure_req": "Dirt Roads",
         "natural": True,
-        "innate": "Supply -1000; Whenever an at-War player performs a March action, you may perform a Prowess action",   # Dec 3 2026 (designer): was "Empire Phase start: … move it up to its modified Speed (now Caravanery); Whenever a non-allied Army ends a Prowess action within your Province, you may immediately perform a Prowess action"
+        "innate": "Supply -2000; Whenever an at-War player performs a March action, you may perform a Prowess action",   # Dec 3 2026 (designer): was "Empire Phase start: … move it up to its modified Speed (now Caravanery); Whenever a non-allied Army ends a Prowess action within your Province, you may immediately perform a Prowess action"
         "efficient": "Toll House",
         "monument": False},
     "Forgotten Catacombs": {
@@ -1547,14 +1577,14 @@ NODES = {
         "group": "g_logistics",
         "unlock": "-",
         "natural": True,
-        "innate": "Gold +2000",
+        "innate": "Craft +2; Gold +2000",
         "efficient": ["Butchery"],
         "monument": False},
     "Mill": {
         "group": "g_husbandry",
         "unlock": "Rising Industry",
         "natural": True,
-        "innate": "Supply -500; Upkeep -1500",
+        "innate": "Supply -1000; Upkeep -1000",
         "efficient": ["Bakery", "Forge", "Forestry", "Masonry"],
         "monument": False},
     #"Kiln": {
@@ -1576,7 +1606,7 @@ NODES = {
         "unlock": "Established Prowess",
         ##"infrastructure_req": "Garrison",
         "natural": True,
-        "innate": "Supply -500; Unlocks Cast Equipment",
+        "innate": "Faith +1; Supply -1000; Unlocks Cast Equipment",
         "efficient": "Smokehouse",
         "monument": False},
     "Baggage Train": {
@@ -1590,14 +1620,14 @@ NODES = {
     "Siege Camp": {
         "group": "g_logistics",
         "unlock": "Rising Prowess",
-        "innate": "Supply -500; Siege Timer -1; Armies gain Immune Strained during Lay Siege",
+        "innate": "Siege Timer -1; Armies do not pay Supply while laying Siege; Armies gain Immune Strained during Lay Siege",   # Dec 15 2026 (designer): Supply -500 dropped for no Supply while sieging
         "efficient": ["Forestry","Furnace"],
         "monument": False},
     "Siege Works": {
         "group": "g_logistics",
-        "unlock": "Rising Prowess",
+        "unlock": "Established Prowess",   # Dec 15 2026 (designer): swapped with Abatis Field (was Rising, after Siege Camp)
         "innate": "Siege Timer -1; Siege Timers count down in Winter",
-        "efficient": "Siege Camp",
+        "efficient": "Abatis Field",
         "monument": False},
     "Battery Park": {
         "group": "g_logistics",
@@ -1607,9 +1637,9 @@ NODES = {
         "monument": False},
     "Abatis Field": {
         "group": "g_logistics",
-        "unlock": "Established Prowess",
-        "innate": "Siege Timer -1; Settlements you Siege can't Sally Forth",
-        "efficient": ["Battery Park"],
+        "unlock": "Rising Prowess",   # Dec 15 2026 (designer): now follows Siege Camp (was Established, after Battery Park); Siege Timer -1 dropped
+        "innate": "Settlements you Siege can't Sally Forth",
+        "efficient": "Siege Camp",
         "monument": False},
     "Citadel": {
         "group": "g_works",
@@ -1646,14 +1676,14 @@ NODES = {
     "Castle Hall": {
         "group": "g_works",
         "unlock": "Established Prowess",
-        "innate": "Doubt +1; Faith +1 per Army within Settlement; Upkeep -2000; Tax +2000; Reach +2",   # Dec 4 2026 (designer): Faith per Army added (Prowess passive Faith); was Tax Income is Doubled; Tax +1000 -> +2000
+        "innate": "Doubt +1; Faith +1 per Army; Upkeep -2000; Tax +2000; Reach +2",   # Dec 18 2026 (designer): Faith per Army anywhere (was "per Army within Settlement"). Dec 4 2026 (designer): Faith per Army added (Prowess passive Faith); was Tax Income is Doubled; Tax +1000 -> +2000
         "efficient": ["Citadel"],
         "monument": False},
     "War College": {
         "group": "g_logistics",
         "unlock": "Established Prowess",
         ##"infrastructure_req": "Library",
-        "innate": "Influence +2 while At War; Unlocks Sergeants for Muster",
+        "innate": "Faith +1; Influence +2 while At War; Unlocks Sergeants for Muster",
         "efficient": "University",
         "monument": False},
     "Forge": {
@@ -1683,7 +1713,7 @@ NODES = {
     "List Yard": {                # Nov 8 2026: moved to the tournament branch
         "group": "g_arms",
         "unlock": "Established Prowess",
-        "innate": "Faith +1; Gain Florentine",
+        "innate": "Supply -1000; Faith +1; Gain Florentine",
         "efficient": "Grand Tournament",
         "monument": False},
     "Fighting School": {          # DEPRECATED Nov 8 2026: replaced by Skirmish Field
@@ -1697,7 +1727,7 @@ NODES = {
         "group": "g_arms",
         "unlock": "Sovereign Industry",
         #"infrastructure_req": "Aqueducts",
-        "innate": "Unlocks Gothic Plate", #Supply -500; # the ward (GUSSETED) moved to Armory (Nov 7 2026); Gothic Plate carries Articulated
+        "innate": "Supply -2000; Unlocks Forged Weapons; Unlocks Gothic Plate",   # Dec 18 2026 (designer, option C): + Forged Weapons, Craft +5 dropped. #Supply -500; # the ward (GUSSETED) moved to Armory (Nov 7 2026); Gothic Plate carries Articulated
         "efficient": "Gilded Foundry",
         "monument": True},
     "Serfdom": {
@@ -1719,7 +1749,7 @@ NODES = {
     "Royal Pavilion": {
         "group": "g_logistics",
         "unlock": "Sovereign Prowess",
-        "innate": "Deadly +2 (Melee Weapons); Cleave +2; Immune Strained", #; gain Steady   Nov 13 2026: Deadly melee only
+        "innate": "Unlocks Wrought Equipment; Deadly +2 (Melee Weapons); Cleave +2; Immune Strained", #; gain Steady   Nov 13 2026: Deadly melee only
         "efficient": ["List Yard"],
         "monument": True},
     "Ballistarium": {
@@ -1731,7 +1761,7 @@ NODES = {
     "College of Arms": {
         "group": "g_arms",
         "unlock": "Sovereign Industry",
-        "innate": "Supply -1000; Unlocks Heater Shield; Unlocks Chainmail",   # Nov 16 2026: + Phalanx. Nov 8 2026: "Shields gain Immune Destroy Shield" removed (the Heater carries it)
+        "innate": f"Supply -2000; Unlocks Wrought Equipment; Unlocks Heater Shield; {CLEAVE_GUARD_TEXT}",   # Dec 18 2026 (designer): Wrought Equipment (covers Chainmail)   # Nov 16 2026: + Phalanx. Nov 8 2026: "Shields gain Immune Destroy Shield" removed (the Heater carries it)
         "efficient": "Pavisiers' Yard",
         "monument": True},
     "Imperial Palace": {
@@ -1746,7 +1776,7 @@ NODES = {
         "unlock": "Sovereign Prowess + Rising Industry",   # Dec 4 2026 (designer): was Sovereign Prowess + Established Industry
         ##"infrastructure_req": "Magistrate's Hall",
         "innate": "Siege Timers ignore Wooden & Stone Walls; Unlocks Arquebus",
-        "efficient": "Abatis Field",
+        "efficient": "Battery Park",   # Dec 15 2026: the chain's end moved from Abatis Field to Battery Park
         "monument": True},
     "Ministry of Military Strategy": {
         "group": "g_logistics",
@@ -1787,7 +1817,7 @@ NODES = {
         "group": "g_devotion",
         "unlock": "Sovereign Piety + Established Prowess",
         #"infrastructure_req": "March-Tower",
-        "innate": f"While a Sacred War is active, gain 3 Faith during each Empire Phase; Unlocks Knight's Templar for Muster", #Armies gain {CRUSADER}: Automatically pass the first Panic Check of every Battle. 
+        "innate": f"While a Sacred War is active, gain 3 Faith during each Empire Phase; Unlocks Knight's Templar for Muster; Unlocks Wrought Equipment", #Armies gain {CRUSADER}: Automatically pass the first Panic Check of every Battle. 
         "efficient": "Hospitaller",
         "monument": True},
     "Exalted Basilica": {
@@ -1802,7 +1832,7 @@ NODES = {
         "unlock": "Sovereign Industry",
         #"infrastructure_req": "Aqueducts",
         "natural": True,
-        "innate": "Gold +100 per active Holding in your Hamlets",   # Nov 27 2026: was per active Natural Holding; Dec 4 2026: +200 -> +100 (scaling gold now repeats in Fall)
+        "innate": "In Fall: Gold +100 per active Holding in your Hamlet",   # Nov 27 2026: was per active Natural Holding; Dec 4 2026: +200 -> +100 (scaling gold now repeats in Fall)
         "efficient": ["Spice Merchant", "Winery", "Cidery", "Meadery", "Mill"],
         "hamlet_only": True,   # Nov 28 2026: built only in a Hamlet (rules: HAMLET_ONLY_TEXT; board: canPlace; only all-Natural routes lead to it)
         "monument": True},
@@ -1810,14 +1840,14 @@ NODES = {
         "group": "g_commerce",
         "unlock": "Sovereign Industry + Rising Cunning",
         #"infrastructure_req": "Magistrate's Hall",
-        "innate": "Whenever another player performs a Diplomacy action targeting another player, Extort 3000 from both players",
+        "innate": "Whenever another player performs a Diplomacy action targeting another player, Extort 3000 from both players; Up to three times in the Intrigue Phase: spend 2000 gold for Influence +1 ",
         "efficient": ["Court Artists","Esteemed Bank"],
         "monument": True},
     "Studium Generale": {
         "group": "g_court",
         "unlock": "3 Established",
         #"infrastructure_req": "Library",
-        "innate": "Max Influence +1 per Established Standing; May gain one Sovereign Domain effect without spending the Domain Points",
+        "innate": "Gold +500 per Influence; Max Influence +1 per Established Standing; May gain one Sovereign Domain effect without spending the Domain Points",
         "efficient": "Collegium Archives",
         "monument": True},
     "Outlaw Rookery": {
@@ -1830,19 +1860,19 @@ NODES = {
         "group": "g_arms",
         "unlock": "Sovereign Industry + Rising Prowess",
         #"infrastructure_req": "Aqueducts",
-        "innate": "Craft +5; Supply -500; Unlocks Crafted Weapons",
+        "innate": "Craft +5; Supply -1000; Unlocks Wrought Equipment; Unlocks Crafted Weapons",   # Dec 18 2026 (designer): + Wrought Equipment
         "efficient": "Master Workshop",
         "monument": True},
     "Cipher Chamber": {
         "group": "g_secrecy",
         "unlock": "Established Cunning",
-        "innate": "Empire Phase start: choose one: select an army you did not select last turn; that army gains Blocked; or select any active Timer you did not select last turn; increase it by 2",
+        "innate": "Influence +2; Empire Phase start: choose one: select an army you did not select last turn; that army gains Blocked; or select any active Timer you did not select last turn; increase it by 2",
         "efficient": "Forgery Workshop",
         "monument": False},
     "Whispering Undercroft": {
         "group": "g_secrecy",
         "unlock": "Sovereign Cunning",
-        "innate": "You cast all of your votes in the Tally Phase; Intrigue Phase: choose an Envoy: its sender must declare the specific action & target they would Perform if it passes (including sub-Actions). If it passes, they must Perform that declared action at the declared target",
+        "innate": "Influence +3; You cast all of your votes in the Tally Phase; Intrigue Phase: choose an Envoy: its sender must declare the specific action & target they would Perform if it passes (including sub-Actions). If it passes, they must Perform that declared action at the declared target",
         "efficient": "Cipher Chamber",
         "monument": True},
     "Outrider Intercept Post": {
@@ -1866,10 +1896,10 @@ NODES = {
         "innate": "Craft +10; Gold +200 per Craft",
         "efficient": ["Emporium"],
         "monument": True},
-    "Fleet Anchorage": {
+    "Fleet Anchorage": { #"Merchant Armoury":
         "group": "g_logistics",
         "unlock": "Sovereign Prowess + Rising Industry",
-        "innate": "Import Wrought Equipment Supply +2000; gain Corsair Fleet",#If your Army begins a Move adjacent to a Water Territory, it may end that Move adjacent to any Water Territory connected to it; If your Army wins a Battle, it Reinforces 10 Retinues of its current type at once (no cost or Muster Timer, up to the Army's Retinue cap)
+        "innate": "Unlocks Forged Equipment; gain Corsair Fleet",#If your Army begins a Move adjacent to a Water Territory, it may end that Move adjacent to any Water Territory connected to it; If your Army wins a Battle, it Reinforces 10 Retinues of its current type at once (no cost or Muster Timer, up to the Army's Retinue cap)
         "efficient": ["Sail Loft"],
         "monument": True}
 }
@@ -2896,7 +2926,7 @@ INFRASTRUCTURE = {'Dirt Roads': {'upkeep': 0,
           'requirement': 'March-Tower'},
  'Aqueducts': {'upkeep': 2000,
           'upkeep_frequency': 'each Winter',
-          'empire_bonus': "Reach +2; Build Timer -1; Supply -500; Upkeep -5000",
+          'empire_bonus': "Reach +2; Build Timer -1; Supply -1000; Upkeep -5000",
           'tier': 'Prodigious',
           'build_time': 4,
           'requirement': 'Bridges'},#One Tier Sophisticated
@@ -2940,7 +2970,7 @@ INFRA_TIERS = ["Primitive", "Developed", "Sophisticated", "Prodigious", "Wondrou
 for _n, _v in INFRASTRUCTURE.items():
     _v.setdefault("scope", "Realm" if _v.get("tier") == "Wondrous" else "Empire")
 # ── EMPIRE RULES (ingested from Rules.docx — new data, nothing replaced) ─────
-HAMLET_RANGE        = 1   # exact range a Hamlet sits from the capital (Dec 1 2026: was 2; adjacent, its Wards may touch the capital)
+HAMLET_RANGE        = 2   # exact range a Hamlet sits from the capital (Dec 15 2026 (designer): back to 2, it looks better; was 1 from Dec 1)
 # Settlement tiers: tax is the WINTER collection (once per 4 turns); wards =
 # pursuit slots (1 per tier; Hamlet exception); muster = retinues/turn.
 # Presence (PRESENCE_RANGE, below SETTLEMENTS) replaced the per-tier / per-Retinue "aura" values: one flat range for every
@@ -2968,8 +2998,8 @@ WARD_RULES = {
     "abstract": ("A Settlement Ward is a slot inside a Settlement that holds one Holding; Wards are never placed on the map. "
                  "A Settlement has one Ward per tier: a Village has {Village}, a Town {Town}, a City {City} and a Metropolis {Metropolis}. "
                  "A Hamlet has {Hamlet} Wards."),
-    "range1":   ("A Settlement Ward is a slot that holds one Holding. Each Ward occupies a Territory within Range 1 of its "
-                 "Settlement. A Settlement has one "
+    "range1":   ("A Settlement Ward is a slot that holds one Holding. Each Ward occupies a free Grassland Territory (a Hill counts) within Range 1 of its "
+                 "Settlement, so a Settlement can fill only as many Wards as it has such Territories. A Settlement has one "
                  "Ward per tier: a Village has {Village}, a Town {Town}, a City {City} and a Metropolis {Metropolis}. A Hamlet has {Hamlet} Wards."),
 }
 WARD_RULE = WARD_RULES[WARD_MODEL].format(**{k: v["wards"] for k, v in SETTLEMENTS.items()})
@@ -2987,6 +3017,16 @@ ERAS = {
     "Zenith":    {"renown": 30, "armies": 5, "cities": 3, "max_settlements": 4, "influence_per_turn": 4, "rank": 4, "council_envoys": 1, "council_actions_per_envoy": 2, "personal_envoys": 2, "actions_per_envoy": 2, "po_scale_neg": 4, "po_scale_pos": 1, "unlocks": "May form Defensive Alliances"},
     "Collapse":  {"renown": 40, "armies": 5, "cities": 3, "max_settlements": 4, "influence_per_turn": 4, "rank": 4, "council_envoys": 1, "council_actions_per_envoy": 2, "personal_envoys": 2, "actions_per_envoy": 2, "po_scale_neg": 4, "po_scale_pos": 1, "unlocks": "Begin Decline"},
 }
+if SHORT_GAME:
+    for _en, _r in {"Ascension": 5, "Eminence": 13, "Zenith": 25, "Collapse": 33}.items():
+        ERAS[_en]["renown"] = _r
+    ERAS["Zenith"]["empire_action"] = "Build"   # the board offers it in the Empire Phase effect stack (15_realm.js holdingEpActions); Zenith only (Dec 16 2026)
+    ERAS["Zenith"]["unlocks"] += "; Empire Phase start: you may perform a Build action"
+# Year track (Dec 16 2026, designer): the 10-year game is read in Years. Year N = Seasons 4N-3 .. 4N (one Year per 4 Seasons, from Spring)
+YEAR_TRACK = SHORT_GAME_YEARS
+SEASONS_PER_YEAR = 4
+for _e in ERAS.values():
+    _e["year"] = (_e["renown"] - 1) // SEASONS_PER_YEAR + 1
 # PHASE_REFORM, Spring's Diplomacy Phase: how many agreements a player may complete (each with a different partner)
 for _en, _n in {"Founding": 1, "Ascension": 1, "Eminence": 2, "Zenith": 2, "Collapse": 1}.items():   # Collapse 1: Dec 5 2026 (designer)
     ERAS[_en]["diplomacy_agreements"] = _n
@@ -3080,15 +3120,15 @@ DOMAIN_BOARD = {
     "Prowess": {
         "Rising":      f"Indomitable Warmonger: {_rank_step('Prowess', 'Rising')} Influence +2 while at War. Tally Phase: you may Support one of your own Prowess Envoys.",
         "Established": f"Magister Militum: {_rank_step('Prowess', 'Established')} Players may not Oppose your Industry Envoys if your Prowess value is higher. Immune State of Alarm. No longer lose Influence while at War.",
-        "Sovereign":   f"High Quartermaster: {_rank_step('Prowess', 'Sovereign')} Supply -2000. Supply -X also lowers your Muster cost.",   # Dec 2 2026 (designer): replaces "Empire Phase start: one of your Armies Reinforces 5 Retinues"
+        "Sovereign":   f"High Quartermaster: {_rank_step('Prowess', 'Sovereign')} Supply -4000. Max Armies +1.",   # Dec 15 2026 (designer): + Max Armies +1 (Supply -X off Muster is now everyone's rule). Dec 2 2026: replaced "Empire Phase start: one of your Armies Reinforces 5 Retinues"
     },
     "Cunning": {
-        "Rising":      f"Clandestine Councilor: {_rank_step('Cunning', 'Rising')} Influence +1. Intrigue Phase: target an Envoy and a player with a lower Cunning value - that player Abstains that Envoy.",
+        "Rising":      f"Clandestine Councilor: {_rank_step('Cunning', 'Rising')} Intrigue Phase: target an Envoy and a player with a lower Cunning value - that player Abstains that Envoy.",
         "Established": f"Grand Vizier: {_rank_step('Cunning', 'Established')} Influence +1. {immune(INDUSTRY_OF_PEACE)}. Players may not target you with Cunning actions if your Cunning value is higher.",   # Dec 2 2026: + Immune Industry of Peace
-        "Sovereign":   f"Master Conspirator: {_rank_step('Cunning', 'Sovereign')} Influence +1. Once per Envoy Phase, if your non-Cunning Envoy passes or is endorsed, you may instead perform a Cunning action.",
+        "Sovereign":   f"Master Conspirator: {_rank_step('Cunning', 'Sovereign')} Influence +2. Once per Envoy Phase, if your non-Cunning Envoy passes or is endorsed, you may instead perform a Cunning action.",
     },
     "Piety": {
-        "Rising":      f"Herald of Faith: {_rank_step('Piety', 'Rising')} Influence +1. Faith +1 each Empire Phase.",
+        "Rising":      f"Herald of Faith: {_rank_step('Piety', 'Rising')} Faith +1 each Empire Phase.",
         "Established": f"Righteous Zealot: {_rank_step('Piety', 'Established')} Each Empire Phase: each other non-allied player with a lower Piety value gains Doubt +1. A player gains this Doubt from only one Righteous Zealot each Empire Phase.",   # Dec 2 2026 (designer): one Righteous Zealot a player, not one per Zealot
         "Sovereign":   f"Supreme Hierophant: {_rank_step('Piety', 'Sovereign')} Influence +2. If your Public Order would be set below 4, set it to 4. In addition, may use the Sacred War action.",
     },
@@ -3230,7 +3270,7 @@ TIMERS = {
 }
 
 # ── Chartering / map placement constants (prose-only before; tunable balance) ──
-CHARTER_MIN_RANGE   = 4   # map generator spacing for start-zone Towns (Settle itself needs Grassland)
+CHARTER_MIN_RANGE   = 4   # map generator spacing for start-zone Towns (Settle itself needs Grassland) · Dec 15 2026: a starting Town goes on a Hill (Setup › Deploy)
 SETTLE_MIN_RANGE    = 4   # Dec 4 2026 (designer): a new Village at least Range 4 from every Settlement, so a Town (Reach 4) can Settle on its own Province edge (the pre-Oct 24 2026 rule; 5 tried first)
 OUTLAW_BUFFER_RANGE = 2   # new settlements must be at least this far from Outlaw Country
 OUTLAW_COUNTRY_START = 4  # Outlaw Country territories demarcated at game start (Dec 4 2026, designer: 3 -> 4 with outlaw_grows off)
@@ -3342,7 +3382,7 @@ HOLDING_BUILD_TEXT = ("by Standing: Untested " + str(_HTC[None][1]) + ", "
 TIMERS["Repair Timer"]["default"] = BUILD_TIMERS["Repair"]
 
 TERRAIN = {
-	"Grassland": {"Effect": "Where Settlements can be chartered (a Hill counts)."},
+	"Grassland": {"Effect": "Where Settlements can be chartered and their Wards placed (a Hill counts)."},   # Dec 15 2026 (designer): Wards on Grassland only
 	"Wetlands": {"Effect": "Speed -1 per Territory moved through"},
 	"Tundra": {"Effect": "gain Strained"},
 	"Mountains": {"Effect": "Impassable"},
@@ -3492,8 +3532,8 @@ GLOSSARY.update({
 # Passed, CUNNING_EXTORT_ENDORSED in place of it when Endorsed. The Extort lives only in ENVOY_OUTCOMES; the actions
 # themselves don't repeat it (Nov 18 2026: 4000 / 6000, was 2000 / 2000 and printed twice).
 CUNNING_EXTORT          = 3000
-CUNNING_EXTORT_ENDORSED = 5000
-CUNNING_DOUBT           = 1      # Passed or Endorsed, a Cunning action's target also gains this Doubt
+CUNNING_EXTORT_ENDORSED = 6000
+CUNNING_DOUBT           = 2      # Passed or Endorsed, a Cunning action's target also gains this Doubt
 # Every Condemned outcome carries Influence CONDEMNED_INFLUENCE at the next Empire Phase (defined with AT_WAR_INFLUENCE)
 _COND_INFL              = f"; Influence {CONDEMNED_INFLUENCE} next Empire Phase"
 INDUSTRY_CONDEMN_PAY    = 4000   # Dec 2 2026, designer: flat 4000 (was pay 2000)
@@ -3546,7 +3586,7 @@ ACTIONS = {
         'cost': 'None',
         'requires': '',
         'effect': (f"Choose one: Raise — if you have fewer Armies than your Era allows, choose its Retinue type, pay its Muster cost "
-                   f"(the type's Muster cost, plus its import {SUPPLY_TERM}, plus every {SUPPLY_TERM} +X) and place a new Army within a Settlement under your Control; or "
+                   f"(the type's Muster cost, plus its import {SUPPLY_TERM}, plus every {SUPPLY_TERM} +X, minus every {SUPPLY_TERM} -X, never below 0) and place a new Army within a Settlement under your Control; or "
                    f"Reinforce — move one of your Armies up to its Speed in Territories; it must end within your Province and outside every "
                    f"non-allied Presence, or within a Settlement you Control. Choose how many Retinues to recruit (an Army "
                    f"can't exceed {ARMY_MAX_RETINUES}) and set a Muster Timer equal to that number ÷ your combined muster "
@@ -3624,9 +3664,9 @@ ACTIONS = {
         'domain': 'Cunning',
         'cost': '1000 gold',
         'requires': 'Established Cunning',   # Dec 6 2026 (designer): Standing tiers for actions
-        'effect': f"Choose a player. Next Winter, in the Season step, Extort one settlement's tax income. Each settlement can only be Destabilized once per Winter.",
+        'effect': f"Choose another player's Settlement. Next Winter, in the Season step, Extort its tax income. Each Settlement's tax income is collected only once per Winter.",   # Dec 17 2026 (designer): was "Each settlement can only be Destabilized once per Winter"
         'endorsed': f'Extort {CUNNING_EXTORT_ENDORSED} instead of {CUNNING_EXTORT}.',
-        'notes': ["If multiple players extort the same player, the player with the highest Cunning value chooses which settlement(s) are extorted first. In the event of a tie, or if there are not enough settlements, the Extort value is divided equally."],
+        'notes': ["If more than one player Destabilizes the same Settlement, the player with the highest Cunning collects it in Winter; if tied, the player who Destabilized it first."],   # Dec 17 2026 (designer): was "highest Cunning chooses first; ties split the Extort"
     },
     'Sabotage': {
         'domain': 'Cunning',
@@ -3683,7 +3723,7 @@ ACTIONS = {
             'While a Sacred War is active, neither player may Declare War on, Sign or End a Treaty with, or Negotiate with the other. All previous treaties are immediately Ended.',
             'You may have only one active Sacred War at a time. It ends only when one of the two players is Vassalized or otherwise removed from the game.',
             'When you perform this action, members of Military and Defensive Alliances are ignored.',
-            'If the target of this action is vassalized by any player, the Sacred War can be transferred to the Suzerain if the player who performed the action wishes.',
+            # Dec 17 2026 (designer): no transfer to the Suzerain; the Sacred War ends when either player is Vassalized
         ],
     },
     'Improve': {
@@ -3802,7 +3842,8 @@ EDICT_STREAK_TURNS = 5      # consecutive-turn Edicts (Wealth, Living Saints, Im
 #   "cunning" — your Cunning actions and your Holdings' effects;  "any" — any action or effect of yours (Piety, war, Standings, …)
 DURESS_SOURCES = "cunning"
 _DURESS_BY = ("one of your Cunning actions or one of your Holdings' effects" if DURESS_SOURCES == "cunning" else "an action or effect of yours")
-GAME_TURN_LIMIT = 50        # the game ends after this turn if Last Alliance Standing hasn't ended it first
+GAME_TURN_LIMIT = (40 if SHORT_GAME_YEARS else 43) if SHORT_GAME else 50
+GAME_YEARS = GAME_TURN_LIMIT // SEASONS_PER_YEAR   # YEAR_TRACK: the game ends after Winter of this Year (Year 1 = the starting Year)        # the game ends after this turn if Last Alliance Standing hasn't ended it first
 # Decline (Dec 4 2026, designer): the late game grows costly every turn so gold saved earlier decides the end. Toggle with DECLINE.
 # Dec 5 2026 (designer): the Decline begins with the Era whose unlocks name it (Collapse, Season count 40). DECLINE_TABLE rows count
 # the turns of the Decline: 1 is the turn after the Collapse Era begins. The Season count rises 1 a turn, so Collapse
@@ -3812,6 +3853,7 @@ GAME_TURN_LIMIT = 50        # the game ends after this turn if Last Alliance Sta
 DECLINE = True
 DECLINE_ERA = next((_e for _e, _v in ERAS.items() if "Decline" in (_v.get("unlocks") or "")), None)
 DECLINE_RENOWN = ERAS[DECLINE_ERA]["renown"] if DECLINE_ERA else None
+DECLINE_YEAR = ERAS[DECLINE_ERA]["year"] if DECLINE_ERA else None
 DECLINE_TABLE = {
     # turn of the Decline: Doubt, Upkeep (gold), Supply (gold per Army)
     1:  {"doubt": 1,  "upkeep": 1000,  "supply": 500},
@@ -4056,24 +4098,32 @@ GLOSSARY.update({
     "Wavering Devotion": f"While your Public Order is below {FAITH_FICKLE_PO}, your Piety Envoys may only perform Hold Rites.",
     INDUSTRY_OF_PEACE:   "Unless you are At War with the player sending it, you can't Oppose an Industry Envoy.",
     "Settlement Ward": ("A slot in a Settlement that holds one Holding; a Settlement has one Ward per tier (a Hamlet has 3 Wards, Natural Holdings only)."
-                        + (" Wards are not placed on the map." if WARD_MODEL == "abstract" else " Each Ward occupies a Territory within Range 1 of the Settlement.")),
+                        + (" Wards are not placed on the map." if WARD_MODEL == "abstract" else " Each Ward occupies a free Grassland Territory (a Hill counts) within Range 1 of the Settlement; a Settlement fills only as many Wards as it has such Territories.")),
     CHAIN_TERM + " X": ((f"On a Holding tile: placed in the same Settlement Ward as X (the Raw Material or Holding named on it), it shares "
                         f"that Ward instead of taking its own. See {CHAIN_TERM}.")),
 })
 
 # ── Glossary: Public Order bands and modifiers, Tax Income, Convert — read from PO_BANDS / PO_MODIFIERS / SETTLEMENTS / ACTIONS ──
 _PO_SC = {lvl: [int(e.get("po_scale_neg" if lvl < 0 else "po_scale_pos", 1)) for e in ERAS.values()] for lvl in PO_BANDS if lvl}
-PO_GLOSS_TERMS = [nm for lvl, (nm, t, _b) in sorted(PO_BANDS.items()) if t != "No effect"] + [k for v in PO_MODIFIERS.values() for k in v]
+PO_GLOSS_TERMS = [nm for lvl, (nm, t, _b) in sorted(PO_BANDS.items())] + [k for v in PO_MODIFIERS.values() for k in v]   # Dec 18 2026: every band, "No effect" ones too
 GLOSSARY.update({
-    nm: (f"Public Order band ({'+' if lvl > 0 else ''}{lvl}{'' if lvl in (PO_MIN, PO_MAX) else ' or lower' if lvl < 0 else ' or higher'}): {po_effect(lvl)}"
+    nm: (f"Public Order band ({'+' if lvl > 0 else ''}{lvl}{'' if lvl in (PO_MIN, PO_MAX, 0) else ' or lower' if lvl < 0 else ' or higher'}): {po_effect(lvl)}"
          + (f", scaled by Era (" + " / ".join(f"×{x}" for x in _PO_SC[lvl]) + f" from {next(iter(ERAS))} to {list(ERAS)[-1]})"
             if b is not None and "{n}" in t and any(x != 1 for x in _PO_SC[lvl]) else "") + ".")
-    for lvl, (nm, t, b) in PO_BANDS.items() if t != "No effect"})
+    for lvl, (nm, t, b) in PO_BANDS.items()})
 GLOSSARY.update({k: f"{side.title()} 1 each Empire Phase: {d[0].lower() + d[1:]}." for side, v in PO_MODIFIERS.items() for k, d in v.items()
                  if k not in GLOSSARY})   # War Weariness keeps its own entry
 GLOSSARY["Tax Income"] = (f"Gold each {TRADE_RULES['tax_season']} from each of your Settlements by tier: "
                           + ", ".join(f"{k} {v['tax_income']}" for k, v in SETTLEMENTS.items() if v.get("tax_income")) + ".")
 GLOSSARY["Convert"] = f"A {ACTIONS['Convert']['domain']} action ({ACTIONS['Convert']['requires']}). {ACTIONS['Convert']['effect']}"
+GLOSSARY["Destabilize"] = f"A {ACTIONS['Destabilize']['domain']} action: {ACTIONS['Destabilize']['effect'][0].lower()}{ACTIONS['Destabilize']['effect'][1:]}"   # Dec 18 2026
+GLOSSARY["Spoils of War"] = (f"When you win a Battle against another player, Extort {SPOILS_OF_WAR_PLAYER} from them. "
+                             f"Against Bandits, gain your Retinue type's Spoils of War value from the bank instead.")   # Dec 18 2026
+# Words that hover / link to another entry's definition (board + wiki): the verb forms of Vassal (Dec 18 2026, designer)
+GLOSSARY_POINTERS = {"Vassalize": "Vassal", "Vassalizes": "Vassal", "Vassalized": "Vassal", "Vassalization": "Vassal",
+                     "Routs": "Rout", "Routed": "Rout"}
+# glossary entries that stay plain text everywhere (board hover + wiki links): everyday words ("a Neutral hostile force")
+HOVER_NOLINK = ["Neutral"]   # Dec 18 2026: the Public Order band keeps its entry, read from the Public Order table
 
 # ══════════════════════════════════════════════════════════════════════════════
 # DISPLAY LAYER — engine ids stay stable; only printed labels change.
@@ -4123,8 +4173,9 @@ NAME_DISPLAY = {
     "Burgages":"Villein Hovels",
     "The Grand Exchange":"The Center of Commerce",
     #"Ballistarium": "Shock Arsenal",
-    "Ropewalk": "Marine Barracks",
-    "Sail Loft": "Galley Slips",
+    "Ropewalk": "Hiring Quay",     # Dec 16 2026 (designer): was Marine Barracks; hired swords landed by sea
+    "Sail Loft": "Spoils Wharf",   # Dec 16 2026 (designer): was Galley Slips; Reinforce 5 from Spoils of War
+    "Marines": "Sellswords",       # Dec 16 2026 (designer): Retinue key stays Marines (engines, loadouts, AI)
     "Fleet Anchorage": "Merchant Armoury",
     
 
@@ -4169,6 +4220,23 @@ def display_score(s):
 
 # One combined table for free-text rewriting. Keep ids unique across both maps.
 ALIASES = {**NAME_DISPLAY, **TIER_DISPLAY}
+
+# Short labels for Holding effects that are not keywords — the board's battle datasheet prints these in its boxes, the Holding's
+# full text on hover (designer, Dec 15 2026). Keyed by the combat token holding_combat_tags reads from the Holding's text.
+EFFECT_SHORT = {
+    "Tower 2H Ranged": "Pavise",                                    # Skirmish Field: Tower Shield with a 2H Ranged Weapon
+    "Tower 2H Tactics: Defensive Formation|Fall Back": "Pavise",    # …and its Defensive Formation / Fall Back limit
+    "Buckler 2H": "Strapped Shield",                                # Joinery: a Buckler Shield with a 2H Weapon
+    "Shield Init +1": "Shield I+1",                                 # Shieldwright
+    "Cleave Guard DF": "Shield Immune Cleave (DF)",                 # Pavisiers' Yard: Immune Cleave in Defensive Formation with a Shield (Dec 18 2026)
+    "Cleave Guard": "Shield Immune Cleave",                         # College of Arms: Immune Cleave while a Shield is Equipped
+    "Shield Wall": "Shield Hardened 1",                             # Pavisiers' Yard: Hardened 1 in Defensive Formation with a Shield
+    "Seize: first": "Always Seize",                                 # Ministry of Military Strategy
+    "AP -1": "-1AP",                                                # Finery: Weapons gain -1AP
+    "MaxInit3": "Max I 6",                                           # Ministry of Military Strategy: max Initiative 6
+    "Outrider: every": "Force Reveal",                              # Outrider Intercept Post: the opponent reveals their Tactic first
+    "Lance only": "Lance Only",                                     # Marshal Tiltyard
+}
 
 # Longest-first alternation so "Artillery Park" wins over a hypothetical "Park",
 # and \b so "Coliseum" never fires inside "Coliseums" or "GrandColiseum".
@@ -4545,16 +4613,16 @@ GLOSSARY["Root"] = (f"A Holding with no {CHAIN_TERM} requirement: you may start 
 
 
 # ── Rest Phase gains (turn strip / Table End turn) ─────────────────────────────────────────────
-RENOWN_MAX = 50              # the Season count stops here (Dec 7 2026, designer: 40 -> 50 so it runs through the Decline; Dec 5 2026: 30 -> 40)
+RENOWN_MAX = (40 if SHORT_GAME_YEARS else 43) if SHORT_GAME else 50              # the Season count stops here (Dec 7 2026, designer: 40 -> 50 so it runs through the Decline; Dec 5 2026: 30 -> 40)
 RENOWN_PER_TURN = 1          # the Season count rises 1 each Rest Phase, with the Season (Dec 7 2026: printed as the Season count)
 DOMAIN_POINTS_PER_TURN = 1   # Rest Phase step 4 / Key Resources: "Domain Points — earned 1 per turn"
 # Most Domain Points one player gains over the game.
 # Points also stop once the Season count is at RENOWN_MAX, and while every Domain is at its maximum (Sovereign).
 # Every Domain starts at 1 (Untested) and the Age's Domain at Rising, so 21 reaches 2 Sovereign + 1 Established when
 # the Age's Domain is one of the three (4 Established or 1 Sovereign + 2 Established with points to spare).
-DOMAIN_MAX = 21
+DOMAIN_MAX = 24 if SHORT_GAME else 21   # SHORT_GAME (Dec 15 2026): 24, the last point lands as Zenith begins on turn 25
 GLOSSARY["Domain Point"] = (GLOSSARY["Domain Point"].replace("{DOMAIN_POINTS_PER_TURN}", str(DOMAIN_POINTS_PER_TURN))
-                            + f" You gain none once you have gained {DOMAIN_MAX}, once the Season count is at {RENOWN_MAX}, or while every Domain is at its maximum.")
+                            + f" You gain none once you have gained {DOMAIN_MAX}, " + ("in the game's last turn" if SHORT_GAME_YEARS else f"once the Season count is at {RENOWN_MAX}") + ", or while every Domain is at its maximum.")
 
 # ── AI PLAYERS (draft) ───────────────────────────────────────────────────────
 # Decision priorities shared by every AI player, highest first. A culture changes HOW a priority is met
@@ -5144,14 +5212,15 @@ _ALIAS_RE = _re_disp.compile(
 # ── Glossary categories: one ordering shared by the rules docx ({{GLOSSARY:Category}}), wiki and board ──
 # Constant-keyed terms use their constants.
 # ── Glossary: turn, war, economy and empire terms (after ERAS, SEASONS, SETTLEMENTS, INFRA_TIERS) ──
+_TRACK_TERM = "Year" if YEAR_TRACK else "Season count"   # Dec 16 2026: the 10-year game's track
 GLOSSARY.update({
     "Season count":    (f"How many Seasons the game has run: it starts at {ERAS['Founding']['renown']} and rises {RENOWN_PER_TURN} each Rest Phase, as the Season advances, up to {RENOWN_MAX}; it sets the Era ("
                         + ", ".join(f"{k} at Season {v['renown']}" for k, v in ERAS.items() if v["renown"] > 1) + ")."),   # Dec 7 2026: was the "Renown" track
-    "Era":             f"The stage of the game, set by the Season count: {', '.join(ERAS)}. It sets Envoys, Influence and other limits.",
+    "Era":             f"The stage of the game, set by the {_TRACK_TERM}: {', '.join(ERAS)}. It sets Envoys, Influence and other limits.",
     "Season":          f"{', '.join(SEASONS)}: one per turn, each with its own effect; the Rest Phase advances it.",
     "Empire Phase":    f"The first phase of the turn: Timers, Bandits, Influence and Envoys, income, {SUPPLY_TERM} and {UPKEEP_TERM}, then Public Order.",
     "Envoy Phase":     "Every player sends their Envoys; they are voted on, then resolved Domain by Domain.",
-    "Rest Phase":      "The end of the turn: discard unused Envoys and Influence, advance the Season (and the Season count), gain a Domain Point, pass the Host.",
+    "Rest Phase":      ("The end of the turn: discard unused Envoys and Influence, advance the Season (" + ("a new Year begins in Spring" if YEAR_TRACK else "and the Season count") + "), gain a Domain Point, pass the Host."),
     "Treasury":        "The gold you Control.",
     "Insolvent":       (f"You couldn't cover a cost in full: pay what you can, disband Armies, then set buildings {SHUTTER_TERM}. "
                         "Build Timers halt. It ends once your Treasury is above 0 and you can pay everything you owe. "
@@ -5170,8 +5239,11 @@ GLOSSARY.update({
     "Damaged":         f"A Holding or Infrastructure hit by Raze, Sack or Bandits: it has no effect and pays no {UPKEEP_TERM} until Repaired.",
     "Lay Siege":       "A Prowess action: an Army moves to end Adjacent to an at-war Settlement, starting its Siege Timer.",
     "Capture":         "When a Siege resolves in your favor: set a Capture Timer; when it resolves, the Settlement comes under your Control.",
-    "Sack":            (f"When a Siege resolves in your favor: Damage the top Holding of each Ward, Extort {SACK_EXTORT_PER_TIER} per "
-                        "Settlement tier, reduce it one tier and remove one Ward."),
+    "Sack":            (f"When a Siege resolves in your favor: Raze the top-most Holding of each Ward, Extort {SACK_EXTORT_PER_TIER} per "
+                        "Settlement tier and reduce it one tier (a Village is Destroyed instead; a capital stays a Village). Its controller "
+                        "removes one Ward of your choice and its Holdings. Set a Sack Timer "
+                        f"{TIMERS['Sack Timer']['default']}: until it resolves the Settlement can't be besieged again, and your Army is "
+                        "Strained and can't Move."),   # Dec 17 2026 (designer): matches the Siege rule
     "Pillage":         ("A Prowess action: while your Army stays within Reach of an at-war Settlement, it Extorts that "
                         "Settlement's Holding income each Season, gaining Strained each time and paying no Supply, until it Battles, Lays Siege or Marches."),
 })
@@ -5183,9 +5255,9 @@ GLOSSARY_CATEGORIES = [
     ('Envoys & Voting', ['Influence', 'Authority X', 'Envoy', 'Personal Envoy', 'Council Envoy', 'Vote', 'Support X', 'Oppose X',
                          'Max Influence', '[Domain] Authority +X', '[Domain] Max Influence +X', 'Abstain', 'Net Influence', 'Condemned', 'Failed', 'Passed', 'Endorsed', EXPOSED + ' X', BOLSTERED + ' X', PREPARED + ' [Action] X', INDUSTRY_OF_PEACE]),
     ('Domains & Scoring', ['Season count', 'Domain', 'Domain Point', 'Standing', 'Renown']),
-    ('Actions', ['Muster', 'Build', 'Improve', 'Repair', 'Settle', 'Expand', 'Move', 'Diplomacy', 'Convert']),
+    ('Actions', ['Muster', 'Build', 'Improve', 'Repair', 'Settle', 'Expand', 'Move', 'Diplomacy', 'Convert', 'Destabilize']),
     ('Treaties', ['Treaty', 'Alliance', 'Vassal', 'Suzerain']),
-    ('War', ['At War', 'Lay Siege', 'Siege', 'Capture', 'Sack', 'Pillage', 'Sally Forth']),
+    ('War', ['At War', 'Lay Siege', 'Siege', 'Capture', 'Sack', 'Pillage', 'Spoils of War', 'Sally Forth']),
     # Nov 28 2026: split; the Public Order bands and modifiers (PO_GLOSS_TERMS) live in the Public Order tables, not the glossary lists
     ('Public Order', ['Public Order', 'Faith X', 'Doubt X', 'Wavering Devotion']),
     ('Treasury & Trade', ['Treasury', 'Tax Income', 'Tax +X', SUPPLY_TERM, UPKEEP_TERM, 'Insolvent', 'Bankrupt', SHUTTER_TERM, 'Extort X', 'Recoup X',
@@ -5201,7 +5273,7 @@ GLOSSARY_CATEGORIES = [
     # Nov 28 2026: the combat keywords split by where they come from. Equipment Keywords: printed on weapons, shields and armour.
     # Loadout Unlocks: gained from Holdings — what an Army may carry, and the combat keywords only Holdings give.
     ('Equipment Keywords', ['Equipped', STEADY, UNWIELDY, TWO_H, ONE_SHOT, RANGED_KW, DEADLY, CLEAVE, UNSTOPPABLE, DESTROY_SHIELD, 'Hook X',
-                            PARRY, NO_PARRY, CRUDE, MINUS_1_TBH, 'Hardened X']),   # PONDEROUS commented out Nov 28 2026: on no shield, no definition
+                            PARRY, NO_PARRY, CRUDE, MINUS_1_TBH, 'Hardened X', ARTICULATED]),   # PONDEROUS commented out Nov 28 2026: on no shield, no definition
     ('Loadout Unlocks', [RANGER, ADVANCED_RANGER, FLORENTINE, SECOND_VOLLEY, GUIGE_STRAP, 'Buckler with 2H', 'Shield Initiative',
                          RIPOSTE, RECOVER, ENDURING, 'Phalanx X', GUSSETED, POISON, SERRATED, WEDGE, NIMBLE, DRILLED]),
     ('Equipment Tiers', [k for k in map(str, GLOSSARY) if k.split()[0] in {display_tier(x) for x in TIERS} | set(globals().get("ITEM_TIER_DISPLAY", {}).values()) or k == "Ranged Weapons"]),
@@ -5209,7 +5281,7 @@ GLOSSARY_CATEGORIES = [
 
 # ── WIKI_NOLINK: glossary terms that read as everyday words; the wiki never auto-links them in prose ──
 # (they keep their glossary entry; link them by hand if a sentence needs it)
-WIKI_NOLINK = ["Within", "Adjacent", "Next to", "Perform", "Save", "Field"]
+WIKI_NOLINK = ["Within", "Adjacent", "Next to", "Perform", "Save", "Field"] + HOVER_NOLINK
 
 # ── GLOSSARY_SEE: glossary terms whose full rule lives in the rules prose ──
 # The rules-doc / wiki glossary tables print the term's first sentence + "See <rule> (<section>)" instead of
@@ -5255,6 +5327,15 @@ GLOSSARY_SEE = {
     'Army': 'armies-overview', 'Lay Siege': 'beginning-a-siege', 'Capture': 'resolving-a-siege', 'Sack': 'resolving-a-siege',
     'Pillage': 'prowess-actions',
 }
+# YEAR_TRACK (Dec 16 2026, designer): the glossary's track entry reads "Year" in the 10-year game (anchor stays season-count)
+if YEAR_TRACK:
+    GLOSSARY["Year"] = (f"The game lasts {GAME_YEARS} Years of {SEASONS_PER_YEAR} Seasons; Year 1 is the starting Year set for the Age at Setup, and a "
+                        f"new Year begins each {AGE_YEAR_SEASON}. The Year sets the Era ("
+                        + ", ".join(f"{k} in Year {v['year']}" for k, v in ERAS.items() if v["year"] > 1)
+                        + f"); the game ends after Winter of Year {GAME_YEARS}.")
+    GLOSSARY.pop("Season count", None)
+    GLOSSARY_CATEGORIES = [(c, ["Year" if t == "Season count" else t for t in ts]) for c, ts in GLOSSARY_CATEGORIES]
+    GLOSSARY_SEE["Year"] = GLOSSARY_SEE.pop("Season count")
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # HOLDING_SIM — Holding semantics for the combat sim, read from NODES (replaces the retired
@@ -5408,6 +5489,8 @@ def holding_combat_tags(text, sim=False):
     m = _re_disp.search(r"May use Tower Shield with 2H Ranged Weapons Equipped; while doing so, may only use the (.+?) Tactics", t, _I)
     if m: out.append("Tower 2H Tactics: " + "|".join(x.strip() for x in _re_disp.split(r",|\bor\b", m.group(1)) if x.strip()))
     if _re_disp.search(r"\bGain\s+" + ADVANCED_RANGER + r"\b", t, _I): out.append(ADVANCED_RANGER)
+    if _re_disp.search(_re_disp.escape(CLEAVE_GUARD_DF_TEXT), t, _I): out.append(CLEAVE_GUARD_DF)   # Immune Cleave in Defensive Formation with a Shield
+    if _re_disp.search(_re_disp.escape(CLEAVE_GUARD_TEXT), t, _I): out.append(CLEAVE_GUARD)         # Immune Cleave while a Shield is Equipped
     if _re_disp.search(_re_disp.escape(SHIELD_WALL_TEXT), t, _I): out.append(SHIELD_WALL)   # Hardened 1 in Defensive Formation with a Shield
     if _re_disp.search(r"\b" + GUIGE_STRAP + r"\b", t, _I): out.append(GUIGE_STRAP)
     if _re_disp.search(r"Shields gain Immune Destroy Shield", t, _I): out.append(IMMUNE_DESTROY_SHIELD)
@@ -5630,6 +5713,16 @@ if CLAIM_TERMS:
     NAME_DISPLAY.update(CLAIM_DISPLAY); ALIASES.update(CLAIM_DISPLAY)
     _ALIAS_RE = _re_disp.compile(r"\b(" + "|".join(_re_disp.escape(k) for k in sorted(ALIASES, key=len, reverse=True)) + r")\b")
 
+# ── COMPANY_TERMS: what players read for "Army". Article phrases first ("an Army" -> "a Company"); the bare nouns catch the rest.
+COMPANY_DISPLAY = {
+    'an Army': 'a Company', 'An Army': 'A Company', 'an army': 'a company',
+    'Armies': 'Companies', 'Army': 'Company', 'armies': 'companies', 'army': 'company',
+    'ARMIES': 'COMPANIES', 'ARMY': 'COMPANY',
+}
+if COMPANY_TERMS:
+    NAME_DISPLAY.update(COMPANY_DISPLAY); ALIASES.update(COMPANY_DISPLAY)
+    _ALIAS_RE = _re_disp.compile(r"\b(" + "|".join(_re_disp.escape(k) for k in sorted(ALIASES, key=len, reverse=True)) + r")\b")
+
 # ════════════════════════════════════════════════════════════════════════════
 # SEASONAL ECONOMY (folded in from renown_data_d10_seasons.py, Nov 23 2026)
 # Each Season has its own gold; every bill falls in Winter. The board reads this as DATA.seasonEcon: Setup shows a
@@ -5644,7 +5737,7 @@ if CLAIM_TERMS:
 #           Wonder's Upkeep (Masonry / Trade Guild / College of Engineering and faction Infrastructure still pay none), less every
 #           Upkeep -X once; and each Army still held pays its Retinue type's Winter Supply, plus its import Supply (Import X Supply +Y),
 #           plus Supply +X, minus its Supply -X, never below 0.
-# Muster pays the "muster" value up front (plus import Supply and every Supply +X). Spoils of War from Bandits use the
+# Muster pays the "muster" value up front (plus import Supply and every Supply +X, minus every Supply -X, never below 0; Dec 15 2026). Spoils of War from Bandits use the
 # per-turn Supply (RETINUES cost); from a player, SPOILS_OF_WAR_PLAYER. Season-only gold ("Gold +X in Summer" …) stays in its
 # own Season. A player's Pillage takes the Settlement's Holding income in every pillage_seasons_player Season (Dec 5 2026,
 # designer: was Summer only); a Bandit Army's Pillage in pillage_season only; Intercept Caravan takes the target's Spring Trade Income.

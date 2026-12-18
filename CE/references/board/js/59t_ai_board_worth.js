@@ -48,7 +48,7 @@ function aiBWClause(p,X,t,o){const C=aiBWCfg(),HC=aiHardCfg(),PG=+RC.AI_PO_GOLD|
   if(/^(Gold|Craft|Tax|Upkeep|Supply)\s*[+-]\s*\d+( in \w+)?$/i.test(t)||/^Gold \+\d+ per active Holding/i.test(t))return {};
   if((m=/^(Faith|Doubt)\s*\+\s*(\d+)$/i.exec(t)))return o.infra?{po:(m[1].toLowerCase()==="faith"?1:-1)*+m[2]*PG*T}:{};   // flat Public Order: aiHoldPO for a Holding
   // ---- gold from the board ----
-  if((m=/^Gold \+(\d+) per (Faith|Doubt|Craft)\b/i.exec(t))){const k=m[2].toLowerCase();return {gold:+m[1]*(k==="craft"?(+X.m.craft||0)+1:Math.max(0,+X.m[k]||0)*T)};}
+  if((m=/^Gold \+(\d+) per (Faith|Doubt|Craft|Influence)\b/i.exec(t))){const k=m[2].toLowerCase();return {gold:+m[1]*(k==="craft"?(+X.m.craft||0)+1:k==="influence"?influenceTotal(p.board)*T:Math.max(0,+X.m[k]||0)*T)};}
   if((m=/Gain (\d+) per (\d+) in Treasury/i.exec(t)))return {gold:Math.floor(Math.max(0,+p.board.treasury||0)/+m[2])*+m[1]*T};
   if(/Destabilize every other player's Settlement within your Reach/i.test(t)){const R_=o.reach||0;return {fx:X.RS.filter(y=>y.gap<=R_).reduce((s,y)=>s+settTax(y.q.board,y.s),0)};}
   if(/Extort the whole Treasury of every Bandit Camp within your Province/i.test(t)){const pv=provinceOf(p),M=mapState();return {fx:Object.keys(M.camps||{}).filter(k=>pv.has(k)&&!M.camps[k].home).reduce((s,k)=>s+(+M.camps[k].gold||0),0)*C.collect};}
@@ -74,11 +74,12 @@ function aiBWClause(p,X,t,o){const C=aiBWCfg(),HC=aiHardCfg(),PG=+RC.AI_PO_GOLD|
   if(/^Extort \d+$/i.test(t)||/on Default|Once per Empire Phase|Each Empire Phase|Empire Phase start|Intrigue Phase|Tally Phase end|^min 0$|while doing so|^and your opponent doesn't$/i.test(t))return {};   // a fragment of a clause priced with its other half
   if(/perform Tithe on each other player with lower Piety/i.test(t))return {fx:C.wTithe*X.rivals.filter(q=>X.dv(q,"Piety")<X.dv(p,"Piety")).length};
   // ---- Public Order ----
+  if((m=/^Faith \+(\d+) per (Rising|Established|Sovereign) Standing$/i.exec(t)))return {po:+m[1]*PG*T*DOMAINS.filter(d=>X.dv(p,d)>=({Rising:RIS,Established:EST}[m[2]]||10)).length};   // University (Dec 16 2026)
   if((m=/^Faith \+(\d+) while at War$/i.exec(t)))return {po:+m[1]*PG*T*(X.war?1:0.2)};
   if((m=/^Faith \+(\d+) while not at War$/i.exec(t)))return {po:+m[1]*PG*T*(X.war?0:1)};
   if((m=/^Faith \+(\d+) per Trade Partner with Craft (\d+)\+/i.exec(t)))return {po:+m[1]*PG*T*Math.min(1,X.partners.filter(q=>(+(boardMetrics(q.board).craft)||0)>=+m[2]).length)};   // Dec 8 2026: Inn Faith capped at +1 a turn
   if((m=/gain (\d+) Faith during each Empire Phase/i.exec(t)))return {po:+m[1]*PG*T*(X.sacred?1:0.15)};
-  if((m=/First (two|\d+) Doubt each turn reduced by (\d+)/i.exec(t))){const n=m[1]==="two"?2:+m[1];return {po:Math.min(X.doubtIn,n)*+m[2]*PG*T};}
+  if((m=/First (two|\d+) Doubt (?:gained )?each turn reduced by (\d+)/i.exec(t))){const n=m[1]==="two"?2:+m[1];return {po:Math.min(X.doubtIn,n)*+m[2]*PG*T};}
   if(/Reduce the first instance of Doubt each turn by 1/i.test(t))return {po:Math.min(X.doubtIn,1)*PG*T};
   if(/Doubt from actions targeting you is reduced by (\d)/i.test(t))return {po:Math.min(X.doubtIn,X.cunR*0.5)*PG*T};
   if(/No longer affected by all Public Order effects/i.test(t))return {po:-Math.max(-3,Math.min(3,+p.board.po||0))*PG*T};   // gives up the band it's in, good or bad (capped at 3 steps)
@@ -91,7 +92,7 @@ function aiBWClause(p,X,t,o){const C=aiBWCfg(),HC=aiHardCfg(),PG=+RC.AI_PO_GOLD|
   if(/Players whose actions targeting you would cause Doubt/i.test(t))return {fx:HC.wRivalDoubt*X.cunR*0.5};
   if(/When your Piety actions give their target Faith|when they give Doubt/i.test(t))return {fx:HC.wRivalDoubt*(aiDoms(p).includes("Piety")?2:0.5)};
   // ---- Influence / Envoys ----
-  if((m=/^Influence \+(\d+) per Domain you are Rising$/i.exec(t)))return {fx:+m[1]*HC.wInfl*DOMAINS.filter(d=>X.dv(p,d)>=RIS).length};
+  if((m=/^Influence \+(\d+) per (?:Domain you are Rising|Rising Standing)$/i.exec(t)))return {fx:+m[1]*HC.wInfl*DOMAINS.filter(d=>X.dv(p,d)>=RIS).length};
   if((m=/^Influence \+(\d+) per Established Standing$/i.exec(t)))return {fx:+m[1]*HC.wInfl*DOMAINS.filter(d=>X.dv(p,d)>=EST).length};
   if((m=/^Influence \+(\d+) per other player$/i.exec(t)))return {fx:+m[1]*HC.wInfl*X.rivals.length};
   if((m=/^Influence \+(\d+) while At War$/i.exec(t)))return {fx:+m[1]*HC.wInfl*(X.war?1:0.2)};

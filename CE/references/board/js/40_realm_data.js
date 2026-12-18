@@ -62,7 +62,7 @@ const POM=DATA.poModifiers||{faith:{},doubt:{}};
 function poModRows(b,next){b.poMods=b.poMods||{};const p=playerOfBoard(b),pid=p?String(p.id):null,rows=[];
   const nx=next?Math.round(seasonNet(b,nextSeason()).net||0):0;
   const auto={"State of Alarm":()=>playerAtWar(pid)&&!(p&&fxOf(p,"ignoreWar").length)&&!anyMatch(b,"immune_state_of_alarm").length?1:0,
-    "War Weariness":()=>srcHas(b,"immune_war_weariness")||!playerAtWar(pid)?0:(+b.lossStreak||0),"Victory Rush":()=>b.lastBattle==="won"&&playerAtWar(pid)?1:0,
+    "War Weariness":()=>srcHas(b,"immune_war_weariness")||!playerAtWar(pid)?0:(+b.lossStreak||0),"Victory Rush":()=>b.lastBattle==="won"&&playerAtWar(pid)?1:0,"Restored Order":()=>b.campKillT!=null&&+b.campKillT===tTurn()-(next?0:1)?1:0,
     "Insolvent":()=>next?((+b.treasury||0)+nx<0||b.insolvent?(+b.insolv||0)+1:0):(+b.insolv||0),"Mounting Panic":()=>p&&!srcHas(b,"immune_mounting_panic")?besiegedCount(p):0,
     "Local Unrest":()=>p&&!srcHas(b,"immune_local_unrest")?unrestCamps(p).length:0,
     "Border Tension":()=>p?intrudersOf(p).filter(x=>!x.ally).length:0,"Invasion":()=>p&&!srcHas(b,"immune_invasion")?intrudersOf(p).filter(x=>x.war).length:0};
@@ -383,18 +383,21 @@ function diploHTML(){
       (x.household?' Same Suzerain household \u2014 allied.':' Mirrors <a href="#" class="dpjump" data-k="'+esc(pk(x.ra,x.rb))+'">'+esc(pname(x.ra)+' – '+pname(x.rb))+' ▸</a>')+'</div></div>';}
   else if(DIPLO_SEL){const [a,b]=DIPLO_SEL.split("|"),x=pairOf(a,b);
     const sameAl=sameAlliance(a,b);
+    const sw=x.war&&x.sacredWar,swNo=sw?"Sacred War: no Treaty between them; it ends only when one of them is Vassalized":"";   // Dec 17 2026
     const warNo=x.war?"already at war":x.truce>0?"truce active ("+x.truce+")":x.nap?"Non-Aggression Pact in force":sameAl?"same alliance":"";
     const warFlag="";
     const trNo=x.trade?"":(!hasRoad(a)||!hasRoad(b))?"needs Can Trade ("+[a,b].filter(q=>!hasRoad(q)).map(pname).join(", ")+" missing)":"";
-    const btn=(act,label,dis)=>'<button class="dpa'+(dis?' flagged':'')+'" data-act="'+act+'"'+(dis?' title="'+esc(dis)+'"':'')+'>'+esc(label)+'</button> ';
+    const btn=(act,label,dis)=>'<button class="dpa'+(dis?' flagged':'')+'" data-act="'+act+'"'+(dis?' title="'+esc(dis)+'" data-why="'+esc(dis)+'"':'')+'>'+esc(label)+'</button> ';
+    const swBtn=q=>{const no=x.war?"already at war":swWhyNot(pById(q),pById(q===a?b:a),x);return btn("sw:"+q,"Sacred War by "+pname(q),no);};
     const pf=pairFlags(a,b,x);
     h+='<div class="tot" style="margin-top:8px;background:var(--panel2)"><b>'+esc(pname(a))+' – '+esc(pname(b))+'</b> '+
-      '<span class="note">status: <b>'+DCODE[dStatus(x)]+(x.truce>0&&!x.war?' '+x.truce:'')+'</b>'+(x.trade?' · TA':'')+(x.nap?' · NAP':'')+'</span>'+
+      '<span class="note">status: <b>'+DCODE[dStatus(x)]+(x.truce>0&&!x.war?' '+x.truce:'')+'</b>'+(sw?' · <b>Sacred War</b>'+(x.swBy?' (declared by '+esc(pname(x.swBy))+')':''):'')+(x.trade?' · TA':'')+(x.nap?' · NAP':'')+'</span>'+
       '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">'+
       btn("war","Declare War",warNo)+
-      btn("peace","Peace Treaty"+(TRUCE_LEN?" (truce "+TRUCE_LEN+")":""),x.war?"":"not at war")+
-      (x.trade?btn("endtrade","End Trade Agreement"):btn("trade","Trade Agreement",x.war?"at war":trNo))+
-      (x.nap?btn("endnap","End NAP"+(TRUCE_LEN?" (truce "+TRUCE_LEN+")":"")):btn("nap","Non-Aggression Pact",x.war?"at war":""))+
+      (sw?'':swBtn(a)+swBtn(b))+
+      btn("peace","Peace Treaty"+(TRUCE_LEN?" (truce "+TRUCE_LEN+")":""),swNo||(x.war?"":"not at war"))+
+      (x.trade?btn("endtrade","End Trade Agreement",swNo):btn("trade","Trade Agreement",swNo||(x.war?"at war":trNo)))+
+      (x.nap?btn("endnap","End NAP"+(TRUCE_LEN?" (truce "+TRUCE_LEN+")":""),swNo):btn("nap","Non-Aggression Pact",swNo||(x.war?"at war":"")))+
       '<span style="margin-left:6px">Truce <button class="dpt" data-d="-1">−</button> '+x.truce+' <button class="dpt" data-d="1">+</button></span></div>'+
       (pf.length?'<div class="flagbox" style="margin-top:6px">⚑ '+pf.map(esc).join(' · ')+'</div>':'')+
       '<div class="note" style="margin-top:4px">'+Object.keys(TREATIES).map(t=>'<b>'+esc(t)+'</b> ('+esc(TREATIES[t].era||'')+'): '+esc(TREATIES[t].effect||'')).join('<br>')+'</div></div>';}
@@ -413,6 +416,9 @@ function diploHTML(){
     '<span class="note">'+(DATA.allianceRules||[]).map(esc).join(' · ')+'</span></div></div>';
   return h;
 }
+// why q may not declare a Sacred War on r now (the Sacred War action's own check, the Piety Standing it needs aside: the panel sets state)
+function swWhyNot(q,r,x){if(!q||!r)return "";if(sameAlliance(String(q.id),String(r.id)))return "same alliance";if(x.nap)return "Non-Aggression Pact in force";
+  if(x.truce>0)return "truce active ("+x.truce+")";return swOneOnly(q)&&swDeclared(q).length?pname(q.id)+" is already on a Sacred War":"";}
 function wireDiplo(host){
   const d=diplo();
   host.querySelectorAll(".dpcell").forEach(td=>td.onclick=()=>{if(td.dataset.a===td.dataset.b)return;const k=pk(td.dataset.a,td.dataset.b);DIPLO_SEL=DIPLO_SEL===k?null:k;render();});
@@ -420,6 +426,8 @@ function wireDiplo(host){
   host.querySelectorAll(".dpt").forEach(b=>b.onclick=()=>{const x=cur();x.truce=Math.max(0,x.truce+(+b.dataset.d));save();render();});
   host.querySelectorAll(".dpa").forEach(b=>b.onclick=()=>{const x=cur();
     const act=b.dataset.act;
+    if(b.dataset.why&&!confirm(b.dataset.why+"\n\nSet it anyway?"))return;   // a flag, not a lock (Dec 17 2026: asks first)
+    if(act.startsWith("sw:")){const by=act.slice(3);x.war=true;x.sacredWar=true;x.swBy=String(by);x.trade=false;x.nap=false;save();render();return;}
     if(act==="war"){x.war=true;x.sacredWar=false;x.trade=false;}   // declaring war ends trade
     if(act==="peace"){x.war=false;x.sacredWar=false;x.truce=TRUCE_LEN;{const [pa,pb]=DIPLO_SEL.split("|");peaceEndSieges(pById(pa),pById(pb)).forEach(m=>flash(m));}}
     if(act==="trade")x.trade=true;

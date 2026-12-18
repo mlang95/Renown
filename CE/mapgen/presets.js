@@ -1624,4 +1624,4 @@
   "core": {},
   "ridge": {}
  }
-};root.RenownRules={"charter_min_range": 4, "hamlet_range": 1, "outlaw_buffer": 2, "outlaw_start": 4, "start_tiers": ["Town", "Hamlet"], "materials": {"plains": [], "forest": ["forestry"], "wetland": ["salt", "peat"], "tundra": ["quarry", "salt"], "mountain": ["mine", "quarry"], "water": ["fish"]}};})(typeof module!=='undefined'&&module.exports?module.exports:(typeof window!=='undefined'?window:globalThis));
+};root.RenownRules={"charter_min_range": 4, "hamlet_range": 2, "outlaw_buffer": 2, "outlaw_start": 4, "start_tiers": ["Town", "Hamlet"], "capital_edge_range": 4, "town_wards": 2, "hamlet_wards": 3, "materials": {"plains": [], "forest": ["forestry"], "wetland": ["salt", "peat"], "tundra": ["quarry", "salt"], "mountain": ["mine", "quarry"], "water": ["fish"]}};})(typeof module!=='undefined'&&module.exports?module.exports:(typeof window!=='undefined'?window:globalThis));

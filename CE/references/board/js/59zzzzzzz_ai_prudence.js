@@ -5,12 +5,13 @@
 //            the most the seat would fall behind over the rest of the Decline, at its current income and Army count, ramped
 //            in over the lead turns
 //   thin     in the Decline every Army costs Supply X per turn on top of its Retinue's: once the Decline has begun, a seat not at
-//            war, with no Bandit Army at its door and no stronger rival in reach, keeps only `keep` Armies (disbands its weakest)
+//            war, with no Bandit Army at its door and no stronger rival in reach, keeps only `keep` Armies (disbands its weakest).
+//            Dec 17 2026 (designer): a culture whose AI_TEMPERAMENT war is `aggrWar` or more keeps its Armies (no thinning)
 //   defend   rich seats lost their capital while holding 75,000–97,000 gold with a third of the attacker's Retinues: a seat whose
 //            Treasury covers the reserve plus `richX` raises, facing a war or a stronger non-allied Prowess seat (aiWarThreat),
 //            weights raising and Reinforcing Armies by `defendMul`
 // env AI_PRUDENCE='{"decline":0}' (or thin / defend / on) turns a part off. The values are AI weights, not rules numbers.
-const AI_PRUD_DEF={on:1,decline:1,lead:8,thin:1,keep:1,defend:1,richX:3,defendMul:1.8};
+const AI_PRUD_DEF={on:1,decline:1,lead:8,thin:1,keep:1,aggrWar:3,defend:1,richX:3,defendMul:1.8};
 function aiPrudCfg(){return Object.assign({},AI_PRUD_DEF,globalThis.AI_PRUDENCE_OVERRIDE||{});}
 // the base income of one turn (every Season's net with this turn's Decline added back), averaged over the Seasons
 function aiTurnIncome(b){const S=SEAS_ORDER.length?SEAS_ORDER:[curSeason()];let t=0;S.forEach(s=>{const n=seasonNet(b,s);t+=(+n.net||0)+(+n.decline||0);});return t/S.length;}
@@ -32,6 +33,7 @@ function aiRichArm(p){const C=aiPrudCfg(),b=p.board;const rc=raiseCost(b,aiKit(p
   L.forEach(c=>{if(c.act==="Muster"){c.score*=C.defendMul;c.why=(c.why||"")+" · rich and threatened: arm ×"+C.defendMul;}});return L;};}
 // Decline: thin the Armies to `keep` when nothing calls for more (each one pays the Decline's Supply every turn)
 function aiThinForDecline(p){const C=aiPrudCfg();if(!C.on||!C.thin||!declineTurn())return 0;const b=p.board;
+  if(C.aggrWar!=null&&typeof aiTemper==="function"&&(+(aiTemper(p)||{}).war||0)>=+C.aggrWar)return 0;   // aggressive temperament: keep the Armies
   const live=(b.armies||[]).filter(a=>(+a.count||0)>0||(a.muster&&a.muster.n>0));if(live.length<=C.keep)return 0;
   const war=D.players.some(q=>!sameP(q,p)&&seated().includes(q)&&effPair(p.id,q.id).war);
   if(war||aiWarThreat(p)>=0.6||aiHomeThreats(p).length||aiBanditThreat(p)>=0.6)return 0;

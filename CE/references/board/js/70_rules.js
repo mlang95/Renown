@@ -539,7 +539,7 @@ function sackApply(i,wardIdx){const T=realmTimers(),t=T[i];if(!t)return;const fr
   if(gone.length)log.push("Ward removed: "+gone.map(q=>q.name).join(" + "));
   const ti=TIER_CHAIN.indexOf(s.tier),gone0=ti===0&&!s.capital;   // a Sacked Village is Destroyed (Dec 5 2026, designer); a capital can't be
   if(ti>0){log.push(s.tier+" → "+TIER_CHAIN[ti-1]);s.tier=TIER_CHAIN[ti-1];}else if(!gone0)log.push(s.tier+" stays "+s.tier);
-  const x=extortGold({b:fb},{b:to.board},(+RC.SACK_EXTORT_PER_TIER||0)*tierN,"Sack");log.push("extort "+x.toLocaleString());
+  const x=extortGold({b:fb},{b:to.board},(+RC.SACK_EXTORT_PER_TIER||0)*tierN*spoilsMul(to.board),"Sack");log.push("extort "+x.toLocaleString());
   const a=(to.board.armies||[]).find(z=>String(z.id)===String(t.aid)),uid="sk"+Date.now(),lab=to.name+" · sacked "+from.name+"'s "+(s.name||s.tier);
   if(a){a.strained=true;a.sackT=uid;}
   endSettlementSieges(t.tp,t.sid);
@@ -614,6 +614,7 @@ function charterFlags(p){const M=mapState(),g=M.grid,f=[];if(!g)return f;const V
     if(RC.OUTLAW_BUFFER_RANGE!=null)Object.keys(M.outlaw).forEach(o=>{const d=hexDist(hk(x.k),hk(o));if(d<+RC.OUTLAW_BUFFER_RANGE)f.push("Settle: "+nm+" is range "+d+" from Outlaw Country @ "+o+" (min "+RC.OUTLAW_BUFFER_RANGE+")");});});
   // Setup › Deploy (checked on Turn 1): capital near the board edge; Outlaw Country seeded off the capital, clear of the Hamlet
   if(tTurn()===1&&capK){const ca=hk(capK),W=+g.width||0,H=+g.height||0,ob=+RC.OUTLAW_BUFFER_RANGE;
+    if(V.hex[capK]&&!V.hex[capK].hill)f.push("Setup: capital @ "+capK+" is not on a Hill");   // Dec 15 2026 (designer): a starting Town goes on a Hill
     if(RC.CAPITAL_EDGE_RANGE!=null&&W&&H){let ed=1e9;
       for(let c=0;c<W;c++)for(let r=0;r<H;r++){if(c>0&&r>0&&c<W-1&&r<H-1)continue;ed=Math.min(ed,hexDist(ca,[c,r]));}
       if(ed>+RC.CAPITAL_EDGE_RANGE)f.push("Setup: capital @ "+capK+" is range "+ed+" from the board edge (max "+RC.CAPITAL_EDGE_RANGE+")");}

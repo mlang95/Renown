@@ -46,18 +46,20 @@ KEYS = {
     "W": "plaster shade", "R": "roof shade", "B": "wood shade", "T": "stone shade", "Y": "lamplight shade", "M": "metal shade",
     "C": "red cloth shade", "L": "leaf shade (seasonal)", "E": "water shade", "Z": "pale shade", "A": "royal cloth shade",
     "F": "fire shade", "U": "dark stone shade", "N": "evergreen shade", "j": "skin shade", "K": "hard outline (kept by selout)",
+    # 64 px Settlements that fill their hex (references/pixel_hex.py)
+    "o": "packed earth (Settlement ground)", "O": "earth shade", "v": "paving", "V": "paving shade", "i": "thatch", "I": "thatch shade",
 }
 
 PALETTES = {
-    "farmstead":   {"k": "#3b2414", "w": "#f0d8a8", "t": "#b8b0a0", "u": "#7a7068", "r": "#b8432f", "d": "#4a2a16",
+    "farmstead":   {"o": "#d2b98a", "O": "#b09766", "v": "#d6cfbe", "V": "#aaa290", "i": "#d4aa55", "I": "#a07a36", "k": "#3b2414", "w": "#f0d8a8", "t": "#b8b0a0", "u": "#7a7068", "r": "#b8432f", "d": "#4a2a16",
                     "y": "#ffd84a", "f": "#ff8a2a", "s": "#ece6da", "m": "#8a8f9a", "b": "#9a6a32", "l": "#5a9a32",
                     "c": "#c8302a", "a": "#4a5ab8", "e": "#4a8ad8", "n": "#2f6a2a", "g": "#5a8a2e",
                     "h": "#f0c090", "p": "#9aa0a8", "P": "#686e7c", "q": "#c4c8d2", "x": "#c8c0b4", "H": "#a8c878", "S": "#5a7a3a", "D": "#34481f"},
-    "blackletter": {"k": "#0a0807", "w": "#9a8e7c", "t": "#8a8070", "u": "#4a423a", "r": "#6b2a2a", "d": "#1a1410",
+    "blackletter": {"o": "#8a7a62", "O": "#6e604c", "v": "#9a9282", "V": "#767060", "i": "#a08448", "I": "#7a6030", "k": "#0a0807", "w": "#9a8e7c", "t": "#8a8070", "u": "#4a423a", "r": "#6b2a2a", "d": "#1a1410",
                     "y": "#d8b45a", "f": "#e0602a", "s": "#c8bca8", "m": "#a0a0a8", "b": "#6b4a2a", "l": "#4a6a2a",
                     "c": "#9a2020", "a": "#3a3a7a", "e": "#3a5a7a", "n": "#2a4428", "g": "#2c2521",
                     "h": "#c8a07a", "p": "#8a8a90", "P": "#686e7c", "q": "#c4c8d2", "x": "#c8c0b4", "H": "#a8c878", "S": "#5a7a3a", "D": "#34481f"},
-    "scene":       {"k": "#0e1220", "w": "#e8d8b0", "t": "#a8a0a0", "u": "#605a68", "r": "#a03a3a", "d": "#2a1f30",
+    "scene":       {"o": "#c9b385", "O": "#a99366", "v": "#cdc6b6", "V": "#a29a8a", "i": "#cfa552", "I": "#9a7634", "k": "#0e1220", "w": "#e8d8b0", "t": "#a8a0a0", "u": "#605a68", "r": "#a03a3a", "d": "#2a1f30",
                     "y": "#ffd27a", "f": "#ff9a3a", "s": "#e8e4dc", "m": "#8a96b0", "b": "#8a5a3a", "l": "#3a7a2a",
                     "c": "#c83a3a", "a": "#5a4ab0", "e": "#3a7ac8", "n": "#24563a", "g": "#2f4a2a",
                     "h": "#e0b088", "p": "#9aa0b0", "P": "#686e7c", "q": "#c4c8d2", "x": "#c8c0b4", "H": "#a8c878", "S": "#5a7a3a", "D": "#34481f"},
@@ -1356,7 +1358,7 @@ for y in range(28, 31):
         c[y][x] = "k"
 SPRITES["holding:Shipyard"] = fin32(c)
 
-# Marine Barracks (key: Ropewalk; Rising Prowess): half-timber barracks under red tile with a red banner on the ridge,
+# Hiring Quay (key: Ropewalk; was Marine Barracks; Rising Prowess): half-timber barracks under red tile with a red banner on the ridge,
 # painted round shields hung between the timbers, a ship's boat drawn up on the water beside it, oars shipped upright
 c = cv32()
 roof(c, 10, 4, 10)
@@ -1380,9 +1382,9 @@ put(c, ["k..........k",
         "kbbbbbbbbbBk",
         ".kbbybbybBk.",
         "..kkkkkkkk.."], 20, 23)
-SPRITES["holding:Marine Barracks"] = fin32(c)
+SPRITES["holding:Hiring Quay"] = fin32(c)
 
-# Galley Slips (key: Sail Loft; Established Prowess): a covered slip between dressed-stone piers under red tile, a
+# Spoils Wharf (key: Sail Loft; was Galley Slips; Established Prowess): a covered slip between dressed-stone piers under red tile, a
 # galley on the ways inside with its oars run in, the iron ram and stem out over the water
 c = cv32()
 for i in range(5):                                   # long tiled roof, hipped at the ends
@@ -1415,7 +1417,7 @@ put(c, ["..kk",
 put(c, ["kk", "kbk", ".kbk", "..kb"], 25, 15)          # stem post curving up
 for x in range(5, 25, 3):                              # oars run in, blades on the ways
     c[23][x] = "b"
-SPRITES["holding:Galley Slips"] = fin32(c)
+SPRITES["holding:Spoils Wharf"] = fin32(c)
 
 # Courtyard: seen from the front and above — a U of arcaded ranges under red tile round a paved court (joints run
 # back to a point over the far range), the side ranges' front ends square the outline, a fountain in the middle so
@@ -5817,19 +5819,19 @@ SPRITES["st:endurance"] = [      # lightning bolt
     "..kyyk......",
     "..kyk.......",
     "..kk........"]
-SPRITES["st:strained"] = [       # cracked stone, red strain line
-    "c.....kuuk..",
-    ".c...kuuk...",
-    "..c.kuuk....",
-    "...cuuk.....",
-    ".kuucuuuuk..",
-    "kuuuucuuuk..",
-    ".kkkkuckk...",
-    "....kuuc....",
-    "...kuuk.c...",
-    "..kuuk...c..",
-    ".kuuk.....c.",
-    ".kk........c"]
+SPRITES["st:strained"] = [       # a red teardrop (designer, Dec 15 2026; was cracked stone)
+    ".....kk.....",
+    ".....kc.....",
+    "....kcck....",
+    "....kcck....",
+    "...kcccck...",
+    "..kcscccck..",
+    "..kcssccck..",
+    ".kccsccccck.",
+    ".kcccccccck.",
+    "..kcccccck..",
+    "...kcccck...",
+    "....kkkk...."]
 SPRITES["st:blocked"] = [        # no-entry ring
     "...kkkkkk...",
     "..kcccccck..",

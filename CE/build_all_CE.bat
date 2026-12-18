@@ -82,11 +82,24 @@ REM CLAIMS : 1 = players read "Claim" for Envoy (press a Prowess Claim, Court Ph
 REM          Display only. Read by renown_data via RENOWN_CLAIMS (default 1 when unset).
 set CLAIMS=1
 set RENOWN_CLAIMS=%CLAIMS%
+REM COMPANIES : 1 = players read "Company" for Army (a Company, Max Companies +1, Bandit Company); 0 = "Army".
+REM          Display only. Read by renown_data via RENOWN_COMPANIES (default 1 when unset).
+set COMPANIES=1
+set RENOWN_COMPANIES=%COMPANIES%
+REM HERITAGES : 1 = Heritages in play (setup pick on the board and in sims; Heritage rules printed); 0 = left out (not ready).
+REM          Read by renown_data via RENOWN_HERITAGES (default 0 when unset).
+set HERITAGES=0
+set RENOWN_HERITAGES=%HERITAGES%
 
 REM EDICT_UNIQUE : 1 = each Domain / Monument / Wonder counts toward an Edict once per game (first player only),
 REM          0 = once per player. Read by renown_data via the RENOWN_EDICT_UNIQUE environment variable.
 set EDICT_UNIQUE=1
 set RENOWN_EDICT_UNIQUE=%EDICT_UNIQUE%
+REM SHORT_GAME : 1 = 43-turn game (Eras 1/5/13/25/33, DOMAIN_MAX 24, Decline turns 34-43, Zenith/Collapse Empire Phase start Build); 0 = 50 turns.
+REM          2 = the 10-year game: same Eras, Decline from the Collapse turn (33-40), game ends after turn 40.
+REM          Under test (Dec 15 2026). Read by renown_data via RENOWN_SHORT_GAME.
+if not defined SHORT_GAME set SHORT_GAME=2
+set RENOWN_SHORT_GAME=%SHORT_GAME%
 
 REM LAB_DIR is tagged by variant so trials stay side-by-side.
 set LAB_DIR=%CE_ROOT%\%DIR_LAB%\%DIE%

@@ -1463,7 +1463,7 @@ def _token_used(tok, ld, need, gear):
         return False                                   # a restriction, not a benefit
     if tok == rd.ADVANCED_RANGER:
         return getattr(ld, "ranged2", None) is not None
-    if tok in ("Shield Wall", IMMUNE_DESTROY_SHIELD) or tok.startswith("Phalanx"):   # Phalanx only protects a Shield's Shielded
+    if tok in ("Shield Wall", IMMUNE_DESTROY_SHIELD, rd.CLEAVE_GUARD, rd.CLEAVE_GUARD_DF) or tok.startswith("Phalanx"):   # Phalanx only protects a Shield's Shielded
         return sh is not None
     if tok == IMMUNE_UNWIELDY:
         return UNWIELDY in gear

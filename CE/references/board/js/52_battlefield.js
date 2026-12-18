@@ -56,20 +56,21 @@ function bfSideInfo(X){const B=battle(),sd=B[X],c=sideCalc(X);if(!c)return null;
     rw:c.eqX.mode==="ranged"&&a.ranged&&a.ranged!=="None"?eqWName(a,c.eqX):""};}
 let BF=null;
 function bfFigure(s,id){const flip=s.X==="B";
+  if(atlasOn())return '<g class="bf-u" data-x="'+s.X+'" data-id="'+id+'" style="--lx:'+(flip?-12:12)+'px"><g class="bf-b">'+atlasCounterSVG(s.a,BF_S,s.col)+'</g></g>';   // Atlas: a square counter
   return '<g class="bf-u" data-x="'+s.X+'" data-id="'+id+'" style="--lx:'+(flip?-12:12)+'px"><g class="bf-b">'+
-    '<g'+(flip?' transform="translate('+BF_S+',0) scale(-1,1)"':'')+'>'+(SPR&&SPR.S[s.rk]?sprSVG(s.rk,BF_S,false,s.col):
+    '<g'+(flip?' transform="translate('+BF_S+',0) scale(-1,1)"':'')+'>'+(SPR&&SPR.S[s.rk]?sprSVG(spr64("bf:"+s.rk)?"bf:"+s.rk:s.rk,BF_S,false,s.col):
     '<svg width="'+BF_S+'" height="'+BF_S+'"><circle cx="11" cy="11" r="7" fill="'+s.col+'" stroke="#000" stroke-opacity=".5"/></svg>')+'</g></g></g>';}
-function bfGround(T){if(!T)return '<rect width="'+BF_W+'" height="'+BF_H+'" fill="var(--panel2)"/>';
-  let h='<rect width="'+BF_W+'" height="'+BF_H+'" fill="'+T.fill+'"/>';
+function bfGround(T){if(!T)return '<rect width="'+BF_W+'" height="'+BF_H+'" fill="var(--panel2)"/>';if(atlasMapOn())return atlasBfGround(T,BF_W,BF_H);
+  let h=(atlasOn()?'<defs>'+atlasBfDefs()+'</defs>':'')+'<rect width="'+BF_W+'" height="'+BF_H+'" fill="'+T.fill+'"/>';   // Atlas counters on Pixel ground: their defs
   if(SPR&&typeof SCAT!=="undefined"&&SCAT[T.kind])[[90,40],[320,34],[550,40],[90,360],[320,366],[550,360],[200,200],[440,200]].forEach(([x,y],i)=>
     h+=mapScatter(T.kind,"bf"+i,x,y,48,T.fill,"field|"+T.key,null,true));
   return h;}
-function bfCamp(X,col){const x=X==="A"?6:BF_W-50,y=BF_H/2-54,cs=SPR&&SPR.S["map:camp"];
+function bfCamp(X,col){if(atlasOn())return atlasBfCamp(X,col,BF_W,BF_H);const x=X==="A"?6:BF_W-50,y=BF_H/2-54,cs=SPR&&SPR.S["map:camp"];
   return '<g><rect x="'+x+'" y="'+y+'" width="44" height="108" rx="4" fill="#000" fill-opacity=".25" stroke="'+col+'" stroke-opacity=".7" stroke-dasharray="3 3"/>'+
-    [0,1].map(i=>'<g transform="translate('+(x+4)+','+(y+12+i*44)+')">'+(cs?sprSVG("map:camp",36,false,col):'<path d="M4 32L18 6L32 32Z" fill="'+col+'" stroke="#000" stroke-opacity=".5"/>')+'</g>').join("")+'</g>';}
+    [0,1].map(i=>'<g transform="translate('+(x+4)+','+(y+12+i*44)+')">'+(cs?sprSVG(spr64("bf:camp")?"bf:camp":"map:camp",36,false,col):'<path d="M4 32L18 6L32 32Z" fill="'+col+'" stroke="#000" stroke-opacity=".5"/>')+'</g>').join("")+'</g>';}
 // (re)build the SVG for this Skirmish: figures start in camp and march out on the next frame
 function bfBuild(sig,S,T){const wrap=document.createElement("div");wrap.className="bf-wrap";
-  let h='<div class="bf-stage"><svg class="bf" viewBox="0 0 '+BF_W+' '+BF_H+'" role="img" aria-label="Battle field">'+bfGround(T)+
+  let h='<div class="bf-stage"><svg class="bf'+(atlasOn()?' atl':'')+'" viewBox="0 0 '+BF_W+' '+BF_H+'" role="img" aria-label="Battle field">'+bfGround(T)+
     '<line x1="'+BF_W/2+'" y1="8" x2="'+BF_W/2+'" y2="'+(BF_H-8)+'" stroke="#000" stroke-opacity=".25" stroke-dasharray="5 6"/>';
   ["A","B"].forEach(X=>{const s=S[X];if(s)h+=bfCamp(X,s.col);});
   h+='<g class="bf-units">';["A","B"].forEach(X=>{const s=S[X];if(!s)return;for(let id=0;id<s.FM+s.RM;id++)h+=bfFigure(s,id);});
@@ -83,7 +84,7 @@ function bfBuild(sig,S,T){const wrap=document.createElement("div");wrap.classNam
   wrap.querySelectorAll(".bf-u").forEach(u=>{const [x,y]=bfXY(u.dataset.x,28,0);u.style.transition="none";u.style.opacity="0";
     u.style.transform="translate("+(x-BF_S/2)+"px,"+(y-BF_S/2)+"px)";});}
 function bfState(){const B=battle(),S={A:bfSideInfo("A"),B:bfSideInfo("B")},T=bfTerrain();
-  const sig=[B.id,B.sk,T&&T.key].concat(["A","B"].map(X=>S[X]?[S[X].a.retinue,S[X].col,S[X].F0].join("/"):"-")).join("|");
+  const sig=[B.id,B.sk,T&&T.key,MAPSTYLE,PIECESTYLE].concat(["A","B"].map(X=>S[X]?[S[X].a.retinue,S[X].col,S[X].F0].join("/"):"-")).join("|");
   return {S,T,sig};}
 // ---- playback queue: a beat runs, then holds ms before the next (a long queue plays faster so it catches up) ----
 const BF_PACE=1;   // a long queue only plays faster when dice are entered by hand (emulated dice keep full pace)
@@ -132,7 +133,7 @@ function bfLayout(S,fresh){const W=BF.wrap;BF.S=S;
       const fled=BF.fled[X].has(id),[x,y]=bfXY(X,p[0],p[1]);
       if(fresh)requestAnimationFrame(()=>requestAnimationFrame(()=>{u.style.transition="";u.style.transform="translate("+(x-BF_S/2)+"px,"+(y-BF_S/2)+"px)";u.style.opacity=op;}));
       else{u.style.transform="translate("+(x-BF_S/2)+"px,"+(y-BF_S/2)+"px)";u.style.opacity=op;}
-      const dead=!!q&&q.k==="dead"&&!fled&&!u.classList.contains("fled");if(dead&&!fresh&&!u.classList.contains("dead"))bfAnim(u,"dying",1000);   // struck down: flash, reel, fall
+      const dead=!!q&&q.k==="dead"&&!fled&&!u.classList.contains("fled");if(dead&&atlasOn()){bfShards(u);if(!u.classList.contains("dead")){const f=u.parentNode.querySelector(".bf-u");if(f&&f!==u)u.parentNode.insertBefore(u,f);}}   // the fallen lie under the livingif(dead&&!fresh&&!u.classList.contains("dead"))bfAnim(u,"dying",1000);   // struck down: flash, reel, fall
       u.classList.toggle("dead",dead);u.classList.toggle("fled",fled);u.classList.toggle("wound",!!q&&!!q.wound);
       if(q&&q.k==="f"&&!q.wound)BF.pos[X].push({x,y,u});});});}
 function bfLaySig(S){return ["A","B"].map(X=>{const s=S[X];return s?[s.tac,s.F0,s.cas,s.pend,s.rout,BF.eng[X],BF.fledN[X]].join(","):"-";}).join("|");}
@@ -141,10 +142,10 @@ function bfUpdate(S,T){const W=BF.wrap,B=battle(),fresh=BF.fresh;BF.fresh=false;
   W.querySelector(".bf-head").innerHTML=["A","B"].map(X=>{const s=S[X];if(!s)return '<div></div>';
     const gear=SPR?bfGear(s).map(n=>'<span title="'+esc(n)+'">'+eqSVG(n,18)+'</span>').join(""):"",mods=s.c.cell?fmtModLong(s.c.tmEff)+s.c.tmBlk.map(t=>' · '+t).join(""):"";
     return '<div class="bf-side" style="--pc:'+s.col+'"><div class="bf-nm"><b>'+esc(s.nm)+'</b><span class="bf-gear">'+gear+'</span></div>'+
-      '<div class="bf-tac">'+esc(s.tac||(s.locked?"Tactic locked in":"Tactic hidden"))+(s.tac?esc(s.tst):'')+(mods?' · <i>'+esc(mods)+'</i>':'')+'</div><span>front '+s.c.front+' · reserve '+s.c.reserve+' · camp '+s.c.camp+(s.cas?' · fallen '+s.cas:'')+(s.pend?' · wounded '+s.pend:'')+'</span></div>';}).join('<div class="bf-mid"><span class="bf-sk">Skirmish '+(B.id?B.sk:'—')+'</span></div>');
+      '<div class="bf-tac">'+esc(s.tac||(s.locked?"Tactic locked in":"Tactic hidden"))+(s.tac?esc(s.tst):'')+(mods?' · <i>'+esc(mods)+'</i>':'')+'</div>'+(B.id?(s.pend?'<span>wounded '+s.pend+'</span>':''):'<span>front '+s.c.front+' · reserve '+s.c.reserve+' · camp '+s.c.camp+'</span>')+'</div>';}).join('<div class="bf-mid"><span class="bf-sk">Skirmish '+(B.id?B.sk:'—')+'</span></div>');
   // caption: the battle tile and its rule
   const TT=(TREF.tactical||{})[T&&T.tile]||null;
-  W.querySelector(".bf-cap").innerHTML=T?((typeof pxSwatch==="function"&&SPR&&SCAT[T.kind]?pxSwatch(T.kind,T.fill,22):'')+'<b>'+esc(T.tile||"")+'</b>'+(TT?' <span>'+esc(TT.effect||"")+'</span>':'')+(T.key?' <span class="note">hex '+esc(T.key)+'</span>':''))
+  W.querySelector(".bf-cap").innerHTML=T?((atlasMapOn()?atlasSwatch(T.kind,22):typeof pxSwatch==="function"&&SPR&&SCAT[T.kind]?pxSwatch(T.kind,T.fill,22):'')+'<b>'+esc(T.tile||"")+'</b>'+(TT?' <span>'+esc(TT.effect||"")+'</span>':'')+(T.key?' <span class="note">hex '+esc(T.key)+'</span>':''))
     :'<span class="note">No map hex for this battle</span>';
   bfFeedPaint();
   if(fresh){bfLayout(S,true);BF.lay=bfLaySig(S);BF.seen=bfSeen();BF.res={A:S.A?S.A.c.reserve:0,B:S.B?S.B.c.reserve:0};
@@ -191,7 +192,16 @@ function W_heal(X,n){if(!BF||n<=0)return;const W=[...BF.wrap.querySelectorAll('.
   W.concat(F.filter(u=>!W.includes(u))).slice(0,n).forEach(u=>{const b=u.getBBox?u:null;bfAnim(u,"healed",900);
     const p=(BF.pos[X]||[]).find(m=>m.u===u);if(p)bfFx(BF_MARK.heal(p.x,p.y));});}
 // a short animation class on one figure
-function bfAnim(u,cls,ms){u.classList.remove(cls);void u.getBBox();u.classList.add(cls);setTimeout(()=>u.classList.remove(cls),ms||700);}
+// Atlas (designer, Dec 15 2026): a fallen counter shatters — eight shards split from the point of the blow, fly back from it and lie where they land
+const BF_SHARD_C=[46,54],BF_SHARD_P=[[0,0],[40,0],[100,0],[100,52],[100,100],[58,100],[0,100],[0,44]];
+function bfShards(u){if(u.querySelector(".shd"))return;const b=u.querySelector(".bf-b");if(!b)return;const id=u.dataset.x+(u.dataset.id||0),[cx,cy]=BF_SHARD_C,P=BF_SHARD_P;
+  let h='<g class="shd">';
+  P.forEach((p,i)=>{const q=P[(i+1)%P.length],mx=(cx+p[0]+q[0])/3,my=(cy+p[1]+q[1])/3,dx=mx-cx,dy=my-cy,L=Math.hypot(dx,dy)||1,
+      r=(hStr(id+"|sh|"+i)%1000)/1000,d=BF_S*.34*(.7+r*.8);
+    h+='<g class="sp" style="clip-path:polygon('+cx+'% '+cy+'%,'+p[0]+'% '+p[1]+'%,'+q[0]+'% '+q[1]+'%);transform-origin:'+mx.toFixed(0)+'% '+my.toFixed(0)+'%;--sx:'+(dx/L*d).toFixed(1)+'px;--sy:'+(dy/L*d+BF_S*.14).toFixed(1)+'px;--sr:'+((r-.5)*150).toFixed(0)+'deg">'+b.innerHTML+'</g>';});
+  b.insertAdjacentHTML("afterend",h+'</g>');}
+const BF_ATL_MS={healed:1500,parry:1100,saved:1100,dying:1000};
+function bfAnim(u,cls,ms){if(atlasOn()&&BF_ATL_MS[cls])ms=Math.max(ms||0,BF_ATL_MS[cls]);u.classList.remove(cls);void u.getBBox();u.classList.add(cls);setTimeout(()=>u.classList.remove(cls),ms||700);}
 // floating text over a side's line ("6 Strikes", "2 saved", "✝ 3"): rises and fades; several in a row stack upwards
 function bfFloat(X,txt,col,delay,size){const go=()=>{if(!BF)return;const P=BF.pos[X]||[],now=Date.now();
     let x,y;if(P.length){x=P.reduce((a,m)=>a+m.x,0)/P.length;y=Math.min(...P.map(m=>m.y))-16;}else[x,y]=bfXY(X,190,0);
