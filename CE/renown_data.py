@@ -39,7 +39,7 @@ SHORT_GAME_YEARS = _SHORT == "2"
 DECLINE_FROM_COLLAPSE = SHORT_GAME_YEARS   # Decline turn 1 = the turn the Collapse Era begins (else the turn after)
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.0.10"
+VERSION = f"0.5.0.11"
 # ── DICE ─────────────────────────────────────────────────────────────────────
 # Single source for die size, shared with the combat engines. Every threshold
 # string below is an f-string built from these, so changing the die rewrites the

@@ -2,6 +2,19 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "board-alexcopy",
+      "runtimeExecutable": "C:\\Users\\Matt\\anaconda3\\envs\\kotr\\python.exe",
+      "runtimeArgs": [
+        "references/server.py"
+      ],
+      "env": {
+        "PORT": "8794",
+        "RENOWN_DB": "C:\\Users\\Matt\\AppData\\Local\\Temp\\claude\\s\\506272383979\\scratchpad\\alexcopy\\renown.db",
+        "RENOWN_GAMES": "C:\\Users\\Matt\\AppData\\Local\\Temp\\claude\\s\\506272383979\\scratchpad\\alexcopy\\games"
+      },
+      "port": 8794
+    },
+    {
       "name": "board-uxtest",
       "runtimeExecutable": "C:\\Users\\Matt\\anaconda3\\envs\\kotr\\python.exe",
       "runtimeArgs": [
