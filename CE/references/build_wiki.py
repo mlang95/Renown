@@ -201,6 +201,9 @@ for _k in sorted(GLOSS_ALL, key=lambda k: k.startswith("[")):          # "Author
     TERMS[_stem] = ("glossary.html", slug(_k))
     _ALIAS_LOOK[_stem] = r"(?=\s+(?-i:[A-Z]))" if _slot.startswith("[") else r"(?=\s+(?:[+\-−]\s*)?(?:\d|X\b))"
 
+# words that link to another entry ("Vassalize" -> Vassal): renown_data.GLOSSARY_POINTERS (Dec 18 2026)
+for _w, _k in (getattr(rd, "GLOSSARY_POINTERS", {}) or {}).items():
+    if _k in GLOSS_ALL: TERMS[_w] = ("glossary.html", slug(_k)); TERM_ALIAS[_w] = _k
 TERM_LIST = sorted(TERMS, key=lambda t:-len(t))
 TERM_RE = re.compile(r"\b(" + "|".join(re.escape(t) + _ALIAS_LOOK.get(t, "") for t in TERM_LIST) + r")\b", re.IGNORECASE)
 # ── term links: once per section, never to the page / section being read, quiet, with a hover definition ──
@@ -209,6 +212,10 @@ TERM_RE = re.compile(r"\b(" + "|".join(re.escape(t) + _ALIAS_LOOK.get(t, "") for
 # Plain, too: terms whose home is this page (HOME, from GLOSSARY_SEE), terms named by the page or section heading,
 # and WIKI_NOLINK (everyday words that are glossary keys). Each link carries its definition's first sentence (data-def).
 WIKI_NOLINK = {str(x).lower() for x in getattr(rd, "WIKI_NOLINK", ())}
+# Equipment names that open with a glossary term ("Articulated Plate" opens with the keyword Articulated): the name stays
+# whole and plain, so its first word doesn't read as a link to the keyword (Dec 18 2026)
+_ITEM_NAMES = sorted({str(rd.display(n)).lower() for _d in ("WEAPONS", "RANGED", "ARMORS", "SHIELDS")
+                      for n in (getattr(rd, _d, {}) or {}) if n and " " in str(rd.display(n))}, key=len, reverse=True)
 HOME = {}            # term -> rule page that defines it (filled once the rules are split)
 SECTION_LEAD = {}    # rule page url -> (section title, first sentence)
 _LOWER = {"n": -1, "map": {}}
@@ -254,6 +261,9 @@ def _autolink_text(text, current=None, current_anchor=None, ctx=None):
         key = lower_map.get(matched.lower())
         if key is None or key.lower() in WIKI_NOLINK:
             return matched
+        _rest = m.string[m.start(1):m.start(1) + 40].lower()
+        if any(_rest.startswith(nm) and len(nm) > len(matched) for nm in _ITEM_NAMES):
+            return matched                                            # the opening word of an equipment name
         url, anchor = TERMS[key]
         # a true self-reference (same page AND same anchor, or same page with no anchor target) stays plain;
         # same-page jumps to another anchor are allowed (glossary entries pointing at each other)

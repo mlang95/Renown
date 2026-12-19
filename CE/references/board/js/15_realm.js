@@ -32,7 +32,10 @@ function holdingEpActions(p){const b=p&&p.board;if(!b||tPhase()!=="empire")retur
     return +done[key]===tTurn()?null:{action:null,fin,source:x.n,tag:"Holding",label:x.n+" · "+fin+" "+dom+" action (each Empire Phase)",key,id,env:{id,owner:p,dom,council:false,votes:[],net:fin==="Endorsed"?3:1,out:fin,done:true,standingSource:x.n}};}).filter(Boolean)
     // "In Spring: you may perform Foster Rebellion" (Outlaw Rookery, Dec 6 2026): that one action, once in that Season's Empire Phase
     .concat(srcMatch(b,"season_action").filter(x=>x.m[1]===curSeason()&&(DATA.actions||{})[x.m[3]]).map(x=>{const a=x.m[3],fin=x.m[2]?x.m[2][0].toUpperCase()+x.m[2].slice(1).toLowerCase():"Passed",dom=DATA.actions[a].domain,key="sa:"+x.n,id="SEASACT:"+p.id+":"+x.n+":"+tTurn();
-      return +done[key]===tTurn()?null:{action:a,fin,source:x.n,tag:"Holding",label:x.n+" · "+fin+" "+a+" ("+x.m[1]+")",key,id,env:{id,owner:p,dom,council:false,votes:[],net:fin==="Endorsed"?3:1,out:fin,done:true,standingAction:a,standingSource:x.n}};}).filter(Boolean));}
+      return +done[key]===tTurn()?null:{action:a,fin,source:x.n,tag:"Holding",label:x.n+" · "+fin+" "+a+" ("+x.m[1]+")",key,id,env:{id,owner:p,dom,council:false,votes:[],net:fin==="Endorsed"?3:1,out:fin,done:true,standingAction:a,standingSource:x.n}};}).filter(Boolean))
+    // the Era's "Empire Phase start: you may perform a Build action" (SHORT_GAME, Dec 15 2026: Zenith and Collapse): once each Empire Phase
+    .concat((()=>{const era=currentEra(),a=(ERAS[era]||{}).empire_action;if(!a||!(DATA.actions||{})[a])return [];const dom=DATA.actions[a].domain,key="era:"+a,id="ERAACT:"+p.id+":"+tTurn();
+      return +done[key]===tTurn()?[]:[{action:a,fin:"Passed",source:era,tag:"Era",label:era+" · "+a+" action (Empire Phase start)",key,id,env:{id,owner:p,dom,council:false,votes:[],net:1,out:"Passed",done:true,standingAction:a,standingSource:era}}];})());}
 // Public Order "Eureka" band ("Select an active Build Timer within a Settlement under your control, reduce that Timer by N"):
 // once each Empire Phase while the band is active (Empire Phase effect stack row)
 function eurekaKey(){const k=Object.keys(PO).map(Number).find(k=>k>0&&/^Eureka$/i.test(String((POB(k)||[])[0]||"")));return k==null?null:k;}
@@ -49,7 +52,8 @@ function buildTimersOf(p){const b=p.board,out=[],sn=sid=>{const s=(b.settlements
 function cutBuildTimer(ref,n){const p=pById(ref.pid);if(!p)return "";const b=p.board;
   if(ref.kind==="placed"){const x=(b.placed||[]).find(y=>String(y.id)===String(ref.id));if(!x||!(x.bt>0))return "";const t0=x.bt;x.bt=Math.max(0,x.bt-n);if(!x.bt)delete x.bt;return x.name+" Build Timer "+t0+" → "+(x.bt||0)+(x.bt?"":" (built)");}
   if(ref.kind==="settlement"){const x=(b.settlements||[]).find(y=>String(y.id)===String(ref.id));if(!x||!(x.bt>0))return "";const t0=x.bt;x.bt=Math.max(0,x.bt-n);let r=(x.name||x.tier)+" Build Timer "+t0+" → "+x.bt;if(!x.bt){const f=settFinish(p,x);r+=f?" ("+f+")":"";}return r;}
-  if(ref.kind==="infra"){const o=b.itimer||{},t0=+o[ref.name]||0;if(!(t0>0))return "";o[ref.name]=Math.max(0,t0-n);if(!o[ref.name])delete o[ref.name];return ref.name+" Build Timer "+t0+" → "+(o[ref.name]||0)+(o[ref.name]?"":" (built)");}
+  if(ref.kind==="infra"){const o=b.itimer||{},t0=+o[ref.name]||0;if(!(t0>0))return "";o[ref.name]=Math.max(0,t0-n);if(!o[ref.name])delete o[ref.name];const lost=o[ref.name]?[]:wonderTaken(p,ref.name);
+    return ref.name+" Build Timer "+t0+" → "+(o[ref.name]||0)+(o[ref.name]?"":" (built)")+(lost.length?" · "+lost.join(" · "):"");}
   return "";}
 function activeCipherTimers(){const out=[];realmTimers().forEach((t,i)=>{if(t.n>0)out.push({ref:{kind:"realm",i},key:"realm:"+String(t.id!=null?t.id:[t.type,t.kind,t.by,t.tp,t.sid,t.aid,t.uid,t.label].join("|")),label:(t.label||t.type)+" · "+t.n});});
   D.players.forEach(p=>{const b=p.board;(b.placed||[]).forEach(x=>{if(x.bt>0)out.push({ref:{kind:"placed",pid:String(p.id),id:String(x.id),field:"bt"},key:"placed:"+p.id+":"+x.id+":bt",label:p.name+" · "+x.name+" Build · "+x.bt});
@@ -363,7 +367,7 @@ function phaseCardHTML(R){
   else if(R.done&&(ph==="council"||ph==="envoy")&&t.phaseTs)h+='<div class="pos">'+(R.spring?'Diplomacy done.':ph==="council"&&RFM?'Works actions ready.':'All Envoys resolved.')+'</div>';
   if(R.councilDom&&!RFM)h+='<div class="note">Council Domain: <b>'+R.councilDom+'</b>'+(R.tieBy?' — tie ('+R.tieBy.cands.join(" / ")+') broken by the Host’s vote ('+esc(R.tieBy.who.name)+')':'')+'</div>';
   if(ph==="council"&&councilOff())h+='<div>Spring — no Council Phase.</div>';
-  if(ph==="rest")h+='<div class="note">Unused Envoys & Influence are discarded · Season +1 (Season count +1) · spend a Domain Point · Host passes clockwise.</div>'+
+  if(ph==="rest")h+='<div class="note">Unused Envoys & Influence are discarded · Season +1 ('+(RC.YEAR_TRACK?'a new Year in '+esc(RC.AGE_YEAR_SEASON||'Spring'):'Season count +1')+') · spend a Domain Point · Host passes clockwise.</div>'+
     '<div class="sea-next" style="--sea:'+seaLook(nextSeason()).c+'"><span class="sea-g">'+seaLook(nextSeason()).g+'</span><span>Next turn: '+seaLine(nextSeason())+'</span></div>'+
     (dpOwed().length?'<div>Domain Points to spend: <b>'+dpOwed().map(p=>esc(p.name)+' '+p.board.dp).join(', ')+'</b></div>':'<div class="pos">Domain Points spent.</div>');
   if(hc){const nx=tNext(ph),vt=(ph==="council"&&!councilOff())||ph==="envoy";

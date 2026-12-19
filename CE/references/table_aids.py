@@ -417,9 +417,10 @@ def page_resources(c):
 
     eras = getattr(rd, "ERAS", {})
     def era_tab(c, x, y, w):
-        rows = [[n, str(v.get("renown", "")), f"+{v.get('influence_per_turn', '')}", v.get("envoys", "") or "—",
+        yt = getattr(rd, "YEAR_TRACK", False)   # Dec 16 2026: the 10-year game reads Eras by Year
+        rows = [[n, str(v.get("year" if yt else "renown", "")), f"+{v.get('influence_per_turn', '')}", v.get("envoys", "") or "—",
                  str(v.get("armies", "")), str(v.get("max_settlements", "—")), v.get("unlocks", "") or "—"] for n, v in eras.items()]
-        return table(c, x, y, w, ["Era", "Season count", "Influence / turn", "Envoys", "Armies", "Max Settlements", "Unlocks"],
+        return table(c, x, y, w, ["Era", "Year" if yt else "Season count", "Influence / turn", "Envoys", "Armies", "Max Settlements", "Unlocks"],
                      rows, size=8.2, weights=[0.8, 0.85, 1.0, 2.5, 0.6, 1.05, 1.8])
     if eras:
         box(c, M, y, w, "What each Era gives", era_tab)

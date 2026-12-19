@@ -106,7 +106,7 @@ function negLapse(){negs().forEach(o=>{if(o.status!=="open")return;const c=o.ctx
   if((c.kind==="ally"&&o.turn!==tTurn())||(c.kind==="siege"&&!negSiegeTimer(c.key)))o.status="lapsed";});
   if(negs().length>40)D.negs=negs().filter(o=>o.status==="open").concat(negs().filter(o=>o.status!=="open").slice(-20));}
 // ---- AI: answer offers made to an AI seat; a besieged AI offers gold at Siege Timer 0 when it would rather pay than fight ----
-function negSackValue(t){const q=pById(t.tp),st=q&&settById(q,t.sid);const tier=st?(+((DATA.settlements||{})[st.tier]||{}).tier||0):0;return Math.max(1000,(+RC.SACK_EXTORT_PER_TIER||0)*tier);}
+function negSackValue(t){const q=pById(t.tp),st=q&&settById(q,t.sid);const tier=st?(+((DATA.settlements||{})[st.tier]||{}).tier||0):0;const by=pById(t.by);return Math.max(1000,(+RC.SACK_EXTORT_PER_TIER||0)*tier*spoilsMul(by&&by.board));}
 function aiDealOK(ai,other,d,ctx){   // d from other's side: other gives d.give to ai, ai gives d.get
   if((d.get.setts||[]).length||(d.get.armies||[]).length)return {ok:false,why:"won't give up land or troops"};
   const tl=negTurnsLeft();let val=(+d.give.gold||0)-(+d.get.gold||0)+((+d.give.per||0)-(+d.get.per||0))*tl+(d.give.setts||[]).length*6000+(d.give.armies||[]).length*2000,need=0;

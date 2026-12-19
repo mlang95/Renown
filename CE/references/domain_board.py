@@ -222,6 +222,42 @@ def renown_track(c, x, y, w):
         else:
             c.drawString(mx + 2, y - 33, lab)
 
+def year_track(c, x, y, w):
+    """YEAR_TRACK (Dec 16 2026, designer): GAME_YEARS boxes coloured by Era, each with a pip per Season, and a blank for the starting Year."""
+    n = rd.GAME_YEARS; spy = rd.SEASONS_PER_YEAR
+    eras = list(rd.ERAS.items()); order = [nm for nm, _ in eras]
+    def era_at(yr):
+        cur = eras[0][0]
+        for nm, e in eras:
+            if yr >= e["year"]: cur = nm
+        return cur
+    lead = 92; cellw = (w - lead) / n
+    c.setFont(SERIF_B, 12); c.setFillColor(INK); c.drawString(x, y + 6, "Year")
+    c.setFont(SERIF_I, 8); c.setFillColor(MUTE); c.drawString(x, y - 9, "Starting Year:")
+    c.setStrokeColor(FRAME); c.setLineWidth(0.6); c.line(x, y - 20, x + lead - 10, y - 20)
+    x0 = x + lead
+    for v in range(1, n + 1):
+        cx = x0 + (v - 1) * cellw
+        ei = order.index(era_at(v))
+        c.setFillColor(_c(ERA_COL[ei])); c.setStrokeColor(FRAME); c.setLineWidth(0.4)
+        c.rect(cx, y - 20, cellw, 20, stroke=1, fill=1)
+        c.setFont(SERIF_B, 9); c.setFillColor(Color(1,1,1))
+        c.drawCentredString(cx + cellw/2, y - 9, str(v))
+        pw = (cellw - 8) / spy                                   # one pip per Season, Spring first
+        for k in range(spy):
+            c.setFillColor(Color(1,1,1)); c.setStrokeColor(FRAME); c.setLineWidth(0.3)
+            c.rect(cx + 4 + k * pw + 1, y - 18, pw - 2, 5, stroke=1, fill=1)
+    for i, (nm, e) in enumerate(eras):
+        mx = x0 + (e["year"] - 1) * cellw
+        c.setStrokeColor(_c("#3a3a42")); c.setLineWidth(1.4)
+        c.line(mx, y - 24, mx, y + 2)
+        c.setFont(SERIF_B, 8); c.setFillColor(_c(ERA_COL[i]))
+        lab = f"{nm} (Year {e['year']})"
+        if mx + 2 + c.stringWidth(lab, SERIF_B, 8) > x + w:
+            c.drawRightString(mx - 2, y - 33, lab)
+        else:
+            c.drawString(mx + 2, y - 33, lab)
+
 def draw_table(c, x, ytop, w, headers, rows, colw, title, head_col, fs=7, hfs=8):
     c.setFont(SERIF_B, 11); c.setFillColor(INK); c.drawString(x, ytop, title)
     y = ytop - 14
@@ -277,11 +313,11 @@ def build(out):
 
     c.setFillColor(INK); c.setFont(SERIF_B, 16); c.drawString(x, y - 12, "Domain Standing Board")
     c.setFont(SERIF_I, 9); c.setFillColor(MUTE)
-    c.drawRightString(x + w, y - 11, "advance a cube per Domain \u00b7 the Season count drives the Era")
+    c.drawRightString(x + w, y - 11, "advance a cube per Domain \u00b7 the " + ("Year" if getattr(rd, "YEAR_TRACK", False) else "Season count") + " drives the Era")
     y -= 34
 
     # Season count track (the renown key) (full width)
-    renown_track(c, x, y - 6, w)
+    (year_track if getattr(rd, "YEAR_TRACK", False) else renown_track)(c, x, y - 6, w)
     y -= 58
 
     # 4 domain tracks
@@ -312,7 +348,7 @@ def build(out):
     ex = x + def_w + 20; ew = w - def_w - 20
     eras = list(rd.ERAS.items())
     era_rows = [
-        ["Season"] + [str(e["renown"]) for _, e in eras],
+        (["Year"] + [str(e["year"]) for _, e in eras]) if getattr(rd, "YEAR_TRACK", False) else (["Season"] + [str(e["renown"]) for _, e in eras]),
         ["Armies"] + [str(e["armies"]) for _, e in eras],
         ["Cities"] + [str(e["cities"]) for _, e in eras],
         ["Max Settlements"] + [str(e.get("max_settlements", "")) for _, e in eras],

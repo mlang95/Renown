@@ -214,15 +214,15 @@
     1,
     0
    ],
-   "Siege Works": [
+   "Abatis Field": [
     2,
     0
    ],
-   "Battery Park": [
+   "Siege Works": [
     3,
     0
    ],
-   "Abatis Field": [
+   "Battery Park": [
     4,
     0
    ],
@@ -233,11 +233,11 @@
   },
   "edges": [
    [
-    "Battery Park",
+    "Siege Camp",
     "Abatis Field"
    ],
    [
-    "Abatis Field",
+    "Battery Park",
     "Artillery Park"
    ],
    [
@@ -253,7 +253,7 @@
     "Siege Camp"
    ],
    [
-    "Siege Camp",
+    "Abatis Field",
     "Siege Works"
    ]
   ]

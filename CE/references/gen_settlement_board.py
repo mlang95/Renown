@@ -34,7 +34,7 @@ def pixel_icons():
     out = {}
     for name in ("gold", "influence", "faith", "doubt", "craft", "authority", "Industry", "Prowess", "Cunning", "Piety",
                  "edict", "army", "settlement", "renown", "public_order", "extort", "spring", "summer", "fall", "winter", "timer", "siege_timer",   # HUD money row, Phase panel timers (Dec 14 2026)
-                 "strike", "initiative", "save", "morale", "ap", "speed", "size"):   # the Army card's stats (Dec 13 2026)
+                 "strike", "initiative", "save", "morale", "ap", "speed", "size", "parry", "heal"):   # the Army card's stats (Dec 13 2026); Parry + Heal for the battle datasheet (Dec 15 2026)
         if name not in ICONS: print("pixel icon missing:", name); continue
         g = ICONS[name].g; H, W = len(g), len(g[0]); rects = []
         for y, row in enumerate(g):
@@ -75,7 +75,7 @@ COND_WORDS = [
     " recoup", "another player", "every ", "may perform", "targeting", " move ",
 ]
 SEASON_RE = re.compile(r"([+-]?\d{2,})\s*(?:gold\s*)?in\s+(Fall|Winter|Spring|Summer)", re.I)
-HAMLET_SCALE_RE = re.compile(r"\+?(\d+)\s*(?:gold\s*)?per\s+active\s+Holding\s+in\s+your\s+Hamlets\b", re.I)
+HAMLET_SCALE_RE = re.compile(r"\+?(\d+)\s*(?:gold\s*)?per\s+active\s+Holding\s+in\s+your\s+Hamlets?\b", re.I)
 SCALE_RE  = re.compile(r"\+?(\d+)\s*(?:gold\s*)?(?:for each|per)\s+active\s+(\w+)\s+(?:special\w*|holdings?|pursuits?)\b", re.I)
 CRAFT_RE  = re.compile(r"Craft\s*\+?\s*(\d+)", re.I)
 FAITH_RE  = re.compile(r"Faith\s*\+?\s*(\d+)", re.I)
@@ -118,6 +118,8 @@ def classify(clause):
     m = HAMLET_SCALE_RE.search(c)     # Manor House (Nov 27 2026): Holdings in your Hamlets
     if m:
         atom.update(cat="gold", scale={"per": int(m.group(1)), "of": "hamlet"}, cond=True)
+        ms = re.match(r"In (Spring|Summer|Fall|Winter)[,:]\s*", c, re.I)   # Dec 17 2026: "In Fall: Gold +X per …" = that Season only
+        if ms: atom.update(season=ms.group(1).capitalize())
         return atom
     m = SCALE_RE.search(c)
     if m:
@@ -243,9 +245,9 @@ def envoy_fx(raw, rank=False):
         if m: out.append({"k": "act", "val": _iv(m.group(1)), "dom": m.group(2).title()}); continue
         m = re.search(r"(?:Authority|Influence)\s*" + _N + r"\s+(?:to|on)\s+(?:your\s+)?(" + _DOMS + r")\s+actions$", c, re.I)
         if m: out.append({"k": "act", "val": _iv(m.group(1)), "dom": m.group(2).title()}); continue
-        m = re.search(r"^(?:gain\s+)?(?:" + _N + r"\s*Influence|Influence\s*" + _N + r") per (Domain you are Rising|Established Standing|other player(?: (?:per Turn|each Empire Phase))?)$", c, re.I)
+        m = re.search(r"^(?:gain\s+)?(?:" + _N + r"\s*Influence|Influence\s*" + _N + r") per (Domain you are Rising|Rising Standing|Established Standing|other player(?: (?:per Turn|each Empire Phase))?)$", c, re.I)
         if m:
-            per = {"domain you are rising": "Rising", "established standing": "Established"}.get(m.group(3).lower(), "others")
+            per = {"domain you are rising": "Rising", "rising standing": "Rising", "established standing": "Established"}   # "Rising Standing": University, Dec 16 2026.get(m.group(3).lower(), "others")
             out.append({"k": "pool", "val": _iv(m.group(1) or m.group(2)), "per": per}); continue
         m = re.search(r"(?:Gain\s*)?(?:" + _N + r"\s*Influence|Influence\s*" + _N + r") while At War", c, re.I)
         if m: out.append({"k": "pool", "val": _iv(m.group(1) or m.group(2)), "per": "war"}); continue
@@ -255,7 +257,7 @@ def envoy_fx(raw, rank=False):
         # plain "Max Influence +X" (Library) and "Max Influence +X per Established Standing" (Studium Generale): every Envoy (Dec 5 2026)
         m = re.search(r"^Max Influence\s*" + _N + r"(?: per (Rising|Established|Sovereign) Standing)?$", c, re.I)
         if m: out.append({"k": "cap", "val": _iv(m.group(1)), **({"per": m.group(2).title()} if m.group(2) else {})}); continue
-        m = re.search(r"(First|Second) Oppose on your Envoy(?: each turn| per turn| each Envoy Phase)?: reduce by (\d+)", c, re.I)
+        m = re.search(r"(First|Second) Oppose on (?:your Envoys?|an Envoy of yours)(?: each turn| per turn| each Envoy Phase)?: reduce by (\d+)", c, re.I)
         if m: out.append({"k": "jester", "n": 1 if m.group(1).lower() == "first" else 2, "val": int(m.group(2))}); continue
         m = re.search(r"First and second Oppose on (?:an Envoy of yours|your Envoys?)(?: each turn| per turn| each Envoy Phase)?: reduce by (\d+)", c, re.I)
         if m: out += [{"k": "jester", "n": 1, "val": int(m.group(1))}, {"k": "jester", "n": 2, "val": int(m.group(1))}]; continue
@@ -583,10 +585,22 @@ def build(ns):
         inn, mas = htags(v.get("innate", ""), sim=True), htags(v.get("mastery", ""), sim=True)
         if inn or mas:
             army_src[name] = {"innate": inn, "mastery": mas}
+            # which clause of the Holding's text gives each token (designer, Dec 15 2026: the datasheet prints a non-keyword effect as its own words)
+            cl = {}
+            for txt in (v.get("innate", ""), v.get("mastery", "")):
+                parts = [s.strip() for s in strip_md(txt or "").split(";") if s.strip()]
+                for i, s in enumerate(parts):
+                    for tok in htags(s, sim=True):
+                        cl.setdefault(tok, s)
+                for i in range(len(parts) - 1):                    # a clause that leans on the one before ("while doing so, …")
+                    for tok in htags(parts[i] + "; " + parts[i + 1], sim=True):
+                        cl.setdefault(tok, parts[i] + "; " + parts[i + 1])
+            if cl:
+                army_src[name]["clause"] = cl
 
-    glossary = {k: (strip_md(v)[:220]) for k, v in ns.get("GLOSSARY", {}).items()}
+    glossary = {k: strip_md(v) for k, v in ns.get("GLOSSARY", {}).items()}   # whole definitions (Dec 18 2026: a 220-character cut ended 19 mid-sentence)
     for k, v in ns.get("MORALE_GLOSSARY", {}).items():
-        glossary.setdefault(k, strip_md(v)[:220])
+        glossary.setdefault(k, strip_md(v))
     _ft = ns.get("FATIGUE_TOKEN", "Fatigue Token")
     if _ft in glossary: glossary.setdefault("Fatigue", glossary[_ft])   # "Fatigue +1" gives a Fatigue Token
     _itd = ns.get("ITEM_TIER_DISPLAY", {}) or {}
@@ -697,10 +711,23 @@ def sprite_payload(ns, data_path):
         print(f"  sprites: {os.path.normpath(p)} ({len(mod.SPRITES)} sprites, {len(keymap)} names mapped)")
         raw = sorted(n for n, v in ns.get("NODES", {}).items() if v.get("type") == "Raw Materials")
         S = mod.board_sprites(ns) if hasattr(mod, "board_sprites") else mod.SPRITES   # eq: icons follow printed names
+        try:   # Dec 15 2026: Pixel map style - 64 px Settlements that fill their hex (SPR.hx, 62_pixhex.js)
+            if here not in sys.path: sys.path.insert(0, here)
+            import pixel_hex
+            hx = pixel_hex.build(mod, ns)
+        except Exception as e:
+            hx = None
+            print(f"  WARN pixel hex: {e} - Settlements keep their single sprite")
+        try:   # Dec 15 2026: the map pieces drawn again at the 64 px hex density (SPR.S2; map, battles; the scene keeps S)
+            import pixel_art64
+            S2 = pixel_art64.build(mod)
+        except Exception as e:
+            S2 = {}
+            print(f"  WARN pixel 64 art: {e} - map pieces keep their 1x art")
         return {"scatter": dict(getattr(mod, "SCATTER", {})), "S": S, "P": mod.PALETTES.get("scene", {}), "key": keymap, "v": getattr(mod, "SPRITE_VERSION", "?"),
                 "raw": raw, "skyline": {k: list(v) for k, v in getattr(mod, "SKYLINE", {}).items()},
                 "supersedes": dict(getattr(mod, "INFRA_SUPERSEDES", {})), "noInfra": list(getattr(mod, "PLATE_NO_INFRA", [])),
-                "style": dict(getattr(mod, "SCENE_STYLE", {})), "herGroups": dict(getattr(mod, "HER_GROUPS", {})), "eqTile": getattr(mod, "EQ_TILE", "#3a404c")}
+                "style": dict(getattr(mod, "SCENE_STYLE", {})), "herGroups": dict(getattr(mod, "HER_GROUPS", {})), "eqTile": getattr(mod, "EQ_TILE", "#3a404c"), "hx": hx, "S2": S2}
     print("  (sprites.py not found - no settlement scene)")
     return None
 
@@ -977,7 +1004,7 @@ def bandit_loadouts(ns, equip, key="BANDIT_EQUIPMENT_PER_ERA"):
 
 # Rule constants passed through to the board as DATA.rulesConst (plumbing for mechanics the board
 # shows or flags; anything the board hard-codes should read from here instead).
-RULES_CONSTS = ("PHASES", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPLIER", "MUSTER_RANGE", "CHARTER_MIN_RANGE", "SETTLE_MIN_RANGE", "HAMLET_RANGE",
+RULES_CONSTS = ("PHASES", "ARTICULATED", "ARTICULATED_SAVE", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPLIER", "MUSTER_RANGE", "CHARTER_MIN_RANGE", "SETTLE_MIN_RANGE", "HAMLET_RANGE",
                 "OUTLAW_BUFFER_RANGE", "SACK_EXTORT_PER_TIER", "SPOILS_OF_WAR_PLAYER","INTERCEPT_EXTORT_PER_CRAFT", "WEALTH_EDICT_GOLD", "EDICT_UNIQUE", "DURESS_SOURCES", "CUNNING_EXTORT", "CUNNING_DOUBT", "GAME_TURN_LIMIT", "VASSAL_EXCHANGE_CAP",
                 "BLUNDER_THR", "BANDIT_BEHAVIOR", "UPKEEP_TRACKS",
                 "GLOSSARY_CATEGORIES", "KEYWORD_BUNDLES", "STARTING_TREASURY", "EMPIRE_START_TIERS", "TERM_ENVOY_SCORE", "SHUTTER_TERM", "UPKEEP_TERM", "SUPPLY_TERM", "RENOWN_MAX",
@@ -986,7 +1013,7 @@ RULES_CONSTS = ("PHASES", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPL
                 "SETUP_CAPITAL_PICKS", "TWO_PLAYER_NO_ALLIANCES", "ALLIANCE_MAX_MEMBERS", "TWO_PLAYER_NO_VOTES", "TWO_PLAYER_SUZERAIN_WINS", "SETUP_HAMLET_PICKS", "SETUP_HAMLET_STARTER", "HAMLET_NATURAL_ROOTS", "HAMLET_REPEATABLE", "AGE_YEAR_ROLL_MEAN", "AGE_YEAR_ROLL_SD",
                 "AI_DOMAIN_POINTS", "AI_PRIORITIES", "AI_FAITH_AVOID", "AI_DIPLOMACY", "AI_PROFILES",
                 "AI_STYLE", "AI_MUSTER", "AI_ARCHETYPE", "AI_PO_GOLD", "AI_TEMPERAMENT",
-                "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "COUNCIL_SEASON", "SEASON_EXTRA", "VASSAL_SPRING_EXTORT", "VASSAL_CAPITAL_ONLY", "DECLINE", "DECLINE_TABLE", "MUSTER_PHASE_ACTIONS", "VOTE_BY_DOMAIN", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
+                "HERITAGES", "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "COUNCIL_SEASON", "SEASON_EXTRA", "VASSAL_SPRING_EXTORT", "VASSAL_CAPITAL_ONLY", "DECLINE", "DECLINE_TABLE", "DECLINE_FROM_COLLAPSE", "YEAR_TRACK", "GAME_YEARS", "SEASONS_PER_YEAR", "MUSTER_PHASE_ACTIONS", "VOTE_BY_DOMAIN", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
                 "GUSSETED", "NEGATE_GUSSETED", "UNBALANCED", "NO_PARRY", "WEDGE", "CHARGE_TACTIC", "HARDENED", "FLUTED")
 
 def effects_report(ns, records, infra, wonders, out_md):
@@ -1149,6 +1176,15 @@ def main():
     efx = ER.build_efx(ns, records, infra, wonders, strip_md)
     pn_payload = place_names_payload(a.data)
     _spr = sprite_payload(ns, a.data)
+    try:   # Dec 15 2026: Atlas map style (tabled for review) - drawings for DATA.atlas
+        _here = os.path.dirname(os.path.abspath(__file__))
+        if _here not in sys.path: sys.path.insert(0, _here)
+        import atlas_art
+        _atlas = atlas_art.build(ns)
+        print(f"  atlas: {len(_atlas['hold'])} Holding pictures, {len(_atlas['frame'])} Retinue frames")
+    except Exception as e:
+        _atlas = None
+        print(f"  WARN atlas: {e} - no Atlas map style")
     for c, an in ((pn_payload or {}).get("heraldry") or {}).items():
         if _spr and "her:" + an not in _spr["S"]: print(f"  WARN heraldry: no sprite her:{an} for culture {c}")
     po = {str(k): v for k, v in ns.get("PUBLIC_ORDER", {}).items()}
@@ -1165,7 +1201,7 @@ def main():
     html = render_html(
         records=records, naturalNames=natural, externalTokens=external, simple=bool(ns.get("SIMPLE")),
         chainTerm=ns.get("CHAIN_TERM", "Efficient"), pursuitTerm=list(ns.get("PURSUIT_TERM", ("Pursuit", "Pursuits"))),
-        infra=infra, wonders=wonders, armySrc=army_src, equip=equip, glossary=glossary,
+        infra=infra, wonders=wonders, armySrc=army_src, equip=equip, glossary=glossary, glossPointers=ns.get("GLOSSARY_POINTERS", {}) or {}, hoverNolink=list(ns.get("HOVER_NOLINK", []) or []),
         domainBoard=ns.get("DOMAIN_BOARD", {}), publicOrder=po,
         domainBoardFx={d: {t: envoy_fx(x, rank=True) for t, x in v.items() if isinstance(x, str) and envoy_fx(x)}
                        for d, v in ns.get("DOMAIN_BOARD", {}).items() if isinstance(v, dict)},
@@ -1230,7 +1266,7 @@ def main():
         pursuitUpkeep={"byType": ns.get("PURSUIT_UPKEEP_BY_TYPE", {}), "def": ns.get("PURSUIT_UPKEEP_DEFAULT", 0)},
         buildTimers=ns.get("BUILD_TIMERS", {}), infraTierCost=ns.get("INFRA_TIER_COST") or {}, infraTiers=list(ns.get("INFRA_TIERS", [])), timers=ns.get("TIMERS", {}), seasons=ns.get("SEASONS", {}),
         poModifiers=ns.get("PO_MODIFIERS", {}), vassalInfluenceTake=ns.get("VASSAL_INFLUENCE_TAKE", 0),
-        aliases=ns.get("ALIASES", {}) or {}, scoreTerm=ns.get("TERM_ENVOY_SCORE", "Influence"), factionTerm=list(ns.get("FACTION_TERM", ("Faction", "Factions"))), costs=ns.get("COSTS", {}), influenceGain=ns.get("INFLUENCE_GAIN", {}),
+        aliases=ns.get("ALIASES", {}) or {}, effShort=ns.get("EFFECT_SHORT", {}) or {}, scoreTerm=ns.get("TERM_ENVOY_SCORE", "Influence"), factionTerm=list(ns.get("FACTION_TERM", ("Faction", "Factions"))), costs=ns.get("COSTS", {}), influenceGain=ns.get("INFLUENCE_GAIN", {}),
         siege={"calculus": ns.get("SIEGE_CALCULUS", {}), "sources": ns.get("SIEGE_SOURCE_VALUES", {})},
         factions={k: {"final": bool(v.get("final_cut")) and not v.get("deprecated"), "deprecated": bool(v.get("deprecated")), "difficulty": v.get("difficulty", ""), "strength": v.get("strength", ""),
                       "feel": v.get("feel", ""), "mechanic": v.get("mechanic", ""), "pair": v.get("pair", ""), "complement": v.get("complement", ""),
@@ -1243,7 +1279,7 @@ def main():
                       "radar": dict(v.get("radar", {}))} for k, v in ns.get("CULTURES", {}).items()},
         monSummary=dict(ns.get("MONUMENT_SUMMARY", {}) or {}), wonSummary=dict(ns.get("WONDER_SUMMARY", {}) or {}),
         cultureSelf=ns.get("CULTURE_SELF_MADE", "Self-made"), placeNames=pn_payload,
-        warnings=b_warn, version=ns.get("VERSION", "?"), sprites=_spr, efx=efx,
+        warnings=b_warn, version=ns.get("VERSION", "?"), sprites=_spr, efx=efx, atlas=_atlas,
         kwRules=dict(ns.get("HOLDING_KEYWORDS") or {}),
     )
     with open(a.out, "w", encoding="utf-8") as fh:

@@ -186,7 +186,7 @@ function boardOwnerName(b){const p=(D.players||[]).find(q=>q.board===b);return p
 // across every board so realm-wide steps (Siege / Muster / Sack / Capture timers, Bandits, Extort) fall in sequence.
 function empTimers(b){b.turn=(b.turn||0)+1;return tickTimers(b);}                        // Build, Repair
 function empEconomy(b){const sn=seasonNet(b),net=Math.round(sn.net||0),g0=b.treasury||0;
-  if(b.autoNet){const sea=curSeason(),part=[["Season income",Math.round(sn.base||0)],[sea+" (Season)",Math.round(sn.seasonal||0)],["Winter tax",Math.round(sn.tax||0)],["Trade",Math.round(sn.trade||0)],["Decline",-Math.round(sn.decline||0)]];
+  if(b.autoNet){const sea=curSeason(),part=[["Season income",Math.round(sn.base||0)],[sea+" (Season)",Math.round(sn.seasonal||0)],["Winter tax",Math.round(sn.tax||0)],["Trade",Math.round(sn.trade||0)],["Decline",-Math.round((sn.decline||0)-(sn.declineSupply||0))],["Decline Supply",-Math.round(sn.declineSupply||0)],["Supply",-Math.round(sn.supply||0)],["Upkeep",-Math.round(sn.upkeep||0)]];   // Dec 17 2026: Supply / Upkeep / Decline Supply named apart
     part[0][1]+=net-part.reduce((t,x)=>t+x[1],0);part.forEach(([k,v])=>tGold(b,v,k));}   // Winter tax, income, trade, upkeep (if auto-apply is on)
   insolvent(b);
   b.insolv=b.insolvent?(+b.insolv||0)+1:0;   // "Insolvent" Doubt (PO_MODIFIERS): consecutive Empire Phases still Insolvent after Seasonal Yields
@@ -524,8 +524,10 @@ function exemptionsOf(occ){
 }
 function wardExemptions(sid){ return exemptionsOf(occupants(sid)); }
 function isFreeRider(p){ return p.sid!=null && wardExemptions(p.sid).has(p.id); }
+// Dec 15 2026: a Settlement's Ward count, capped by its room on the map (wardRoomCap: Grassland within Range 1)
+function wardCapOf(sid,n){const r=typeof wardRoomCap==="function"?wardRoomCap(sid):null;return r==null?n:Math.min(n,r);}
 function wardUse(sid){ // {cap, used, free, typeBad}
-  const meta=settMeta(sid), cap=meta?meta.wards:0, occ=occupants(sid), tier=settTier(sid);
+  const meta=settMeta(sid), cap=meta?wardCapOf(sid,meta.wards):0, occ=occupants(sid), tier=settTier(sid);
   const exempt=exemptionsOf(occ);
   let typeBad=false;const badNames=[];
   if(SIMPLE){const present=new Set(occ.map(o=>o.name));occ.forEach(p=>{if(tier==="Hamlet"&&!hamletFits(p.name,new Set([...present].filter(x=>x!==p.name)))){typeBad=true;badNames.push(p.name);}});}
@@ -544,7 +546,7 @@ function canPlace(name, sid){
     return ex.has(1e9)?{ok:true,rider:true}:{ok:false,why:"not efficient with a free faction piece"};}
   const tier=settTier(sid);
   if((R[name]||{}).hamlet_only&&tier!=="Hamlet")return {ok:false,why:name+" can only be built in a Hamlet"};   // data HAMLET_ONLY (Manor House)
-  const meta=settMeta(sid), cap=meta?meta.wards:0;
+  const meta=settMeta(sid), cap=meta?wardCapOf(sid,meta.wards):0;
   const sim=occupants(sid).concat([{id:1e9,name}]);   // hypothetical (high id → existing riders keep their slot)
   const exempt=exemptionsOf(sim);
   if(tier==="Hamlet"){
@@ -694,6 +696,11 @@ function wonderBuilding(b,except){b=b||S;return Object.keys(WON).find(n=>n!==exc
 function wonderStart(n,t){if(WON[n]&&t>0)(S.wstart=S.wstart||{})[n]=tTurn();}
 // after Build Timers: of the builds that resolved, the earliest-started takes the Wonder and every other build of it is lost;
 // if the earliest started on the same turn, each of those holds at Build Timer 1
+// a Wonder finished outside the Timers step (a Build Timer cut to 0: Expedite, Eureka; Dec 18 2026): it finished first, so every
+// other build of it is lost now (the sims found the same Wonder finished by up to four players this way)
+function wonderTaken(p,n){if(!WON[n])return [];const out=[];D.players.forEach(q=>{if(sameP(q,p))return;const b=q.board;if(!(b.wonders||{})[n]||(b.facInfra||[]).includes(n))return;
+  delete b.wonders[n];if(b.itimer)delete b.itimer[n];if(b.wstart)delete b.wstart[n];out.push(q.name+" · "+n+": build lost — "+p.name+" built it first");});
+  if(p.board.wstart)delete p.board.wstart[n];return out;}
 function wonderRace(done,log){Object.keys(WON).forEach(n=>{
   const P=D.players.filter(p=>(p.board.wonders||{})[n]&&!(p.board.facInfra||[]).includes(n)),fin=P.filter(p=>done[p.id].includes("built "+n));
   if(P.length<2||!fin.length)return;

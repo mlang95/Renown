@@ -1481,16 +1481,15 @@ function validate(m, p) {
     }
   }
   if (p.require_hill && !m.all().some(h => h.tactical === 'hill')) v.push('no Hill on the board');
-  // start zones: K Town hills each, still hills, reachable, far enough apart
-  const R = rules(), K = p.start_towns || START_TOWNS, zones = m.startZones || [];
+  // start zones (Dec 15 2026): one Town Hill each, still a Hill, near the edge, START_SEP apart
+  const R = rules(), zones = m.startZones || [], sepZ = p.start_sep === undefined ? START_SEP : p.start_sep;
   for (const n of (m.zoneNotes || [])) v.push(n);
   zones.forEach(z => z.towns.forEach(t => {
-    if (m.get(t).tactical !== 'hill') v.push(`start zone ${z.seat}: Town spot ${t} is not a Hill`); }));
-  for (let i = 0; i < zones.length; i++) for (let j = i + 1; j < zones.length; j++) {
-    let dmin = Infinity;
-    for (const a of zones[i].hexes) for (const b of zones[j].hexes) dmin = Math.min(dmin, dist(a, b));
-    if (dmin < R.charter_min_range) v.push(`start zones ${i} and ${j} only ${dmin} apart (< ${R.charter_min_range})`);
-  }
+    if (m.get(t).tactical !== 'hill') v.push(`start zone ${z.seat}: Town spot ${t} is not a Hill`);
+    if (edgeDist(m, t) > R.capital_edge_range) v.push(`start zone ${z.seat}: Town spot ${t} is ${edgeDist(m, t)} from the edge (> ${R.capital_edge_range})`); }));
+  const zp = zonePins(zones);
+  for (let i = 0; i < zp.length; i++) for (let j = i + 1; j < zp.length; j++)
+    if (dist(zp[i], zp[j]) < sepZ) v.push(`start Town spots ${zp[i]} and ${zp[j]} only ${dist(zp[i], zp[j])} apart (< ${sepZ})`);
   if ((p.sea_crossing || 'base') !== 'shipyard') {
     const pins = zonePins(zones);
     if (pins.length) {
@@ -1508,24 +1507,31 @@ function validate(m, p) {
 }
 
 /* ── starting settlement zones ──────────────────────────────────────────── */
-/* Each seat gets a zone: every hex within START_ZONE_RANGE of an anchor on the
-   board's corner / edge (inset 1, so the whole setup fits) or, for the odd
-   seat at 5 and 7 players, the board centre. A Town must go on a Hill inside
-   the zone, and the Village, Hamlet and Outlaw Country must fit inside it
-   too. The generator forces exactly START_TOWNS ring-hills per zone, checks a
-   legal full setup exists around each, and bars any other hill from forming
-   in a zone - so every seat has the same number of Town spots.
+/* Dec 15 2026 (designer): zoneCount(players) starting zones round the rim
+   (N + half N, rounded up: 4 players -> 6), each holding ONE Town Hill within
+   capital_edge_range of the board edge. Every hex within START_FOOTPRINT of
+   that Hill is carved to Grassland (Water stays), so the Town, its Hamlet
+   (exactly hamlet_range away) and both their Wards fit on Grassland; the
+   rest of the zone keeps its terrain. Zones aren't seats: each player picks a
+   Hill at Deploy. No other Hill may form in a zone. A zone that can't find a
+   Hill with room slides along the rim, nearest first, up to 2 x START_SLIDE.
    Rule numbers come from renown_data via presets.js (RenownRules). */
-const START_ZONE_RANGE = 3, START_TOWNS = 2, START_SLIDE = 3;
-const RULE_DEFAULTS = { charter_min_range: 4, hamlet_range: 2, outlaw_buffer: 2, outlaw_start: 3 };
+const START_ZONE_RANGE = 3, START_TOWNS = 1, START_SLIDE = 3, START_FOOTPRINT = 2, START_SEP = 6;
+const RULE_DEFAULTS = { charter_min_range: 4, hamlet_range: 2, outlaw_buffer: 2, outlaw_start: 3,
+                        capital_edge_range: 4, town_wards: 2, hamlet_wards: 3 };
 function rules() {
   const r = (typeof RenownRules !== 'undefined') ? RenownRules
           : ((typeof root !== 'undefined' && root.RenownRules) || {});
   return Object.assign({}, RULE_DEFAULTS, r);
 }
+function zoneCount(n, p) {
+  if (p && p.start_zones) return p.start_zones;
+  return n <= 1 ? 1 : n + Math.ceil(n / 2);
+}
+function edgeDist(m, c) { return Math.min(c[0], c[1], m.width - 1 - c[0], m.height - 1 - c[1]); }
 function insetOpts(w, h, s) {
-  /* Anchor candidates for the seat at perimeter position s: 1-2 hexes in from
-     each edge it is near (a corner seat varies both), with a second column /
+  /* Anchor candidates for the zone at perimeter position s: 1-2 hexes in from
+     each edge it is near (a corner zone varies both), with a second column /
      row for the odd-q parity. Each is [col, row, inset]. */
   const [x, y] = ringPoint(w, h, s), xi = Math.round(x), yi = Math.round(y);
   const xs = (xi <= 2 || xi >= w - 3) ? [1, 2].map(i => [xi < w / 2 ? i : w - 1 - i, i])
@@ -1540,22 +1546,17 @@ function insetOpts(w, h, s) {
   return out;
 }
 function seatLayout(w, h, n, ZR, rot) {
-  /* {anchors, common, pos}. Seats sit evenly round the rim at rotation `rot`;
-     odd-q columns make a fixed inset hand some seats more hexes than others, so
+  /* {anchors, common, pos}. Zones sit evenly round the rim at rotation `rot`;
+     odd-q columns make a fixed inset hand some zones more hexes than others, so
      each picks the inset that gives the common zone hex count; ties go to more
-     legal two-Town layouts, then the shallower inset. Pure geometry - terrain
-     never moves an anchor here. */
+     legal Town spots, then the shallower inset. Pure geometry - terrain never
+     moves an anchor here. */
   ZR = ZR || START_ZONE_RANGE;
   if (n <= 1) return { anchors: [[Math.floor(w / 2), Math.floor(h / 2)]], common: null, pos: [] };
-  const blank = new HexMap(w, h, 'plains');
+  const blank = new HexMap(w, h, 'plains'), R = rules();
   const size = (a) => blank.within(a, ZR).length;
-  const spots = (a) => {               // empty-board legal Town pairs, tie-break only
-    const z = blank.within(a, ZR).map(x => [x.col, x.row]);
-    const ok = z.filter(c => blank.nbrs(c).length === 6 && setupFits(blank, z, c, rules()));
-    let n2 = 0; for (let i = 0; i < ok.length; i++) for (let j = i + 1; j < ok.length; j++)
-      if (dist(ok[i], ok[j]) >= HILL_SEP) n2++;
-    return n2;
-  };
+  const spots = (a) => blank.within(a, ZR).map(x => [x.col, x.row])   // empty-board legal Town spots, tie-break only
+    .filter(c => blank.nbrs(c).length === 6 && edgeDist(blank, c) <= R.capital_edge_range && setupFits(blank, null, c, R)).length;
   const pos = seatPositions(w, h, n, rot || 0);
   const opts = pos.map(s => insetOpts(w, h, s));
   const sizes = opts.map(op => new Set(op.map(o => size(o))));
@@ -1574,28 +1575,41 @@ function seatLayout(w, h, n, ZR, rot) {
 function seatAnchors(w, h, n, ZR, rot) { return seatLayout(w, h, n, ZR, rot).anchors; }
 const BUILDABLE = (t) => t !== 'water' && t !== 'mountain';
 function setupFits(m, zone, town, R) {
-  /* A legal opening around `town`, all inside `zone`: Village range
-     charter_min_range+ from the Town; Hamlet exactly hamlet_range from the
-     Town (a starting piece, exempt from charter spacing); outlaw_start
-     connected Outlaw Country hexes, outlaw_buffer+ from Town and Village and
-     not adjacent to the Hamlet. Returns one example or null. */
-  const Z = zone.filter(c => m.get(c).terrain !== 'water');
-  const ham = Z.filter(c => BUILDABLE(m.get(c).terrain) && dist(c, town) === R.hamlet_range);
-  const vil = Z.filter(c => BUILDABLE(m.get(c).terrain) && dist(c, town) >= R.charter_min_range);
-  for (const v of vil) for (const hm of ham) {
-    const ok = Z.filter(c => dist(c, town) >= R.outlaw_buffer && dist(c, v) >= R.outlaw_buffer
-      && dist(c, hm) > 1 && !(c[0] === v[0] && c[1] === v[1]));
-    const okK = new Set(ok.map(c => key(c[0], c[1])));
-    const seen = new Set();
-    for (const s of ok) {
-      if (seen.has(key(s[0], s[1]))) continue;
-      const comp = [s]; seen.add(key(s[0], s[1]));
-      for (let i = 0; i < comp.length; i++) for (const n of nbrCoords(comp[i][0], comp[i][1])) {
-        const nk = key(n[0], n[1]);
-        if (okK.has(nk) && !seen.has(nk)) { seen.add(nk); comp.push(n); }
+  /* A legal opening around the Town hex `town` (Setup › Deploy, Dec 15 2026):
+     the Town keeps town_wards Grassland Territories round it for its Wards;
+     the Hamlet goes on Grassland exactly hamlet_range from the Town with
+     hamlet_wards Grassland Territories within Range 1 (not the Town's hex,
+     and not the ones the Town needs); outlaw_start connected Outlaw Country
+     Territories (not Water / Mountains), the first exactly outlaw_buffer from
+     the Town, all at least outlaw_buffer from the Town and more than
+     outlaw_buffer from the Hamlet. Inside `zone` (a hex list; null = the
+     whole board). Returns one example or null. */
+  const inZ = zone ? new Set(zone.map(c => key(c[0], c[1]))) : null;
+  const ok = (c) => m.inb(c) && (!inZ || inZ.has(key(c[0], c[1])));
+  const grass = (c) => ok(c) && m.get(c).terrain === 'plains';
+  const ringOf = (c, r) => m.within(c, r).map(h => [h.col, h.row]).filter(x => dist(x, c) === r);
+  const tk = key(town[0], town[1]);
+  const townRing = ringOf(town, 1).filter(grass);
+  if (townRing.length < R.town_wards) return null;
+  for (const hm of ringOf(town, R.hamlet_range)) {
+    if (!grass(hm)) continue;
+    const hw = ringOf(hm, 1).filter(c => grass(c) && key(c[0], c[1]) !== tk);
+    if (hw.length < R.hamlet_wards) continue;
+    const own = hw.filter(c => dist(c, town) > 1).length;       // Hamlet Ward room the Town can't use
+    if (townRing.length - Math.max(0, R.hamlet_wards - own) < R.town_wards) continue;
+    const okOC = (c) => ok(c) && BUILDABLE(m.get(c).terrain) && dist(c, town) >= R.outlaw_buffer && dist(c, hm) > R.outlaw_buffer;
+    const okK = new Set(), seen = new Set();
+    for (const h of m.within(town, R.outlaw_buffer + R.outlaw_start + 1)) { const c = [h.col, h.row]; if (okOC(c)) okK.add(key(c[0], c[1])); }
+    for (const s of ringOf(town, R.outlaw_buffer)) {
+      const sk = key(s[0], s[1]);
+      if (!okK.has(sk) || seen.has(sk)) continue;
+      const comp = [s]; seen.add(sk);
+      for (let i = 0; i < comp.length && comp.length < R.outlaw_start; i++) for (const nb of nbrCoords(comp[i][0], comp[i][1])) {
+        const nk = key(nb[0], nb[1]);
+        if (okK.has(nk) && !seen.has(nk)) { seen.add(nk); comp.push(nb); }
       }
       if (comp.length >= R.outlaw_start)
-        return { village: v, hamlet: hm, outlaw: comp.slice(0, R.outlaw_start) };
+        return { hamlet: hm, outlaw: comp.slice(0, R.outlaw_start) };
     }
   }
   return null;
@@ -1608,9 +1622,10 @@ function equalizeStarts(m, p) {
      board edge, clear of every start rosette and Settlement spot. Added hexes are
      listed in m.equalized (not zoneNotes, which count as violations). */
   const R = p.start_terrain_range || 4, want = (p.palette || []).filter(t => t !== 'plains');
-  const keep = new Set(), mark = (c) => { keep.add(key(c[0], c[1])); for (const n of m.nbrs(c)) keep.add(key(n.col, n.row)); };
-  for (const z of m.startZones || []) for (const t of z.towns || []) mark(t);
-  for (const st of m.settlements || []) for (const s of st) mark(s);
+  const FP = p.start_footprint === undefined ? START_FOOTPRINT : p.start_footprint;
+  const keep = new Set(), mark = (c, r) => { for (const h of m.within(c, r)) keep.add(key(h.col, h.row)); };
+  for (const z of m.startZones || []) for (const t of z.towns || []) mark(t, FP);   // the Grassland footprint stays Grassland
+  for (const st of m.settlements || []) for (const s of st) mark(s, 1);
   const ctr = [Math.floor((m.width - 1) / 2), Math.floor((m.height - 1) / 2)];
   m.equalized = [];
   for (const z of m.startZones || []) for (const t of z.towns || []) for (const T of want) {
@@ -1626,59 +1641,40 @@ function equalizeStarts(m, p) {
   }
 }
 function placeStartZones(m, p, rng) {
-  /* Strategy B, massaged to the terrain: each seat starts at its place on the
-     ring; if its zone cannot hold START_TOWNS legal Town hills (sea,
-     mountains), it slides ALONG the rim, nearest first, up to 2 x START_SLIDE
-     hexes each way. The slide is recorded on the zone. */
   const R = rules(), ZR = p.start_zone_range || START_ZONE_RANGE;
-  const K = p.start_towns || START_TOWNS, sep = p.hill_sep === undefined ? HILL_SEP : p.hill_sep;
+  const FP = p.start_footprint === undefined ? START_FOOTPRINT : p.start_footprint;
+  const Z = zoneCount(p.players, p), sep = p.start_sep === undefined ? START_SEP : p.start_sep;
   const maxSlide = p.start_slide === undefined ? START_SLIDE : p.start_slide;
   m.startZones = []; m.zoneNotes = [];
   const pins = [];
-  const cost = (c) => {                // hexes that must become grassland; water never converts
-    const h = m.get(c), ns = m.nbrs(c);
-    if (ns.length !== 6) return Infinity;
+  const cost = (c) => {                // hexes the footprint converts; Water next to the Hill rules it out (a Hill is ringed by Grassland)
+    if (m.nbrs(c).length !== 6 || edgeDist(m, c) > R.capital_edge_range) return Infinity;
     let k = 0;
-    for (const x of [h].concat(ns)) {
-      if (x.terrain === 'water') return Infinity;
-      if (x.terrain === 'mountain') k += 3; else if (x.terrain !== 'plains') k += 1;
+    for (const h of m.within(c, FP)) {
+      if (h.terrain === 'water') { if (dist([h.col, h.row], c) <= 1) return Infinity; k += 0.5; continue; }
+      if (h.terrain === 'mountain') k += 3; else if (h.terrain !== 'plains') k += 1;
     }
     return k;
   };
+  const carve = (c) => { for (const h of m.within(c, FP)) if (h.terrain !== 'water') h.terrain = 'plains'; };
   const choose = (a) => {
-    const zone = m.within(a, ZR).map(h => [h.col, h.row]);
-    // each candidate is tested alone (forcing grassland only ever adds legal
-    // ground, so one Town's setup can't be spoiled by another's rosette), then
-    // the cheapest set of K mutually >= hill_sep apart is taken.
-    const ok = [];
-    for (const c of zone) {
-      const k = cost(c);
+    let best = null;
+    for (const h of m.within(a, ZR)) {
+      const c = [h.col, h.row], k = cost(c);
       if (k === Infinity || pins.some(t => dist(t, c) < sep)) continue;
-      const ros = [c].concat(m.nbrs(c).map(n => [n.col, n.row]));
-      const before = ros.map(x => m.get(x).terrain);
-      ros.forEach(x => { m.get(x).terrain = 'plains'; });
-      const fits = setupFits(m, zone, c, R);
-      ros.forEach((x, j) => { m.get(x).terrain = before[j]; });
-      if (fits) ok.push({ c, k: k + rng.random() * 0.5 });
+      const fp = m.within(c, FP), before = fp.map(x => x.terrain);
+      carve(c);
+      const fits = setupFits(m, null, c, R);
+      fp.forEach((x, j) => { x.terrain = before[j]; });
+      if (!fits) continue;
+      const s = k + rng.random() * 0.5;
+      if (!best || s < best.k) best = { c, k: s };
     }
-    ok.sort((x, y) => x.k - y.k);
-    let best = null, bestK = Infinity;
-    const pick = (start, chosen, tot) => {
-      if (tot >= bestK) return;
-      if (chosen.length === K) { best = chosen.slice(); bestK = tot; return; }
-      for (let i = start; i < ok.length; i++) {
-        if (chosen.some(o => dist(o.c, ok[i].c) < sep)) continue;
-        chosen.push(ok[i]); pick(i + 1, chosen, tot + ok[i].k); chosen.pop();
-      }
-    };
-    pick(0, [], 0);
-    if (best) return { zone, towns: best.map(o => o.c) };
-    const part = [];
-    for (const o of ok) if (part.length < K && part.every(t => dist(t, o.c) >= sep)) part.push(o.c);
-    return { zone, towns: part };
+    return best ? best.c : null;
   };
+  const rot = Z === p.players ? (m.seatRot || 0) : ringRotation(m.width, m.height, Z, p._seat_keepout || [], rng);
   const blank = new HexMap(m.width, m.height, 'plains');
-  const lay = seatLayout(m.width, m.height, p.players, ZR, m.seatRot || 0);
+  const lay = seatLayout(m.width, m.height, Z, ZR, rot);
   const insetAt = (s) => {
     const op = insetOpts(m.width, m.height, s);
     const sc = (o) => [Math.abs(blank.within(o, ZR).length - lay.common), o[2]];
@@ -1690,18 +1686,16 @@ function placeStartZones(m, p, rng) {
     let got = null, slide = 0, anchor = a0;
     for (const off of offsets) {
       const a = off === 0 ? a0 : insetAt(lay.pos[i] + off);
-      const r = choose(a);
-      if (!got || r.towns.length > got.towns.length) { got = r; slide = off; anchor = a; }
-      if (r.towns.length >= K) break;
+      const c = choose(a);
+      if (c) { got = c; slide = off; anchor = a; break; }
     }
-    for (const t of got.towns) for (const x of [t].concat(m.nbrs(t).map(n => [n.col, n.row])))
-      m.get(x).terrain = 'plains';
-    if (got.towns.length < K)
-      m.zoneNotes.push(`start zone ${i}: ${got.towns.length}/${K} Town hills with a legal setup`);
-    pins.push.apply(pins, got.towns);
-    m.startZones.push({ seat: i, anchor: anchor.slice(), slide: slide, range: ZR,
-                        hexes: got.zone, towns: got.towns });
+    if (!got) { m.zoneNotes.push(`start zone ${i}: no Town Hill with room for a legal setup`); return; }
+    carve(got); pins.push(got);
+    m.startZones.push({ seat: m.startZones.length, anchor: anchor.slice(), slide: slide, range: ZR,
+                        hexes: m.within(got, ZR).map(h => [h.col, h.row]), towns: [got] });
   });
+  if (m.startZones.length < (p.players || 0))
+    m.zoneNotes.push(`only ${m.startZones.length} starting zones for ${p.players} players`);
   return pins;
 }
 /* Start-zone overlay, shared by renown-maps and the settlement board so both
@@ -1756,7 +1750,7 @@ function zoneBlock(zones) { const b = new Set(); for (const z of zones || []) fo
    never used. The site taken is the one farthest from every Hill (start-zone
    Towns included), cheapest on ties, then column / row - no randomness, so
    gen.js and mapgen_regional.py carve the same way. */
-const HILLS_PER_PLAYER = 4, HILL_CARVE_BUDGET = 6;
+const HILLS_PER_PLAYER = 2, HILL_CARVE_BUDGET = 6;   // Dec 15 2026 (designer): 2 per player (was 4) - the interior keeps its own terrain
 function carveHills(m, p, sep) {
   const target = (p.hills_per_player === undefined ? HILLS_PER_PLAYER : p.hills_per_player) * (p.players || 0);
   const budget = p.hill_carve_budget === undefined ? HILL_CARVE_BUDGET : p.hill_carve_budget;
@@ -2019,6 +2013,6 @@ function importMap(data) {
 
 root.RenownGen = { RNG, HexMap, dist, key, generateRegion, exportMap, importMap,
   validate, markHills, carveHills, PARAMS, RESOURCE_MIN, MATERIAL_TERRAINS,
-  seatAnchors, setupFits, rules, zoneOverlaySVG, START_ZONE_RANGE, START_TOWNS };
+  seatAnchors, setupFits, rules, zoneOverlaySVG, zoneCount, START_ZONE_RANGE, START_TOWNS, START_FOOTPRINT };
 
 })(typeof module !== 'undefined' && module.exports ? module.exports : (typeof window !== 'undefined' ? window : globalThis));

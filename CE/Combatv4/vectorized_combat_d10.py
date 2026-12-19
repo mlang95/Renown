@@ -35,9 +35,9 @@ from renown_data_d10 import (
 from renown_data_d10 import (
     DEADLY, CLEAVE, DEFLECT, DESTROY_SHIELD, DRILLED, DUAL_WIELD, HALFSWORD,
     MINUS_1_TBH, PONDEROUS, MINUS_1_PARRY, NEGATE_RIPOSTE, NEGATE_SHIELDED, NEGATE_TEMPERED, NEGATE_UNSTOPPABLE,
-    NIMBLE, NO_PARRY, CRUDE, ONE_SHOT, SECOND_VOLLEY, PARRY, FLORENTINE, PLANISHING, FLUTED, POISON, RECOVER, RIPOSTE, SERRATED,
+    NIMBLE, NO_PARRY, CRUDE, ONE_SHOT, SECOND_VOLLEY, PARRY, FLORENTINE, PLANISHING, FLUTED, ARTICULATED, POISON, RECOVER, RIPOSTE, SERRATED,
     STEADY, STRAIN, TWO_H, UNBREAKABLE, UNSTOPPABLE, UNWIELDY, ENDURING,
-    IMMUNE_DESTROY_SHIELD, IMMUNE_STRAIN, IMMUNE_UNWIELDY,
+    IMMUNE_DESTROY_SHIELD, IMMUNE_STRAIN, IMMUNE_UNWIELDY, CLEAVE_GUARD, CLEAVE_GUARD_DF,
 )
 
 
@@ -152,6 +152,9 @@ class StaticArmy:
         self.shield_immune = IMMUNE_DESTROY_SHIELD in shield_tags or IMMUNE_DESTROY_SHIELD in ld.extra_tags   # College of Arms: army-wide
         # Pavisiers' Yard (Shield Wall): incoming AP -1 while this army plays Defensive Formation with its Shield Equipped
         self.shield_wall = bool(ld.shield) and ("Shield Wall" in ld.extra_tags)
+        # Immune Cleave with a Shield Equipped (Dec 18 2026): College of Arms always, Pavisiers' Yard in Defensive Formation
+        self.cleave_guard = bool(ld.shield) and (CLEAVE_GUARD in ld.extra_tags)
+        self.cleave_guard_df = bool(ld.shield) and (CLEAVE_GUARD_DF in ld.extra_tags)
         # Whether the shield itself is the source of Unwieldy (Tower). Used so that destroying the
         # shield also lifts its Unwieldy init-clamp — a destroyed shield returns ALL its negatives.
         self.shield_unwieldy = UNWIELDY in shield_tags
@@ -169,6 +172,7 @@ class StaticArmy:
         self.gf_armor = self.planishing  # legacy alias — batch_engine/notebooks read this name
         # Fluted (armor keyword, e.g. Gothic Plate): incoming AP reduced by 1, after Deadly; AP 0 unaffected.
         self.fluted = (FLUTED in ARMORS.get(ld.armor, {}).get("tags", [])) or (FLUTED in ld.extra_tags)
+        self.articulated = (ARTICULATED in ARMORS.get(ld.armor, {}).get("tags", [])) or (ARTICULATED in ld.extra_tags)   # Save floor (Dec 18 2026)
         # ABF (Advanced Blast Furnace innate): your weapons gain -1 AP, and incoming
         # attacks' AP is reduced by 1 — applied to the WEAPON's AP, i.e. before
         # Deadly's -5 stacks on top (a Deadly proc into an ABF defender = (AP+1) - 5).
@@ -568,7 +572,7 @@ def _crit_floor(tags):
 
 def _roll_strikes_vec(rng, n, target_th, front_line, atk_tags, defender_has_shield_flag,
                      defender_shield_destroyed, atk_dual_2h_mask=None, atk_tags_2h=None,
-                     defender_shield_immune=False, atk_crit_floor=None):
+                     defender_shield_immune=False, atk_crit_floor=None, defender_cleave_immune=None):
     """For each of n runs, roll up to 20 dice (front_line per run cap), count strikes.
     Returns: strikes (n,) (incl. Cleave extra hits), deadly_strikes (n,), destroyed_shield (n,)
 
@@ -616,10 +620,19 @@ def _roll_strikes_vec(rng, n, target_th, front_line, atk_tags, defender_has_shie
         cleave_base = (CLEAVE in atk_tags)
         cleave_2h = (CLEAVE in atk_tags_2h)
         run_has_cleave = np.where(atk_dual_2h_mask, cleave_2h, cleave_base)
+        if defender_cleave_immune is not None:
+            run_has_cleave = run_has_cleave & ~np.broadcast_to(np.asarray(defender_cleave_immune, dtype=bool), (n,))
         strikes, deadly_strikes, proc_count = _strikes_kernel_dual(
             rolls, cleave_rolls, front_line, th_clip, af, ap,
             run_has_deadly.astype(np.bool_).copy(), run_has_cleave.astype(np.bool_).copy(),
             int(atk_crit_floor), np.zeros(n, dtype=np.bool_))   # Dual Wield rerolls Parries now, not Strikes
+    elif defender_cleave_immune is not None and (CLEAVE in atk_tags) and np.any(defender_cleave_immune):
+        # Immune Cleave on some runs: per-run Cleave flags through the per-run kernel (same per-die logic)
+        _imm = np.broadcast_to(np.asarray(defender_cleave_immune, dtype=bool), (n,))
+        strikes, deadly_strikes, proc_count = _strikes_kernel_dual(
+            rolls, cleave_rolls, front_line, th_clip, af, ap,
+            np.full(n, bool(_deadly_in(atk_tags)), dtype=np.bool_), (~_imm).astype(np.bool_).copy(),
+            int(atk_crit_floor), np.zeros(n, dtype=np.bool_))
     else:
         strikes, deadly_strikes, proc_count = _strikes_kernel(
             rolls, cleave_rolls, front_line, th_clip, af, ap,
@@ -1156,7 +1169,7 @@ def _riposte_chain_vec(rng, n, rip, recv, rip_side, max_depth=12):
             atk_has_poison=S["poison"], def_has_parry=D["parry"], def_regen_threshold=D["regen"],
             def_has_regen_reroll=D["reroll"], atk_unstoppable=S["unstop"], def_has_riposte=D["riposte"],
             def_parry_improved=D["parry_bonus"], def_can_parry_shatter=D["riposte"],
-            def_fat=D["fat"], def_planishing=D["planishing"], def_crit5=D["crit5"], rec_out=D["rec"],
+            def_fat=D["fat"], def_planishing=D["planishing"], def_artic=D.get("artic", False), def_crit5=D["crit5"], rec_out=D["rec"],
             def_dual_wield=D["dw"], atk_negate_riposte=S["negrip"], def_riposte_plus=D["rp1"])
         out[tgt] = out[tgt] + c
         cur = np.asarray(nxt, dtype=np.int64)
@@ -1164,7 +1177,7 @@ def _riposte_chain_vec(rng, n, rip, recv, rip_side, max_depth=12):
     return out[0], out[1]
 
 
-def _roll_saves_vec(rng, n, save_target, n_strikes, shatter_strikes, atk_has_poison, def_has_parry, def_regen_threshold, def_has_regen_reroll=False, atk_unstoppable=False, def_has_riposte=False, def_parry_improved=False, def_can_parry_shatter=False, atk_is_ranged=False, def_fat=None, def_planishing=False, def_crit5=False, atk_has_deflect=False, atk_has_halfsword=False, atk_ignores_tempered=False, rec_out=None, def_dual_wield=False, def_deadly_shift=0, atk_negate_riposte=False, def_riposte_plus=False, atk_parry_pen=0):
+def _roll_saves_vec(rng, n, save_target, n_strikes, shatter_strikes, atk_has_poison, def_has_parry, def_regen_threshold, def_has_regen_reroll=False, atk_unstoppable=False, def_has_riposte=False, def_parry_improved=False, def_can_parry_shatter=False, atk_is_ranged=False, def_fat=None, def_planishing=False, def_crit5=False, atk_has_deflect=False, atk_has_halfsword=False, atk_ignores_tempered=False, rec_out=None, def_dual_wield=False, def_deadly_shift=0, atk_negate_riposte=False, def_riposte_plus=False, atk_parry_pen=0, def_artic=False):
     """For each of n runs with n_strikes hits to resolve, return (casualties, ripostes).
     Saves roll dFACES; saves on roll >= save_target (lower = better).
     Deadly strikes (shatter_strikes count): resolve at save_target +5 (Deadly's AP -5),
@@ -1189,7 +1202,7 @@ def _roll_saves_vec(rng, n, save_target, n_strikes, shatter_strikes, atk_has_poi
     # broadcast to (n,) inside the helpers, so the per-matchup scalars here and the
     # per-slot arrays in batch resolve through the same code.
     save_clip_arr, deadly_clip_arr, ap_arr = _cp.build_save_clips(
-        n, save_target, def_planishing, atk_ignores_tempered, def_deadly_shift)
+        n, save_target, def_planishing, atk_ignores_tempered, def_deadly_shift, def_artic)
     parry_thr_arr, deflect = _cp.build_parry_thr(
         n, def_parry_improved, atk_unstoppable, atk_is_ranged, atk_has_deflect, def_fat, atk_negate_riposte, atk_parry_pen)
     regen_thr_arr = _cp.build_regen_thr(n, def_regen_threshold, def_fat)
@@ -1968,6 +1981,7 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
             b_static.has_shield, (b_shield_destroyed | _b_shoff),
             atk_dual_2h_mask=a_dual_2h_mask, atk_tags_2h=a_tags_2h,
             defender_shield_immune=b_static.shield_immune, atk_crit_floor=_crit_floor(a_tags),
+            defender_cleave_immune=(b_static.cleave_guard | (b_static.cleave_guard_df & (b_tac == _DF_IDX))) & ~(b_shield_destroyed | _b_shoff),
         )
         # Mask: only count strikes from runs where A actually fights this skirmish
         # BLUNDER: init<=-2 no longer prevents striking; instead to_hit is set to 6+ (handled below).
@@ -1996,7 +2010,7 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
             atk_ignores_tempered=(NEGATE_TEMPERED in a_tags), atk_negate_riposte=(NEGATE_RIPOSTE in a_tags),
             atk_parry_pen=(np.where(a_tac == _CHARGE_IDX, a_static.foe_parry_first, 0) if first else a_static.foe_parry_normal) + np.where(a_tac == _CHARGE_IDX, a_static.charge_parry, 0),
         
-            def_fat=b_fat, def_planishing=b_static.planishing, def_crit5=("Crit 5" in b_tags), rec_out=_b_rec_main,
+            def_fat=b_fat, def_planishing=b_static.planishing, def_artic=b_static.articulated, def_crit5=("Crit 5" in b_tags), rec_out=_b_rec_main,
             def_dual_wield=(DUAL_WIELD in b_tags), def_deadly_shift=a_dshift, def_riposte_plus=("Riposte +1" in b_tags))
         b_casualties = np.minimum(b_casualties, b_front).astype(np.int32)
         # RIPOSTE: B parried some of A's hits on a Focused roll → B Strikes A back with its melee weapon,
@@ -2006,7 +2020,7 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
         def _rip_side(st, tags, otags, save, fat, rec):
             return dict(save=save, parry=_can_parry(tags), regen=_regen_threshold(tags, otags),
                         reroll=_has_regen_reroll(tags), parry_bonus=st.parry_bonus, riposte=(RIPOSTE in tags),
-                        fat=fat, planishing=st.planishing, crit5=("Crit 5" in tags), rec=rec, dw=(DUAL_WIELD in tags), rp1=("Riposte +1" in tags),
+                        fat=fat, planishing=st.planishing, artic=st.articulated, crit5=("Crit 5" in tags), rec=rec, dw=(DUAL_WIELD in tags), rp1=("Riposte +1" in tags),
                         poison=(POISON in tags) and ("Immune Poison" not in otags), unstop=(st.unstop_melee_first if first else st.unstop_melee_normal),
                         negrip=(NEGATE_RIPOSTE in tags))
         _z = lambda: np.zeros(n_runs, dtype=np.int64)
@@ -2059,6 +2073,7 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
             atk_dual_2h_mask=b_dual_2h_mask, atk_tags_2h=b_tags_2h,
             defender_shield_immune=a_static.shield_immune,
             atk_crit_floor=_crit_floor(b_tags),
+            defender_cleave_immune=(a_static.cleave_guard | (a_static.cleave_guard_df & (a_tac == _DF_IDX))) & ~(a_shield_destroyed | _a_shoff),
         )
         b_strikes = np.where(b_fights, b_strikes, 0)
         b_shatter = np.where(b_fights, b_shatter, 0)
@@ -2080,7 +2095,7 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
             atk_ignores_tempered=(NEGATE_TEMPERED in b_tags), atk_negate_riposte=(NEGATE_RIPOSTE in b_tags),
             atk_parry_pen=(np.where(b_tac == _CHARGE_IDX, b_static.foe_parry_first, 0) if first else b_static.foe_parry_normal) + np.where(b_tac == _CHARGE_IDX, b_static.charge_parry, 0),
         
-            def_fat=a_fat, def_planishing=a_static.planishing, def_crit5=("Crit 5" in a_tags), rec_out=_a_rec_main,
+            def_fat=a_fat, def_planishing=a_static.planishing, def_artic=a_static.articulated, def_crit5=("Crit 5" in a_tags), rec_out=_a_rec_main,
             def_dual_wield=(DUAL_WIELD in a_tags), def_deadly_shift=b_dshift, def_riposte_plus=("Riposte +1" in a_tags))
         a_casualties = np.minimum(a_casualties, a_front).astype(np.int32)
         # RIPOSTE: A parried some of B's hits on a Focused roll → A Strikes B back; the exchange can continue.
@@ -2114,6 +2129,7 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
                 atk_dual_2h_mask=a_dual_2h_mask, atk_tags_2h=a_tags_2h,
                 defender_shield_immune=b_static.shield_immune,
                 atk_crit_floor=_crit_floor(a_tags),
+                defender_cleave_immune=(b_static.cleave_guard | (b_static.cleave_guard_df & (b_tac == _DF_IDX))) & ~(b_shield_destroyed | _b_shoff),
             )
             a_alive_for_back = ((a_front + a_reserves_avail - a_casualties - _a_ipc) > 0) & ~np.asarray(_a_gone)
             new_a_fights = recompute_a & a_alive_for_back
@@ -2140,7 +2156,7 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
                 atk_ignores_tempered=(NEGATE_TEMPERED in a_tags), atk_negate_riposte=(NEGATE_RIPOSTE in a_tags),
             atk_parry_pen=(np.where(a_tac == _CHARGE_IDX, a_static.foe_parry_first, 0) if first else a_static.foe_parry_normal) + np.where(a_tac == _CHARGE_IDX, a_static.charge_parry, 0),
             
-            def_fat=b_fat, def_planishing=b_static.planishing, def_crit5=("Crit 5" in b_tags), rec_out=_nb_rec,
+            def_fat=b_fat, def_planishing=b_static.planishing, def_artic=b_static.articulated, def_crit5=("Crit 5" in b_tags), rec_out=_nb_rec,
             def_dual_wield=(DUAL_WIELD in b_tags), def_deadly_shift=a_dshift, def_riposte_plus=("Riposte +1" in b_tags))
             new_b_casualties = np.minimum(new_b_casualties, b_front).astype(np.int32)
             b_casualties = np.where(recompute_a, new_b_casualties, b_casualties)

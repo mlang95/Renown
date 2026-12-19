@@ -242,6 +242,7 @@ function lockTarget(el){if(!lockOn())return null;
   if(!myClaimP()&&el.closest("#viewTable,#turnStrip,#setupPanel,#viewRealm,#viewBattle"))return "spectator";
   return null;}
 function lockBlock(e){const el=e.target;if(!(el instanceof Element))return null;const t=lockTarget(el);if(!t)return null;
+  if(t==="spectator"&&(e.type==="pointerdown"&&el.closest("#rlMap")||e.type==="click"&&(el.closest("[data-insp-x]")||mtool==="Select"&&el.closest("#rlMap [data-cell]"))))return null;   // spectators inspect anything (designer, Dec 15 2026)
   const hit=el.closest(LK_EDIT+","+LK_NAV);if(hit&&hit.matches(LK_NAV))return null;return t;}
 ["pointerdown","click","change","input","keydown","dragstart","drop"].forEach(ty=>document.addEventListener(ty,e=>{
   if(ty==="keydown"&&(e.key==="Tab"||e.key==="Escape"))return;
@@ -363,7 +364,7 @@ function renderSetup(){const el=document.getElementById("setupPanel");if(!el)ret
     ["Determine Host",!!TB().hostSet,hp?dot(hp)+esc(hp.name)+(TB().hostSet?'':' (default)'):'\u2014'],
     ["Deploy",dep.every(x=>x.town&&x.ham&&x.oc>=need&&!x.fl),
       // how to place, and buttons that arm the map's tool for you (the suggested-spot overlay comes on with them)
-      '<div class="note">Your capital Town goes within Range '+(+RC.CAPITAL_EDGE_RANGE||0)+' of the board edge; your Hamlet exactly Range '+(+RC.HAMLET_RANGE||1)+' from it; '+
+      '<div class="note">Your capital Town goes on a Hill within Range '+(+RC.CAPITAL_EDGE_RANGE||0)+' of the board edge; your Hamlet exactly Range '+(+RC.HAMLET_RANGE||1)+' from it; '+
         need+' Outlaw Country Territories, the first exactly Range '+(+RC.OUTLAW_BUFFER_RANGE||2)+' from your Town, none within Range '+(+RC.OUTLAW_BUFFER_RANGE||2)+' of your Hamlet.</div>'+
       ((()=>{const me=meP(),x=me&&dep.find(y=>sameP(y.p,me));if(!g||!x||!canAct(me))return "";
         const b=(t,l,done)=>'<button data-setup-arm="'+t+'" data-nav="1"'+(done?' class="on"':'')+'>'+(done?'✓ ':'')+l+' ▸</button>';
@@ -412,8 +413,12 @@ function setupHoldHTML(p){const ed=canAct(p)&&(HOTSEAT||sameP(p,meP()));
       slot(ham,"ham",+RC.SETUP_HAMLET_PICKS||0,setupHamletOpts(ham),setupHamletLbl())].filter(Boolean).join(' · ')+
       (fl?' <span class="su-fl">⚑'+fl+'</span>':'');});}
 document.addEventListener("change",e=>{const el=e.target.closest&&e.target.closest("[data-setup-hold]");if(!el||!el.value)return;const p=pOf(el);
-  if(!p||!canAct(p)||!setupOn())return;const n=el.value;
-  withBoard(p.board,()=>{const s=el.dataset.setupHold==="cap"?capitalSett():S.settlements.find(x=>x.tier==="Hamlet");if(s)placeHolding(n,null,s.id);});
+  if(!p||!canAct(p)||!setupOn())return;const n=el.value;el.disabled=true;
+  // Dec 14 2026: a select left on screen (missed redraw, another device's save) can't add a second pick, and a pick lands only where it was chosen
+  let why="";withBoard(p.board,()=>{const cap=el.dataset.setupHold==="cap",s=cap?capitalSett():S.settlements.find(x=>x.tier==="Hamlet"),max=+(cap?RC.SETUP_CAPITAL_PICKS:RC.SETUP_HAMLET_PICKS)||0;
+    if(!s){why="no "+(cap?"capital":"Hamlet");return;}if(S.placed.filter(q=>q.setup&&q.sid===s.id).length>=max){why=(s.name||s.tier)+" already has its starting Holding"+(max===1?"":"s");return;}
+    const r=placeHolding(n,null,s.id);if(!r.forced){S.placed=S.placed.filter(q=>q!==r.np);why=n+" can't go in "+(s.name||s.tier);}});
+  if(why){flash(why);render();return;}
   noteAdd(p,"Starting Holding: "+n);save();render();});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-setup-rm]");if(!b)return;const p=pOf(b);if(!p||!canAct(p)||!setupOn())return;
   const id=+b.dataset.setupRm;withBoard(p.board,()=>{S.placed=S.placed.filter(q=>!(q.id===id&&q.setup));});save();render();});
@@ -447,7 +452,9 @@ function renderTurnStrip(){const el=document.getElementById("turnStrip");if(!el)
       return h;})()+
     ageStripHTML()+
     '<span class="ts-i"><button data-ts="sea-" title="previous Season">◂</button><b class="ts-sea">'+SEAS_ORDER.map(s=>'<span'+(s===curSeason()?'':' aria-hidden="true"')+'>'+esc(s)+'</span>').join("")+'</b><button data-ts="sea+" title="next Season">▸</button></span>'+
-    '<span class="ts-i"><span class="note" title="Season count">Season</span><button data-ts="rn-">−</button><b>'+(D.renown||1)+'</b><button data-ts="rn+">+</button><b class="ts-era" title="Era">'+esc(currentEra())+'</b></span>'+
+    (RC.YEAR_TRACK   // Dec 16 2026 (designer): the 10-year game reads the Year of play (Year 1 = the starting Year); −/+ still step the Season count
+      ?'<span class="ts-i"><span class="note">Year</span><button data-ts="rn-" title="Season count −1">−</button><b>'+Math.ceil((D.renown||1)/(+RC.SEASONS_PER_YEAR||4))+'</b><span class="note">/'+(+RC.GAME_YEARS||10)+'</span><button data-ts="rn+" title="Season count +1">+</button><b class="ts-era" title="Era">'+esc(currentEra())+'</b></span>'
+      :'<span class="ts-i"><span class="note" title="Season count">Season</span><button data-ts="rn-">−</button><b>'+(D.renown||1)+'</b><button data-ts="rn+">+</button><b class="ts-era" title="Era">'+esc(currentEra())+'</b></span>')+
     '<span class="ts-i"><span class="note">Host</span> <b>'+(hp?esc(hp.name):'—')+'</b>'+(hp&&!TB().hostSet?' <span class="note">(default)</span>':'')+(unseated?'':firstHostBtn())+'</span>'+
     (pre?'':'<span class="ts-i ts-ph"><b>'+esc(T_PHL[ph])+'</b>'+(hc?'<button data-ts="ph" title="'+esc(T_PHL[nx])+'">▸</button>':'')+'</span>')+
     (steps.length?(()=>{const cs=phaseStepIdx();return '<span class="ts-steps">'+steps.map((s,k)=>'<span class="ts-step'+(k===cs?' on':cs>k?' done':'')+'" data-tip="'+esc(s[1])+'"><i>'+(k+1)+'</i>'+esc(cap(s[0]))+'</span>').join('')+'</span>';})():'')+

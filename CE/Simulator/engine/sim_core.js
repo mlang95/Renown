@@ -167,20 +167,25 @@ var SIM = (function () {
   function deploy(p, i, zones) {
     const M = mapState(), g = M.grid, V = decodeGrid(g), z = zones[i] || { hexes: [], towns: [], anchor: [0, 0] };
     const land = k => { const h = V.hex[k]; return !!h && h.t !== "water" && h.t !== "mountain" && !terrBlocked(h.t); };
-    const others = zones.filter((_, j) => j !== i && j < D.players.length).map(x => x.anchor);
+    // Dec 15 2026 (designer): the Town goes on a Hill within CAPITAL_EDGE_RANGE of the edge - the map's starting-zone Hills first
+    // (zones aren't seats: N + half N of them), as far as it can get from the Towns already placed (as the board's aiDeploy)
+    const others = mapSetts().filter(x => x.cell.type === "Town" && String(x.cell.player) !== String(p.id)).map(x => hk(x.k));
     const ctr = [Math.floor((+g.width - 1) / 2), Math.floor((+g.height - 1) / 2)];
     const ce = RC.CAPITAL_EDGE_RANGE != null ? +RC.CAPITAL_EDGE_RANGE : 99, hr = +RC.HAMLET_RANGE || 2, ob = +RC.OUTLAW_BUFFER_RANGE || 2, osz = +BAN.outlawStart || 3;
-    const towns = new Set((z.towns || []).map(x => x.join(",")));
-    // the Town: in the seat's start zone, near the board edge and on / beside Hills, as far from the other seats as possible
-    const nearHill = k => V.hex[k] && V.hex[k].hill ? 2 : hexNb(k).some(n => V.hex[n] && V.hex[n].hill) ? 1 : 0;
-    const cand = [...new Set((z.hexes || []).map(x => x.join(",")).concat([...towns]))].filter(k => land(k) && hexFree(k) && edgeDist(g, k) <= ce)
-      .map(k => ({ k, s: nearHill(k) * 1.5 - edgeDist(g, k) * 0.8 + Math.min(99, ...others.map(a => hexDist(hk(k), a))) * 0.25 + (towns.has(k) ? 1 : 0) + RNG() * 0.1 }))
-      .sort((a, b) => b.s - a.s);
+    const towns = new Set(zones.flatMap(x => (x.towns || []).map(t => t.join(","))));
+    const gap = k => others.length ? Math.min(99, ...others.map(a => hexDist(hk(k), a))) : 12, sm = +RC.SETTLE_MIN_RANGE || 4;
+    let cand = Object.keys(V.hex).filter(k => V.hex[k].hill && land(k) && hexFree(k) && edgeDist(g, k) <= ce && gap(k) >= sm)
+      .map(k => ({ k, s: (towns.has(k) ? 4 : 0) + Math.min(gap(k), 12) * 0.5 - edgeDist(g, k) * 0.2 + RNG() * 0.6 })).sort((a, b) => b.s - a.s);
+    if (!cand.length) cand = Object.keys(V.hex).filter(k => land(k) && hexFree(k) && edgeDist(g, k) <= ce)
+      .map(k => ({ k, s: Math.min(gap(k), 12) * 0.5 - edgeDist(g, k) * 0.2 + RNG() * 0.1 })).sort((a, b) => b.s - a.s);
     for (const c of cand.slice(0, 12)) {
       M.cells[c.k] = { type: "Town", player: p.id };
       // the Hamlet: exactly HAMLET_RANGE away, toward the middle of the map (deploying "in front")
-      const hams = Object.keys(V.hex).filter(k => land(k) && hexFree(k) && hexDist(hk(k), hk(c.k)) === hr)
-        .sort((a, b) => hexDist(hk(a), ctr) - hexDist(hk(b), ctr) + (RNG() - 0.5) * 0.2);
+      // (Dec 15 2026: on Grassland, with room for its Wards first)
+      const HW = +(((DATA.settlements || {}).Hamlet || {}).wards) || 3, gr = n => { const h = V.hex[n]; return !!h && h.t === "plains" && hexFree(n); };
+      const room = k => Math.min(HW, hexNb(k).filter(gr).length);
+      const hams = Object.keys(V.hex).filter(k => land(k) && V.hex[k].t === "plains" && hexFree(k) && hexDist(hk(k), hk(c.k)) === hr)
+        .sort((a, b) => room(b) - room(a) || hexDist(hk(a), ctr) - hexDist(hk(b), ctr) + (RNG() - 0.5) * 0.2);
       for (const hm of hams.slice(0, 6)) {
         M.cells[hm] = { type: "Hamlet", player: p.id }; syncMapTiers();
         if (outlaw(p, c.k, hm, ob, osz, land, ctr)) { const fl = charterFlags(p).filter(f => /^(Setup|Settle)/.test(f)); if (!fl.length) return { town: c.k, hamlet: hm }; clearOutlaw(p); }
@@ -226,7 +231,7 @@ var SIM = (function () {
       b.culture = cul; const pr = (RC.AI_PROFILES || {})[cul] || {};
       if (age && !age.rising) b.ageRising = (pr.domains || [])[0];
       const fs = [...(cultureFactions(b) || Object.keys(FAC))], fn = cfg.factions && cfg.factions[i] || fs[Math.floor(RNG() * fs.length)];
-      const pS = S; S = b; try { setFaction(fn); } finally { S = pS; }
+      if (RC.HERITAGES) { const pS = S; S = b; try { setFaction(fn); } finally { S = pS; } }   // Dec 17 2026: Heritages toggle (off by default)
       // Dec 2 2026: was PT(p).auto = true ("Auto-abstain when nothing is set"). Every seat being AI, nothing ever waited, so each
       // Envoy resolved on innate Influence before any seat voted (aiVoteAll only sees Envoys not yet done): no AI Support or Oppose on
       // another player's Envoy in any sim before this. SIM_AUTOABSTAIN=1 restores it, to reproduce older runs.
@@ -393,6 +398,13 @@ var SIM = (function () {
         treasury: Math.round(+b.treasury || 0), net: Math.round(sn.net || 0), base: Math.round(sn.base || 0), tax: Math.round(sn.tax || 0), trade: Math.round(sn.trade || 0), seasonal: Math.round(sn.seasonal || 0),
         gold: Math.round(m.gold || 0), infraUp: Math.round(m.infraUp || 0), pursUp: Math.round(m.pursUp || 0), armyUp: Math.round(m.netArmy || 0), extort: Math.round(m.extort || 0),
         craft: m.craft || 0, infl: inflPool(p), po: +b.po || 0, faith: m.faith || 0, doubt: m.doubt || 0,
+        // Influence by source (Dec 17 2026): the board's own Influence lines; "Other sources" split into its Holdings / Infrastructure
+        inflSrc: (() => { try { const o = [];
+          influenceRows(b).forEach(r => { if (!r.val) return;
+            if (r.k === "Other sources" && r.tip) String(r.tip).split("\n").forEach(x => { const mm = /^(.+?) ([+\-]\d+)$/.exec(x.trim()); if (mm) o.push([mm[1], +mm[2]]); });
+            else o.push([String(r.k).replace(/^Public Order: (\w+).*/, "Public Order: $1"), +r.val]); });
+          const adj = +tCur(p).inflAdj || 0; if (adj) o.push(["Bought / adjusted this turn", adj]);
+          return o; } catch (e) { return null; } })(),
         pom: poModRows(b).filter(r => r.n > 0).map(r => (r.side === "faith" ? "+" : "-") + r.k + " " + r.n),   // Public Order modifiers now (Deficit, War Weariness …)
         ind: +dv.Industry || 0, pro: +dv.Prowess || 0, cun: +dv.Cunning || 0, pie: +dv.Piety || 0,
         edicts: edictTotal(p), edictKinds: Object.fromEntries(EDICT_NAMES.map(k => [k, typeof edictCount === "function" ? edictCount(p, k) : (el[k] || []).length]).filter(x => x[1]))   /* held Edicts (Monument, Wonder) as held now */,
@@ -401,6 +413,10 @@ var SIM = (function () {
         lean: ((PT(p) || {}).aiLean || {}).d || null, chains: typeof aiChains === "function" && aiOn(p) ? aiChains(p).map(c => c.t) : null,
         settlements: sett.length, tiers, wards: (() => { try { return withBoard(b, () => S.settlements.filter(x => !settUnbuilt(x)).reduce((a, x) => { const u = wardUse(x.id); return [a[0] + u.cap, a[1] + u.used]; }, [0, 0])); } catch (e) { return null; } })(), holdings: (b.placed || []).length, holdingsActive: (b.placed || []).filter(x => pActive(x)).length,
         infra: Object.keys(b.infra || {}).filter(k => b.infra[k]).length, wonders: Object.keys(b.wonders || {}).filter(k => b.wonders[k]).length,
+        // Infrastructure / Wonders by name (Dec 18 2026): [name, Build Timer left (0 = built), active] for each one on the board
+        infraNames: Object.keys(b.infra || {}).filter(k => b.infra[k]).map(k => [k, +((b.itimer || {})[k]) || 0, typeof infraOn === "function" ? !!withBoard(b, () => infraOn(k)) : null]),
+        wonderNames: Object.keys(b.wonders || {}).filter(k => b.wonders[k]).map(k => [k, +((b.itimer || {})[k]) || 0]),
+        buildCut: (() => { try { return withBoard(b, () => -(+buildTimerMod().mod || 0)); } catch (e) { return null; } })(),
         monuments: (b.placed || []).filter(x => R[x.name] && R[x.name].monument).length,
         envoys: Object.values((c.decl || {}).n || {}).reduce((t, v) => t + (+v || 0), 0),
         acts: ap.map(x => [x.dom || "", x.act || "", x.out || ""]),

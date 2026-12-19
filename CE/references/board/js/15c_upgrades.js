@@ -18,7 +18,7 @@ function settBadge(p,s){const H=settHoldings(p,s),mon=H.filter(q=>(R[q.name]||{}
 let LENS="";try{LENS=localStorage.getItem("renown_lens")||"";}catch(e){}
 const LENSES=[["","Off"],["holdings","Holdings"],["income","Income"],["monuments","Monuments"]];
 DO.lens=el=>{LENS=LENS===el.dataset.l?"":el.dataset.l;try{localStorage.setItem("renown_lens",LENS);}catch(e){}renderTable();};
-function lensBarHTML(){return LENSES.slice(1).map(([k,l])=>'<button data-do="lens" data-nav="1" data-l="'+k+'"'+(LENS===k?' class="on"':'')+'>'+l+'</button>').join("");}
+function lensBarHTML(){return LENSES.slice(1).map(([k,l])=>'<button data-do="lens" data-nav="1" data-l="'+k+'"'+(LENS===k?' class="on"':'')+'>'+l+'</button>').join("");}   // the Atlas / Pixel map style sits in the ⋯ menu beside the visual style and shape (Dec 15 2026, designer)
 function lensLegendHTML(){if(LENS==="holdings")return Object.keys(HOLD_TYPE_COL).map(t=>'<span style="--gc:'+HOLD_TYPE_COL[t]+'"><i></i>'+esc(t)+'</span>').join("");
   if(LENS==="income")return '<span style="--gc:#59c26a"><i></i>Holding gold (brighter = more)</span><span style="--gc:#d84a3a"><i></i>below 0</span>';
   if(LENS==="monuments")return '<span style="--gc:#ffb300"><i></i>Monument built</span><span style="--gc:#a77b1a"><i></i>being built</span>';return "";}

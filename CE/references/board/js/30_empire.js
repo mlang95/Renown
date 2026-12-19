@@ -482,6 +482,10 @@ function renderTopBar(){
   if(ts){ts.value=D.theme||"pixel";if(!ts._wired){ts._wired=1;ts.onchange=()=>{D.theme=ts.value;applyTheme(D.theme);save();render();};}}
   const sh=document.getElementById("shapeSel");
   if(sh){sh.value=D.shape||"sharp";if(!sh._wired){sh._wired=1;sh.onchange=()=>{D.shape=sh.value;applySkin(D.shape);save();render();};}}
+  const ms=document.getElementById("mapStyleSel");
+  if(ms){ms.hidden=!DATA.atlas;ms.value=atlasMapOn()?"atlas":"pixel";if(!ms._wired){ms._wired=1;ms.onchange=()=>setMapStyle(ms.value);}}
+  const ps=document.getElementById("pieceStyleSel");
+  if(ps){ps.hidden=!DATA.atlas;ps.value=atlasOn()?"atlas":"pixel";if(!ps._wired){ps._wired=1;ps.onchange=()=>setPieceStyle(ps.value);}}
   const bar=document.getElementById("playerBar");bar.innerHTML="";
   const chips=[];
   D.players.forEach((p,i)=>{
@@ -513,7 +517,7 @@ function renderTopBar(){
   if(!escOn()){   // Escalation: no culture / Heritage choice
     {const w=document.createElement("span");w.innerHTML=culSelectHTML(p.board);const cs=w.firstChild;cs.disabled=!ed;cs.classList.add("keepval");
       cs.onchange=e=>{setCulture(p,e.target.value||"");save();render();renderList();};put(cs);}
-    put(facPicker(ed,v=>{setFaction(v);save();render();renderList();}));}
+    if(herOn())put(facPicker(ed,v=>{setFaction(v);save();render();renderList();}));}
   {let on=false;try{on=!!SYNC.ready;}catch(e){}
     if(on){const cl=claimOf(p),mc=myClaimP(),b=document.createElement("button");b.dataset.claim="1";
       if(mine(p)){b.textContent="\u2605 yours \u00b7 release";b.onclick=()=>{if(!confirm("Release "+p.name+"?"))return;delete p.board.claim;if(TB().ready)delete TB().ready[p.id];save();render();};}
@@ -844,7 +848,8 @@ function factionFree(fn){const f=FAC[fn];if(!f)return [];const out=[],re=/begin 
   while((m=re.exec(f.mechanic))){const n=m[1].trim().replace(/\s+Raw-Material (?:Pursuit|Holding)$/i,"").replace(/\s+(?:Pursuit|Holding)$/i,"");
     if(R[n])out.push({kind:"pursuit",name:n});else if(INFRA[n])out.push({kind:"infra",name:n});else if(WON[n])out.push({kind:"wonder",name:n});}
   return out;}
-function setFaction(fn){itm();
+function herOn(){return !!RC.HERITAGES;}   // Dec 17 2026: Heritages toggle (renown_data HERITAGES); off = no Heritage is set
+function setFaction(fn){if(fn&&!herOn())fn="";itm();
   S.placed=S.placed.filter(p=>!p.fac);
   S.facInfra.forEach(n=>{delete S.infra[n];delete S.wonders[n];});S.facInfra=[];
   S.faction=fn||"";
@@ -1573,9 +1578,9 @@ function armySupplyGross(b,a){return armyUpkeep(a,b)+(b?(+(boardMetrics(b)||{}).
 // Muster (Nov 22 2026): raising an Army pays its Supply (Retinue type + every "Supply +X") up front; Reinforcing costs nothing.
 // Changing the Retinue type while the Muster Timer runs pays the difference when the new type costs more (no refund).
 // seasonal economy: Muster pays the "muster" value instead (plus import Supply and every Supply +X)
-// High Quartermaster ("Supply -X also lowers your Muster cost"): every flat Supply -X comes off the Muster price too, never below 0
+// Dec 15 2026 (designer): one sum for Muster and the Winter bill: Retinue cost + import Supply + Supply +X - Supply -X, never below 0 (Supply -X off Muster was High Quartermaster only)
 function musterSupply(b,a){const E=seasonEcon();if(!E||!E.muster)return armySupplyGross(b,a);const m=b?boardMetrics(b)||{}:{};
-  const g=(+E.muster[a.retinue]||0)+armyImportSupply(a,b)+(+m.supplyPlus||0);return b&&anyMatch(b,"muster_supply_cut").length?Math.max(0,g-(+m.reduce||0)):g;}
+  const g=(+E.muster[a.retinue]||0)+armyImportSupply(a,b);return b?Math.max(0,g-(+m.reduce||0)):g;}   // reduce = every flat Supply -X less every Supply +X: the Winter sum
 function raiseCost(b,ret){return musterSupply(b,{retinue:ret});}
 function retinueSwapCharge(b,a){if(!b||!a||!(a.muster&&a.muster.n>0))return 0;const g=musterSupply(b,a),paid=+a.paidSupply||0;
   if(g<=paid)return 0;tGold(b,-(g-paid),"Muster: "+(a.label||("Army "+a.id))+" → "+a.retinue+" (difference)");a.paidSupply=g;return g-paid;}
@@ -1653,7 +1658,7 @@ function calcMetrics(have,earned,tc){
     atoms.forEach(a=>{
       const ph=a.season?"season":(PHASE[a.cat]||"other");phaseCount[ph]=(phaseCount[ph]||0)+q;
       if(!active)return;
-      if(a.scale){const cnt=a.scale.of==="natural"?naturalCount:a.scale.of==="hamlet"?hamletCount:(tc[cap(a.scale.of)]||0);scale+=a.scale.per*cnt*q;return;}
+      if(a.scale){const cnt=a.scale.of==="natural"?naturalCount:a.scale.of==="hamlet"?hamletCount:(tc[cap(a.scale.of)]||0);if(a.season&&seasonAdd[a.season]!=null)seasonAdd[a.season]+=a.scale.per*cnt*q;else scale+=a.scale.per*cnt*q;return;}   // Dec 17 2026: a Season lead-in pays scaling gold in that Season only
       if(a.cat==="extort"){if(a.season&&a.season!==curSeason()){extTrig+=q;return;}if(a.val&&(a.every||/^Extort\s*\d+\.?$/i.test((a.text||"").trim())))extort+=a.val*q;   // bare "Extort N" (or "twice") = every Empire Phase
         else if(a.val&&a.without)extort+=a.val*q*playersWithout(a.without);                                        // "Extort N per player without X"
         else extTrig+=q;return;}
@@ -1682,8 +1687,11 @@ function calcMetrics(have,earned,tc){
    srcMatch(S,"faith_war").forEach(x=>{if(!!x.m[2]!==war)faith+=+x.m[1];});
    if(me&&D.players.some(q=>!sameP(q,me)&&effPair(me.id,q.id).war&&effPair(me.id,q.id).sacredWar))
      srcMatch(S,"faith_sacred_war").forEach(x=>{faith+=+x.m[1];});
+   srcMatch(S,"faith_per_standing").forEach(x=>{faith+=(+x.m[1])*T_DOMS.filter(d=>(+(S.domains||{})[d]||0)>=STAND_THRESH[x.m[2]]).length;});   // University (Dec 16 2026)
    srcMatch(S,"faith_per_war").forEach(x=>{faith+=(+x.m[1])*D.players.filter(q=>pid&&String(q.id)!==pid&&effPair(pid,q.id).war).length;});
-   // "Faith +N per Army within Settlement" (Castle Hall): each active copy counts your own Armies (with Retinues; not Garrisons) inside its Settlement
+   // "Faith +N per Army" (Castle Hall, Dec 18 2026): every Army you have with Retinues, wherever it is
+   srcMatch(S,"faith_per_army").forEach(x=>{faith+=(+x.m[1])*(S.armies||[]).filter(a=>(+a.count||0)>0).length;});
+   // "Faith +N per Army within Settlement" (former Castle Hall wording): each active copy counts your own Armies (with Retinues; not Garrisons) inside its Settlement
    if(me)S.placed.forEach(q=>{if(!pActive(q))return;efxOf("h:"+q.name,"faith_army_inside").forEach(m=>{const st=settById(me,q.sid);
      if(st)faith+=(+m[1])*armiesInside(me,st).filter(x=>sameP(x.p,me)&&(+x.a.count||0)>0).length;});});
    srcMatch(S,"gold_per_craft").forEach(x=>cpg.push(+x.m[1]));
@@ -1699,11 +1707,13 @@ function calcMetrics(have,earned,tc){
   // (reduce: the flat ones, applying to every Army), never below 0 for that Army; the conditional ones only for the Armies that meet them —
   // "Armies do not pay Supply while in your Province" / "Supply -X while not in Province" / "Supply -X while an Army is within Range 0 of a
   // Settlement you Control" (in one of your Settlements)
-  let armyGross=0,netArmy=0,unusedReduce=0,winterArmy=0,winterArmyGross=0;   // winter*: the seasonal economy's Winter Supply (its own values)
-  {const me=playerOfBoard(S),onMap=!!(me&&mapState().grid),prov=onMap?provinceOf(me):new Set(),free=srcMatch(S,"army_free_province").length,
+  let armyGross=0,netArmy=0,unusedReduce=0,winterArmy=0,winterArmyGross=0;const supplySurplus=[];   // supplySurplus: per Army (count>0), Supply -X beyond its own Supply, which offsets its Decline Supply (Dec 18 2026, designer)   // winter*: the seasonal economy's Winter Supply (its own values)
+  {const me=playerOfBoard(S),onMap=!!(me&&mapState().grid),prov=onMap?provinceOf(me):new Set(),free=srcMatch(S,"army_free_province").length,sfree=srcMatch(S,"army_free_siege").length,
      out=srcMatch(S,"army_upkeep_outside").reduce((t,x)=>t+(+x.m[1]||0),0),home=srcMatch(S,"army_upkeep_home").reduce((t,x)=>t+(+x.m[1]||0),0);
    S.armies.forEach(a=>{const c=armyUpkeep(a,S),wc=winterSupply(a.retinue)+(DATA.seasonEcon?armyImportSupply(a,S):0),k=onMap?armyHex(me,a):null;armyGross+=c;winterArmyGross+=wc;
+     {let cut0=reduce;if(k&&out&&!prov.has(k))cut0+=out;if(k&&home&&(S.settlements||[]).some(s=>settHex(me,s)===k))cut0+=home;if((+a.count||0)>0)supplySurplus.push(Math.max(0,cut0-(DATA.seasonEcon?wc:c)));}
      if(k&&free&&prov.has(k))return;                                                   // pays nothing inside the Province
+     if(sfree&&me&&armySieging(me,a))return;                                        // Dec 15 2026 (designer): Siege Camp, "Armies do not pay Supply while laying Siege"
      if(a.pillage)return;                                                              // Dec 10 2026 (designer): "While it Pillages, the Army pays no Supply" (Pillage)
      let cut=reduce;if(k&&out&&!prov.has(k))cut+=out;if(k&&home&&(S.settlements||[]).some(s=>settHex(me,s)===k))cut+=home;
      netArmy+=Math.max(0,c-cut);winterArmy+=Math.max(0,wc-cut);if(cut>c)unusedReduce+=cut-c;});}
@@ -1711,7 +1721,7 @@ function calcMetrics(have,earned,tc){
   const poUp=poUpkeepMod(S.po||0,S).mod,poDues=dues+Math.max(0,-poUp);   // Public Order band Upkeep -X joins the Holdings' Upkeep -X; Upkeep +X adds to the bill
   const winterDues=Math.max(0,Math.min(poDues,winterHold+winterInfra)),winterUp=winterHold+winterInfra-winterDues+Math.max(0,poUp);   // seasonal: Upkeep -X once against the Winter bill
   const baseNet=gold+scale-infraUp-pursUp+duesCut-netArmy;
-  return {supplyPlus,duesCut,gold,reduce,craft,infl,inflSrc,faith,doubt,scale,infraUp,pursUp,up:infraUp+pursUp-duesCut,winterHold,winterInfra,winterDues,winterUp,winterArmyGross,armyGross,netArmy,winterArmy,unusedReduce,baseNet,seasonAdd,phaseCount,extort,extTrig};
+  return {supplyPlus,duesCut,gold,reduce,craft,infl,inflSrc,faith,doubt,scale,infraUp,pursUp,up:infraUp+pursUp-duesCut,winterHold,winterInfra,winterDues,winterUp,winterArmyGross,armyGross,netArmy,winterArmy,unusedReduce,supplySurplus,baseNet,seasonAdd,phaseCount,extort,extTrig};
 }
 function computeTotals(have,earned,tc){
   const m=calcMetrics(have,earned,tc);
@@ -1760,7 +1770,7 @@ function winterTax(b){const sets=b.settlements||[],pm=poTaxMod(b.po||0,b),tp=tax
   const occT=occupyTaxOnly(b),outside=[];
   sets.forEach(s=>{const t=settUnbuilt(s)?0:((((DATA.settlements||{})[s.tier]||{}).tax_income)||0);if(!t)return;
     if(occT&&!settInside(b,s)){outside.push(s.name||s.tier);return;}
-    if(pl&&((dest[pl.id+":"+s.id]&&skimLive(dest[pl.id+":"+s.id]))||blackHoldBy(pl,s))){destab+=t+Math.max(-t,mod);return;}base+=t;adj+=Math.max(-t,mod);});
+    if(pl&&((dest[pl.id+":"+s.id]&&destClaims(dest[pl.id+":"+s.id]).length)||blackHoldBy(pl,s))){destab+=t+Math.max(-t,mod);return;}base+=t;adj+=Math.max(-t,mod);});
   return {base,mod,adj,src:pm.src.concat(tp.src).concat(outside.length?[(b.faction||"Occupy")+": not inside "+outside.join(", ")]:[]),destab,outside,total:base+adj};}
 // faction "to collect taxes … end your turn inside it" (The Squatters' Crown): a Settlement pays tax only with one of your Armies inside
 function occupyTaxOnly(b){return !!hitOf("F:"+((b||{}).faction||""),"occupy_tax");}
@@ -1833,7 +1843,9 @@ function goldBreakHTML(g){const row=([k,v])=>'<div class="kv"><span class="k">'+
 function goldBreakTxt(g){return ["Gold "+g.sea+": net "+gbV(g.net)].concat(g.inc.map(([k,v])=>"  "+k+" "+gbV(v))).concat(g.cost.map(([k,v])=>"  "+k+" "+gbV(v))).join("\n");}
 function seasonNet(b,season){const m=boardMetrics(b),sea=season||curSeason(),sa=((m.seasonAdd||{})[sea]||0)+seasonDblGold(b,sea),tx=sea==="Winter"?winterTax(b).total:0,tr=tradeIncome(b,sea).total;
   const dc=declineGold(b,tTurn()+(sea!==curSeason()?1:0));   // Decline: this turn's Upkeep + Supply per Army (next Season = next turn)
-  const bs=seasonBase(m,sea);return {net:bs+sa+tx+tr-dc,base:bs,seasonal:sa,tax:tx,trade:tr,decline:dc,m};}
+  const E=seasonEcon(),bill=!!E&&sea===E.bill_season,dr=declineRow(tTurn()+(sea!==curSeason()?1:0)),dsup=dr?declineSupplyGold(b,dr):0;
+  // Dec 17 2026: the parts the ledger names apart (empEconomy): the Winter bill's Supply and Upkeep, the Decline's Supply
+  const bs=seasonBase(m,sea);return {net:bs+sa+tx+tr-dc,base:bs,seasonal:sa,tax:tx,trade:tr,decline:dc,declineSupply:dsup,supply:bill?(m.winterArmy||0):0,upkeep:bill?(m.winterUp||0):0,m};}
 // ---- Decline (renown_data_d10.py DECLINE / DECLINE_TABLE, Dec 4 2026): each Empire Phase of a listed turn, every player gains its
 // Doubt, pays its Upkeep once and its Supply once per Army held (on top of the Winter bill)
 // Dec 5 2026 (designer): the Decline begins with the Era whose unlocks name it (Collapse). D.collapseT = the first turn of that Era;
@@ -1841,10 +1853,13 @@ function seasonNet(b,season){const m=boardMetrics(b),sea=season||curSeason(),sa=
 function declineEra(){return Object.keys(ERAS).find(e=>/Decline/i.test(ERAS[e].unlocks||""))||null;}
 function syncCollapse(firstT){const e=declineEra();if(!e)return;
   if((D.renown||1)>=(+ERAS[e].renown||Infinity)){if(D.collapseT==null)D.collapseT=firstT;}else delete D.collapseT;}
-function declineTurn(t){if(D.collapseT==null)return 0;const n=(t==null?tTurn():t)-(+D.collapseT);return n>=1?n:0;}
+function declineTurn(t){if(D.collapseT==null)return 0;const n=(t==null?tTurn():t)-(+D.collapseT)+(+RC.DECLINE_FROM_COLLAPSE?1:0);return n>=1?n:0;}   // DECLINE_FROM_COLLAPSE (Dec 15 2026): turn 1 is the Collapse turn itself
 function declineRow(t){if(!+RC.DECLINE)return null;const n=declineTurn(t);return n?(RC.DECLINE_TABLE||{})[String(n)]||null:null;}
 function declineArmies(b){return ((b||{}).armies||[]).filter(a=>(+a.count||0)>0).length;}
-function declineGold(b,t){const r=declineRow(t);return r?(+r.upkeep||0)+(+r.supply||0)*declineArmies(b):0;}
+// Decline Supply per Army, less that Army's Supply -X surplus (Dec 18 2026, designer: Supply -X beyond an Army's own Supply offsets its Decline Supply)
+function declineSupplyGold(b,r){if(!r)return 0;const per=+r.supply||0,n=declineArmies(b);if(!per||!n)return 0;const sur=(boardMetrics(b)||{}).supplySurplus||[];
+  let t=0;for(let i=0;i<n;i++)t+=Math.max(0,per-(+sur[i]||0));return t;}
+function declineGold(b,t){const r=declineRow(t);return r?(+r.upkeep||0)+declineSupplyGold(b,r):0;}
 // ---- Seasonal economy (renown_data_d10.py SEASONAL_ECONOMY; DATA.seasonEcon): always on when the data has it. Without it (an older
 // data file), every function below passes straight through to the per-turn economy.
 function seasonEcon(){return DATA.seasonEcon||null;}   // Nov 27 2026: the seasonal economy is the only economy (no Setup toggle)
@@ -1883,7 +1898,7 @@ function SEASON_DBL_TYPE(sea){const m=/(?:^|\.\s+)(\w[\w ]*?) Income is doubled/
 function boardMetrics(b){
   return withBoard(b,()=>{const have=new Set(Object.keys(PC));const {earned,tc}=computeEarned(have);
     const m=calcMetrics(have,earned,tc);
-    return {net:m.baseNet,scale:m.scale,up:m.up,winterUp:m.winterUp,winterArmy:m.winterArmy,gold:m.gold,craft:m.craft,infl:m.infl,inflSrc:m.inflSrc,po:m.faith-m.doubt,faith:m.faith,doubt:m.doubt,netArmy:m.netArmy,armyGross:m.armyGross,supplyPlus:m.supplyPlus,reduce:m.reduce,seasonAdd:m.seasonAdd};});
+    return {net:m.baseNet,scale:m.scale,up:m.up,winterUp:m.winterUp,winterArmy:m.winterArmy,gold:m.gold,craft:m.craft,infl:m.infl,inflSrc:m.inflSrc,po:m.faith-m.doubt,faith:m.faith,doubt:m.doubt,netArmy:m.netArmy,armyGross:m.armyGross,supplyPlus:m.supplyPlus,reduce:m.reduce,seasonAdd:m.seasonAdd,supplySurplus:m.supplySurplus};});
 }
 
 // ---- Public Order tracker ----

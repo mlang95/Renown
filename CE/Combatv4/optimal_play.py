@@ -61,6 +61,9 @@ def _side(P, RP, skl, me, opp_P):
     s["ap"] = g(f"ap_{skl}"); s["ap_melee"] = g(f"ap_melee_{skl}"); s["unstop_melee"] = g(f"unstop_melee_{skl}")
     s["shield_off"] = g(f"shield_off_{skl}")
     s["shield_bonus"] = np.where(s["shield_off"], 0, g("shield_bonus_start"))
+    _z = np.zeros_like(s["shield_off"], dtype=bool)
+    s["cguard"] = (g("cleave_guard") if "cleave_guard" in P else _z) & ~s["shield_off"]          # College of Arms: Immune Cleave with a Shield (Dec 18 2026)
+    s["cguard_df"] = (g("cleave_guard_df") if "cleave_guard_df" in P else _z) & ~s["shield_off"]   # Pavisiers' Yard: ...in Defensive Formation
     s["swall"] = (g("shield_wall") if "shield_wall" in P else np.zeros_like(s["shield_off"], dtype=bool)) & ~s["shield_off"]   # Pavisiers' Yard
     s["tbh"] = np.where(s["shield_off"], 0, g("shield_tbh_penalty_start"))      # what the OPPONENT suffers
     s["th_self"] = np.where(s["shield_off"], 0, g("shield_th_penalty_start"))
@@ -78,6 +81,7 @@ def _side(P, RP, skl, me, opp_P):
     s["rp1"] = g(f"{skl}_Riposte_p1") if f"{skl}_Riposte_p1" in P else np.zeros_like(g(f"{skl}_Deadly"), dtype=bool)   # Riposte +1
     s["foe_parry"] = g(f"foe_parry_{skl}") if f"foe_parry_{skl}" in P else np.zeros_like(s["ranged"], dtype=np.int64)
     s["negrip"] = g(f"{skl}_Negate_Riposte")   # Negate Riposte (e.g. a Holding): the defender cannot Riposte its Strikes
+    s["artic"] = g("Articulated") if "Articulated" in P else np.zeros_like(s["ranged"], dtype=bool)   # armour Save floor (Dec 18 2026)
     s["fluted"] = g("fluted") if "fluted" in P else np.zeros_like(s["ranged"], dtype=bool)   # armor: incoming AP -1
     s["unw_active"] = s["unw"] & ~s["imunw"]
     rp = RP[skl]
@@ -95,6 +99,9 @@ def _cas_per_strike(def_s, atk_s, save_t, deadly_frac, atk_unstop, atk_ranged, a
     sc = np.where(cap, np.minimum(save_t, CAP_THR), save_t)
     dsc_raw = save_t + DEADLY_AP + deadly_shift   # deadly_shift: Fluted after Deadly (AP 0 case)
     dsc = np.where(cap, np.minimum(dsc_raw, CAP_THR), dsc_raw)
+    if "artic" in def_s:   # Articulated: the Save can't be worse than ARTICULATED_SAVE+ (normal and Deadly)
+        sc = np.where(def_s["artic"], np.minimum(sc, _cp._ARTIC_SAVE), sc)
+        dsc = np.where(def_s["artic"], np.minimum(dsc, _cp._ARTIC_SAVE), dsc)
     auto_pass = save_t < _AP
     # parry thresholds
     no_rip = atk_deflect | atk_ranged | atk_negrip   # Ranged / Negate Riposte block Riposte; only a Deflect tag worsens Parry
@@ -133,7 +140,7 @@ def _cas_per_strike(def_s, atk_s, save_t, deadly_frac, atk_unstop, atk_ranged, a
     return cas, rip
 
 
-def _strike_dice(tt, s):
+def _strike_dice(tt, s, clv_block=None):
     """(strikes per die, Deadly fraction of those strikes) for to-Strike tt (pairs x 6 x 6)."""
     auto = tt < _AP
     ph = np.where(auto, 1.0, _p_ge(tt))
@@ -141,6 +148,8 @@ def _strike_dice(tt, s):
     pc = np.where(auto, _p_ge(crit), _p_ge(np.maximum(tt, crit)))        # strike AND proc
     ph0, pc0 = ph, np.minimum(pc, 0.999)                                    # one extra (Cleave) die
     clv = s["cleave"][:, None, None]
+    if clv_block is not None:
+        clv = clv & ~clv_block                 # defender Immune Cleave in that Tactic cell
     # Cleave chains: each proc rolls an extra die, and an extra die that procs rolls another, so a proc
     # brings 1 / (1 - pc0) extra dice on average: ph0 / (1 - pc0) extra Strikes, pc0 / (1 - pc0) of them procs.
     strikes = ph + np.where(clv, pc * ph0 / (1 - pc0), 0.0)
@@ -191,8 +200,11 @@ def payoff(Pa, Pb, RP, skl, a_bi, b_bi, tab, front_cap, reserve_cap):
 
     a_tt = to_strike(A, B, aTH, a_trip)
     b_tt = to_strike(B, A, bTH, b_trip)
-    a_str, a_df = _strike_dice(a_tt, A)
-    b_str, b_df = _strike_dice(b_tt, B)
+    # Immune Cleave (Shield Equipped): College of Arms always, Pavisiers' Yard only in the defender's Defensive Formation cells
+    B_cimm = x(B["cguard"]) | (x(B["cguard_df"]) & _dfa[None, None, :])
+    A_cimm = x(A["cguard"]) | (x(A["cguard_df"]) & _dfa[None, :, None])
+    a_str, a_df = _strike_dice(a_tt, A, B_cimm)
+    b_str, b_df = _strike_dice(b_tt, B, A_cimm)
     # saves: defender armour - attacker AP - defender shield - defender's Tactic TS
     # (Fluted defender: incoming AP -1 toward 0; Deadly gets the after-Deadly shift)
     b_sv = x(B["armor"]) - _cp.fluted_ap(A_ap, B_fl) - x(B["shield_bonus"]) - bTS

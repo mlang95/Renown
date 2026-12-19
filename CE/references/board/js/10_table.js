@@ -451,9 +451,12 @@ const AA={
       else if(k==="h"){const x=(b.placed||[]).find(y=>String(y.id)===v);if(x){x.dmg=REPAIR_T;delete x.rep;delete x.shut;x.dmgBy=dmgMark({by:c.o.name,pid:String(c.o.id)});c.log(c.o.name+" razes "+c.q.name+"'s "+x.name+" · "+settName(c.q,x.sid)+" (Damaged: inactive until Repaired)");}}
       else{b.idmg=b.idmg||{};b.idmg[v]=REPAIR_T;if(b.irep)delete b.irep[v];if(b.ishut)delete b.ishut[v];b.idmgBy=b.idmgBy||{};b.idmgBy[v]=dmgMark({by:c.o.name,pid:String(c.o.id)});c.log(c.o.name+" razes "+c.q.name+"'s "+v+" (Damaged: inactive until Repaired)");}
       const rx=facHit(b,"raze_extort");if(rx){const t=extortGold({b:c.o.board},{b},+rx[1],c.q.board.faction);c.log(c.q.name+" ("+c.q.board.faction+") extorts "+t.toLocaleString()+" from "+c.o.name);}}},
-  "Destabilize":{tgt:"player",sub:(o,q)=>(q.board.settlements||[]).filter(st=>!BST().dest[q.id+":"+st.id]).map(st=>({v:String(st.id),label:(st.name||st.tier)+" · tax "+settTax(q.board,st).toLocaleString()})),
-    run:c=>{BST().dest[c.q.id+":"+c.sub]={by:String(c.o.id)};c.log("Next Winter: "+settName(c.q,c.sub)+"'s tax income goes to "+c.o.name);
-      if(Object.keys(BST().dest).some(k=>k.startsWith(c.q.id+":")&&k!==c.q.id+":"+c.sub))c.flag("Several Destabilizes on "+c.q.name+": highest Cunning chooses first; ties split the Extort");}},
+  // Dec 17 2026 (designer): a Settlement may be Destabilized more than once; in Winter the highest Cunning collects it, a tie the first (destPick)
+  "Destabilize":{tgt:"player",sub:(o,q)=>(q.board.settlements||[]).map(st=>{const x=BST().dest[q.id+":"+st.id],w=x&&destPick(x);
+      return {v:String(st.id),label:(st.name||st.tier)+" · tax "+settTax(q.board,st).toLocaleString()+(w?" · Destabilized by "+destWho(w):"")};}),
+    run:c=>{const k=c.q.id+":"+c.sub,B=BST(),x=B.dest[k];
+      if(x&&destClaims(x).length){x.alt=(x.alt||[]).concat([{by:String(c.o.id)}]);const w=destPick(x);c.log("Next Winter: "+settName(c.q,c.sub)+" is Destabilized more than once · highest Cunning collects (now "+destWho(w)+")");}
+      else{B.dest[k]={by:String(c.o.id)};c.log("Next Winter: "+settName(c.q,c.sub)+"'s tax income goes to "+c.o.name);}}},
   // Sabotage: a player's Army, or (no player target) a Bandit Army — "b:<camp hex>"; its Extort comes out of that camp's treasury
   "Sabotage":{tgt:"player",opt:true,optLabel:"a Bandit Army",subNone:o=>banditArmyKeys().map(k=>({v:"b:"+k,label:"Bandit Army @ "+k+" ("+(+mapState().camps[k].n)+" Retinues)"})),
     sub:(o,q)=>{const M=mapState(),L=[];Object.keys(M.cells).forEach(k=>{const x=M.cells[k];if(x.type!=="Army"||String(x.player)!==String(q.id)||x.blocked)return;const a=cellArmy(k).a;L.push({v:"c:"+k,label:(a?(a.label||"Army "+a.id):"Army")+" @ "+k});});
@@ -472,10 +475,10 @@ const AA={
   "Convert":{tgt:"player",elig:(o,q)=>convertWhyNot(o,q),
     run:c=>{const r=convertStart(c.o,c.q);if(r.err){c.flag("Convert: "+r.err+" — no effect");return;}
       c.log(c.o.name+" begins to Convert "+c.q.name+"'s "+(r.st.name||r.st.tier)+" · Convert Timer "+r.n);}},
-  "Sacred War":{tgt:"player",elig:(o,q)=>AA["Declare War"].elig(o,q),
-    run:c=>{const x=topPair(c.o,c.q);if(x){x.war=true;x.sacredWar=true;x.trade=false;x.nap=false;}c.log(c.o.name+" and "+c.q.name+" are At War (Sacred War); their treaties end");warOnFac(c);
+  "Sacred War":{tgt:"player",elig:(o,q)=>AA["Declare War"].elig(o,q)||(swOneOnly(o)&&swDeclared(o).length?"already on a Sacred War":""),
+    run:c=>{const x=topPair(c.o,c.q);if(x){x.war=true;x.sacredWar=true;x.swBy=String(c.o.id);x.trade=false;x.nap=false;}c.log(c.o.name+" and "+c.q.name+" are At War (Sacred War); their treaties end");warOnFac(c);
       if(typeof aiOn==="function"&&aiOn(c.o)&&typeof aiMove==="function"){const r=aiMove(c.o);c.log(c.o.name+" (Sacred War): Prowess action · "+aiMoveAct(r)+" · "+r);}   // Dec 10 2026: the AI takes the Prowess action (was a flag only)
-      else c.flag("Perform a Prowess action with one of your Armies");c.flag("Sacred War restrictions (no treaties, negotiation or tribute between you) aren't tracked");}},
+      else c.flag("Perform a Prowess action with one of your Armies");}},
   "Improve":{tgt:"none",sub:o=>improveOpts(o),run:c=>runImprove(c)},
   "Build":{tgt:"none",sub:o=>buildOpts(o),place:(o,sub)=>buildPlaces(o,sub),run:c=>runBuild(c)},
   "Settle":{tgt:"none",run:c=>runSettle(c)},
@@ -485,7 +488,7 @@ const AA={
     const n=+((/by (\d+)/i.exec(((DATA.actions||{}).Expedite||{}).effect||"")||[])[1])||2;c.log(c.o.name+" expedites: "+cutBuildTimer(T.ref,n));}},
   "Sign Treaty":{tgt:"player",run:c=>c.flag("Agree a treaty with "+c.q.name+", then set it in the Diplomacy panel (Realm)")},
   "Negotiate":{tgt:"player",run:c=>c.flag("Agree terms with "+c.q.name+" and apply them by hand")},
-  "End Treaty":{tgt:"player",elig:(o,q)=>{const x=effPair(o.id,q.id);return !(x.trade||x.nap)?"no Trade Agreement or NAP":x.truce>0?"truce "+x.truce:"";},
+  "End Treaty":{tgt:"player",elig:(o,q)=>{const x=effPair(o.id,q.id);return x.sacredWar?"Sacred War":!(x.trade||x.nap)?"no Trade Agreement or NAP":x.truce>0?"truce "+x.truce:"";},
     sub:(o,q)=>{const x=effPair(o.id,q.id),L=[];if(x.trade)L.push({v:"trade",label:"Trade Agreement"});if(x.nap)L.push({v:"nap",label:"Non-Aggression Pact (truce "+TRUCE_LEN+")"});return L;},
     run:c=>{const x=topPair(c.o,c.q);if(!x)return;if(c.sub==="trade"){x.trade=false;c.log("Trade Agreement with "+c.q.name+" ends");}
       else if(c.sub==="nap"){x.nap=false;x.truce=TRUCE_LEN;c.log("NAP with "+c.q.name+" ends · Truce Timer "+TRUCE_LEN);}}},
@@ -617,6 +620,9 @@ function milJoin(c,o,q){const d=diplo(),g=d.member[topSuz(o.id)];if(!g||(d.allia
 function warBreach(o,q,why){if(!o||!q||alliedP(o,q))return false;const x=topPair(o,q);if(!x||x.war)return false;x.nap=false;x.truce=0;
   const L=[],c={o,q,log:m=>L.push(m),flag:m=>L.push("⚑ "+m)};warOn(c,o,q,true);warOnFac(c);milJoin(c,o,q);
   [o,q].forEach(p=>noteAdd(p,o.name+" Declares War on "+q.name+" ("+why+"): "+L.join(" · ")));return true;}
+// Sacred War (Dec 17 2026): the ones p declared and still on; one at a time unless p's Heritage lifts the cap ("no cap on active Sacred Wars")
+function swDeclared(p){return D.players.filter(q=>!sameP(q,p)&&(()=>{const x=effPair(p.id,q.id);return x.war&&x.sacredWar&&String(x.swBy||"")===String(p.id);})());}
+function swOneOnly(p){const f=(typeof FAC!=="undefined"&&FAC[(p.board||{}).faction||""])||null;return !(f&&/no cap on active Sacred Wars/i.test(JSON.stringify(f)));}
 function warOn(c,o,q,cascade){const x=topPair(o,q);if(!x)return;if(!x.war)chron("war",{player:o.name,other:q.name,key:pk(topSuz(o.id),topSuz(q.id))});x.war=true;x.sacredWar=false;x.trade=false;c.log(o.name+" and "+q.name+" are At War"+(x.trade===false?"":""));
   if(!cascade)return;const d=diplo(),g=d.member[topSuz(q.id)];if(g&&(d.alliances[g]||{}).type==="Defensive")allyGroup(g).forEach(m=>{if(sameP(m,q)||sameP(m,o))return;const y=topPair(o,m);if(y&&!y.war){y.war=true;y.sacredWar=false;y.trade=false;c.log(m.name+" (Defensive Alliance) is At War with "+o.name);}});}
 // Grand Vizier: "Players may not target you with Cunning actions if your Cunning value is higher" — a Holding may unlock it

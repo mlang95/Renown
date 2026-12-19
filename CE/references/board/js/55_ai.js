@@ -194,6 +194,7 @@ function aiImprovePick(p){const L=improveOpts(p).filter(o=>o.v!=="hand");if(!L.l
 
 // ---- treaties: only between two AI seats, and only when the target would accept ----
 function aiTreatyType(p,q){const x=effPair(p.id,q.id),pp=aiProfile(p)||{};
+  if(x.sacredWar)return null;   // Sacred War: no Treaty between them, Peace included
   if(x.war)return aiWarGoing(p,q)?null:"Peace Treaty";   // a war still going its way isn't given up at the first Diplomacy Phase
   if(!x.trade&&hasRoad(p.id)&&hasRoad(q.id)&&aiTend(p).trade>=0.5)return "Trade Agreement";   // a high-Craft seat wants trade first
   if(pp.prowess_coded&&(aiProfile(q)||{}).prowess_coded&&!alliedP(p,q)){
@@ -271,7 +272,7 @@ function aiKit(p){const key=[tTurn(),currentEra(),withBoard(p.board,()=>Object.k
   const rets=Object.keys(EQ.retinues).filter(n=>u.retinues.has(n)&&impOK(["retinue:"+n]));if(!rets.length)rets.push("Levy");
   const wOK=n=>{const it=EQ.weapons[n];return !EQ.prof2hOf[n]&&(tierOK(it.tier,u.wTiers)||u.anyTier.has(n))&&reqMet(it,u)&&weaponUnlockMet(n,u)&&lanceOnlyOK(n,u,true)&&impOK(["tier:"+it.tier,"anytier:"+n]);},is2H=n=>(EQ.weapons[n].tags||[]).includes("2H");
   const W=Object.keys(EQ.weapons).filter(wOK);if(!W.length)W.push("Farm Tools");
-  const armor=Object.keys(EQ.armors).filter(n=>n==="Cloth"||(u.armors.has(n)&&impOK(["armor:"+EQ.armors[n].tier]))).sort((a,b)=>(+EQ.armors[a].save||99)-(+EQ.armors[b].save||99))[0]||"Cloth";
+  const armor=Object.keys(EQ.armors).filter(n=>n==="Cloth"||(u.armors.has(n)&&impOK(["armor:"+EQ.armors[n].tier]))).sort((a,b)=>((+EQ.armors[a].save||99)-(+EQ.armors[b].save||99))||((EQ.tiers||[]).indexOf(EQ.armors[b].tier)-(EQ.tiers||[]).indexOf(EQ.armors[a].tier)))[0]||"Cloth";   // ties: the higher Tier (Articulated Plate over Full Plate, Dec 18 2026)
   const st=unlockedShieldTiers(u),bestSh=(Object.keys(EQ.shields).filter(k=>k!=="null"&&u.shields&&tierOK(EQ.shields[k].tier,st)&&impOK(["shield:"+EQ.shields[k].tier]))
     .sort((a,b)=>(+EQ.shields[b].save_bonus||0)-(+EQ.shields[a].save_bonus||0)||ti(EQ.shields[b].tier)-ti(EQ.shields[a].tier))[0]||"None");
   const ref=aiBanditRef(),full=+EQ.army_max||25;let best=null;
@@ -285,7 +286,7 @@ function aiRetStrength(p,n){const k=aiKit(p);return aiWinChance({retinue:n,weapo
 // a newly raised Army (not yet outfitted) takes the kit; its Endurance starts at the new Retinue's
 function aiGearRank(kind,n){const T=EQ.tiers||[],ti=t=>t==null?-1:T.indexOf(t);
   if(kind==="weapon"){const w=EQ.weapons[n]||{};return ti(w.tier)*100-(+w.ap||0);}
-  if(kind==="armor"){const a=EQ.armors[n]||{};return 100-(+a.save||99);}
+  if(kind==="armor"){const a=EQ.armors[n]||{};return (100-(+a.save||99))*100+ti(a.tier);}   // ties: the higher Tier
   const sh=EQ.shields[n==="None"?"null":n]||{};return n==="None"?-1:(+sh.save_bonus||0)*100+ti(sh.tier);}
 // a newly raised Army takes the full kit (its Retinue, Endurance and upkeep included); an existing Army is re-equipped whenever
 // better gear of its kind is unlocked — weapon, armour and Shield only, never its Retinue type, and never mid-Battle
@@ -349,7 +350,7 @@ function aiHitRate(x,y){const r=EQ.retinues[x.ret]||{},w=x.wo||EQ.weapons[x.w]||
   const tag=(L,re)=>{for(const t of L||[]){const m=String(t).match(re);if(m)return m[1]!=null?+m[1]:1;}return 0;};
   const shielded=tag(ys.tags,/^Shielded(?: (\d+))?$/),hook=(ys.tags||[]).includes("Immune Hook")?0:tag(w.tags,/^Hook (\d+)$/);
   const toHit=Math.min(F,(+r.to_hit||6)+Math.max(0,shielded-hook));
-  const need=(+(EQ.armors[y.ar]||{}).save||F)-(+w.ap||0)-(+ys.save_bonus||0);           // AP is negative: it raises what the Save needs
+  const yA=EQ.armors[y.ar]||{},RCx=DATA.rulesConst||{},need0=(+yA.save||F)-(+w.ap||0)-(+ys.save_bonus||0),need=RCx.ARTICULATED&&(yA.tags||[]).includes(RCx.ARTICULATED)?Math.min(need0,+RCx.ARTICULATED_SAVE||8):need0;   // Articulated: Save floor           // AP is negative: it raises what the Save needs
   return Math.max(0,Math.min(1,(F+1-toHit)/F))*(1-Math.max(0,Math.min(1,(F+1-need)/F)));}
 function aiFightValue(a,b){const x=aiKitOf(a),y=aiKitOf(b),fx=Math.min(x.n,10),fy=Math.min(y.n,10);
   return (aiHitRate(x,y)*fx*x.n+1e-9)/(aiHitRate(y,x)*fy*y.n+1e-9);}
@@ -697,8 +698,14 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
           monuments:mons.has(n)||n===mon?1:cs?Math.max(0.4,0.7+0.3*cs.frac-0.15*cs.rank):aiMonOff(p,n),
           bandits:gear||(cs&&(aiGearChain(p)||{}).t===cs.t)?Math.min(1.3,(s.pr.prowess_coded?0.6:0.4)+0.6*s.bthreat+0.8*s.gearNeed):0,diplomacy:gear&&(s.war.length||s.pr.prowess_coded)?0.6:0},
         why:(mons.has(n)?"Monument ":cs?"chain to "+cs.t+": ":"Build ")+n+" (net "+net+"/turn"+(po?", PO "+(po>0?"+":"")+po+"/turn":"")+(gear?", unlocks "+gear:"")+(rides?", rides free":"")+(armyCut?", cuts Army upkeep":"")+")"});});}
-  {const L=improveOpts(p).filter(o=>o.v!=="hand"),w=L.find(o=>o.v.startsWith("w:")&&!o.wb),ip=aiImprovePick(p);
-    if(w)add("Industry","Improve",{sub:w.v,cost:actCost("Improve",w.v,p).gold,serves:{edicts:1,infra:0.8},why:"Wonder "+w.v.slice(2)+" (Renown)"});
+  {const L=improveOpts(p).filter(o=>o.v!=="hand"),ip=aiImprovePick(p);
+    // every Wonder it can start (one at a time; Dec 18 2026, designer: was only the first in the list): Renown, plus what its text does
+    L.filter(o=>o.v.startsWith("w:")&&!o.wb).forEach(o=>{const n=o.v.slice(2),t=String((WON[n]||{}).effect_raw||(WON[n]||{}).effect||""),e={edicts:1,infra:0.8};
+      const fl=efxOf("w:"+n,"po_floor")[0];if(fl)e.faith=Math.min(1.2,Math.max(0,(+fl[1]||0)-(+s.po||0))/4);   // a Public Order floor: worth the gap under it
+      if(/Trade Partner|Tax|Craft/i.test(t)||new RegExp(UPKEEP()+"\\s*-","i").test(t))e.economy=s.econ*0.7;
+      if(/Influence|Envoy|Endorse/i.test(t))e.diplomacy=0.4;
+      if(/Speed|Siege Timer|Immune Panic/i.test(t))e.diplomacy=Math.max(e.diplomacy||0,s.war.length?0.6:0.2);
+      add("Industry","Improve",{sub:o.v,cost:actCost("Improve",o.v,p).gold,serves:e,why:"Wonder "+n+" (Renown"+(e.faith?", Public Order floor "+fl[1]:"")+")"});});
     // every Infrastructure option, scored by what its own text does: Garrisons / Keeps / Walls / Bandit Authority answer the
     // Bandit threat; Craft / tax / trade / upkeep the economy; Faith; Influence and Envoys
     L.filter(o=>o.v.startsWith("i:")).forEach(o=>{const n=o.v.slice(2),t=String((INFRA[n]||{}).effect_raw||""),e={infra:0.6},ci=CN.get(n);
@@ -1038,17 +1045,18 @@ function aiEdgeDist(g,k){const a=hk(k),W=+g.width,H=+g.height;let d=1e9;
   for(let c=0;c<W;c++)for(const r of [0,H-1])d=Math.min(d,hexDist(a,[c,r]));
   for(let r=0;r<H;r++)for(const c of [0,W-1])d=Math.min(d,hexDist(a,[c,r]));return d;}
 function aiClearOutlaw(p){const M=mapState(),own=terrOwners();Object.keys(M.outlaw||{}).forEach(k=>{if(M.outlaw[k]===true&&own[k]&&own[k].has(String(p.id)))delete M.outlaw[k];});}
-// the Town: in the seat's start zone, near the board edge and on / beside Hills, far from the other seats; then autoDeploy's
-// Hamlet + Outlaw Country; a layout that raises a Setup flag is undone and the next spot tried
-function aiDeploy(p){const M=mapState(),g=M.grid;if(!g)return false;const V=decodeGrid(g),seat=seated(),i=seat.findIndex(q=>sameP(q,p));
-  const zones=(g.start_zones||[]).slice().sort((a,b)=>a.seat-b.seat),z=zones[i]||null;
+// the Town (Dec 15 2026): on a Hill within CAPITAL_EDGE_RANGE of the edge - the map's starting-zone Hills first (they have room for the
+// whole setup), as far as it can get from the Towns already placed; zones aren't seats. Then autoDeploy's Hamlet + Outlaw Country;
+// a layout that raises a Setup flag is undone and the next spot tried
+function aiDeploy(p){const M=mapState(),g=M.grid;if(!g)return false;const V=decodeGrid(g);
   const land=k=>{const h=V.hex[k];return !!h&&h.t!=="water"&&h.t!=="mountain"&&!terrBlocked(h.t);};
-  const others=mapSetts().filter(x=>x.cell.type==="Town"&&String(x.cell.player)!==String(p.id)).map(x=>hk(x.k)).concat(zones.filter((_,j)=>j!==i&&j<seat.length).map(x=>x.anchor));
-  const ce=RC.CAPITAL_EDGE_RANGE!=null?+RC.CAPITAL_EDGE_RANGE:99,towns=new Set(((z&&z.towns)||[]).map(x=>x.join(",")));
-  const nearHill=k=>V.hex[k]&&V.hex[k].hill?2:hexNb(k).some(n=>V.hex[n]&&V.hex[n].hill)?1:0;
-  const pool=z?((z.hexes||[]).map(x=>x.join(",")).concat([...towns])):Object.keys(V.hex);
-  const cand=[...new Set(pool)].filter(k=>land(k)&&hexFree(k)&&aiEdgeDist(g,k)<=ce)
-    .map(k=>({k,s:nearHill(k)*1.5-aiEdgeDist(g,k)*0.8+(others.length?Math.min(99,...others.map(a=>hexDist(hk(k),a))):0)*0.25+(towns.has(k)?1:0)+Math.random()*0.1})).sort((a,b)=>b.s-a.s);
+  const others=mapSetts().filter(x=>x.cell.type==="Town"&&String(x.cell.player)!==String(p.id)).map(x=>hk(x.k));
+  const ce=RC.CAPITAL_EDGE_RANGE!=null?+RC.CAPITAL_EDGE_RANGE:99,towns=new Set((g.start_zones||[]).flatMap(z=>(z.towns||[]).map(x=>x.join(","))));
+  const gap=k=>others.length?Math.min(99,...others.map(a=>hexDist(hk(k),a))):12,sm=+RC.SETTLE_MIN_RANGE||4;
+  let cand=Object.keys(V.hex).filter(k=>V.hex[k].hill&&land(k)&&hexFree(k)&&aiEdgeDist(g,k)<=ce&&gap(k)>=sm)
+    .map(k=>({k,s:(towns.has(k)?4:0)+Math.min(gap(k),12)*0.5-aiEdgeDist(g,k)*0.2+Math.random()*0.6})).sort((a,b)=>b.s-a.s);
+  if(!cand.length)cand=Object.keys(V.hex).filter(k=>land(k)&&hexFree(k)&&aiEdgeDist(g,k)<=ce)   // no free Hill: the best open spot, flagged
+    .map(k=>({k,s:Math.min(gap(k),12)*0.5-aiEdgeDist(g,k)*0.2+Math.random()*0.1})).sort((a,b)=>b.s-a.s);
   const bad=()=>charterFlags(p).filter(f=>/^(Setup|Settle)/.test(f)).length>0;
   const undo=k=>{const h=mapSetts().find(x=>String(x.cell.player)===String(p.id)&&x.cell.type==="Hamlet");aiClearOutlaw(p);if(h)delete M.cells[h.k];delete M.cells[k];syncMapTiers();};
   for(const c of cand.slice(0,12)){M.cells[c.k]={type:"Town",player:p.id};pinNewCell(p,c.k);syncMapTiers();
@@ -1065,7 +1073,7 @@ function aiSetupTick(p){const b=p.board,a=ageRec();let ch=false;
   if(!b.culture){const used=new Set(D.players.map(q=>q.board.culture).filter(Boolean)),L=Object.keys(RC.AI_PROFILES||{}).filter(c=>!used.has(c));
     if(L.length){b.culture=L[Math.floor(Math.random()*L.length)];ch=true;}}
   if(a&&!a.rising&&!b.ageRising){const d=aiLean(p)[0]||"Industry";b.ageRising=d;ch=true;}
-  if(!b.faction&&b.culture){const fs=[...(cultureFactions(b)||Object.keys(FAC))],fn=fs[Math.floor(Math.random()*fs.length)];
+  if(herOn()&&!b.faction&&b.culture){const fs=[...(cultureFactions(b)||Object.keys(FAC))],fn=fs[Math.floor(Math.random()*fs.length)];
     if(fn){const pS=S;S=b;try{setFaction(fn);}finally{S=pS;}aiNote(p,"Setup: faction "+fn);ch=true;}}
   if(!setupOn())return ch;
   const st=mapSetts().filter(x=>String(x.cell.player)===String(p.id));
@@ -1084,6 +1092,7 @@ function aiSettleWant(p,V,k){return 0;}   // extra site score (59a_ai_warmachine
 // Dec 4 2026: a legal Village site under the Settle rule — Grassland, free, outside and Range OUTLAW_BUFFER_RANGE+ from Outlaw Country,
 // not Mountains / Water, Range SETTLE_MIN_RANGE+ from every Settlement, in the Province or an Army's Presence (settleWhere)
 function aiSettleOK(p,V,k){const M=mapState(),h=V.hex[k];if(!h||h.t!=="plains"||!hexFree(k)||M.outlaw[k]||terrainBlock(p,k,"settle"))return false;
+  if(!hexNb(k).some(n=>{const x=V.hex[n];return !!x&&x.t==="plains"&&hexFree(n);}))return false;   // Dec 15 2026: room for its Ward (Grassland within Range 1)
   const ob=+RC.OUTLAW_BUFFER_RANGE||0;if(ob>0&&Object.keys(M.outlaw).some(o=>hexDist(hk(o),hk(k))<ob))return false;return !settleWhere(p,k);}
 // Dec 10 2026: a Settle planned at Declare (or a spare Envoy copying it) is checked again when performed: under the Era cap now,
 // no Village of this seat still waiting for its hex, and a legal site free (was: a second Settle went over the cap or found no site)

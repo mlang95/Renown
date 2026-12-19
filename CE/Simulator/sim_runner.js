@@ -107,10 +107,20 @@ function shuffle(L, rnd) { L = L.slice(); for (let i = L.length - 1; i > 0; i--)
         jobs.push({ id: base + k, seed: j.seed, cfg: Object.assign({}, j.cfg, { game: base + k, hard: [], pair: k, mirrorOf: j.cfg.hard }) }); } }
   }
   if (LU) players.splice(0, players.length, ...[...new Set(jobs.map(j => j.cfg.players))].sort((x, y) => x - y));   // --lineups: the sizes actually dealt
-  fs.writeFileSync(path.join(out, "config.json"), JSON.stringify({ tag, wild: A.wild !== "0", hardcore: A.hardcore === "1", banditOpts: BOPTS, wildSpawn: A["wild-spawn"] !== "0", banditGrowth: A["bandit-growth"] != null ? +A["bandit-growth"] : null, works: A.works != null ? +A.works : null, seasons: A.seasons ? JSON.parse(fs.readFileSync(A.seasons, "utf8")) : null, board, boardMtime: fs.statSync(board).mtimeMs, players, maps, games, turns, seed, workers, cultures, age: A.age || "random", hard: hardMode, mirror: A.mirror === "1", lineups: LU ? [...new Set(jobs.map(j => j.cfg.lineup))] : null, plans: PLANS ? planNames : null, planDeal: PLANS ? (A["plan-deal"] || "fit") : null, jobs: jobs.length, started: new Date().toISOString() }, null, 2));
+  // --resume 1: keep the games already in games.jsonl (same --seed gives the same job list) and run only the rest
+  let resumed = 0;
+  if (A.resume === "1" && fs.existsSync(path.join(out, "games.jsonl"))) {
+    const keep = [], ids = new Set();
+    for (const ln of fs.readFileSync(path.join(out, "games.jsonl"), "utf8").split("\n")) { if (!ln.trim()) continue;
+      try { const r = JSON.parse(ln); if (r && r.cfg && !ids.has(r.cfg.game)) { ids.add(r.cfg.game); keep.push(ln); } } catch (e) {} }
+    fs.writeFileSync(path.join(out, "games.jsonl"), keep.length ? keep.join("\n") + "\n" : "");
+    resumed = ids.size; jobs.splice(0, jobs.length, ...jobs.filter(j => !ids.has(j.id)));
+  }
+  if (!resumed) fs.writeFileSync(path.join(out, "config.json"), JSON.stringify({ tag, wild: A.wild !== "0", hardcore: A.hardcore === "1", banditOpts: BOPTS, wildSpawn: A["wild-spawn"] !== "0", banditGrowth: A["bandit-growth"] != null ? +A["bandit-growth"] : null, works: A.works != null ? +A.works : null, seasons: A.seasons ? JSON.parse(fs.readFileSync(A.seasons, "utf8")) : null, board, boardMtime: fs.statSync(board).mtimeMs, players, maps, games, turns, seed, workers, cultures, age: A.age || "random", hard: hardMode, mirror: A.mirror === "1", lineups: LU ? [...new Set(jobs.map(j => j.cfg.lineup))] : null, plans: PLANS ? planNames : null, planDeal: PLANS ? (A["plan-deal"] || "fit") : null, jobs: jobs.length, started: new Date().toISOString() }, null, 2));
+  if (resumed) console.log(`resume: ${resumed} games kept`);
   console.log(`${jobs.length} games · players ${players.join(",")} · ${maps.length} map(s) · ${turns} turns · ${workers} workers → ${out}`);
 
-  const sink = fs.createWriteStream(path.join(out, "games.jsonl"));
+  const sink = fs.createWriteStream(path.join(out, "games.jsonl"), { flags: resumed ? "a" : "w" });
   let next = 0, done = 0, errs = 0; const t0 = Date.now();
   await new Promise(resolve => {
     const pool = [];

@@ -96,7 +96,8 @@ const HUD_ICON={
   edicts:'<svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2 L11 7 L16 7 L12 10 L13.5 15 L9 12 L4.5 15 L6 10 L2 7 L7 7 Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'};
 
 // the card pixel icons (card_icons.py) replace the line icons; Edicts, Armies, Settlements, Renown and Public Order picked Dec 13 2026
-{const I=DATA.icons||{};[["gold","gold"],["infl","influence"],["po","public_order"],["craft","craft"],["env","edict"],["armies","army"],["setts","settlement"],["edicts","renown"],["extort","extort"]].forEach(([k,n])=>{if(I[n])HUD_ICON[k]=I[n];});}
+function hudIconsFromData(){const I=DATA.icons||{};[["gold","gold"],["infl","influence"],["po","public_order"],["craft","craft"],["env","edict"],["armies","army"],["setts","settlement"],["edicts","renown"],["extort","extort"]].forEach(([k,n])=>{if(I[n])HUD_ICON[k]=I[n];});}
+hudIconsFromData();   // Dec 15 2026: a function, so the Atlas map style can swap the icon set (61_atlas.js)
 function domIcon(d){return (DATA.icons||{})[d]||"";}
 
 // ---- the turn ribbon (Turn, Season, Era, Host, phase and its steps) and the resource strip float over the map in map-first ----
@@ -160,7 +161,8 @@ function mfZoomAt(dir,cx,cy){const box=document.getElementById("rlMap"),sv=box&&
   const fitS=Math.min(br.width/vb.width,br.height/vb.height);
   let s,ox,oy;if(MAPZ.fit){s=Math.min(sr.width/vb.width,sr.height/vb.height);ox=sr.left;oy=sr.top+(sr.height-vb.height*s)/2;}else{s=sr.width/vb.width;ox=sr.left;oy=sr.top;}
   const mx=(cx-ox)/s,my=(cy-oy)/s,ns=dir==="fit"?0:s*(Math.abs(dir)<1?(dir>0?1+dir:1/(1-dir)):(dir>0?1.25:0.8));
-  if(ns<=fitS*1.02)MAPZ.fit=true;else{MAPZ.fit=false;MAPZ.z=Math.min(4,Math.round(ns*100)/100);}
+  const cross=(s<fitS*.98&&ns>fitS*1.02)||(s>fitS*1.02&&ns<fitS*.98);   // zooming past fit stops on it once; below fit the map shrinks inside a margin (Dec 15 2026)
+  if(dir==="fit"||Math.abs(ns/fitS-1)<=.02||cross)MAPZ.fit=true;else{MAPZ.fit=false;MAPZ.z=Math.max(Math.round(fitS*30)/100,Math.min(4,Math.round(ns*100)/100));}
   try{localStorage.setItem("renown_mapz",JSON.stringify({z:MAPZ.z,fit:MAPZ.fit}));}catch(e){}
   render();
   if(!MAPZ.fit){const b2=document.getElementById("rlMap"),s2=b2&&b2.querySelector("svg.rmap");if(!s2)return;const r2=s2.getBoundingClientRect();

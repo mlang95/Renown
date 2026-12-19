@@ -162,8 +162,8 @@ function aiHardWorth(p,n){const r=R[n]||{},b=p.board,C=aiHardCfg(),T=SEAS_ORDER.
     else if(a.cat==="extort")g+=v*T*0.7;
     else if(a.cat==="build_timer")g+=v*C.wBuild;
     else if(a.cat==="speed")g+=v*C.wSpeed*(arm?1:0.3);
-    else if(a.cat==="other"){const x=/^Gold \+(\d+) per (Faith|Doubt|Craft)\b/i.exec(tx);if(x){const k=x[2].toLowerCase();
-      g+=+x[1]*(k==="craft"?(+m.craft||0)+1:Math.max(0,+m[k]||0)*T);}}});
+    else if(a.cat==="other"){const x=/^Gold \+(\d+) per (Faith|Doubt|Craft|Influence)\b/i.exec(tx);if(x){const k=x[2].toLowerCase();
+      g+=+x[1]*(k==="craft"?(+m.craft||0)+1:k==="influence"?influenceTotal(b)*T:Math.max(0,+m[k]||0)*T);}}});
   efxOf("h:"+n,"tax_plus").forEach(x=>{g+=(x[1]==="+"?1:-1)*(+x[2]||0)*(b.settlements||[]).filter(s=>settTax(b,s)>0).length;});   // Tax +X a year per tax-paying Settlement
   efxOf("h:"+n,"no_upkeep_tier").forEach(x=>{const t=String(x[1]).toLowerCase();
     Object.keys(b.infra||{}).forEach(i=>{if(b.infra[i]&&INFRA[i]&&String(INFRA[i].tier||"").toLowerCase()===t)g+=SE?winterInfraUp(i):(+INFRA[i].upkeep||0)*T;});});

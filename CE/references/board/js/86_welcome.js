@@ -51,7 +51,7 @@ function seatView(){const g=WEL.game||{},me=myClaimP(),add=!D.started&&!escOn()&
     '<div class="wl-foot">'+(me?'<button class="wl-go" data-wl="close">Enter</button>':'<button data-wl="watch">Watch</button>')+'</div>';}
 function culDetail(n,p,ed){const b=p.board,chosen=(cultureOf(b)||"")===n,H=heritagesFor(n);
   const row=(nm,sum)=>'<div class="wl-row"><b>'+esc(nm)+'</b>'+(sum?'<span class="note">'+esc(sum)+'</span>':'')+'</div>';
-  const her='<h4>Heritage</h4><div class="wl-hers">'+(H.length?H.map(f=>'<button class="wl-hr'+(b.faction===f&&chosen?" on":"")+'" data-wl="her" data-f="'+esc(f)+'"'+(ed?"":" disabled")+'>'+
+  const her=!herOn()?'':'<h4>Heritage</h4><div class="wl-hers">'+(H.length?H.map(f=>'<button class="wl-hr'+(b.faction===f&&chosen?" on":"")+'" data-wl="her" data-f="'+esc(f)+'"'+(ed?"":" disabled")+'>'+
       '<b>'+esc(f)+'</b>'+(FAC[f].summary?'<span class="wl-hs">'+esc(FAC[f].summary)+'</span>':'')+'</button>').join(""):'<span class="note">—</span>')+'</div>';
   const pick='<button class="wl-go" data-wl="choose"'+(ed&&!chosen?"":" disabled")+'>'+(chosen?"✓ "+esc(n||CUL_SELF):"Choose "+esc(n||CUL_SELF))+'</button>';
   if(!n)return '<div class="wl-dh">'+culHer("",p,44)+'<div><h3>'+esc(CUL_SELF)+'</h3></div>'+pick+'</div>'+her;

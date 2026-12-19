@@ -104,6 +104,8 @@ def pack_side(loadouts, is_attacker):
     P["shield_immune"] = np.array([a.shield_immune for a in armies], dtype=np.bool_)
     P["hook_immune"] = np.array([getattr(a, "hook_immune", False) for a in armies], dtype=np.bool_)   # Immune Hook (Heater)
     P["shield_wall"] = np.array([getattr(a, "shield_wall", False) for a in armies], dtype=np.bool_)   # Pavisiers' Yard
+    P["cleave_guard"] = np.array([getattr(a, "cleave_guard", False) for a in armies], dtype=np.bool_)         # College of Arms: Immune Cleave with a Shield (Dec 18 2026)
+    P["cleave_guard_df"] = np.array([getattr(a, "cleave_guard_df", False) for a in armies], dtype=np.bool_)   # Pavisiers' Yard: ...in Defensive Formation
     P["shield_bonus_start"] = np.array([a.shield_bonus_start for a in armies], dtype=np.int64)
     P["shield_tbh_penalty_start"] = np.array([a.shield_tbh_penalty_start for a in armies], dtype=np.int64)
     P["shield_th_penalty_start"]  = np.array([a.shield_th_penalty_start for a in armies], dtype=np.int64)
@@ -209,6 +211,7 @@ def pack_side(loadouts, is_attacker):
     # but stored per-phase for a uniform tflag() read.
     P["first_Planishing"]  = np.array([bool(a.planishing) for a in armies], dtype=np.bool_)
     P["normal_Planishing"] = np.array([bool(a.planishing) for a in armies], dtype=np.bool_)
+    P["Articulated"] = np.array([bool(getattr(a, "articulated", False)) for a in armies], dtype=np.bool_)   # armour Save floor (Dec 18 2026)
     # Defender Fluted (armor keyword): incoming AP -1 toward 0, after Deadly. Static per army.
     P["fluted"] = np.array([bool(getattr(a, "fluted", False)) for a in armies], dtype=np.bool_)
     # Keep the StaticArmy objects + tag sets around for regen/parry resolution per slot
@@ -329,7 +332,7 @@ def _roll_saves_batch(rng, n, save_target, n_strikes, deadly_strikes,
                       def_parry_improved=None, def_can_parry_shatter=None, atk_is_ranged=None,
                       def_fat=None, def_planishing=None, atk_has_deflect=None,
                       atk_ignores_tempered=None, rec_out=None, def_dual_wield=None,
-                      def_deadly_shift=0, atk_negate_riposte=None, def_riposte_plus=None, atk_parry_pen=0):
+                      def_deadly_shift=0, atk_negate_riposte=None, def_riposte_plus=None, atk_parry_pen=0, def_artic=None):
     """Batched saves via the SHARED kernel (combat_kernel._saves_kernel) and SHARED primitive
     math (combat_primitives). Identical rules to vectorized_combat — this is the C2 fix.
 
@@ -370,7 +373,7 @@ def _roll_saves_batch(rng, n, save_target, n_strikes, deadly_strikes,
 
     # ── SHARED primitive math (combat_primitives) — same code vectorized calls ──
     save_clip_arr, deadly_clip_arr, ap_arr = _cp.build_save_clips(
-        n, save_target, def_planishing, atk_ignores_tempered, def_deadly_shift)
+        n, save_target, def_planishing, atk_ignores_tempered, def_deadly_shift, def_artic)
     parry_thr_arr, deflect = _cp.build_parry_thr(
         n, def_parry_improved, atk_unstoppable, atk_is_ranged, atk_has_deflect, def_fat,
         False if atk_negate_riposte is None else atk_negate_riposte, atk_parry_pen)
@@ -427,7 +430,7 @@ def _riposte_chain_batch(rng, n, rip, recv, rip_side, max_depth=12):
         c, nxt = _roll_saves_batch(rng, n, D["save"], cur, zero, S["poison"], D["parry"], D["regen"], D["reroll"],
                                    atk_unstoppable=S["unstop"], def_riposte=D["riposte"],
                                    def_parry_improved=D["parry_bonus"], def_can_parry_shatter=D["riposte"],
-                                   def_fat=D["fat"], def_planishing=D["planishing"], rec_out=D["rec"],
+                                   def_fat=D["fat"], def_planishing=D["planishing"], def_artic=D.get("artic"), rec_out=D["rec"],
                                    def_dual_wield=D["dw"], atk_negate_riposte=S["negrip"], def_riposte_plus=D["rp1"])
         out[tgt] = out[tgt] + c
         cur = np.asarray(nxt, dtype=np.int64)
@@ -575,6 +578,9 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
     a_hasshield = tile(Pa["has_shield"]); b_hasshield = tile(Pb["has_shield"])
     a_shimm = tile(Pa["shield_immune"]); b_shimm = tile(Pb["shield_immune"])
     a_swall = tile(Pa["shield_wall"]); b_swall = tile(Pb["shield_wall"])
+    _zb = np.zeros(N, dtype=np.bool_)
+    a_cg = tile(Pa["cleave_guard"]) if "cleave_guard" in Pa else _zb; b_cg = tile(Pb["cleave_guard"]) if "cleave_guard" in Pb else _zb
+    a_cgdf = tile(Pa["cleave_guard_df"]) if "cleave_guard_df" in Pa else _zb; b_cgdf = tile(Pb["cleave_guard_df"]) if "cleave_guard_df" in Pb else _zb
     a_shbonus = tile(Pa["shield_bonus_start"]); b_shbonus = tile(Pb["shield_bonus_start"])
     # variant-B shield restoration inputs
     a_shinit = tile(Pa["shield_init"]); b_shinit = tile(Pb["shield_init"])
@@ -744,6 +750,8 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
         a_negtemp = tile(Pa[f"{skl}_NegateTempered"]); b_negtemp = tile(Pb[f"{skl}_NegateTempered"])
         a_negrip = tflag(Pa, skl, NEGATE_RIPOSTE); b_negrip = tflag(Pb, skl, NEGATE_RIPOSTE)
         a_planish = tile(Pa[f"{skl}_Planishing"]); b_planish = tile(Pb[f"{skl}_Planishing"])
+        a_artic = tile(Pa["Articulated"]) if "Articulated" in Pa else np.zeros(N, dtype=np.bool_)
+        b_artic = tile(Pb["Articulated"]) if "Articulated" in Pb else np.zeros(N, dtype=np.bool_)
 
         # === Tactic selection ===
         if mode == "random":
@@ -979,7 +987,8 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
                                      morale_cap_mask=tflag(P, skl, "Unshakable"), zealot_mask=tflag(P, skl, "Zealot"),
                                      resolute_firstpass_mask=tflag(P, skl, "Resolute"), panic_used=panic_used)
         # A strikes B
-        a_strk, a_sh, a_destroys = _roll_strikes_batch(rng, N, a_tt, a_front, a_dead, a_clv, a_dstr,
+        b_cimm = (b_cg | (b_cgdf & (b_tac == _DF_IDX))) & ~(b_shdest | _b_shoff)   # defender Immune Cleave (Shield Equipped)
+        a_strk, a_sh, a_destroys = _roll_strikes_batch(rng, N, a_tt, a_front, a_dead, a_clv & ~b_cimm, a_dstr,
                                                        b_hasshield, (b_shdest | _b_shoff), b_shimm, a_crit)
         a_fights = proceed & (a_size > 0)
         a_strk = np.where(a_fights, a_strk, 0); a_sh = np.where(a_fights, a_sh, 0)
@@ -994,7 +1003,7 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
         b_cas, b_rip = _roll_saves_batch(rng, N, b_sv, a_strk, a_sh, a_poison, b_parry_eff, b_regen_eff, b_reroll,
                                          atk_unstoppable=a_unstop, def_riposte=b_riposte_eff,
                                          def_parry_improved=b_parry_bonus, def_can_parry_shatter=b_riposte,
-                                         atk_is_ranged=a_is_rng, def_fat=b_fat, def_planishing=b_planish,
+                                         atk_is_ranged=a_is_rng, def_fat=b_fat, def_planishing=b_planish, def_artic=b_artic,
                                          atk_has_deflect=a_deflect, atk_ignores_tempered=a_negtemp, atk_negate_riposte=a_negrip, rec_out=_b_rec_main, atk_parry_pen=a_foe_parry,
                                          def_dual_wield=b_dw, def_deadly_shift=a_dshift, def_riposte_plus=b_rp1)
         b_cas = np.minimum(b_cas, b_front)
@@ -1007,11 +1016,11 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
                 return dict(save=a_armor - b_apm_vs_a - np.where((a_shdest | _a_shoff), 0, a_shbonus) - a_TS_mod,
                             poison=a_poison, parry=a_parry_eff, regen=a_regen_eff, reroll=a_reroll,
                             unstop=a_unstop_m, riposte=a_riposte_eff, parry_bonus=a_parry_bonus, fat=a_fat,
-                            planishing=a_planish, rec=rec, dw=a_dw, negrip=a_negrip, rp1=a_rp1)
+                            planishing=a_planish, artic=a_artic, rec=rec, dw=a_dw, negrip=a_negrip, rp1=a_rp1)
             return dict(save=b_armor - a_apm_vs_b - np.where((b_shdest | _b_shoff), 0, b_shbonus) - b_TS_mod,
                         poison=b_poison, parry=b_parry_eff, regen=b_regen_eff, reroll=b_reroll,
                         unstop=b_unstop_m, riposte=b_riposte_eff, parry_bonus=b_parry_bonus, fat=b_fat,
-                        planishing=b_planish, rec=rec, dw=b_dw, negrip=b_negrip, rp1=b_rp1)
+                        planishing=b_planish, artic=b_artic, rec=rec, dw=b_dw, negrip=b_negrip, rp1=b_rp1)
         _z = lambda: np.zeros(N, dtype=np.int64)
         _r1a, _r1b, _r2a, _r2b, _r3a, _r3b = _z(), _z(), _z(), _z(), _z(), _z()
         _c1a = _c1b = _c2a = _c2b = _c3a = _c3b = _z()
@@ -1032,14 +1041,15 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
         b_eff_front = np.where(a_first_mask, b_front_refill, b_front)
         b_alive = np.where(a_first_mask, ((b_size - b_cas - _b_ipc) > 0) & ~np.asarray(_b_gone), b_size > 0)
         b_fights = proceed & b_alive
-        b_strk, b_sh, b_destroys = _roll_strikes_batch(rng, N, b_tt, b_eff_front, b_dead, b_clv, b_dstr,
+        a_cimm = (a_cg | (a_cgdf & (a_tac == _DF_IDX))) & ~(a_shdest | _a_shoff)
+        b_strk, b_sh, b_destroys = _roll_strikes_batch(rng, N, b_tt, b_eff_front, b_dead, b_clv & ~a_cimm, b_dstr,
                                                        a_hasshield, (a_shdest | _a_shoff), a_shimm, b_crit)
         b_strk = np.where(b_fights, b_strk, 0); b_sh = np.where(b_fights, b_sh, 0)
         b_destroys = b_destroys & b_fights
         a_cas, a_rip = _roll_saves_batch(rng, N, a_sv, b_strk, b_sh, b_poison, a_parry_eff, a_regen_eff, a_reroll,
                                          atk_unstoppable=b_unstop, def_riposte=a_riposte_eff,
                                          def_parry_improved=a_parry_bonus, def_can_parry_shatter=a_riposte,
-                                         atk_is_ranged=b_is_rng, def_fat=a_fat, def_planishing=a_planish,
+                                         atk_is_ranged=b_is_rng, def_fat=a_fat, def_planishing=a_planish, def_artic=a_artic,
                                          atk_has_deflect=b_deflect, atk_ignores_tempered=b_negtemp, atk_negate_riposte=b_negrip, rec_out=_a_rec_main, atk_parry_pen=b_foe_parry,
                                          def_dual_wield=a_dw, def_deadly_shift=b_dshift, def_riposte_plus=a_rp1)
         a_cas = np.minimum(a_cas, a_front)
@@ -1061,7 +1071,7 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
             a_front_after = np.maximum(0, a_front - a_cas)
             a_front_refill = np.minimum(vc.FRONT_CAP, np.maximum(0, a_front + a_res - a_cas - _a_ipc))
             a_eff_front = np.where(recompute_a, a_front_refill, a_front)
-            na_strk, na_sh, na_destroys = _roll_strikes_batch(rng, N, a_tt, a_eff_front, a_dead, a_clv, a_dstr,
+            na_strk, na_sh, na_destroys = _roll_strikes_batch(rng, N, a_tt, a_eff_front, a_dead, a_clv & ~((b_cg | (b_cgdf & (b_tac == _DF_IDX))) & ~(b_shdest | _b_shoff)), a_dstr,
                                                               b_hasshield, (b_shdest | _b_shoff), b_shimm, a_crit)
             a_alive_back = ((a_front + a_res - a_cas - _a_ipc) > 0) & ~np.asarray(_a_gone)
             na_fights = recompute_a & a_alive_back
@@ -1072,7 +1082,7 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
             nb_cas, nb_rip = _roll_saves_batch(rng, N, b_sv, a_strk, a_sh, a_poison, b_parry_eff, b_regen_eff, b_reroll,
                                                atk_unstoppable=a_unstop, def_riposte=b_riposte_eff,
                                                def_parry_improved=b_parry_bonus, def_can_parry_shatter=b_riposte,
-                                               atk_is_ranged=a_is_rng, def_fat=b_fat, def_planishing=b_planish,
+                                               atk_is_ranged=a_is_rng, def_fat=b_fat, def_planishing=b_planish, def_artic=b_artic,
                                                atk_has_deflect=a_deflect, atk_ignores_tempered=a_negtemp, atk_negate_riposte=a_negrip, rec_out=_nb_rec, atk_parry_pen=a_foe_parry,
                                                def_dual_wield=b_dw, def_deadly_shift=a_dshift, def_riposte_plus=b_rp1)
             nb_cas = np.minimum(nb_cas, b_front)

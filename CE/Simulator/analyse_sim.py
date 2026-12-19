@@ -1,14 +1,15 @@
 """analyse_sim.py — turn a simulator run (lab_out/sim/<TAG>/games.jsonl) into tables, a report and end screens.
 
-    python analyse_sim.py <run folder> [--end-screens N]
+    python analyse_sim.py <run folder> [--end-screens N] [--base <run folder>]
 
 Writes into the run folder:
   games.csv        one row per game (map, players, Age, winner, run time, diagnostics)
   seats.csv        one row per player per game (culture, faction, archetype, result, economy, military, diplomacy, faith, edicts, build order)
   turns.parquet    every player's snapshot every turn (the time series behind the charts)
   ledger.csv       gold / Faith / Doubt flows by game, player and reason
-  report.html      the cross-game report (cultures, archetypes, factions, maps, player counts, Craft value, build paths, timelines, diagnostics)
-  report.md        the same headline tables as text
+  report.html      the cross-game report, written by sim_report.py (headlines, endings, cultures, Renown sources, timeline, Domains, economy,
+                   war, Bandits, Edicts, Monuments, Holdings, Ages and maps, diagnostics); with --base, base -> this run throughout
+  report.md        the same tables as text
   endscreens/      one end-of-game screen per game (first N games), RTS style
 """
 import sys, json, math, io, html, argparse, collections, re
@@ -111,153 +112,6 @@ def seat_table(games, seats, turns, ledger, envoys, battles, events):
     S["norm_rank"] = 1 - (S["rank"] - 1) / (S.players - 1).clip(lower=1)        # 1 = first, 0 = last, comparable across player counts
     return S
 
-# ---------------------------------------------------------------- charts
-def svg_fig(fig):
-    b = io.StringIO(); fig.savefig(b, format="svg", bbox_inches="tight"); plt.close(fig)
-    s = b.getvalue(); return s[s.find("<svg"):]
-def line_chart(df, x, y, by, title, ylabel):
-    fig, ax = plt.subplots(figsize=(9, 3.6))
-    for k, g in df.groupby(by):
-        m = g.groupby(x)[y].mean(); ax.plot(m.index, m.values, label=str(k), linewidth=1.4)
-    ax.set_title(title, fontsize=10); ax.set_xlabel(x); ax.set_ylabel(ylabel); ax.grid(alpha=.25)
-    ax.legend(fontsize=7, ncol=3, frameon=False, loc="upper left", bbox_to_anchor=(1, 1))
-    return svg_fig(fig)
-def bar_chart(series, title, xlabel):
-    fig, ax = plt.subplots(figsize=(9, max(2.2, .28 * len(series) + .8)))
-    s = series.sort_values(); ax.barh([str(i) for i in s.index], s.values, color="#6a8caf"); ax.set_title(title, fontsize=10); ax.set_xlabel(xlabel); ax.grid(axis="x", alpha=.25)
-    return svg_fig(fig)
-
-# ---------------------------------------------------------------- the report
-def table_html(df, fmt=None, max_rows=60):
-    df = df.head(max_rows)
-    return df.to_html(classes="t", float_format=(fmt or (lambda v: f"{v:,.2f}")), border=0, na_rep="—")
-
-def report(run, games, S, turns, ledger, envoys, battles, events, flags, stuck):
-    out, md = [], []
-    def sec(title, body, note=""):
-        out.append(f"<section><h2>{html.escape(title)}</h2>{('<p class=note>' + html.escape(note) + '</p>') if note else ''}{body}</section>")
-    n_games, pcs = len(games), sorted(games.players.unique())
-    cfg = json.loads((run / "config.json").read_text(encoding="utf8")) if (run / "config.json").exists() else {}
-    head = f"{n_games} games · players {', '.join(map(str, pcs))} · {games.map.nunique()} map(s) · up to {cfg.get('turns', '?')} turns · {games.ms.sum() / 1000:,.0f}s of simulation"
-    md += [f"# Simulator run {run.name}", "", head, ""]
-
-    # cultures
-    C = S.groupby("culture").agg(seats=("game", "size"), win_pct=("victory", "mean"), norm_rank=("norm_rank", "mean"), edicts=("edicts", "mean"),
-        first_edict=("first_edict_turn", "mean"), treasury=("treasury", "mean"), net_per_turn=("net_mean", "mean"), survival=("survival", "mean"),
-        po_mean=("po_mean", "mean"), uprising_turns=("uprising_turns", "mean"), pass_rate=("pass_rate", "mean"), retinues_max=("retinues_max", "mean"),
-        battles=("fought", "mean"), battles_won=("bwon", "mean"), treaties=("treaties", "mean")).sort_values("norm_rank", ascending=False)
-    C["win_pct"] *= 100; C["survival"] *= 100
-    sec("Cultures", table_html(C) + bar_chart(C.norm_rank, "Average finishing position (1 = first, 0 = last)", "normalised rank"),
-        "Finishing position is by Edicts, then Treasury; vassals last. 'survival' is the share of turns the AI's survival checks were all met.")
-    md += ["## Cultures", C.round(2).to_markdown(), ""]
-    # by player count
-    P = S.pivot_table(index="culture", columns="players", values="norm_rank", aggfunc="mean").round(3)
-    sec("Cultures by player count (average finishing position)", table_html(P, lambda v: f"{v:.2f}"))
-    md += ["## Cultures by player count", P.to_markdown(), ""]
-    # archetype / faction / seat / map
-    for col, title in (("archetype", "Archetypes"), ("faction", "Factions")):
-        A = S.groupby(col).agg(seats=("game", "size"), win_pct=("victory", "mean"), norm_rank=("norm_rank", "mean"), edicts=("edicts", "mean"), treasury=("treasury", "mean")).sort_values("norm_rank", ascending=False)
-        A["win_pct"] *= 100; sec(title, table_html(A)); md += [f"## {title}", A.round(2).to_markdown(), ""]
-    Se = S.groupby(["players", "seat"]).norm_rank.mean().unstack().round(3)
-    sec("Seat order (average finishing position by seat)", table_html(Se, lambda v: f"{v:.2f}"), "Seat 0 is the first Host.")
-    M = S.groupby(["map", "culture"]).norm_rank.mean().unstack().round(2)
-    sec("Maps × cultures (average finishing position)", table_html(M, lambda v: f"{v:.2f}"))
-    G = games.groupby("map").agg(games=("game", "size"), turns=("turns", "mean"), battles=("battles", "mean"), stuck=("stuck", "mean"), flags=("flags", "mean"))
-    sec("Maps", table_html(G))
-
-    # Craft value by player count
-    rows = []
-    for n, g in S.groupby("players"):
-        g = g.dropna(subset=["craft_mean"])
-        if len(g) < 5 or g.craft_mean.std() == 0: continue
-        rows.append(dict(players=n, seats=len(g), craft_mean=g.craft_mean.mean(),
-                         r_trade=g[["craft_mean", "trade_total"]].corr(method="spearman").iloc[0, 1],
-                         r_income=g[["craft_mean", "gold_in"]].corr(method="spearman").iloc[0, 1],
-                         r_rank=g[["craft_mean", "norm_rank"]].corr(method="spearman").iloc[0, 1],
-                         trade_per_craft=(g.trade_total.sum() / max(1e-9, g.craft_mean.sum()))))
-    if rows:
-        K = pd.DataFrame(rows).set_index("players")
-        sec("Craft value by player count", table_html(K),
-            "Spearman correlations between a player's average Craft and its trade income, total income and finishing position, per player count. "
-            "Rising values with more players mean Craft matters more in bigger games.")
-        md += ["## Craft value by player count", K.round(3).to_markdown(), ""]
-
-    # build paths: what the top finishers built that the bottom ones didn't
-    if "build_order" in S:
-        bp = []
-        for cul, g in S.groupby("culture"):
-            top, bot = g[g.norm_rank >= .5], g[g.norm_rank < .5]
-            if len(top) < 2 or len(bot) < 2: continue
-            def share(df):
-                c = collections.Counter(); [c.update(set(str(o).split(" > "))) for o in df.build_order.dropna()]
-                return {k: v / max(1, len(df)) for k, v in c.items() if k and k != "nan"}
-            st, sb = share(top), share(bot)
-            lift = sorted(((st.get(k, 0) - sb.get(k, 0), k) for k in set(st) | set(sb)), reverse=True)
-            common = collections.Counter(" > ".join(str(o).split(" > ")[:3]) for o in top.build_order.dropna()).most_common(2)
-            bp.append(dict(culture=cul, top_seats=len(top), helped=", ".join(f"{k} (+{d:.0%})" for d, k in lift[:4] if d > 0),
-                           hurt=", ".join(f"{k} ({d:.0%})" for d, k in lift[::-1][:3] if d < 0), top_openings=" · ".join(f"{o} ×{n}" for o, n in common)))
-        if bp:
-            B = pd.DataFrame(bp).set_index("culture")
-            sec("Viable build paths", table_html(B), "Early Holdings (first six built) more common among a culture's top-half finishers than its bottom half, and the most common openings of the top half.")
-            md += ["## Viable build paths", B.to_markdown(), ""]
-
-    # action mix and pass rates
-    if len(envoys):
-        E = envoys.merge(S[["game", "pid", "culture"]], on=["game", "pid"])
-        E["pass"] = E.out.isin(["Passed", "Endorsed"])
-        mix = E.groupby(["culture", "act"]).size().unstack(fill_value=0)
-        mix = (mix.T / mix.sum(axis=1)).T.round(3)
-        top_cols = mix.mean().sort_values(ascending=False).index[:12]
-        sec("Action mix by culture (share of performed actions)", table_html(mix[top_cols], lambda v: f"{v:.0%}"))
-        pr = E.groupby("dom")["pass"].mean().sort_values()
-        sec("Envoy pass rate by Domain", bar_chart(pr, "share Passed or Endorsed", "pass rate"))
-
-    # edicts
-    if len(turns):
-        ek = collections.Counter(); first = collections.defaultdict(list)
-        last = turns.sort_values("t").groupby(["game", "pid"]).tail(1)
-        for r in last.itertuples():
-            for k, v in json.loads(r.edictKinds).items(): ek[(r.culture, k)] += v
-        if ek:
-            Ek = pd.Series(ek).unstack(fill_value=0)
-            Ek = (Ek.T / S.groupby("culture").size()).T.round(2)
-            sec("Edicts completed per game by culture and kind", table_html(Ek))
-
-    # timelines
-    for y, title, lab in (("treasury", "Treasury by turn", "gold"), ("net", "Net income per turn", "gold"), ("po", "Public Order by turn", "PO"),
-                          ("edicts", "Edicts by turn", "Edicts"), ("retinues", "Retinues by turn", "Retinues"), ("holdings", "Holdings by turn", "Holdings"),
-                          ("craft", "Craft by turn", "Craft")):
-        if y in turns: sec(title, line_chart(turns, "t", y, "culture", title + " (mean per culture)", lab))
-    if len(turns):
-        sec("Treasury by turn and player count", line_chart(turns, "t", "treasury", "players", "Treasury by player count", "gold"))
-
-    # diagnostics
-    diag = []
-    if len(flags):
-        # Dec 10 2026: board notes the simulator already plays itself (the AI moves its Armies, places its Villages, takes the
-        # Endorsed bonus slot; Repair Timers restore on their own; a Pillage ends when its Army lays Siege) are listed apart
-        handled = re.compile(r"offered as the next action|move the Army on the map|Restore \(automatic\)|^[^:]+: once per |"
-                             r"Place the Village on the map|^Pillage: |that Army may perform another Prowess action")
-        norm = lambda f: re.sub(r"^(Settlements|Armies|Cities) \d+ / \d+ allowed in (\w+).*", r"\1 over the Era cap (\2)",
-                                re.sub(r"Player \d+", "a player", re.sub(r"\(Map ▸ 📍 place .*", "", f)))
-        fl = flags.assign(handled=flags.flag.str.contains(handled), flag=flags.flag.map(norm))
-        per = lambda d: d.groupby("flag").size().sort_values(ascending=False).rename("count").to_frame().assign(per_game=lambda t: t["count"] / max(1, len(games)))
-        fmt = lambda v: f"{v:,.0f}" if v >= 10 or v == int(v) else f"{v:.2f}"
-        diag.append("<h3>Effects the board leaves to a human (not played)</h3>" + table_html(per(fl[~fl.handled]), fmt, 25))
-        diag.append("<h3>Board notes the simulator plays itself</h3>" + table_html(per(fl[fl.handled]), fmt, 12))
-    if len(stuck): diag.append("<h3>Vote slots the simulator had to skip</h3>" + table_html(stuck.groupby(["ph", "waiting"]).size().rename("count").to_frame(), lambda v: f"{v:,.0f}"))
-    dep = S.deploy_flags.sum()
-    diag.append(f"<p>Deploy rule flags: {int(dep)} across {len(S)} seats. Errors: see errors.log if present.</p>")
-    sec("Diagnostics", "".join(diag))
-
-    css = """body{font:13px/1.45 system-ui,Segoe UI,sans-serif;margin:24px auto;max-width:1180px;padding:0 16px;color:#1d232b;background:#fafaf7}
-h1{font-size:22px}h2{font-size:16px;border-bottom:1px solid #ccd;padding-bottom:4px;margin-top:28px}.note{color:#667;font-size:12px}
-table.t{border-collapse:collapse;font-size:12px;margin:6px 0}table.t th,table.t td{padding:3px 8px;border-bottom:1px solid #e4e4ea;text-align:right}
-table.t th:first-child,table.t td:first-child{text-align:left}svg{max-width:100%;height:auto}"""
-    page = f"<!doctype html><html><head><meta charset=utf-8><title>Renown sim — {html.escape(run.name)}</title><style>{css}</style></head><body><h1>Renown simulator — {html.escape(run.name)}</h1><p>{html.escape(head)}</p>{''.join(out)}</body></html>"
-    (run / "report.html").write_text(_disp_html(page), encoding="utf8")
-    (run / "report.md").write_text(_disp_md("\n".join(md)), encoding="utf8")
-
 # ---------------------------------------------------------------- end screens (RTS style)
 PCOL = ["#4caf50", "#ef5350", "#42a5f5", "#ffb300", "#ab47bc", "#26c6da", "#ec407a"]
 def mini_chart(T, y, title, w=560, h=170):
@@ -314,7 +168,7 @@ h3{{color:#f3d48a;font-size:13px}}ul{{margin:4px 0 8px 18px;padding:0}}"""
         (od / f"game_{gid:05d}.html").write_text(_disp_html(page), encoding="utf8")
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("run"); ap.add_argument("--end-screens", type=int, default=12); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("run"); ap.add_argument("--end-screens", type=int, default=12); ap.add_argument("--base", help="a run to compare against"); a = ap.parse_args()
     run = Path(a.run)
     games, seats, turns, ledger, envoys, battles, events, flags, stuck = load(run)
     if games.empty: print("no games in", run); return
@@ -326,8 +180,8 @@ def main():
         for c in tp.columns[tp.dtypes == object]: tp[c] = tp[c].map(lambda v: v if v is None or isinstance(v, str) else json.dumps(v))
         tp.to_parquet(run / "turns.parquet", index=False)
     if len(ledger): ledger.groupby(["game", "pid", "cat"]).v.sum().reset_index().to_csv(run / "ledger.csv", index=False)
-    report(run, games, S, turns, ledger, envoys, battles, events, flags, stuck)
     endscreens(run, games, S, turns, battles, events, a.end_screens)
+    import sim_report; sim_report.write(run, a.base)   # Dec 17 2026: report.html / report.md (sections after SIM_REPORT_2026-12-07.md)
     print(f"{len(games)} games, {len(S)} seats -> {run / 'report.html'} ; {min(a.end_screens, len(games))} end screens in {run / 'endscreens'}")
 
 if __name__ == "__main__":
