@@ -19,8 +19,8 @@ base = --hard none): each hard seat against the same seat in the base game (pair
 import json, sys, os, math, collections as C, statistics as st
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import importlib.util
-_spec = importlib.util.spec_from_file_location("rd", os.path.join(os.path.dirname(__file__), "..", "renown_data_d10.py"))
+import importlib.util, ce_paths
+_spec = importlib.util.spec_from_file_location("rd", os.path.join(os.path.dirname(__file__), "..", ce_paths.DATA_FILE))
 RD = importlib.util.module_from_spec(_spec)
 _old = sys.stdout; sys.stdout = open(os.devnull, "w")
 try: _spec.loader.exec_module(RD)

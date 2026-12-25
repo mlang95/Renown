@@ -125,9 +125,9 @@ def classify(clause):
     if m:
         atom.update(cat="gold", scale={"per": int(m.group(1)), "of": m.group(2).lower()}, cond=True)
         return atom
-    m = SEASON_RE.search(c)
+    m = SEASON_RE.search(c) or re.match(r"In (?P<s>Spring|Summer|Fall|Winter)[:,]\s*Gold\s*(?P<g>[+-]?\d{2,})$", c, re.I)   # "In Fall: Gold +2000" (Dec 22 2026)
     if m:
-        atom.update(cat="gold", val=to_int(m.group(1)), season=m.group(2).capitalize(), flat=True)
+        gd = m.groupdict(); atom.update(cat="gold", val=to_int(gd.get("g") or m.group(1)), season=(gd.get("s") or m.group(2)).capitalize(), flat=True)
         return atom
     if c.lower() == "natural":
         atom.update(cat="natural", natural=True); return atom
@@ -155,6 +155,9 @@ def classify(clause):
     if ARMY_COST_RE.search(c) and not re.match(r"\s*Import\b", c, re.I):   # Army cost (atom cat "upkeep": the Army reduction pool);
         # "Import X Supply +Y" is priced per Army that uses X (armyImportSupply), not on every Army
         return finish("upkeep", to_int(ARMY_COST_RE.search(c).group(1)), {"upkeep"})
+    if FAITH_RE.search(c) or DOUBT_RE.search(c):   # Dec 20 2026: "Faith +1 in Fall" = that Season's Public Order step only
+        ms = re.search(r"\bin (Spring|Summer|Fall|Winter)\b", c, re.I)
+        if ms: atom.update(season=ms.group(1).capitalize())
     if FAITH_RE.search(c):
         return finish("faith", to_int(FAITH_RE.search(c).group(1)), {"faith"})
     if DOUBT_RE.search(c):
@@ -195,12 +198,17 @@ def envoy_fx(raw, rank=False):
     raw = re.sub(r"(While the Era is \w+),", r"\1", raw, flags=re.I)
     pend = (0, None)                       # each fx carries "t": the clause it was read from
     # "Whenever a Diplomacy Envoy you send Passes, you may instead perform a Cunning action" (Double Speak);
-    # "Once per Envoy Phase, if your non-Cunning Envoy passes or is endorsed, you may instead perform a Cunning action" (Master Conspirator)
+    # "Whenever your Envoy passes or is endorsed, you may replace any of its actions with actions of any Domain" (trial, Dec 24 2026)
+    if re.search(r"Whenever your Envoy passes or is Endorsed, you may replace any of its actions with actions of any Domain", raw, re.I):
+        _D4 = ("Prowess", "Cunning", "Piety", "Industry")
+        out += [{"k": "instead", "from": a, "notFrom": False, "to": b, "every": True, "outs": ["Passed", "Endorsed"], "t": "any Domain's actions"} for a in _D4 for b in _D4 if a != b]
+    # "Once per Envoy Phase, if your non-Cunning Envoy passes or is endorsed, you may replace any of its actions with Cunning actions" (Master
+    # Conspirator, Dec 24 2026; "every": one Envoy a phase, each of its actions)
     for sen in re.split(r"(?<=\.)\s+|;", raw):
-        m = re.search(r"(?:Whenever|if) (?:an?|your) (?:Personal )?(non-)?(" + _DOMS + r") Envoy(?: you send)? (Passes( or is Endorsed)?),? you may instead perform an? (" + _DOMS + r") action", sen, re.I)
+        m = re.search(r"(?:Whenever|if) (?:an?|your) (?:Personal )?(non-)?(" + _DOMS + r") Envoy(?: you send)? (Passes( or is Endorsed)?),? you may (?:instead perform an? (" + _DOMS + r") action|replace any of its actions with (" + _DOMS + r") actions)", sen, re.I)
         if m:
             om = re.search(r"Once per (\w+) Phase|Once per turn", sen, re.I)
-            out.append({"k": "instead", "from": m.group(2).title(), "notFrom": bool(m.group(1)), "to": m.group(5).title(),
+            out.append({"k": "instead", "from": m.group(2).title(), "notFrom": bool(m.group(1)), "to": (m.group(5) or m.group(6)).title(), **({"every": True} if m.group(6) else {}),
                         "outs": ["Passed", "Endorsed"] if m.group(4) else ["Passed"],
                         "once": (om.group(1).lower() if om and om.group(1) else "turn" if om else ""), "t": sen.strip()})
         # "another player within your Province": a player whose Settlement Reach Contests Territory you Control (Tenebrous Oubliette, Black Hold)
@@ -256,11 +264,15 @@ def envoy_fx(raw, rank=False):
         if m: out.append({"k": "cap", "val": _iv(m.group(1))}); continue
         # plain "Max Influence +X" (Library) and "Max Influence +X per Established Standing" (Studium Generale): every Envoy (Dec 5 2026)
         m = re.search(r"^Max Influence\s*" + _N + r"(?: per (Rising|Established|Sovereign) Standing)?$", c, re.I)
-        if m: out.append({"k": "cap", "val": _iv(m.group(1)), **({"per": m.group(2).title()} if m.group(2) else {})}); continue
-        m = re.search(r"(First|Second) Oppose on (?:your Envoys?|an Envoy of yours)(?: each turn| per turn| each Envoy Phase)?: reduce by (\d+)", c, re.I)
-        if m: out.append({"k": "jester", "n": 1 if m.group(1).lower() == "first" else 2, "val": int(m.group(2))}); continue
+        if m: out.append({"k": "cap", "val": _iv(m.group(1)), **({"per": m.group(2).title()} if m.group(2) else {}), **({"rankAll": True} if rank else {})}); continue   # rankAll: a Standing's own step, on every Domain (its own Domain's is in STANDING_RANK)
+        # Dec 21 2026: an optional Domain ("First Oppose on your Cunning Envoy ...", Rogue Network with Bandits off) limits it to that Domain's Envoys
+        m = re.search(r"(First|Second) Oppose on (?:your (?:(" + _DOMS + r") )?Envoys?|an? (?:(" + _DOMS + r") )?Envoy of yours)(?: each turn| per turn| each Envoy Phase)?: reduce by (\d+)", c, re.I)
+        if m: out.append({"k": "jester", "n": 1 if m.group(1).lower() == "first" else 2, "val": int(m.group(4)), **({"dom": (m.group(2) or m.group(3)).title()} if (m.group(2) or m.group(3)) else {})}); continue
         m = re.search(r"First and second Oppose on (?:an Envoy of yours|your Envoys?)(?: each turn| per turn| each Envoy Phase)?: reduce by (\d+)", c, re.I)
         if m: out += [{"k": "jester", "n": 1, "val": int(m.group(1))}, {"k": "jester", "n": 2, "val": int(m.group(1))}]; continue
+        # "Your first Oppose each Envoy Phase: increase by N" (Execution Dock, short paths, Dec 22 2026): the voter's side of Jester's Court
+        m = re.search(r"^Your first Oppose each Envoy Phase: increase by (\d+)$", c, re.I)
+        if m: out.append({"k": "oppUp", "val": int(m.group(1))}); continue
         m = re.search(r"^(" + _DOMS + r")? ?Envoys cannot Fail$", c, re.I)
         if m: out.append({"k": "failPass", "dom": m.group(1).title() if m.group(1) else None}); continue
         m = re.search(r"(" + _DOMS + r") actions targeting you can't be Endorsed", c, re.I)
@@ -399,54 +411,30 @@ def rules_payload(ns, rules_path):
         return re.sub(r"`(.+?)`", r"<code>\1</code>", t)
     import rule_numbers as _rn
     md = wm.preprocess_inline(_rn.number_md(open(rules_path, encoding="utf-8").read(), mode="plain")[0])
-    out, toc, stack, lines, i, seen = [], [], [], md.split("\n"), 0, {}
-    def close():
-        while stack: out.append("</ul>"); stack.pop()
-    while i < len(lines):
-        ln = lines[i].rstrip()
-        if not ln.strip(): close(); i += 1; continue
-        m = re.match(r"^(#{1,6})\s+(.*)$", ln)
-        if m:
-            close(); lvl = len(m.group(1)); t = m.group(2).strip(); sid = "rb-" + slug(t)
-            seen[sid] = seen.get(sid, 0) + 1
-            if seen[sid] > 1: sid += f"-{seen[sid]}"
-            out.append(f"<h{min(lvl+1,6)} id='{sid}'>{inline(t)}</h{min(lvl+1,6)}>")
-            if lvl <= 2: toc.append([lvl, sid, re.sub(r"[*`]", "", t)])
-            i += 1; continue
-        bh = wm.block_html(ln.strip())
-        if bh is not None: close(); out.append(bh); i += 1; continue
-        if "|" in ln and i + 1 < len(lines) and re.match(r"^\s*\|?[\s:\-|]+\|[\s:\-|]*$", lines[i+1].rstrip()) and "-" in lines[i+1]:
-            close()
-            cells = lambda r: [c.strip() for c in r.strip().strip("|").split("|")]
-            head = cells(ln); i += 2; body = []
-            while i < len(lines) and "|" in lines[i] and lines[i].strip(): body.append(cells(lines[i])); i += 1
-            out.append("<table class='dtable'><thead><tr>" + "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr></thead><tbody>"
-                       + "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>" for r in body) + "</tbody></table>")
-            continue
-        lm = re.match(r"^(\s*)([-*]|\d+\.)\s+(.*)$", ln)
-        if lm:
-            ind = len(lm.group(1).replace("\t", "    "))
-            if not stack or ind > stack[-1]: out.append("<ul>"); stack.append(ind)
-            else:
-                while len(stack) > 1 and ind < stack[-1]: out.append("</ul>"); stack.pop()
-            out.append("<li>" + inline(lm.group(3)) + "</li>"); i += 1; continue
-        close(); out.append("<p>" + inline(ln.strip()) + "</p>"); i += 1
-    close()
-    left = re.findall(r"\{\{[^}]*\}\}", "\n".join(out))
+    toc, seen = [], {}
+    def head(lvl, t):
+        sid = "rb-" + slug(t); seen[sid] = seen.get(sid, 0) + 1
+        if seen[sid] > 1: sid += f"-{seen[sid]}"
+        if lvl <= 2: toc.append([lvl, sid, re.sub(r"[*`]", "", t)])
+        return f"<h{min(lvl+1,6)} id='{sid}'>{inline(t)}</h{min(lvl+1,6)}>"
+    page = wm.to_html(md, inline, head)
+    left = re.findall(r"\{\{[^}]*\}\}", page)
     if left: print(f"  (rulebook: {len(left)} unresolved markers, e.g. {left[0]})")
-    return {"html": "\n".join(out), "toc": toc}
+    return {"html": page, "toc": toc}
 
 def tree_payload(ns, here):
     """Tech-tree charts: layout.json positions + builds_into / mastery_req edges (same graph as render_tree.py)."""
     path = os.path.join(here, "layout.json")
     if ns.get("SIMPLE"):   # one chart per root (gen_layout_roots.py), else one per Monument (gen_layout.py)
-        for alt in ("layout_roots.json", "layout_simple.json"):
+        for alt in (("layout_roots_short.json",) if ns.get("SHORT_PATHS") else ()) + ("layout_roots.json", "layout_simple.json"):   # the short-paths draft keeps its own charts
             if os.path.exists(os.path.join(here, alt)):
                 path = os.path.join(here, alt); break
     if not os.path.exists(path): return None
     try: charts = json.load(open(path, encoding="utf-8"))
     except Exception: return None
     NODES = ns.get("NODES", {})
+    _off = sorted(set(k for k, v in NODES.items() if not v.get("deprecated")) - {k for c in charts for k in c["nodes"]})
+    if _off: print("  WARN tree: not on any chart (run gen_layout_roots.py): " + ", ".join(_off))
     def parse_req(r):
         if not r or str(r).strip() in ("", "-", "\u2014"): return []
         return [p.strip() for p in str(r).replace(" or ", "+").split("+") if p.strip() in NODES]
@@ -476,17 +464,26 @@ def parse_effects(raw):
         return []
     # a leading timing label ("Each Empire Phase: ...") is its own atom, as the old "Each Empire Phase, ..." was
     raw = LEADIN_TIMING_RE.sub(r"\1, ", raw)
+    if callable(globals().get("rd_expand_immune")): raw = rd_expand_immune(raw)   # Dec 20 2026: "Immune A, B & C" -> one atom each
     parts = re.split(r"[;,]|\.\s+(?=[A-Z+\-])", raw)
     # Nov 30 2026: "In Spring, Extort ..." stays one clause (the comma after a Season lead-in isn't a clause break)
     i = 0
     while i < len(parts) - 1:
         if re.fullmatch(r"\s*In (?:Spring|Summer|Fall|Winter)\s*", parts[i], re.I):
             parts[i:i + 2] = [parts[i].strip() + ", " + parts[i + 1].strip()]
+        elif re.match(r"\s*Whenever\b", parts[i], re.I) and re.fullmatch(r"\s*Extort \d+(?: from them)?\s*", parts[i + 1], re.I):   # "Whenever …, Extort N": on that trigger, not each turn (Dec 22 2026)
+            parts[i:i + 2] = [parts[i].strip() + ", " + parts[i + 1].strip()]
         else:
             i += 1
-    return [a for a in (classify(cl) for cl in parts) if a]
+    out = [a for a in (classify(cl) for cl in parts) if a]
+    # "In Spring: each other player without X gains Doubt +3, and you Extort 1000 from them" (Pilgrimage Site, Dec 23 2026): the same players, the same Season
+    mo = re.search(r"(?:In (Spring|Summer|Fall|Winter)[:,] )?each other player without (?:an? )?([^.;]+?) gains", raw, re.I)
+    for a in out:
+        if mo and a["cat"] == "extort" and re.match(r"and you Extort \d+ from them$", a["text"], re.I):
+            a.update(without=mo.group(2).strip(), cond=True, season=mo.group(1), text=(f"In {mo.group(1)}: " if mo.group(1) else "") + f"Extort {a['val']} from each other player without {mo.group(2).strip()}")
+    return out
 
-LEADIN_TIMING_RE = re.compile(r"(?:(?<=^)|(?<=; )|(?<=\. ))(Empire Phase start|Each Empire Phase|Once per \w+ Phase|Intrigue Phase|Tally Phase end|Tally Phase|In Spring|In Summer|In Fall|In Winter): ")
+LEADIN_TIMING_RE = re.compile(r"(?:(?<=^)|(?<=; )|(?<=\. ))(Each Empire Phase|Once per \w+ Phase|Intrigue Phase|Tally Phase end|Tally Phase|In Spring|In Summer|In Fall|In Winter): ")
 
 def parse_mreq(s):
     s = strip_md(s or "")
@@ -602,6 +599,7 @@ def build(ns):
     for k, v in ns.get("MORALE_GLOSSARY", {}).items():
         glossary.setdefault(k, strip_md(v))
     _ft = ns.get("FATIGUE_TOKEN", "Fatigue Token")
+    _ft = _ft if _ft in glossary else "Fatigued"   # the board game has one entry for both (Dec 24 2026)
     if _ft in glossary: glossary.setdefault("Fatigue", glossary[_ft])   # "Fatigue +1" gives a Fatigue Token
     _itd = ns.get("ITEM_TIER_DISPLAY", {}) or {}
     def _lab(src):   # per-item tier label (display only; the real tier still gates)
@@ -630,6 +628,8 @@ def font_faces():
         from fontTools.subset import Subsetter, Options
         from fontTools.ttLib import TTFont
     except ImportError:
+        made = os.path.join(FONT_DIR, "embedded.css")          # made beforehand by fonts/make_embedded.py
+        if os.path.exists(made): return open(made, encoding="utf-8").read()
         print("  (fonttools not installed - board falls back to Georgia)"); return ""
     uni = [u for a, b in _FONT_RANGES for u in range(a, b + 1)]
     out = []
@@ -695,6 +695,14 @@ def place_names_payload(data_path):
         return {"banks": banks, "exclude": ex, "chronicle": getattr(m, "CHRONICLE", None), "heraldry": her, "summaries": summ}
     return None
 
+def showcase_payload(ns):
+    """The boards shown before a game starts (Simulator/make_showcase.js): board/showcase_boardgame.json or showcase_full.json; none = a new map."""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "board", "showcase_%s.json" % ("boardgame" if ns.get("SHORT_PATHS") else "full"))
+    try:
+        with open(p, encoding="utf-8") as fh: L = json.load(fh)
+        print(f"  opening boards: {len(L)}"); return L
+    except (OSError, ValueError): print("  opening boards: none saved (a new map instead)"); return []
+
 def sprite_payload(ns, data_path):
     """sprites.py (next to the data file) -> {S: sprites, P: scene palette, key: name -> sprite key}.
     None if absent (then there is no settlement scene)."""
@@ -737,10 +745,11 @@ def find_mapgen(explicit, data_path):
     cands = [explicit] if explicit else []
     cands += [os.path.join(os.path.dirname(os.path.abspath(data_path)), "mapgen"),
               os.path.join(here, "..", "mapgen"), os.path.join(here, "mapgen"), here]
+    _p = "presets_boardgame.js" if os.environ.get("RENOWN_GAME") == "boardgame" else "presets.js"   # written by mapgen/build_mapapp.py
     for d in cands:
         if d and os.path.isfile(os.path.join(d, "gen.js")) and os.path.isfile(os.path.join(d, "presets.js")):
             js = open(os.path.join(d, "gen.js"), encoding="utf-8").read() + "\n" + \
-                 open(os.path.join(d, "presets.js"), encoding="utf-8").read() + "\n" + _style_js(d)
+                 open(os.path.join(d, _p if os.path.isfile(os.path.join(d, _p)) else "presets.js"), encoding="utf-8").read() + "\n" + _style_js(d)
             return js.replace("</script", "<\\/script"), os.path.normpath(d)
     return "", None
 
@@ -860,7 +869,8 @@ def check_rules(ns, rules_path):
     for p in sorted({x for k, x in ph if k == "TABLE" and not table_present(x)}):
         rows.append(("TABLE " + p, "—", "no builder", "MISMATCH"))
     cats = {str(t) for t, _ in ns.get("GLOSSARY_CATEGORIES", [])}
-    for p in sorted(set(re.findall(r"\{\{GLOSSARY:([^}]+)\}\}", txt))):
+    import rule_numbers as _rn   # a category inside a switched-off {{IF}} block isn't printed, so it isn't checked
+    for p in sorted(set(re.findall(r"\{\{GLOSSARY:([^}]+)\}\}", _rn.conditionals(txt)))):
         if p.strip() not in cats: rows.append(("GLOSSARY " + p, "—", "no category", "MISMATCH"))
     gk = {str(k).lower() for k in ns.get("GLOSSARY", {})}
     for p in sorted(set(re.findall(r"\{\{TERM:([^}]+)\}\}", txt))):
@@ -955,7 +965,7 @@ def battle_data(ns, rules_path):
         "narration": dict(ns.get("BATTLE_NARRATION", {}) or {}),
         "panicThreshold": ns.get("PANIC_CASUALTY_THRESHOLD"), "fatigueMorale": ns.get("FATIGUE_MORALE"),
         "fatigueStrike": ns.get("FATIGUE_STRIKE"), "capThr": ns.get("CAP_THR"), "routThr": ns.get("ROUT_THR"),
-        "faces": ns.get("FACES"), "focusedThr": ns.get("FOCUSED_THR"), "deadlyAp": ns.get("DEADLY_AP"), "deadlyMode": ns.get("DEADLY_MODE"),
+        "faces": ns.get("FACES"), "focusedThr": ns.get("FOCUSED_THR"), "deadlyThr": ns.get("DEADLY_THR"), "cleaveThr": ns.get("CLEAVE_THR"), "riposteThr": ns.get("RIPOSTE_THR"), "poisonThr": ns.get("POISON_THR"), "deadlyParryThr": ns.get("DEADLY_PARRY_THR"), "deadlyParryMod": ns.get("DEADLY_PARRY_MOD"), "deadlyHealMod": ns.get("DEADLY_HEAL_MOD"), "shielded": ns.get("SHIELDED_VALUE"), "deadlyAp": ns.get("DEADLY_AP"), "deadlyMode": ns.get("DEADLY_MODE"),
         "tacticalGlobal": list(ns.get("TACTICAL_GLOBAL", [])),
         "steps": rules_section(rules_path, "The Skirmish Steps", ns),
         "seize": rules_section(rules_path, "Beginning a Battle", ns),
@@ -1004,17 +1014,17 @@ def bandit_loadouts(ns, equip, key="BANDIT_EQUIPMENT_PER_ERA"):
 
 # Rule constants passed through to the board as DATA.rulesConst (plumbing for mechanics the board
 # shows or flags; anything the board hard-codes should read from here instead).
-RULES_CONSTS = ("PHASES", "ARTICULATED", "ARTICULATED_SAVE", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPLIER", "MUSTER_RANGE", "CHARTER_MIN_RANGE", "SETTLE_MIN_RANGE", "HAMLET_RANGE",
-                "OUTLAW_BUFFER_RANGE", "SACK_EXTORT_PER_TIER", "SPOILS_OF_WAR_PLAYER","INTERCEPT_EXTORT_PER_CRAFT", "WEALTH_EDICT_GOLD", "EDICT_UNIQUE", "DURESS_SOURCES", "CUNNING_EXTORT", "CUNNING_DOUBT", "GAME_TURN_LIMIT", "VASSAL_EXCHANGE_CAP",
+RULES_CONSTS = ("PHASES", "PROOF", "FLORENTINE_PARRY", "ARTICULATED", "ARTICULATED_SAVE", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPLIER", "MUSTER_RANGE", "CHARTER_MIN_RANGE", "SETTLE_MIN_RANGE", "HAMLET_RANGE",
+                "OUTLAW_BUFFER_RANGE", "SACK_EXTORT_PER_TIER", "SPOILS_OF_WAR_PLAYER","PO_MODIFIER_AMOUNT","CONQUEST_DOUBT","CONQUEST_ATTACKER_DOUBT","CONVERT_DOUBT","INSOLVENCY_WIPES_DEBT","INTERCEPT_EXTORT_PER_CRAFT", "WEALTH_EDICT_GOLD", "EDICT_UNIQUE", "DURESS_SOURCES", "CUNNING_EXTORT", "CUNNING_DOUBT", "GAME_TURN_LIMIT", "VASSAL_EXCHANGE_CAP",
                 "BLUNDER_THR", "BANDIT_BEHAVIOR", "UPKEEP_TRACKS",
-                "GLOSSARY_CATEGORIES", "KEYWORD_BUNDLES", "STARTING_TREASURY", "EMPIRE_START_TIERS", "TERM_ENVOY_SCORE", "SHUTTER_TERM", "UPKEEP_TERM", "SUPPLY_TERM", "RENOWN_MAX",
-                "CAPITAL_EDGE_RANGE", "AGE_YEAR_SEASON",
+                "GLOSSARY_CATEGORIES", "KEYWORD_BUNDLES", "STARTING_TREASURY", "EMPIRE_START_TIERS", "TERM_ENVOY_SCORE", "UPKEEP_TERM", "SUPPLY_TERM", "RENOWN_MAX",
+                "CAPITAL_EDGE_RANGE", "BOARD_SIZES", "AGE_YEAR_SEASON", "GUIDED_GAME",
                 "PRESENCE_RANGE", "DOMAIN_MAX", "EXPOSED", "EXPOSED_DOMAIN", "INDUSTRY_OF_PEACE", "FAITH_FICKLE_PO", "WARD_MODEL", "SETUP_HAMLET_HOLDINGS",
-                "SETUP_CAPITAL_PICKS", "TWO_PLAYER_NO_ALLIANCES", "ALLIANCE_MAX_MEMBERS", "TWO_PLAYER_NO_VOTES", "TWO_PLAYER_SUZERAIN_WINS", "SETUP_HAMLET_PICKS", "SETUP_HAMLET_STARTER", "HAMLET_NATURAL_ROOTS", "HAMLET_REPEATABLE", "AGE_YEAR_ROLL_MEAN", "AGE_YEAR_ROLL_SD",
+                "SETUP_CAPITAL_PICKS", "SETUP_PICK_TYPES", "NEW_ECON", "CAPITAL_EXTRA_WARDS", "TWO_PLAYER_NO_ALLIANCES", "ALLIANCE_MAX_MEMBERS", "TWO_PLAYER_NO_VOTES", "TWO_PLAYER_SUZERAIN_WINS", "SETUP_HAMLET_PICKS", "SETUP_HAMLET_STARTER", "HAMLET_NATURAL_ROOTS", "HAMLET_REPEATABLE", "AGE_YEAR_ROLL_MEAN", "AGE_YEAR_ROLL_SD",
                 "AI_DOMAIN_POINTS", "AI_PRIORITIES", "AI_FAITH_AVOID", "AI_DIPLOMACY", "AI_PROFILES",
                 "AI_STYLE", "AI_MUSTER", "AI_ARCHETYPE", "AI_PO_GOLD", "AI_TEMPERAMENT",
-                "HERITAGES", "PHASE_REFORM", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "COUNCIL_SEASON", "SEASON_EXTRA", "VASSAL_SPRING_EXTORT", "VASSAL_CAPITAL_ONLY", "DECLINE", "DECLINE_TABLE", "DECLINE_FROM_COLLAPSE", "YEAR_TRACK", "GAME_YEARS", "SEASONS_PER_YEAR", "MUSTER_PHASE_ACTIONS", "VOTE_BY_DOMAIN", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
-                "GUSSETED", "NEGATE_GUSSETED", "UNBALANCED", "NO_PARRY", "WEDGE", "CHARGE_TACTIC", "HARDENED", "FLUTED")
+                "HERITAGES", "PHASE_REFORM", "ERA_REWORK", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "COUNCIL_SEASON", "SEASON_EXTRA", "VASSAL_SPRING_EXTORT", "VASSAL_CAPITAL_ONLY", "DECLINE", "DECLINE_TABLE", "INFRA_ON", "INFRA_PER_SETTLEMENT", "ALLIANCE_BONUS_RENOWN", "ALLY_NO_OPPOSE", "WAR_WEARINESS_RENOWN", "WAR_WEARINESS_MIN", "WAR_WEARINESS_SIEGES", "VASSAL_RENOWN_COUNTS", "VASSAL_SHARES_WIN", "VASSALS_FREED", "SPOILS_MODIFIED", "INFRA_GARRISONS", "GARRISON_GROWS", "ONE_RETINUE", "MUSTER_FULL", "EQUIP_PHASE", "SIMPLE_GEAR", "TIER_GEAR", "TIER_GEAR_WORTH", "DECLINE_FROM_COLLAPSE", "YEAR_TRACK", "GAME_YEARS", "SEASONS_PER_YEAR", "MUSTER_PHASE_ACTIONS", "VOTE_BY_DOMAIN", "COURT_SESSIONS", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
+                "GUSSETED", "NEGATE_GUSSETED", "UNBALANCED", "TOKEN_TEXT", "WEDGE", "CHARGE_TACTIC", "HARDENED", "FLUTED")
 
 def effects_report(ns, records, infra, wonders, out_md):
     """ENVOY_WINDOW_REVIEW.md: every clause that names Envoys, its timing window and Personal / Council predicate
@@ -1145,11 +1155,12 @@ def esc_payload(ns, data_path, summary_arg=""):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default="renown_data_d10.py")
+    ap.add_argument("--data", default="renown_data_boardgame.py" if os.environ.get("RENOWN_GAME") == "boardgame" else "renown_data_d10.py")
     ap.add_argument("--out", default="settlement_board.html")
     ap.add_argument("--rules", default="RULES_reorganized_6.md")
     ap.add_argument("--wiki-base", default="", help="URL/prefix of the rules wiki for hover links; overrides both defaults below")
-    ap.add_argument("--wiki-home", default="https://mlang95.github.io/RenownWiki/",
+    ap.add_argument("--other", default="", help="address of the other game's page (RPG / Board Game switch), relative to this one; blank = no switch")
+    ap.add_argument("--wiki-home", default="https://mlang95.github.io/RenownWiki/" + ("boardgame/" if os.environ.get("RENOWN_GAME") == "boardgame" else ""),
                     help="hosted wiki used when the board is NOT the wiki's own copy (server.py, local file)")
     ap.add_argument("--mapgen", default="", help="folder with gen.js + presets.js (default: <data dir>/mapgen or ../mapgen)")
     ap.add_argument("--esc-summary", default="", metavar="CSV",
@@ -1162,7 +1173,8 @@ def main():
     if not os.path.exists(a.data):
         sys.exit(f"data file not found: {a.data}")
     ns = load(a.data)
-    if ns.get("GUSSETED"): COMBAT_KW.append(str(ns["GUSSETED"]).lower())   # the ward's name, from the data
+    globals()["rd_expand_immune"] = ns.get("expand_immune_lists")   # parse_effects splits "Immune A, B & C" (Dec 20 2026)
+    if ns.get("GUSSETED"): COMBAT_KW.append("proof" if ns.get("PROOF") else str(ns["GUSSETED"]).lower())   # the ward's name, from the data
     if "renown_data" not in sys.modules:          # the rules passes (rule_numbers.conditionals, wiki_markers) `import renown_data`:
         import types as _ty; _m = _ty.ModuleType("renown_data"); _m.__dict__.update(ns); sys.modules["renown_data"] = _m   # hand them --data
     if a.check_rules:
@@ -1206,13 +1218,14 @@ def main():
         domainBoardFx={d: {t: envoy_fx(x, rank=True) for t, x in v.items() if isinstance(x, str) and envoy_fx(x)}
                        for d, v in ns.get("DOMAIN_BOARD", {}).items() if isinstance(v, dict)},
         poByEra={e: {str(k): v for k, v in t.items()} for e, t in ns.get("PUBLIC_ORDER_BY_ERA", {}).items()}, wikiBase=a.wiki_base, wikiHome=a.wiki_home,
+        game="boardgame" if os.environ.get("RENOWN_GAME") == "boardgame" or ns.get("SHORT_PATHS") else "",
         tree=tree_payload(ns, os.path.dirname(os.path.abspath(__file__))),
         rulebook=rules_payload(ns, rules_path if os.path.exists(rules_path) else None),
         limits={"poMin": ns.get("PO_MIN", -5), "poMax": ns.get("PO_MAX", 10), "uprisingCd": ns.get("UPRISING_COOLDOWN", 0),
                 "initMin": ns.get("INITIATIVE_MIN", -2), "initMax": ns.get("INITIATIVE_MAX", 2),
                 "initCapFirst": bool(ns.get("INIT_CAP_BEFORE_PENALTIES", False)), "initFloor": bool(ns.get("INIT_FLOOR", True)),
                 "standing": ns.get("STANDING_THRESHOLDS", {"Untested": 1, "Rising": 3, "Established": 6, "Sovereign": 10})},
-        eras=ns.get("ERAS", {}), edicts=ns.get("EDICTS", {}),
+        eras=ns.get("ERAS", {}), edicts={k: v for k, v in ns.get("EDICTS", {}).items() if not v.get("deprecated")},
         envoyOutcomes=ns.get("ENVOY_OUTCOMES", {}), outcomeThresh=ns.get("ENVOY_OUTCOME_THRESHOLDS", {}),
         startPhase=ns.get("STARTING_TURN_PHASE_OPENER", "Council"),
         actions={k: {"domain": v.get("domain", ""), "cost": v.get("cost", ""), "endorsed": v.get("endorsed", ""),
@@ -1227,6 +1240,8 @@ def main():
                     (("empire", "Empire Phase"), ("council", council_heading(ns)), ("envoy", "Envoy Phase"),
                      ("rest", "Rest Phase"))},
         rulesConst={k: ns.get(k) for k in RULES_CONSTS if k in ns},
+        simpleGear=({**({"packages": True, "ranged": ns["PACKAGE_RANGED"], "pair": ns["PACKAGE_PAIR"], "worth": ns["PACKAGE_WORTH"]} if ns.get("SHORT_PATHS") else {}), "base": ns.get("SIMPLE_GEAR_BASE", {}), "names": ns.get("SIMPLE_GEAR_NAMES", {}), "apCap": ns.get("SIMPLE_AP_CAP", -10), "nodes": {k: sp for k, v in ns["NODES"].items() if not v.get("deprecated")
+                     for sp in [ns["simple_gear_spec"](v.get("innate", ""))] if sp}} if ns.get("SIMPLE_GEAR") else None),
         icons=pixel_icons(),   # the card icon set (card_icons.py, Dec 5 2026) for the board's resource strip
         ages=[{"name": n, "rising": a.get("rising"), "years": list(a.get("years", (0, 0)))}
               for n, a in ns.get("AGES", {}).items()],
@@ -1266,7 +1281,7 @@ def main():
         pursuitUpkeep={"byType": ns.get("PURSUIT_UPKEEP_BY_TYPE", {}), "def": ns.get("PURSUIT_UPKEEP_DEFAULT", 0)},
         buildTimers=ns.get("BUILD_TIMERS", {}), infraTierCost=ns.get("INFRA_TIER_COST") or {}, infraTiers=list(ns.get("INFRA_TIERS", [])), timers=ns.get("TIMERS", {}), seasons=ns.get("SEASONS", {}),
         poModifiers=ns.get("PO_MODIFIERS", {}), vassalInfluenceTake=ns.get("VASSAL_INFLUENCE_TAKE", 0),
-        aliases=ns.get("ALIASES", {}) or {}, effShort=ns.get("EFFECT_SHORT", {}) or {}, scoreTerm=ns.get("TERM_ENVOY_SCORE", "Influence"), factionTerm=list(ns.get("FACTION_TERM", ("Faction", "Factions"))), costs=ns.get("COSTS", {}), influenceGain=ns.get("INFLUENCE_GAIN", {}),
+        aliases=ns.get("ALIASES", {}) or {}, renownNames=ns.get("RENOWN_NAMES", {}) or {}, effShort=ns.get("EFFECT_SHORT", {}) or {}, scoreTerm=ns.get("TERM_ENVOY_SCORE", "Influence"), factionTerm=list(ns.get("FACTION_TERM", ("Faction", "Factions"))), costs=ns.get("COSTS", {}), influenceGain=ns.get("INFLUENCE_GAIN", {}),
         siege={"calculus": ns.get("SIEGE_CALCULUS", {}), "sources": ns.get("SIEGE_SOURCE_VALUES", {})},
         factions={k: {"final": bool(v.get("final_cut")) and not v.get("deprecated"), "deprecated": bool(v.get("deprecated")), "difficulty": v.get("difficulty", ""), "strength": v.get("strength", ""),
                       "feel": v.get("feel", ""), "mechanic": v.get("mechanic", ""), "pair": v.get("pair", ""), "complement": v.get("complement", ""),
@@ -1279,9 +1294,11 @@ def main():
                       "radar": dict(v.get("radar", {}))} for k, v in ns.get("CULTURES", {}).items()},
         monSummary=dict(ns.get("MONUMENT_SUMMARY", {}) or {}), wonSummary=dict(ns.get("WONDER_SUMMARY", {}) or {}),
         cultureSelf=ns.get("CULTURE_SELF_MADE", "Self-made"), placeNames=pn_payload,
-        warnings=b_warn, version=ns.get("VERSION", "?"), sprites=_spr, efx=efx, atlas=_atlas,
+        warnings=b_warn, version=ns.get("VERSION", "?"), sprites=_spr, efx=efx, atlas=_atlas, showcase=showcase_payload(ns),
         kwRules=dict(ns.get("HOLDING_KEYWORDS") or {}),
     )
+    if a.other:
+        html = html.replace('/*__OTHER_GAME__*/""', '/*__OTHER_GAME__*/' + json.dumps(a.other), 1)
     with open(a.out, "w", encoding="utf-8") as fh:
         fh.write(html)
     print(f"wrote {a.out}  ({len(records)} pursuits, {len(infra)} infra, "

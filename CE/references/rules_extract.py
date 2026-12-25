@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """rules_extract.py — read step lists and paragraphs out of RULES_push_simple.md for the printed aids
-(host_sheet.py, table_aids.py), so a reference sheet prints the rules' own words instead of a hand-typed copy.
+(bandit_card.py, table_aids.py), so a reference sheet prints the rules' own words instead of a hand-typed copy.
 
 The text is resolved the same way the wiki resolves it: {{IF}} branches picked by the data flags
 (rule_numbers.conditionals), then {{VAL}} / {{TERM}} / {{DEF}} / {{IDX}} / {{RULE}} / {{SEE}} and the display

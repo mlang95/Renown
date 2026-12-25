@@ -53,7 +53,6 @@ CONTEXT = {
     "Enduring":        ("holder has Recover 6", {}, {}, ["Recover 6"]),
     "Riposte":         ("holder has Parry", {}, {}, ["Parry"]),
     "Florentine":      ("holder Dual Wield Arming Swords, no shield", {"shield": None}, {}, ["Dual Wield"]),
-    "Immune Awkward":  ("holder Spears (Awkward) + Parry", {"weapon": "Spears"}, {}, ["Parry"]),
     "Immune Unwieldy": ("holder Pike (Unwieldy) vs Halberd (init 1)", {"weapon": "Pike", "shield": None},
                         {"weapon": "Halberd", "shield": None}, []),
     "Outrider: every": ("plain", {}, {}, []),

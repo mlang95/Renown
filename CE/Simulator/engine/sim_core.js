@@ -9,7 +9,7 @@ var SIM = (function () {
   // every Envoy decision note the AI writes (aiNote keeps only the last one per seat): REC.envoyNotes [turn, pid, text]
   REC.envoyNotes = [];
   if (globalThis.AI_DEBUG) { globalThis.AI_REJECTS = []; REC.rejects = globalThis.AI_REJECTS; }   // set by load_board.js from env AI_DEBUG
-  if (typeof aiNote === "function") { const _an = aiNote; aiNote = function (p, txt) { if (/Envoy/.test(String(txt))) REC.envoyNotes.push([tTurn(), p.id, String(txt).slice(0, 220)]); return _an(p, txt); }; }
+  if (typeof aiNote === "function") { const _an = aiNote; aiNote = function (p, txt) { if (/Envoy|^Uprising|^Insurrection/.test(String(txt))) REC.envoyNotes.push([tTurn(), p.id, String(txt).slice(0, 220)]); return _an(p, txt); }; }
   const WAR_MOVES = {};
   // every Move's result, every seat (not only seats at war): REC.moves [turn, pid, text]
   REC.moves = [];
@@ -39,7 +39,7 @@ var SIM = (function () {
   //   pick    the intents it declared (act + target)
   //   offered whether Move / Muster / Declare War / Pillage were candidates at all
   //   war     the Declare War gates: temperament war, cash / Public Order / Bandit threat (aiWarReady), Era, Prowess Standing,
-  //           and for each rival: NAP, Truce, war, allied, foe reason, edge (aiWarEdge)
+  //           and for each rival: Truce, war, allied, foe reason, edge (aiWarEdge)
   REC.decide = [];
   const r2 = x => Math.round(x * 100) / 100;
   function warGates(p) { try {
@@ -48,8 +48,10 @@ var SIM = (function () {
       bthreat: r2(aiBanditThreat(p)), ready: typeof aiWarReady === "function" ? !!aiWarReady(p, T) : !!aiStable(p),
       era: currentEra(), eraOk: !!aiEraAllows("Declare War"), prowess: +((b.domains || {}).Prowess) || 0, prowessOk: aiDv(p, "Prowess") >= RIS, mil: aiMil(p),
       rivals: D.players.filter(q => !sameP(q, p)).map(q => { const x = effPair(p.id, q.id);
-        return { pid: q.id, nap: !!x.nap, truce: +x.truce || 0, war: !!x.war, ally: !!alliedP(p, q), foe: aiFoe(p, q) || "", edge: r2(aiWarEdge(p, q)), mil: aiMil(q),
-          restrict: actRestrict(p, "Declare War", q).length > 0 }; }) };
+        return { pid: q.id, truce: +x.truce || 0, war: !!x.war, ally: !!alliedP(p, q), foe: aiFoe(p, q) || "", edge: r2(aiWarEdge(p, q)), mil: aiMil(q),
+          restrict: actRestrict(p, "Declare War", q).length > 0,
+          home: typeof aiWarHome === "function" ? !!aiWarHome(p, q).ok : null, reach: typeof aiWarReach === "function" ? !!aiWarReach(p, q).ok : null }; }),
+      wm: typeof aiWM === "function" && typeof aiWMOn === "function" && aiWMOn(p) ? !!aiWM(p).machine : null };
   } catch (e) { return { error: String(e).slice(0, 120) }; } }
   if (typeof aiDeclare === "function") { const _ad = aiDeclare; aiDeclare = function (p) {
     let top = [], offered = {};
@@ -67,7 +69,7 @@ var SIM = (function () {
       const h = armyHex(p, a), mv = aiMovable(p).includes(a);
       let near = null; Object.keys(M.camps || {}).forEach(k => { if (M.camps[k].out || !h) return; const d = hexDist(hk(h), hk(k)); if (!near || d < near.d) near = { k, d, n: +M.camps[k].n || 0 }; });
       let w = null, ok = null; if (near) { const o = sideArmy({ kind: "bandit", camp: near.k }).a; if (o && (+o.count || 0) > 0) { w = r2(aiWinChance(a, o)); ok = !!aiHuntOk(a, { kind: "bandit", camp: near.k }); } }
-      REC.armies.push({ t: CUR_T, pid: p.id, aid: a.id, ret: a.retinue || "", n: +a.count || 0, full: aiFull(a), mus: !!(a.muster && a.muster.n > 0), inside: !!armyInside(p, a),
+      REC.armies.push({ t: CUR_T, pid: p.id, aid: a.id, ret: a.retinue || "", wpn: a.ranged && a.ranged !== "None" ? a.ranged : a.weapon || "", shd: a.shield || "", n: +a.count || 0, full: aiFull(a), mus: !!(a.muster && a.muster.n > 0), inside: !!armyInside(p, a),
         end: +a.endurance || 0, movable: mv, camp: near ? { d: near.d, n: near.n, w, ok } : null, up: Math.round(armyUpkeep(a) || 0) });
     } catch (e) { REC.armies.push({ t: CUR_T, pid: p.id, error: String(e).slice(0, 100) }); } })); }
   function warSnapshot() {
@@ -104,16 +106,27 @@ var SIM = (function () {
     Object.keys(S.infra || {}).filter(infraOn).forEach(n => eat(n, INFRA[n].atoms, 1));
     Object.keys(S.wonders || {}).filter(infraOn).forEach(n => eat(n, WON[n].atoms, 1));
     if (hs) { srcMatch(S, "gold_per_craft").forEach(x => add(x.n, +x.m[1] * (m.craft || 0)));
-      srcMatch(S, "gold_per_treasury").forEach(x => { if (+x.m[2] > 0) add(x.n, Math.floor(Math.max(0, +S.treasury || 0) / +x.m[2]) * +x.m[1]); }); }
+      } srcMatch(S, "gold_per_treasury").forEach(x => { if (!(+x.m[2] > 0)) return; const sm = /\bIn (Spring|Summer|Fall|Winter)\b/i.exec(x.m[0]); if (sm ? sm[1] === sea : hs) add(x.n, Math.floor(Math.max(0, +S.treasury || 0) / +x.m[2]) * +x.m[1]); });
     const hamS = new Set((S.settlements || []).filter(s => s.tier === "Hamlet").map(s => String(s.id))), hamN = S.placed.filter(p => pActive(p) && !p.fac && hamS.has(String(p.sid))).length;
     const gAt = at => (at || []).reduce((a, x) => a + (x.cat !== "gold" || x.season ? 0 : x.scale ? x.scale.per * (x.scale.of === "natural" ? nat : x.scale.of === "hamlet" ? hamN : (tc[cap(x.scale.of)] || 0)) : x.flat ? x.val : 0), 0);   // the repeat: flat and scaling gold (tierGoldFor, Dec 4 2026)
     const tier = SEASON_DBL_TIER(sea), typ = SEASON_DBL_TYPE(sea);   // Fall: Hamlet Holdings pay again; "<Type> Income is doubled"
     if (tier) (S.placed || []).forEach(p => { if (p.fac || !pActive(p) || p.sid == null) return; const st = (S.settlements || []).find(x => String(x.id) === String(p.sid));
       if (st && st.tier === tier) add(p.name, gAt((R[p.name] || {}).innate)); });
     if (typ) Object.keys(PC).forEach(n => { const r = R[n] || {}; if (r.type === typ) (r.innate || []).forEach(a => { if (a.cat === "gold" && a.flat && !a.season && !a.scale) add(n, a.val * PC[n]); }); });
+    if (srcHas(S, "fall_twice") && sea === "Fall") Object.keys(PC).forEach(n => ((R[n] || {}).innate || []).forEach(a => { if (a.cat === "gold" && a.flat && a.season === "Fall") add("Manor House", a.val * PC[n]); }));
     const paid = (hs ? (m.gold || 0) + (m.scale || 0) : 0) + ((m.seasonAdd || {})[sea] || 0) + seasonDblGold(S, sea), got = Object.values(out).reduce((a, v) => a + v, 0);
     if (Math.round(paid - got)) out["~other"] = Math.round(paid - got);
     return out; });
+  // Black Hold each Winter (Dec 23 2026): [turn, pid, rivals in Reach, Settlements, gold, the nearest Settlement's tax, the nearest of each rival's]
+  REC.bhold = [];
+  { const _bs = banditSkims, seen = {}; banditSkims = function () { const L = _bs.apply(this, arguments);
+      try { const by = {}; L.forEach(x => { if (/\(Black Hold\)$/.test(x.what || "")) (by[x.by] = by[x.by] || []).push(x); });
+        Object.keys(by).forEach(id => { const p = pById(id), key = CUR_T + "|" + id, mine = (p.board.settlements || []).map(s => settHex(p, s)).filter(Boolean).map(hk);
+          const rows = by[id].map(x => { const s = settById(x.p, x.key.split(":")[1]), k = s && settHex(x.p, s); return { q: String(x.p.id), amt: x.amt, d: k ? Math.min(...mine.map(m => hexDist(m, hk(k)))) : 99 }; }).sort((a, b) => a.d - b.d);
+          const first = {}; rows.forEach(r => { if (!(r.q in first)) first[r.q] = r.amt; });
+          const row = [CUR_T, pidOf(p.board), Object.keys(first).length, rows.length, Math.round(rows.reduce((t, r) => t + r.amt, 0)), Math.round(rows[0].amt), Math.round(Object.values(first).reduce((t, v) => t + v, 0))];
+          if (key in seen) REC.bhold[seen[key]] = row; else { seen[key] = REC.bhold.length; REC.bhold.push(row); } }); } catch (e) { }
+      return L; }; }
   const _empEconomy = empEconomy;
   empEconomy = function (b) { try { const g = goldBySource(b, curSeason()); if (Object.keys(g).length) REC.gsrc.push([CUR_T, pidOf(b), curSeason(), g]); } catch (e) { REC.gsrc.push([CUR_T, pidOf(b), curSeason(), { "~error": String(e).slice(0, 80) }]); }
     return _empEconomy.apply(this, arguments); };
@@ -124,23 +137,41 @@ var SIM = (function () {
   // the Diplomacy step and Negotiate sign Treaties through applyTreaty (not aiApplyTreaty): record those too
   if (typeof applyTreaty === "function") { const _applyTreaty = applyTreaty;
     applyTreaty = function (p, q, type) { REC.events.push({ t: CUR_T, kind: "treaty", a: p.id, b: q.id, type }); return _applyTreaty.apply(this, arguments); }; }
+  // Alliances left, and what each member left behind did about it (Dec 24 2026)
+  if (typeof allyLeave === "function") { const _al = allyLeave; allyLeave = function (p) { const L = _al.apply(this, arguments); REC.events.push({ t: CUR_T, kind: "ally_left", a: p.id, n: L.length }); return L; };
+    const _aw = allyWar; allyWar = function (m, q) { const r = _aw.apply(this, arguments); if (r) REC.events.push({ t: CUR_T, kind: "ally_war", a: m.id, b: q.id }); return r; }; }
   // ---- build plans (sim_runner --plans): a seat may be told which Retinue Holding to chase, which Domains to lead with and
   // the strongest Retinue it fields. A seat without a plan plays the board's AI unchanged.
   //   target   Holding put at the head of the seat's chain plan (Coliseum, War College, a Monument …)
   //   lean     Domains ranked first in the seat's lean (the culture's own follow)
   //   retinue  the strongest Retinue the seat raises (by cost); weaker ones stay allowed
+  //   then     more Holdings to chase after the target, in order (a target another seat has built first is passed over)
+  //   domains  Domain points to reach once the targets' Standings are met ({"Piety": 10})
   const planOf = p => (PT(p) || {}).simPlan || null;
+  const planNow = p => { const pl = planOf(p), b = p.board; if (!pl || !pl.target) return null; if (!pl.then) return pl.target;
+    return [pl.target].concat(pl.then).find(n => R[n] && !(b.placed || []).some(x => x.name === n) && !withBoard(b, () => planGoal(n, planCtx())).taken) || pl.target; };
   const _aiLean = aiLean;
   aiLean = function (p) { const pl = planOf(p), base = _aiLean.apply(this, arguments);
     if (!pl || !pl.lean || !pl.lean.length) return base;
     return pl.lean.concat(base.filter(d => !pl.lean.includes(d))); };
   const _aiPlan = aiPlan;
   aiPlan = function (p) { const L = _aiPlan.apply(this, arguments), pl = planOf(p);
-    if (!pl || !pl.target || !R[pl.target]) return L;
-    const b = p.board; if ((b.placed || []).some(x => x.name === pl.target)) return L;
-    const g = withBoard(b, () => planGoal(pl.target, planCtx())); if (g.taken) { pl.blocked = pl.blocked || CUR_T; return L; }
-    const dp = aiDPCost(p, aiStandSteps(R[pl.target].unlock_raw, p));
-    return [{ t: pl.target, g, dp, score: -1, plan: true }].concat(L.filter(c => c.t !== pl.target)); };
+    const T = planNow(p); if (!T || !R[T]) return L;
+    const b = p.board; if ((b.placed || []).some(x => x.name === T)) return L;
+    const g = withBoard(b, () => planGoal(T, planCtx())); if (g.taken) { pl.blocked = pl.blocked || CUR_T; return L; }
+    const dp = aiDPCost(p, aiStandSteps(R[T].unlock_raw, p));
+    return [{ t: T, g, dp, score: -1, plan: true }].concat(L.filter(c => c.t !== T)); };
+  // a hard seat's Domain strategy meets its planned Monument's Standings first; once it's built, or someone else has it, the AI's own again
+  const _aiHardStrat = aiHardStrat;
+  aiHardStrat = function (p) { const pl = planOf(p), x = _aiHardStrat.apply(this, arguments), T = planNow(p);
+    const dom = () => { const c = aiHardCur(p), D = (pl || {}).domains; return D && DOMAINS.some(d => c[d] < (D[d] || 0)) ? { t: x.t, v: x.v, A: Object.fromEntries(DOMAINS.map(d => [d, Math.max(c[d], D[d] || 0)])) } : x; };
+    if (!pl || !T || !R[T] || !R[T].monument) return x;
+    if ((p.board.placed || []).some(q => q.name === T)) return dom();
+    const e = aiHardEst(p, T); if (!e) { pl.blocked = pl.blocked || CUR_T; return dom(); }
+    if (!e.gap) return dom();
+    const cur = aiHardCur(p); return { t: x.t, v: x.v, A: Object.fromEntries(DOMAINS.map(d => [d, Math.max(cur[d], e.x.nd.need[d] || 0)])) }; };
+  const _aiSlotRank = aiSlotRank;   // the planned Holding's line claims a shared host's one rider slot first
+  aiSlotRank = function (p, c) { const pl = planOf(p); return pl && pl.target && c && c.t === planNow(p) ? -2 : _aiSlotRank.apply(this, arguments); };
   const _aiKit = aiKit;
   aiKit = function (p) { const k = _aiKit.apply(this, arguments), pl = planOf(p);
     if (!pl || !pl.retinue || !EQ.retinues[pl.retinue] || !EQ.retinues[k.retinue]) return k;
@@ -180,6 +211,11 @@ var SIM = (function () {
       .map(k => ({ k, s: Math.min(gap(k), 12) * 0.5 - edgeDist(g, k) * 0.2 + RNG() * 0.1 })).sort((a, b) => b.s - a.s);
     for (const c of cand.slice(0, 12)) {
       M.cells[c.k] = { type: "Town", player: p.id };
+      if (!hamletOn()) {   // NEW_ECON (Dec 23 2026): no Hamlet; Outlaw Country only with Bandits on
+        syncMapTiers();
+        if (!banOpt("bandits") || outlaw(p, c.k, null, ob, osz, land, ctr)) { if (!charterFlags(p).filter(f => /^(Setup|Settle)/.test(f)).length) return { town: c.k }; clearOutlaw(p); }
+        delete M.cells[c.k]; continue;
+      }
       // the Hamlet: exactly HAMLET_RANGE away, toward the middle of the map (deploying "in front")
       // (Dec 15 2026: on Grassland, with room for its Wards first)
       const HW = +(((DATA.settlements || {}).Hamlet || {}).wards) || 3, gr = n => { const h = V.hex[n]; return !!h && h.t === "plains" && hexFree(n); };
@@ -195,6 +231,7 @@ var SIM = (function () {
     }
     // fallback: any legal-looking spot, flags allowed (counted)
     const k = cand[0] && cand[0].k; if (!k) return null; M.cells[k] = { type: "Town", player: p.id };
+    if (!hamletOn()) { syncMapTiers(); if (banOpt("bandits")) outlaw(p, k, null, ob, osz, land, ctr); return { town: k, flags: charterFlags(p) }; }
     const hm = Object.keys(V.hex).find(x => land(x) && hexFree(x) && hexDist(hk(x), hk(k)) === hr); if (hm) M.cells[hm] = { type: "Hamlet", player: p.id };
     syncMapTiers(); outlaw(p, k, hm, ob, osz, land, ctr); return { town: k, hamlet: hm, flags: charterFlags(p) };
   }
@@ -237,7 +274,9 @@ var SIM = (function () {
       // another player's Envoy in any sim before this. SIM_AUTOABSTAIN=1 restores it, to reproduce older runs.
       PT(p).seat = i; PT(p).ai = true; PT(p).auto = !!globalThis.SIM_AUTOABSTAIN;
       const pl = cfg.plans && cfg.plans[i]; if (pl && pl.name) PT(p).simPlan = JSON.parse(JSON.stringify(pl));
-      PT(p).aiLevel = (cfg.hard || []).includes(i) ? "hard" : "";                            // --hard: this seat plays the hard AI
+      PT(p).aiLevel = cfg.level ? cfg.level[i] || "" : (cfg.hard || []).includes(i) ? "hard" : "";                            // --hard: this seat plays the hard AI
+      if (cfg.style) PT(p).aiStyle = cfg.style[i] || "";                                       // --style: "domain" / "culture" seats
+      if (cfg.tw && cfg.tw[i]) PT(p).aiTW = Object.assign({}, cfg.tw[i]);                       // --learn: this seat's own weights (59zzzzzzzzzzzzz_ai_trained.js)
     });
     applyAgeStart();
     mods().battle = false;                                                                  // headless: no Battle tab (the board defaults it on)
@@ -249,7 +288,7 @@ var SIM = (function () {
     D.hardcore = !!cfg.hardcore;                                                            // HARDCORE=1: the Host's Setup choice
     if (cfg.banditOpts) D.banditOpts = Object.assign({}, cfg.banditOpts);                  // BANDIT_OPTS: the Host's Bandit options at Setup
     if (typeof seasonStart === "function") seasonStart();                                  // seasonal economy: turn 1's Season (start_season)
-    if (cfg.wild !== false) placeWildOutlaw(); else mapState().wildSeeded = true;          // WILD_OUTLAW=0: no Wild Outlaw Country
+    if (cfg.wild !== false && banOpt("bandits")) placeWildOutlaw(); else mapState().wildSeeded = true;          // WILD_OUTLAW=0: no Wild Outlaw Country
     if (cfg.wildSpawn === false && BAN.wild) BAN.wild.spring_spawn = false;
     if (cfg.banditGrowth != null && BAN.growth) Object.keys(BAN.growth).forEach(e => { BAN.growth[e] = +cfg.banditGrowth; });   // --bandit-growth N: camps grow +N every turn in every Era                // --wild-spawn 0: Wild zones spawn no Spring camp (their camps still grow)
     if (cfg.seasons) { RC.COUNCIL_SEASON = cfg.seasons.council; RC.SEASON_EXTRA = cfg.seasons.extra || null; }   // --seasons file.json: phase-2 layout per Season (experiment)
@@ -268,6 +307,9 @@ var SIM = (function () {
     if (!bqLoad(o)) return null;
     const B = battle(); B.id = "sim" + REC.battles.length; B.sk = 1; B.round = 0; B.rev = null; B.rolls = {}; B.strk = {}; B.par = {}; B.shDest = {}; B.clv = {}; B.log = []; B.dice = true; B.aiPk = {};
     Object.keys(LOCAL_PICKS).forEach(k => delete LOCAL_PICKS[k]);
+    // what each side fights with, and the chance the board's AI gives side A before the first Skirmish (combat_report.py reads both)
+    const kit = X => { const a = sideArmy(B[X]).a || {}, k = v => v && v !== "None" ? v : null; return { ret: a.retinue || null, w: k(a.weapon), s: k(a.shield), ar: k(a.armor), r: k(a.ranged), fat: +a.fatigue || 0, end: a.endurance == null ? null : +a.endurance }; };
+    const kits = { A: kit("A"), B: kit("B") }; let pA = null; try { pA = +aiWinChance(sideArmy(B.A).a, sideArmy(B.B).a).toFixed(3); } catch (e) { }
     const start = { A: (sideArmy(B.A).a || {}).count || 0, B: (sideArmy(B.B).a || {}).count || 0 }, cas = { A: 0, B: 0 }, tac = [], first = [];
     let end = null, fbWin = null;
     for (let sk = 0; sk < 15 && !end; sk++) {
@@ -314,7 +356,7 @@ var SIM = (function () {
     // casualties from the head counts (the board applies Strike casualties itself, not through applyCas)
     for (const X of ["A", "B"]) { const a = sideArmy(B[X]).a; cas[X] = Math.max(cas[X], start[X] - (a ? +a.count || 0 : 0)); }
     const side = X => { const sd = B[X]; return sd.kind === "bandit" ? { bandit: sd.camp } : { pid: sd.pid, aid: sd.aid }; };
-    const rec = { t: CUR_T, ph: tPhase(), src: o.src || "", A: side("A"), B: side("B"), startA: start.A, startB: start.B, casA: cas.A, casB: cas.B, skirmishes: tac.length, end: end || "limit", win, tactics: tac, first };
+    const rec = { t: CUR_T, ph: tPhase(), src: o.src || "", A: side("A"), B: side("B"), startA: start.A, startB: start.B, casA: cas.A, casB: cas.B, skirmishes: tac.length, end: end || "limit", win, tactics: tac, first, kitA: kits.A, kitB: kits.B, pA };
     // a player's Siege Battle: winning it leads to Capture (RULES › Siege Timer); losing breaks the Siege (Bandit Sieges: endBattle)
     const sgT = o.kind === "siege" && o.A && o.A.pid != null ? realmTimers().findIndex(t => t.kind === "siege" && String(t.by) === String(o.A.pid) && String(t.aid) === String(o.A.aid)) : -1, sgRef = sgT >= 0 ? realmTimers()[sgT] : null;
     endBattle(win);
@@ -324,6 +366,9 @@ var SIM = (function () {
         if (uid != null ? t.bandit === uid : String(t.by) === String(o.B.pid) && String(t.aid) === String(o.B.aid)) T.splice(i, 1); }
       REC.events.push({ t: CUR_T, kind: "sally_won", a: +o.A.pid, by: uid != null ? "bandits" : +o.B.pid }); }
     if (o.kind === "sally") REC.events.push({ t: CUR_T, kind: "sally", a: +o.A.pid, win });
+    // Dec 20 2026 (designer): a lost Sally Forth against a player's Siege resolves it at once for the besieger (Capture or Sack)
+    if (o.kind === "sally" && win === "B" && o.B && o.B.pid != null) { const T = realmTimers(), i = T.findIndex(t => t.kind === "siege" && !t.bandit && String(t.tp) === String(o.A.pid) && String(t.by) === String(o.B.pid) && String(t.aid) === String(o.B.aid));
+      if (i >= 0) { REC.events.push({ t: CUR_T, kind: "sally_lost", a: +o.A.pid, by: +o.B.pid }); siegeWon(i, T[i]); } }
     if (sgRef) { const T = realmTimers(), i = T.indexOf(sgRef);   // by identity: endBattle may already have broken it (a lost Siege Battle)
       if (i >= 0 && win === "A") siegeWon(i, sgRef);
       else if (i >= 0) T.splice(i, 1); }
@@ -335,6 +380,7 @@ var SIM = (function () {
   function siegeWon(i, t) { const T = realmTimers(), by = pById(t.by), q = pById(t.tp), st = q && settById(q, t.sid);
     const ch = by && typeof aiSiegeChoice === "function" ? aiSiegeChoice(by, t) : "capture", cap = !!(st && st.capital);
     if (ch && ch.sack != null) { sackApply(i, ch.sack); REC.events.push({ t: CUR_T, kind: "sack", a: by ? by.id : null, b: q ? q.id : null, by: "player" }); return; }
+    if (typeof siegeLost === "function") siegeLost(t);   // War Weariness counts a lost Siege (trial, Dec 24 2026)
     T.splice(i, 1, { type: "Capture Timer", kind: "capture", tp: t.tp, sid: t.sid, by: t.by, aid: t.aid, label: t.label, n: +((TMR["Capture Timer"] || {}).default) || 1 });
     REC.events.push({ t: CUR_T, kind: "capture", a: by ? by.id : null, b: q ? q.id : null, capital: cap }); }
   // ---- Sieges whose Timer reached 0 (RULES › Siege Timer): a defender inside → Battle; else the besieger wins at once.
@@ -396,7 +442,7 @@ var SIM = (function () {
       REC.turns.push({
         t: CUR_T, season: curSeason(), era, renown: D.renown, pid: p.id,
         treasury: Math.round(+b.treasury || 0), net: Math.round(sn.net || 0), base: Math.round(sn.base || 0), tax: Math.round(sn.tax || 0), trade: Math.round(sn.trade || 0), seasonal: Math.round(sn.seasonal || 0),
-        gold: Math.round(m.gold || 0), infraUp: Math.round(m.infraUp || 0), pursUp: Math.round(m.pursUp || 0), armyUp: Math.round(m.netArmy || 0), extort: Math.round(m.extort || 0),
+        gold: Math.round(m.gold || 0), infraUp: Math.round(m.infraUp || 0), pursUp: Math.round(m.pursUp || 0), armyUp: Math.round(m.netArmy || 0), settUp: Math.round(m.winterSett || 0), duesX: Math.round(m.duesX || 0), winterUp: Math.round(m.winterUp || 0), extort: Math.round(m.extort || 0),
         craft: m.craft || 0, infl: inflPool(p), po: +b.po || 0, faith: m.faith || 0, doubt: m.doubt || 0,
         // Influence by source (Dec 17 2026): the board's own Influence lines; "Other sources" split into its Holdings / Infrastructure
         inflSrc: (() => { try { const o = [];
@@ -407,7 +453,7 @@ var SIM = (function () {
           return o; } catch (e) { return null; } })(),
         pom: poModRows(b).filter(r => r.n > 0).map(r => (r.side === "faith" ? "+" : "-") + r.k + " " + r.n),   // Public Order modifiers now (Deficit, War Weariness …)
         ind: +dv.Industry || 0, pro: +dv.Prowess || 0, cun: +dv.Cunning || 0, pie: +dv.Piety || 0,
-        edicts: edictTotal(p), edictKinds: Object.fromEntries(EDICT_NAMES.map(k => [k, typeof edictCount === "function" ? edictCount(p, k) : (el[k] || []).length]).filter(x => x[1]))   /* held Edicts (Monument, Wonder) as held now */,
+        edicts: edictTotal(p), weary: typeof warWeary === "function" && warWeary(p) ? 1 : 0, edictKinds: Object.fromEntries(EDICT_NAMES.map(k => [k, typeof edictCount === "function" ? edictCount(p, k) : (el[k] || []).length]).filter(x => x[1]))   /* held Edicts (Monument, Wonder) as held now */,
         armies: (b.armies || []).length, retinues: (b.armies || []).reduce((t, a) => t + (+a.count || 0), 0),
         kit: (b.armies || []).map(a => [a.retinue, a.weapon, a.armor, a.shield].join("/")).slice(0, 1).join(""),
         lean: ((PT(p) || {}).aiLean || {}).d || null, chains: typeof aiChains === "function" && aiOn(p) ? aiChains(p).map(c => c.t) : null,
@@ -421,8 +467,9 @@ var SIM = (function () {
         envoys: Object.values((c.decl || {}).n || {}).reduce((t, v) => t + (+v || 0), 0),
         acts: ap.map(x => [x.dom || "", x.act || "", x.out || ""]),
         support: votes.filter(v => v.a === "S").reduce((t, v) => t + (+v.x || 0), 0), oppose: votes.filter(v => v.a === "O").reduce((t, v) => t + (+v.x || 0), 0),
-        wars: others.filter(q => pair(q).war).length, trade_pacts: others.filter(q => pair(q).trade).length, naps: others.filter(q => pair(q).nap).length,
+        wars: others.filter(q => pair(q).war).length, trade_pacts: others.filter(q => pair(q).trade).length,
         allied: !!diplo().member[topSuz(p.id)], side: diplo().member[topSuz(p.id)] || ("solo:" + topSuz(p.id)), vassal: !!isVassal(p.id),
+        insolv: b.insolvAt === tTurn() ? 1 : 0,   // Insolvent in this turn's Empire Phase
         survival: aiSurvival(p).ok, survivalWhy: aiSurvival(p).why, camps: Object.keys(M.camps || {}).length,
         note: (PT(p).aiNote || {}).txt || "",
         // the turn-matched tournament's inputs: active Holdings, every Army's kit and size, and the kit a new Army would take now
@@ -459,7 +506,9 @@ var SIM = (function () {
   const sgKey = t => [t.by, t.tp, t.sid, t.aid].join("|");
   function siegeTrack(ph) {
     const now = {}; realmTimers().forEach(t => { if (t.kind === "siege" && t.by != null && !t.bandit) now[sgKey(t)] = t; });
-    Object.keys(now).forEach(k => { if (!OPEN_SG[k]) { const t = now[k]; OPEN_SG[k] = { t0: tTurn(), ph0: ph, by: +t.by, tp: +t.tp, sid: String(t.sid), aid: String(t.aid), n0: +t.n || 0 }; } });
+    Object.keys(now).forEach(k => { if (!OPEN_SG[k]) { const t = now[k], q = pById(t.tp), st = q && settById(q, t.sid), g = st && garrisonOf(q, st.id);   // tier / cap / gar: the besieged Settlement; own: every Settlement its owner has (Dec 23 2026)
+      OPEN_SG[k] = { t0: tTurn(), ph0: ph, by: +t.by, tp: +t.tp, sid: String(t.sid), aid: String(t.aid), n0: +t.n || 0, tier: st ? st.tier : null, cap: !!(st && st.capital), gar: g ? +g.count || 0 : 0, ins: !!(st && armiesInside(q, st).some(x => (+x.a.count || 0) > 0)),
+        own: q ? (q.board.settlements || []).filter(s => !settUnbuilt(s)).map(s => s.tier) : [] }; } });
     Object.keys(OPEN_SG).forEach(k => { if (now[k]) return; const x = OPEN_SG[k]; delete OPEN_SG[k];
       const by = pById(x.by), q = pById(x.tp), st = q && settById(q, x.sid), a = by && (by.board.armies || []).find(y => String(y.id) === x.aid);
       const ev = REC.events.filter(e => e.t === tTurn() && +e.a === x.by && +e.b === x.tp);
@@ -475,10 +524,10 @@ var SIM = (function () {
     while (ph !== "rest") { await settle(ph); siegeTrack(ph); const nx = tNext(ph); tSetPhase(nx); ph = nx; }
     await settle("rest"); siegeTrack("rest");
     snap(); armySnap();
-    const before = D.players.map(p => edictTotal(p));
+    const scored = typeof edictScoredTotal === "function" ? edictScoredTotal : edictTotal, before = D.players.map(p => scored(p));
     tEndTurn();
     if (tPhase() === "rest") { D.players.forEach(p => { while ((p.board.dp || 0) > 0 && dpSpend(p, null)); }); tEndTurn(); }   // unspendable points
-    D.players.forEach((p, i) => { const d = edictTotal(p) - before[i]; if (d > 0) REC.events.push({ t: CUR_T, kind: "edict", a: p.id, n: d }); });
+    D.players.forEach((p, i) => { const d = scored(p) - before[i]; if (d > 0) REC.events.push({ t: CUR_T, kind: "edict", a: p.id, n: d }); });
   }
   async function run(cfg) {
     const t0 = Date.now(), dep = setup(cfg);
@@ -491,16 +540,18 @@ var SIM = (function () {
     for (; turns < limit; turns++) { await playTurn(); warSnapshot(); if (lastAlliance()) { endReason = "Last Alliance Standing"; turns++; break; }
       if (cfg.stopAtMaxRenown && D.renown >= (+RC.RENOWN_MAX || 30)) { endReason = "Renown maximum (optional stop)"; turns++; break; } }
     Object.keys(OPEN_SG).forEach(k => REC.sieges.push(Object.assign(OPEN_SG[k], { t1: null, why: "still running at game end" })));
-    const fin = D.players.map(p => ({ pid: p.id, edicts: edictTotal(p), treasury: Math.round(+p.board.treasury || 0), settlements: (p.board.settlements || []).length, vassal: !!isVassal(p.id),
+    const fin = D.players.map(p => ({ pid: p.id, edicts: edictTotal(p), treasury: Math.round(+p.board.treasury || 0), settlements: (p.board.settlements || []).length, vassal: !!isVassal(p.id), weary: typeof warWeary === "function" && warWeary(p) ? 1 : 0,
       held: (p.board.placed || []).filter(x => !x.fac).map(x => x.name + (pActive(x) ? "" : "*")) }));   // Holdings at the end (* = inactive: building, Damaged)
     // victory (Nov 26 2026): each side — an Alliance, or a player in none — adds up its members' Edicts, a Vassal counting with its
     // Suzerain's side; the side with the most wins and every player on it shares the victory. Tied sides (Nov 27 2026): every player
     // on the tied sides shares the victory (sides stay sorted by Treasury after Edicts, for display only).
     // winner = the member with the most Edicts (then Treasury) among the winners, for old reports.
-    const sideOf = p => { const top = topSuz(p.id); return diplo().member[top] || ("solo:" + top); }, side = {};
-    D.players.forEach((p, i) => { const k = sideOf(p), s = side[k] || (side[k] = { k, edicts: 0, treasury: 0, pids: [] }); s.edicts += fin[i].edicts; s.treasury += fin[i].treasury; s.pids.push(p.id); });
-    let sides = Object.values(side).sort((a, b) => b.edicts - a.edicts || b.treasury - a.treasury), won = { pids: [] }, tiedSides = 0;
-    sides.forEach(s => { if (s.edicts === sides[0].edicts) { won.pids = won.pids.concat(s.pids); tiedSides++; } });
+    // sideScores (50_battle.js): own Renown + a bonus for the largest Alliance under RC.ALLIANCE_BONUS_RENOWN (trial, Dec 24 2026)
+    const sideOf = p => { const top = topSuz(p.id); return diplo().member[top] || ("solo:" + top); };
+    const oldSides = () => { const S = {}; D.players.forEach((p, i) => { const k = sideOf(p), s = S[k] || (S[k] = { k, edicts: 0, treasury: 0, pids: [] }); s.edicts += fin[i].edicts; s.treasury += fin[i].treasury; s.pids.push(p.id); });
+      return Object.values(S).sort((a, b) => b.edicts - a.edicts || b.treasury - a.treasury); };   // a page built before sideScores (Dec 24 2026)
+    let sides = typeof sideScores === "function" ? sideScores() : oldSides(), won = { pids: [] }, tiedSides = 0;
+    sides.forEach(s => { if (s.edicts === sides[0].edicts) { won.pids = won.pids.concat(RC.VASSAL_SHARES_WIN === false ? s.pids.filter(id => !isVassal(id)) : s.pids); tiedSides++; } });
     // TWO_PLAYER_SUZERAIN_WINS: in a two-player game, Vassalizing the other player wins alone (the Vassal is a side of its own, last)
     if (+RC.TWO_PLAYER_SUZERAIN_WINS && D.players.length === 2 && D.players.some(p => isVassal(p.id))) {
       const vs = new Set(D.players.filter(p => isVassal(p.id)).map(p => p.id)), suz = D.players.find(p => !vs.has(p.id));

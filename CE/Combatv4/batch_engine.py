@@ -61,7 +61,7 @@ from combat_kernel import (
 )
 import combat_primitives as _cp
 import re
-from dice_config import FACES, FOCUSED_THR, CAP_THR, AUTO_PASS_FLOOR
+from dice_config import FACES, FOCUSED_THR, proc_thr, CAP_THR, AUTO_PASS_FLOOR
 from dice_config import NO_FALL_BACK, clamp_init, blunder_at
 _AP_FLOOR = AUTO_PASS_FLOOR if AUTO_PASS_FLOOR is not None else 1  # None (rule off) => floor 1, nothing auto-passes
 try:
@@ -176,7 +176,7 @@ def pack_side(loadouts, is_attacker):
         floors = [int(m.group(1)) for t in tagset
                   for m in (re.match(r"^Crit (\d+)$", str(t)),) if m]
         plus = sum(int(m.group(1)) for t in tagset for m in (re.match(r"^Crit \+(\d+)$", str(t)),) if m)
-        return (min(floors) if floors else FOCUSED_THR) - plus
+        return (min(floors) if floors else proc_thr(tagset)) - plus
     P["first_crit_floor"]  = np.array([_crit_floor(a.tags_first)  for a in armies], dtype=np.int64)
     P["normal_crit_floor"] = np.array([_crit_floor(a.tags_normal) for a in armies], dtype=np.int64)
     # Dual-profile weapons (same as vectorized_combat): once its shield is DESTROYED a dual-profile
@@ -469,8 +469,8 @@ def _precompute_regen_parry(Pa, Pb):
             b_regen[i] = rb if rb is not None else 0
             a_flor = (FLORENTINE in at) and (DUAL_WIELD in at)   # Florentine only active while dual-wielding
             b_flor = (FLORENTINE in bt) and (DUAL_WIELD in bt)
-            a_parry[i] = ((PARRY in at) or ("Improved Parry" in at)) and (NO_PARRY not in at or "Immune Awkward" in at) and CRUDE not in at   # Florentine no longer grants Parry
-            b_parry[i] = ((PARRY in bt) or ("Improved Parry" in bt)) and (NO_PARRY not in bt or "Immune Awkward" in bt) and CRUDE not in bt
+            a_parry[i] = ((PARRY in at) or ("Improved Parry" in at)) and CRUDE not in at   # Florentine no longer grants Parry
+            b_parry[i] = ((PARRY in bt) or ("Improved Parry" in bt)) and CRUDE not in bt
             a_reroll[i] = vc._has_regen_reroll(at)
             b_reroll[i] = vc._has_regen_reroll(bt)
             a_riposte[i] = (RIPOSTE in at)
@@ -934,8 +934,8 @@ def run_batch_random(pairs, n_runs=50, seed=2026, max_skirmishes=40, mode="rando
         # Blunder: clamp to CAP_THR+ at this step (then worsening mods can push beyond).
         a_th_pre = np.where(a_tripped, np.maximum(a_th_pre, CAP_THR), a_th_pre)
         b_th_pre = np.where(b_tripped, np.maximum(b_th_pre, CAP_THR), b_th_pre)
-        a_tt = np.minimum(a_th_pre + a_th_worsen, CAP_THR)
-        b_tt = np.minimum(b_th_pre + b_th_worsen, CAP_THR)
+        a_tt = np.where(a_tripped, CAP_THR, a_th_pre + a_th_worsen)   # Dec 19 2026: Blunder flat CAP_THR+; no floor otherwise
+        b_tt = np.where(b_tripped, CAP_THR, b_th_pre + b_th_worsen)
 
         # Fluted (defender's armor): incoming AP -1 toward 0 (Ranged and Riposte included);
         # Deadly strikes get the after-Deadly correction via *_dshift.
@@ -1621,6 +1621,10 @@ def _batch_block_worker(args):
     of pairs and returns the result dict. Seed is fixed by the block's position so results are
     identical regardless of how blocks are distributed across workers."""
     block_pairs, n_runs, seed, mode = args
+    if getattr(_rd_tac, "SIMPLE_GEAR", False):   # simple equipment kits: rebuild their items in this worker process
+        for _pr in block_pairs:
+            for _ld in _pr[:2]:
+                _rd_tac.simple_gear_register(_ld.weapon, _ld.armor, _ld.shield, _ld.ranged)
     import os as _os
     _dbg = _os.environ.get("RENOWN_MEM_DEBUG")
     _t0 = _proc = None

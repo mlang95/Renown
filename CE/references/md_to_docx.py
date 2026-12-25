@@ -21,7 +21,7 @@ Usage:  python md_to_docx.py RULES_reorganized.md Rules.docx
 """
 import re, sys
 from docx import Document
-from docx.shared import Pt, Twips
+from docx.shared import Pt, RGBColor, Twips
 from docx.oxml import parse_xml, OxmlElement
 from docx.oxml.ns import qn
 import docx_tables as dt
@@ -104,6 +104,15 @@ def _plain_runs(paragraph, text, base_bold=False, base_size=None):
         r.italic = ital
 
 
+def _action_head(p, title):
+    """"Prowess Actions" and its like: the heading in its Domain's color, ruled underneath."""
+    m = re.match(r"(?:[\d.]+ )?(\w+) Actions\b", title); c = m and dt.ACTION_COLOR.get(m.group(1))
+    if not c: return
+    for r in p.runs: r.font.color.rgb = RGBColor.from_string(c[0])
+    p._p.get_or_add_pPr().insert_element_before(parse_xml(f'<w:pBdr xmlns:w="{W_NS}"><w:bottom w:val="single" w:sz="12" w:space="2" w:color="{c[1]}"/></w:pBdr>'),
+        "w:shd", "w:tabs", "w:suppressAutoHyphens", "w:spacing", "w:ind", "w:jc", "w:outlineLvl", "w:rPr")
+
+
 def _colbreak(n):
     """A continuous section break. Per OOXML, a sectPr in a paragraph defines the
     section ENDING at that paragraph, so {{COLS:N}} sets N columns for everything
@@ -111,7 +120,7 @@ def _colbreak(n):
     cols = ('<w:cols w:space="708"/>' if n == 1
             else f'<w:cols w:num="{n}" w:space="360" w:equalWidth="1"/>')
     return ('<w:p><w:pPr><w:sectPr><w:type w:val="continuous"/>'
-            '<w:pgSz w:w="11906" w:h="16838"/>'
+            '<w:pgSz w:w="12240" w:h="15840"/>'
             '<w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" '
             'w:header="708" w:footer="708" w:gutter="0"/>'
             f'{cols}</w:sectPr></w:pPr></w:p>')
@@ -207,7 +216,7 @@ def render(md_path, out_path, numbered=True):
     lines = text.split("\n")
     doc = Document()
     sec = doc.sections[0]
-    sec.page_width = Twips(11906); sec.page_height = Twips(16838)   # A4
+    sec.page_width = Twips(12240); sec.page_height = Twips(15840)   # Letter, like every other print
     sec.top_margin = sec.bottom_margin = Twips(720)                # 0.5"
     sec.left_margin = sec.right_margin = Twips(720)
     sec.header_distance = Twips(708); sec.footer_distance = Twips(708)
@@ -277,6 +286,7 @@ def render(md_path, out_path, numbered=True):
             p.paragraph_format.space_after = Pt(4)
             p.paragraph_format.keep_with_next = True
             _runs(p, hm.group(2), base_bold=True, base_size=HEAD_SIZES.get(lvl, 11))
+            _action_head(p, hm.group(2))
             ol = OxmlElement("w:outlineLvl"); ol.set(qn("w:val"), str(lvl - 1))
             p._p.get_or_add_pPr().append(ol)
             i += 1

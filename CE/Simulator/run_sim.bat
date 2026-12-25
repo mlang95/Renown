@@ -56,6 +56,12 @@ REM BANDIT_OPTS : the Host's Bandit options at Setup, as key=0/1 pairs separated
 REM           Keys: outlaw_grows, outlaw_clearable, era_standing, spring_spawn, spring_mechanics, bandit_armies
 REM           e.g. outlaw_grows=0,outlaw_clearable=0,era_standing=1
 set BANDIT_OPTS=
+REM WAR_RULES : 1 = the Board Game's war and scoring rules in the RPG; 0 = the older RPG rules (renown_data_d10 reads RENOWN_WAR_RULES)
+if not defined WAR_RULES set WAR_RULES=1
+set RENOWN_WAR_RULES=%WAR_RULES%
+
+REM GAME    : full = renown_data_d10.py; boardgame = the board game version, renown_data_boardgame.py.
+set GAME=full
 
 REM ============================ RUN SETTINGS ==================================
 REM WORKERS : parallel games (one Node worker thread each, ~150 MB apiece).
@@ -70,7 +76,11 @@ REM ============================================================================
 
 set "DATA_FILE=renown_data_d10.py"
 set "BOARD_FILE=settlement_board.html"
+if /i "%GAME%"=="boardgame" set "RENOWN_GAME=boardgame"
+if /i "%GAME%"=="boardgame" set "DATA_FILE=renown_data_boardgame.py"
+if /i "%GAME%"=="boardgame" set "BOARD_FILE=board_boardgame.html"
 set "BOARD_ARG="
+if /i "%GAME%"=="boardgame" set "BOARD_ARG=--board %~dp0..\references\board_boardgame.html"
 if not "%BANDIT_OPTS%"=="" set "BOARD_ARG=%BOARD_ARG% --bandit-opts %BANDIT_OPTS%"
 if "%TAG%"=="" for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmm"') do set TAG=sim_%%i
 set OUT=%~dp0..\lab_out\sim\%TAG%

@@ -34,7 +34,7 @@ function aiWinSide(a){const none={p:null,dv:{},tok:new Set(),tokN:{},ban:false};
 function aiWinFx(a,s,o,so){const F=BT.faces||10,k=aiKitOf(a),w=k.wo,sh=EQ.shields[k.sh]||{},ar=EQ.armors[k.ar]||{},rt=EQ.retinues[k.ret]||{};
   const tags=new Set([].concat(w.tags||[],sh.tags||[],ar.tags||[],rt.tags||[])),has=t=>s.tok.has(t)||tags.has(t);
   const fx=standingFxOf(s.dv),ofx=standingFxOf(so.dv),ow=aiKitOf(o).wo;
-  const awk=(w.tags||[]).includes(UNBAL)||(sh.tags||[]).includes(UNBAL)||(has(AWK)&&!has("Immune "+AWK));
+  const awk=(w.tags||[]).includes(UNBAL)||(sh.tags||[]).includes(UNBAL);
   const canP=(fx.some(f=>/Gain Parry/i.test(f.text))||has("Parry"))&&!awk;
   const pPlus=(s.tokN["Parry +1"]||0)+(w.tags||[]).filter(t=>t==="Parry +1").length,oUn=(ow.tags||[]).includes("Unstoppable")||so.tok.has("Unstoppable");
   const thr=(BT.parryBase||8)-pPlus*(BT.improvedParryMod??1)+(oUn?(BT.unstoppableMod??2):0);

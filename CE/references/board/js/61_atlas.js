@@ -175,7 +175,7 @@ function atlasHexSett(t,k,p,s){const X=DATA.atlas.hs,v=hStr(String(k))%3;if(!X)r
   let g=X.ground[t]+(wl?F(top.wall,X.wall[wl+"b"]):X.nowall)+(st?F(top.street,X.street[st]):"")+(top.square||top.fountain?X.plaza[st===2?2:1]:"");
   const L=[X.centre[t]].concat(X.houses[t][cap?1:0][v]);
   ["church","square","muster","commerce"].forEach(sl=>{const n=top[sl],q=n&&X.piece[n];if(!q)return;L.push([q[0],F(n,sl==="square"&&top.fountain&&q[2]?q[2]:q[1])]);});
-  if(top.fountain){const q=X.fountain[!top.square?"solo":X.piece[top.square]&&X.piece[top.square][2]?"side":"bld"];L.push([q[0],F(top.fountain,q[1])]);}
+  if(top.fountain){const FQ=X.fountain[top.fountain]||X.fountain,q=FQ[!top.square?"solo":X.piece[top.square]&&X.piece[top.square][2]?"side":"bld"];L.push([q[0],F(top.fountain,q[1])]);}
   L.sort((a,c)=>a[0]-c[0]);g+=L.map(x=>x[1]).join("")+(wl?F(top.wall,X.wall[wl+"f"]):"");
   return ATL_HS[sig]=g;}
 // Roads between Settlements (designer, Dec 15 2026): a player with Dirt Roads joins their Settlements the easiest way over the

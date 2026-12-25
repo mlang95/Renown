@@ -32,15 +32,19 @@ D.players=[newPlayer(1)];
 let S=null;                              // alias to active player's board
 let tab="pursuit", activeTypes=new Set(), aid=1, pid=1, sid=1, activeSid=null, catOpen=new Set(), mid=1, mtool="Select";
 
+// a board game page saved before the two games had their own keys: its save is copied over once, if it holds nothing only the RPG has
+try{const k=gkey("renown_dash");if(k.endsWith("#bg")&&!WIKI_LOCAL&&localStorage.getItem(k)==null){const o=JSON.parse(localStorage.getItem("renown_dash")||"null");
+  if(o&&o.players&&(o.started||o.players.some(p=>((p.board||{}).placed||[]).length))&&o.players.every(p=>{const b=p.board||{};
+    return !Object.keys(b.infra||{}).length&&!Object.keys(b.wonders||{}).length&&(b.placed||[]).every(x=>(DATA.records||{})[x.name]);}))localStorage.setItem(k,JSON.stringify(o));}}catch(e){}
 try{const d=JSON.parse(localStorage.getItem(gkey("renown_dash"))||"null");if(d&&d.players)D=d;}catch(e){}
 // migrate single-board board3 -> player 1
 try{
-  if(D.players.length===1 && !D.players[0].board.placed.length){
+  if(!IS_BG&&D.players.length===1 && !D.players[0].board.placed.length){
     const old=JSON.parse(localStorage.getItem("renown_board3")||"null");
     if(old){D.players[0].board=Object.assign(newBoard(),old);}
   }
 }catch(e){}
-const RENAMED_INFRA={"Hitching Post":"Town Square"};
+const RENAMED_INFRA={"Hitching Post":"Town Square","Garrison":"Barracks"};
 function normalizeD(){
   try{(D.players||[]).forEach(p=>reseedIfPristine(p.board));}catch(e){}
   delete D.startDomains;                                   // "Starting universe" retired: new players start Untested (STANDING_THRESHOLDS)
@@ -56,6 +60,7 @@ function normalizeD(){
     Object.keys(p.board.edicts).forEach(k=>{if(p.board.edicts[k]==="Complete"&&!(p.board.edictLog[k]||[]).length)p.board.edictLog[k]=[""];});
     p.board.edicts={};
     // renamed Infrastructure: carry saved pieces over to the new name
+    (p.board.placed||[]).forEach(x=>{delete x.shut;});delete p.board.ishut;delete p.board.insolvent;delete p.board.insolv;delete p.board.booksLog;   // Shuttered is gone (Dec 24 2026)
     const inf=p.board.infra||{};Object.keys(RENAMED_INFRA).forEach(o=>{if(o in inf){const n=RENAMED_INFRA[o];inf[n]=inf[n]||inf[o];delete inf[o];}});
     dedupeIds(p.board);
     if(Array.isArray(p.board.facInfra))p.board.facInfra=p.board.facInfra.map(n=>RENAMED_INFRA[n]||n);});
@@ -83,7 +88,7 @@ function reindex(){
 reindex();
 
 let PC={};                              // name -> count (derived, active board)
-function pActive(p){return !(p.bt>0)&&!(p.dmg>0)&&!p.shut;}
+function pActive(p){return !(p.bt>0)&&!(p.dmg>0);}
 // who Damaged a piece: {by,pid,act,camp,t} on a Holding (x.dmgBy) or Infrastructure (b.idmgBy[name]); cleared when Repaired
 function dmgMark(src){return Object.assign({t:tTurn(),act:"Raze"},src);}
 function dmgSrc(d){if(!d)return "";return (d.camp?"Bandit "+d.act+" (camp @ "+d.camp+")":d.act+" by "+(d.by||"?"))+", T"+d.t;}
@@ -145,19 +150,8 @@ function infraBuildTime(n){return withBuildMod(infraBaseTime(n)).t;}
 function buildNote(base){const b=withBuildMod(base);return b.mod?" · Build Timer "+b.base+" → "+b.t+" ("+b.src.join(", ")+")":"";}
 function settBaseTime(t){return BTM[t]??(((DATA.settlements||{})[t]||{}).build_time)??0;}
 function settBuildTime(t){return withBuildMod(settBaseTime(t)).t;}
-function itm(){S.itimer=S.itimer||{};S.idmg=S.idmg||{};S.ishut=S.ishut||{};S.facInfra=S.facInfra||[];}
-function infraOn(n){itm();return !!(S.infra[n]||S.wonders[n])&&!(S.itimer[n]>0)&&!(S.idmg[n]>0)&&!S.ishut[n];}
-// Shuttered (Insolvency & Bankruptcy): a Holding / Infrastructure set inactive for unpaid upkeep. The toggle shows while
-// Insolvent, and on a piece that's already Shuttered (to restore it).
-function shutToggle(on,set){const SHUT=RC.SHUTTER_TERM||"Shuttered";const l=document.createElement("label");l.className="note";l.onclick=e=>e.stopPropagation();
-  const c=document.createElement("input");c.type="checkbox";c.checked=!!on;c.onchange=()=>{set(c.checked);save();render();};
-  l.appendChild(c);l.appendChild(document.createTextNode(" "+SHUT));return l;}
-// upkeep the Shuttered pieces would pay if active: still owed for leaving Insolvency
-function shutUpkeep(b){return withBoard(b,()=>{itm();const freeT=noUpkeepTiers();let u=0;
-  S.placed.forEach(p=>{if(!p.shut)return;p.shut=false;u+=pursuitUpkeep(p);p.shut=true;});
-  Object.keys(S.ishut).forEach(n=>{if(!S.ishut[n])return;
-    if(INFRA[n]&&S.infra[n]&&!S.facInfra.includes(n)&&!freeT[INFRA[n].tier])u+=INFRA[n].upkeep||0;else if(WON[n]&&S.wonders[n])u+=WON[n].upkeep||0;});
-  return u;});}
+function itm(){S.itimer=S.itimer||{};S.idmg=S.idmg||{};S.facInfra=S.facInfra||[];}
+function infraOn(n){itm();return !!(S.infra[n]||S.wonders[n])&&!(S.itimer[n]>0)&&!(S.idmg[n]>0);}
 let CHECKIN_ACT=false;   // an action performed at the Turn 1 check-in counts as a Turn 1 action (Build Timers)
 function checkinAct(f){CHECKIN_ACT=setupOn();try{return f();}finally{CHECKIN_ACT=false;}}
 function gameStarted(){return (S.turn||0)>0||tBegun()||CHECKIN_ACT;}   // Turn 1 counts once its first phase has begun (Builds get Build Timers)
@@ -171,11 +165,13 @@ function glogPush(b,d,why){b.glog=b.glog||[];const t=glogTurn(),last=b.glog[b.gl
   else b.glog.push({t,s:glogSea(),d,why:String(why||""),bal:+b.treasury||0,ts:now});
   if(b.glog.length>GLOG_MAX)b.glog.splice(0,b.glog.length-GLOG_MAX);b.gseen=+b.treasury||0;}
 function glogSync(b){if(!b)return;const t=+b.treasury||0;if(b.gseen==null){b.gseen=t;return;}if(t!==b.gseen)glogPush(b,t-b.gseen,"adjusted");}
-// Insolvent: set the moment the Treasury goes below 0; ends once the Treasury is above 0 and covers what's owed
-// (this Season's net, plus the upkeep of Shuttered pieces)
-function insolvent(b){const t=+b.treasury||0;if(t<0)b.insolvent=true;
-  else if(b.insolvent&&t>0&&t+Math.round(seasonNet(b).net||0)-shutUpkeep(b)>=0)delete b.insolvent;return !!b.insolvent;}
-function tGold(b,d,why){d=Math.round(+d||0);if(!b||!d)return 0;glogSync(b);b.treasury=(+b.treasury||0)+d;glogPush(b,d,why);if(b.treasury<0)b.insolvent=true;
+// Insolvent (RULES › Insolvency; Dec 24 2026, designer): a Treasury below 0 at the end of the Season step sets Public Order to PO_MIN,
+// even past a floor (Supreme Hierophant); the Bandit Mechanics / Insurrection step then finds it there. The Public Order step runs as usual.
+function insolvent(b){return (+b.treasury||0)<0;}
+function insolvencyCheck(p){const b=p.board;if(!b||!insolvent(b))return "";const p0=b.po||0;b.po=PO_MIN;b.insolvAt=tTurn();if(p0>PO_MIN)duressStart(b);
+  const owed=+b.treasury||0,wipe=!!RC.INSOLVENCY_WIPES_DEBT;if(wipe)tGold(b,-owed,"Insolvent: debt wiped");   // full game (Dec 24 2026, designer)
+  return p.name+": Insolvent (Treasury "+owed.toLocaleString()+") — Public Order "+p0+" → "+PO_MIN+(wipe?", debt wiped":"");}
+function tGold(b,d,why){d=Math.round(+d||0);if(!b||!d)return 0;glogSync(b);b.treasury=(+b.treasury||0)+d;glogPush(b,d,why);
   // Direct Recoup credits also trigger Black Market mastery. Envoy cost discounts
   // are handled where the Recoup is calculated because those are not credit entries.
   if(d>0&&/recoup/i.test(String(why||""))&&!/black market/i.test(String(why||""))){const recouper=D.players.find(p=>p.board===b);if(recouper)blackMarketReact(recouper,"Recoup");}
@@ -188,26 +184,26 @@ function empTimers(b){b.turn=(b.turn||0)+1;return tickTimers(b);}               
 function empEconomy(b){const sn=seasonNet(b),net=Math.round(sn.net||0),g0=b.treasury||0;
   if(b.autoNet){const sea=curSeason(),part=[["Season income",Math.round(sn.base||0)],[sea+" (Season)",Math.round(sn.seasonal||0)],["Winter tax",Math.round(sn.tax||0)],["Trade",Math.round(sn.trade||0)],["Decline",-Math.round((sn.decline||0)-(sn.declineSupply||0))],["Decline Supply",-Math.round(sn.declineSupply||0)],["Supply",-Math.round(sn.supply||0)],["Upkeep",-Math.round(sn.upkeep||0)]];   // Dec 17 2026: Supply / Upkeep / Decline Supply named apart
     part[0][1]+=net-part.reduce((t,x)=>t+x[1],0);part.forEach(([k,v])=>tGold(b,v,k));}   // Winter tax, income, trade, upkeep (if auto-apply is on)
-  insolvent(b);
-  b.insolv=b.insolvent?(+b.insolv||0)+1:0;   // "Insolvent" Doubt (PO_MODIFIERS): consecutive Empire Phases still Insolvent after Seasonal Yields
   return {sn,net,g0};}
 // Extort step, after every Extort effect: check the Treasury for the Wealth Edict and Uncontested Territories for the Imperium Edict
 function empEdicts(b){edictTick(b,"Wealth");edictTick(b,"Imperium");}
 function empPO(b,done){const m=boardMetrics(b),p0=b.po||0,fd=m.po||0,pm=poModTotal(b);let dpo=fd+pm;
   epRows(b).filter(r=>r.auto&&r.n>0).forEach(r=>done.push(r.k+": "+r.side[0].toUpperCase()+r.side.slice(1)+" +"+r.n+(r.desc?" ("+r.desc+")":"")));
-  // each Doubt source is one instance; it draws on the same per-turn first-Doubt slots as Doubt from actions (gainDoubt)
-  const inst=[m.doubt||0].concat(poModRows(b).filter(r=>r.side==="doubt").map(r=>r.n)).filter(n=>n>0),fr=firstDoubtRed(b),sl=fdState(b,tTurn()).slots;
-  let cut=0;inst.forEach(n=>{if(sl.length)cut+=Math.min(n,sl.shift());});
+  // each Doubt source (each Holding, each modifier) is one instance; it draws on the same per-turn first-Doubt slots as Doubt from actions (gainDoubt)
+  const inst=(m.doubtL||[]).concat(poModRows(b).filter(r=>r.side==="doubt").map(r=>r.n)).filter(n=>n>0),fr=firstDoubtRed(b),sl=fdState(b,tTurn()).slots;
+  let cut=0;const left=inst.map(n=>{const c=sl.length?Math.min(n,sl.shift()):0;cut+=c;return n-c;});
   if(cut>0){dpo+=cut;done.push("first Doubt −"+cut+" ("+fr.src.join(", ")+")");}
   b.po=applyPOFloor(b,Math.max(PO_MIN,Math.min(PO_MAX,p0+dpo)));edictTick(b,"Living Saints");
+  doubtGold(b,left);
   duressMark(b,poModRows(b).filter(r=>r.side==="doubt"&&r.n>0&&r.by).flatMap(r=>r.by));   // Duress: who gave Doubt this step
   if(p0>PO_MIN&&(b.po||0)<=PO_MIN)duressStart(b);duressTick(b);
-  // "Gain +N per Faith|Doubt|Influence": this step's Faith and Doubt (after first-Doubt cuts), and the turn's Influence
+  // "Gain +N per Faith|Doubt|Influence": this step's Faith and Doubt (after first-Doubt cuts), and the turn's Influence, every Season (designer, Dec 22 2026)
   const fg=(m.faith||0)+poModRows(b).filter(r=>r.side==="faith"&&r.n>0).reduce((a,r)=>a+r.n,0),dg=inst.reduce((a,n)=>a+n,0)-cut;
   [["faith",fg],["doubt",dg],["influence",influenceTotal(b)]].forEach(([k,n])=>{const g=fdGold(b,k,n);if(g)done.push(k[0].toUpperCase()+k.slice(1)+" +"+n+": +"+g.toLocaleString()+" gold");});
   return {fd,pm,p0};}
 // "Armies and Garrisons within your Settlements gain Immune Strained" (Granary): an Army inside one of its owner's Settlements, or a Garrison
-function immuneStrainIn(p,a){if(!p||!a||a.sackT)return null;const x=a.garrison?{q:p}:armyInside(p,a);if(!x)return null;   // whose Settlement it is decides
+// "Immune Strained" on its own (Royal Pavilion): every Army and Garrison of its owner, everywhere (Dec 23 2026: it only saved the Initiative)
+function immuneStrainIn(p,a){if(!p||!a)return null;{const m0=p.board&&srcMatch(p.board,"immune_strained")[0];if(m0)return m0.n;}const x=a.garrison?{q:p}:armyInside(p,a);if(!x)return null;   // whose Settlement it is decides
   const m=srcMatch(x.q.board,"immune_strain_home")[0];return m?m.n+(sameP(x.q,p)?"":" · "+x.q.name):null;}
 // a Settlement under Siege gives its Armies and Garrison Strained (ruling); Granary-type Immune Strained, or a faction not affected by
 // Besieged restrictions, prevents it. effStrained = what Strained means right now (Battle Init, Endurance regain, display).
@@ -217,7 +213,7 @@ function endMax(a){const rt=EQ.retinues[a&&a.retinue]||{};return rt.endurance!=n
 function capEnd(a){if(a)a.endurance=Math.min(endMax(a),a.endurance||0);return a;}
 function effStrained(p,a){if(!a||immuneStrainIn(p,a))return false;return !!a.strained||siegeStrains(p,a);}
 function empArmies(b){let regained=0,cleared=0;const pl=playerOfBoard(b),isc=!!pl&&srcHas(b,"immune_strain_siege");
-  (b.armies||[]).forEach(a=>{if(isc&&a.strained&&!a.sackT){const sg=armySieging(pl,a);if(sg&&sg.kind==="siege")a.strained=false;}
+  (b.armies||[]).forEach(a=>{if(isc&&a.strained){const sg=armySieging(pl,a);if(sg&&sg.kind==="siege")a.strained=false;}
     if(a.strained&&pl&&immuneStrainIn(pl,a))a.strained=false;
     if(pl&&siegeStrains(pl,a)&&!immuneStrainIn(pl,a))a.strained=true;if(!a.strained){a.endurance=(a.endurance||0)+EQ.endurance_regain;capEnd(a);regained++;}else cleared++;a.strained=false;
     delete a.sgStr;if(pl&&siegeStrains(pl,a)&&!immuneStrainIn(pl,a)){a.strained=true;a.sgStr=1;}});   // sgStr: Strained only by its Siege
@@ -231,7 +227,13 @@ function boardEndTurn(b){const ar=empArmies(b),done=empTimers(b);{const p=player
 // realm timers of the given types count down (Siege Timers don't in Winter)
 // one realm-timer step: Siege Timers skip Winter (unless the besieger counts down in Winter) and count down twice for a siege_double besieger
 function stepRealmTimer(x,w){if(x.type==="Convert Timer"&&x.tp!=null&&siegeOn(x.tp,x.sid))return;   // a Convert Timer waits while its Settlement is besieged (Dec 5 2026, designer)
-  if(x.type==="Siege Timer"){if(w&&!siegeWinterOK(x))return;const n0=+x.n||0;if(x.n>0)x.n=Math.max(0,x.n-(siegeDoubleOK(x)?2:1));siegeFatigue(x,n0-(+x.n||0));return;}if(x.n>0)x.n--;}
+  if(x.type==="Siege Timer"){if(w&&!siegeWinterOK(x))return;const n0=+x.n||0;if(x.n>0)x.n=Math.max(0,x.n-(siegeDoubleOK(x)?2:1));siegeFatigue(x,n0-(+x.n||0));siegeIncome(x,n0-(+x.n||0));return;}if(x.n>0)x.n--;}
+// Siege income (Dec 20 2026, designer; Lay Siege text): each count-down step of a player's Siege Timer Extorts the besieged
+// Settlement's Holding income (its Pillage amount) for the besieger. Siege Works' Winter steps and Battery Park's double steps each collect.
+const SG_INC=[];
+function siegeIncome(t,steps){if(!(steps>0)||t.bandit||t.by==null)return;const q=pById(t.tp),by=pById(t.by),s=q&&settById(q,t.sid);if(!q||!by||!s)return;
+  const nm=s.name||s.tier;for(let i=0;i<steps;i++){const amt=Math.max(0,Math.floor((settEcon(q,s)||{}).pillageBase||0));if(!amt)break;
+    const g=extortGold({b:q.board},{b:by.board},amt,"Siege of "+nm);SG_INC.push(by.name+" besieges "+nm+" ("+q.name+"): extort "+g.toLocaleString()+(g<amt?" (of "+amt.toLocaleString()+")":""));}}
 // Sacristy Redoubt: each count-down step of a Siege Timer on the defender's Settlement gives the sieging Army Fatigue +N
 function siegeFatigue(t,steps){const q=pById(t.tp);if(!(steps>0)||!q)return;const n=srcMatch(q.board,"siege_fatigue").reduce((s,x)=>s+(+x.m[1]||0),0);if(!n)return;
   let a=null;if(t.bandit){const M=mapState(),ck=Object.keys(M.camps||{}).find(k=>M.camps[k].uid===t.bandit);a=ck?banditArmy(M.camps[ck]):null;}
@@ -240,7 +242,7 @@ function siegeFatigue(t,steps){const q=pById(t.tp);if(!(steps>0)||!q)return;cons
 // Dec 5 2026 (designer): Siege Fatigue Routs an Army outside a Battle once its modified Morale reaches the Rout value. A Routed
 // Army is destroyed (Rout: Casualties equal to its remaining Retinues) and its Siege is broken, as in endBattle.
 let SG_ROUT=[];
-function siegeRouts(){const L=SG_ROUT;SG_ROUT=[];const out=[],T=realmTimers(),M=mapState();
+function siegeRouts(){const L=SG_ROUT;SG_ROUT=[];const out=SG_INC.splice(0),T=realmTimers(),M=mapState();   // Siege income messages first
   L.forEach(({t,a})=>{if(!isRouted(a))return;const mv=effMorale(a),q=pById(t.tp),st=q&&settById(q,t.sid),where=st?(st.name||st.tier):(t.label||"a Settlement");
     if(t.bandit){const ck=Object.keys(M.camps||{}).find(k=>M.camps[k].uid===t.bandit);if(ck==null)return;const cp=M.camps[ck],hk=cp.home,home=hk&&M.camps[hk]&&M.camps[hk].out===cp.uid?M.camps[hk]:null;
       delete M.camps[ck];if(home)delete home.out;
@@ -250,6 +252,7 @@ function siegeRouts(){const L=SG_ROUT;SG_ROUT=[];const out=[],T=realmTimers(),M=
     const by=pById(t.by);if(!by||!(by.board.armies||[]).includes(a))return;
     Object.keys(M.cells).forEach(k=>{const c=M.cells[k];if(c.type==="Army"&&String(c.player)===String(by.id)&&String(c.aid)===String(a.id))delete M.cells[k];});
     by.board.armies=by.board.armies.filter(x=>x!==a);
+    if(RC.WAR_WEARINESS_SIEGES&&q){by.board.lossStreak=(+by.board.lossStreak||0)+1;q.board.lossStreak=0;}   // trial: the besieger lost the Siege
     D.bqueue=bq().filter(o=>![o.A,o.B].some(s=>s&&String(s.pid)===String(by.id)&&String(s.aid)===String(a.id)));
     for(let i=T.length-1;i>=0;i--){const x=T[i];if(x.kind==="siege"&&String(x.by)===String(by.id)&&String(x.aid)===String(a.id))T.splice(i,1);}
     if(SEL&&String(SEL.pid)===String(by.id)&&String(SEL.aid)===String(a.id))SEL=null;
@@ -271,7 +274,7 @@ function unstrainLifted(){D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{
 function empirePhase(ar){ar=ar||{};const P=D.players,done={},log=[];P.forEach(p=>done[p.id]=[]);expireBlocks().forEach(x=>log.push(x));
   // 1. Timers, in order: Build, Repair (boards) · Truce, Siege (realm) · Muster (Armies) · Sack, Capture (realm) · any other realm timer
   P.forEach(p=>empTimers(p.board).forEach(x=>done[p.id].push(x)));wonderRace(done,log);tickRealm(["Build Timer","Repair Timer"]);
-  // Truce Timers live on the treaty pairs (Peace Treaty, a Non-Aggression Pact ended): RULES › Timers counts them down here too
+  // Truce Timers live on the treaty pairs (Peace Treaty): RULES › Timers counts them down here too
   // (Dec 2 2026: they only moved by the Realm panel's button, so a truce never ended on its own)
   Object.keys(diplo().pairs).forEach(k=>{const x=diplo().pairs[k];if(+x.truce>0){x.truce--;if(!x.truce){const nm=k.split("|").map(i=>(pById(i)||{}).name||("Player "+i));log.push("Truce ends: "+nm.join(" and "));}}});
   tickRealm(["Truce Timer","Siege Timer"]).forEach(x=>log.push(x));
@@ -280,7 +283,7 @@ function empirePhase(ar){ar=ar||{};const P=D.players,done={},log=[];P.forEach(p=
   tickRealm(Object.keys(TMR).filter(k=>!TIMER_ORDER.includes(k)));
   // ... then resolve timers that reached 0
   resolveRealm().forEach(x=>log.push(x));
-  // 2. Empire Phase start: Standing effects are live; its choices are made on the boards (Nov 30 2026: Endurance, Strained and
+  // 2. Effects: Standing effects are live; its choices are made on the boards (Nov 30 2026: Endurance, Strained and
   // Sally Forth are the Rest Phase's, restOpen); a Siege that just ended frees its Armies; Sack keeps its Army Strained
   unstrainLifted();sackLocks();
   // 3. Season (Nov 30 2026: before the Bandits): this Season's income (in Winter, tax then the Winter bill; trade inside), its
@@ -291,12 +294,17 @@ function empirePhase(ar){ar=ar||{};const P=D.players,done={},log=[];P.forEach(p=
   // "Whenever a player who isn't your Trade Partner receives Trade Income, they gain Doubt +N" (Corsair Haven)
   P.forEach(h=>srcMatch(h.board,"trade_doubt").forEach(x=>P.forEach(q=>{if(sameP(q,h)||effPair(h.id,q.id).trade||!(Math.round(ec[q.id].sn.trade||0)>0))return;
     const g=gainDoubt(q.board,+x.m[1],undefined,[{pid:String(h.id),kind:srcKind(x.n)}]);log.push(q.name+": Doubt +"+x.m[1]+" ("+x.n+" · "+h.name+")"+(g<+x.m[1]?" — "+(+x.m[1]-g)+" reduced (first Doubt)":""));})));
+  // Sacred War (Dec 19 2026, designer): "While a Sacred War is active, the other player gains Doubt +2 in each Empire Phase"
+  {const swN=(()=>{const a=(DATA.actions||{})["Sacred War"]||{},m=/the other player gains Doubt \+(\d+) in each Empire Phase/.exec((a.notes||[]).join(" "));return m?+m[1]:0;})();
+  if(swN)P.forEach(h=>swDeclared(h).forEach(q=>{const n=swN,g=gainDoubt(q.board,n,undefined,[{pid:String(h.id),kind:"piety"}]);
+    log.push(q.name+": Doubt +"+n+" (Sacred War · "+h.name+")"+(g<n?" — "+(n-g)+" reduced (first Doubt)":""));}));}
   // 3 (cont.). Negotiate gold owed per turn (in Winter, the bill's last item: then the Suzerain's Extort), before the Extorts and the
   // Edict check, so the Wealth check counts gold already paid (Dec 5 2026, designer; was after the whole Empire Phase)
   negPayments();
   // 3 (cont.). Extorts ("In Spring: …" only in their Season; one effect resolving = one Extort: Black Market / Extort bonuses fire once per effect, when the step closes)
   extortGroup(()=>{runAutoExtort().forEach(x=>log.push(x));runLoans().forEach(x=>log.push(x));runPillage().forEach(x=>log.push(x));if(skims.length)creditSkims(skims).forEach(x=>log.push(x));provinceCampExtort().forEach(x=>log.push(x));});
   P.forEach(p=>empEdicts(p.board));   // ... then the Edict check
+  P.forEach(p=>{const m=insolvencyCheck(p);if(m)log.push(m);});   // ... and the end of the Season step: a Treasury below 0 is Insolvent
   // 4. Host resolves Bandit Mechanics (after income: Bandits act on this Season's Treasuries)
   if(banditAuto())runBanditMechanics();
   delete BST()._t;
@@ -304,11 +312,10 @@ function empirePhase(ar){ar=ar||{};const P=D.players,done={},log=[];P.forEach(p=
   // 6. innate Public Order modifiers (first Doubt reductions)
   const po={};P.forEach(p=>po[p.id]=empPO(p.board,done[p.id]));
   return {rows:P.map(p=>Object.assign({pid:String(p.id),name:p.name,color:p.color},endRow(p.board,done[p.id],ec[p.id],po[p.id],ar[p.id]))),log};}
-// Build Timers halt while Insolvent
-function tickTimers(b){const done=[],pl=playerOfBoard(b),bs=sid=>!!pl&&settBesieged(pl,sid),halt=insolvent(b);
-  (b.placed||[]).forEach(p=>{if(bs(p.sid))return;if(p.bt>0&&!halt){p.bt--;if(!p.bt)done.push("built "+p.name);}if(p.dmg>0&&p.rep){p.dmg--;if(!p.dmg){delete p.rep;delete p.dmgBy;done.push("repaired "+p.name);}}});
-  ["itimer","idmg"].forEach(k=>{const o=b[k]||{},rp=b.irep||{};Object.keys(o).forEach(n=>{if(k==="idmg"&&!rp[n])return;if(k==="itimer"&&halt)return;o[n]--;if(o[n]<=0){delete o[n];if(k==="idmg"){delete rp[n];if(b.idmgBy)delete b.idmgBy[n];}done.push((k==="itimer"?"built ":"repaired ")+n);}});});
-  (b.settlements||[]).forEach(s=>{if(bs(s.id)||halt)return;if(s.bt>0){s.bt--;if(!s.bt)done.push(settFinish(pl,s));}});
+function tickTimers(b){const done=[],pl=playerOfBoard(b),bs=sid=>!!pl&&settBesieged(pl,sid);
+  (b.placed||[]).forEach(p=>{if(bs(p.sid))return;if(p.bt>0){p.bt--;if(!p.bt)done.push("built "+p.name);}if(p.dmg>0&&p.rep){p.dmg--;if(!p.dmg){delete p.rep;delete p.dmgBy;done.push("repaired "+p.name);}}});
+  ["itimer","idmg"].forEach(k=>{const o=b[k]||{},rp=b.irep||{};Object.keys(o).forEach(n=>{if(k==="idmg"&&!rp[n])return;o[n]--;if(o[n]<=0){delete o[n];if(k==="idmg"){delete rp[n];if(b.idmgBy)delete b.idmgBy[n];}done.push((k==="itimer"?"built ":"repaired ")+n);}});});
+  (b.settlements||[]).forEach(s=>{if(bs(s.id))return;if(s.bt>0){s.bt--;if(!s.bt)done.push(settFinish(pl,s));}});
   return done;}
 // pursuit upkeep: PURSUIT_UPKEEP_BY_TYPE, else PURSUIT_UPKEEP_DEFAULT; faction pieces pay none
 const PUP=DATA.pursuitUpkeep||{byType:{},def:0};
@@ -320,7 +327,11 @@ function facTypeBonus(b){const fk="f:"+((b||{}).faction||""),m=hitOf(fk,"fac_typ
 function pursuitUpkeep(p){if(p.fac||!pActive(p)||NATURAL.has(p.name))return 0;   // faction, inactive (building / Damaged / repairing), or Natural
   {const tb=facTypeBonus(S);if(tb&&tb.free&&tb.has(p.name))return 0;}
   const r=R[p.name]||{};if(r.upkeep!=null)return r.upkeep;const t=r.type;return (PUP.byType&&t in PUP.byType)?PUP.byType[t]:(PUP.def||0);}
-function withBoard(b,fn){const pS=S,pPC=PC;S=b;recomputePC();const r=fn();S=pS;PC=pPC;return r;}
+function withBoard(b,fn){const pS=S,pPC=PC;S=b;pcOf(b);const r=fn();S=pS;PC=pPC;return r;}
+// a board's Holding counts, kept until its list of active Holdings changes (withBoard runs thousands of times a turn; nothing writes to PC)
+const PC_KEEP=new WeakMap();
+function pcOf(b){const L=b.placed,k=PC_KEEP.get(b);if(k&&k.n.length===L.length){let i=L.length;while(i--){const p=L[i];if(k.n[i]!==p.name||k.a[i]!==pActive(p))break;}if(i<0){PC=k.pc;return;}}
+  recomputePC();PC_KEEP.set(b,{n:L.map(p=>p.name),a:L.map(pActive),pc:PC});}
 
 // ---- persistence: server API (same-origin) with localStorage fallback ----
 const API={online:null};
@@ -477,14 +488,17 @@ async function poll(){
   if(!jeq(splitD(),SYNC.base))save();
 }
 function cvar(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
-function fmt(n){return (n>0?"+":"")+Math.round(n).toLocaleString();}
+function fmt(n){return (n>0?"+":"")+(Math.round(n)||0).toLocaleString();}
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
 
 // ---- settlement / ward helpers ----
 // a new Settlement under construction has no effects until built; an upgrade keeps its old tier (s.up = {to}) until its Build Timer ends
 function settUnbuilt(s){return !!s&&s.bt>0&&!s.up;}
-function unbuiltMeta(t){return Object.assign({},(DATA.settlements||{})[t]||{},{wards:0,tax_income:0,muster_limit:0,reach:0,aura:0});}
-function settMeta(sid){const s=S.settlements.find(x=>x.id===sid);return s?(settUnbuilt(s)?unbuiltMeta(s.tier):DATA.settlements[s.tier]):null;}
+function unbuiltMeta(t){return Object.assign({},(DATA.settlements||{})[t]||{},{wards:0,tax_income:0,upkeep:0,muster_limit:0,reach:0,aura:0});}
+function settMeta(sid){const s=S.settlements.find(x=>x.id===sid);if(!s)return null;if(settUnbuilt(s))return unbuiltMeta(s.tier);const m=DATA.settlements[s.tier],x=capWards(s);return x?Object.assign({},m,{wards:m.wards+x}):m;}
+// NEW_ECON (Dec 23 2026): a capital, held by its charterer or captured, has CAPITAL_EXTRA_WARDS more Wards than its tier
+function capWards(s){return s&&(s.capital||s.capOf!=null)?+RC.CAPITAL_EXTRA_WARDS||0:0;}
+function hamletOn(){return !!(DATA.settlements||{}).Hamlet;}   // false with NEW_ECON: the game has no Hamlet
 function pinSettCell(p,s){if(!p||!s)return;const k=settHex(p,s);if(k){const c=mapState().cells[k];if(c&&c.sid==null)c.sid=s.id;}}
 function settExpand(p,s,nt){const t=gameStarted()?settBuildTime(nt):0;pinSettCell(p,s);if(t>0){s.up={to:nt};s.bt=t;}else s.tier=nt;}
 function settFinish(p,s){if(!s.up)return "finished "+(s.name||s.tier||"settlement");
@@ -566,17 +580,18 @@ function hamletRepeat(n,sid){return sid!=null&&settTier(sid)==="Hamlet"&&(RC.HAM
 function setupHamletOK(n,sid){const r=R[n]||{};return !r.deprecated&&hamletRoot(n)&&canPlace(n,sid).ok&&pLegal(n,sid,legalCtx());}
 function setupHamletOpts(ham){return !ham?[]:RC.SETUP_HAMLET_STARTER?NAMES.filter(n=>setupHamletOK(n,ham.id)):(RC.SETUP_HAMLET_HOLDINGS||[]).slice();}
 const setupHamletLbl=()=>RC.SETUP_HAMLET_STARTER?"Hamlet Holding":(RC.SETUP_HAMLET_HOLDINGS||[]).join(" / ");
-function setupRawOK(n,sid){const r=R[n]||{};return !r.deprecated&&r.type==="Raw Materials"&&!!r.root&&pLegal(n,sid,legalCtx());}
+const setupPickLbl=()=>(RC.SETUP_PICK_TYPES||["Raw Materials"]).map(t=>t.replace(/ls$/,"l")).join(" / ");
+function setupRawOK(n,sid){const r=R[n]||{};return !r.deprecated&&(RC.SETUP_PICK_TYPES||["Raw Materials"]).includes(r.type)&&!!r.root&&canPlace(n,sid).ok&&pLegal(n,sid,legalCtx());}
 function setupHoldFlags(){const f=[],HL=RC.SETUP_HAMLET_HOLDINGS||[],cap=capitalSett(),ham=S.settlements.find(s=>s.tier==="Hamlet");
   const nCap=+RC.SETUP_CAPITAL_PICKS||0,nHam=+RC.SETUP_HAMLET_PICKS||0,sp=S.placed.filter(q=>q.setup&&!q.fac&&q.sid!=null);
   const eligible=(q,sid)=>{const i=S.placed.indexOf(q);S.placed.splice(i,1);try{return setupRawOK(q.name,sid);}finally{S.placed.splice(i,0,q);}};   // as if it weren't there yet
   const eligibleH=(q,sid)=>{const i=S.placed.indexOf(q);S.placed.splice(i,1);try{return setupHamletOK(q.name,sid);}finally{S.placed.splice(i,0,q);}};
   sp.forEach(q=>{const s=S.settlements.find(x=>x.id===q.sid);if(!s)return;
     if(s.tier==="Hamlet"){if(RC.SETUP_HAMLET_STARTER?!eligibleH(q,s.id):!HL.includes(q.name))f.push("Setup: "+q.name+" in the Hamlet (starting Hamlet Holdings: "+setupHamletLbl()+")");}
-    else if(s.capital){if(!eligible(q,s.id))f.push("Setup: "+q.name+" in "+(s.name||s.tier)+" isn't an eligible Raw Material Holding");}
-    else f.push("Setup: "+q.name+" outside the capital and Hamlet");});
+    else if(s.capital){if(!eligible(q,s.id))f.push("Setup: "+q.name+" in "+(s.name||s.tier)+" isn't an eligible "+setupPickLbl()+" Holding");}
+    else f.push("Setup: "+q.name+" outside the capital"+(hamletOn()?" and Hamlet":""));});
   const nc=cap?sp.filter(q=>q.sid===cap.id).length:0,nh=ham?sp.filter(q=>q.sid===ham.id).length:0;
-  if(cap&&nc!==nCap)f.push("Setup: "+nc+"/"+nCap+" starting Raw Material Holding"+(nCap===1?"":"s")+" in "+(cap.name||cap.tier));
+  if(cap&&nc!==nCap)f.push("Setup: "+nc+"/"+nCap+" starting "+setupPickLbl()+" Holding"+(nCap===1?"":"s")+" in "+(cap.name||cap.tier));
   if(ham&&nh!==nHam)f.push("Setup: "+nh+"/"+nHam+" starting "+setupHamletLbl()+" in the Hamlet");
   return f;}
 // ---- uniqueness + tier progression ----
@@ -603,7 +618,7 @@ function armStartStandings(){(D.players||[]).forEach(p=>{const pt=PT(p);if(pt.st
 // DOMAIN_BOARD "Max Settlements +1" / "Max Armies +1" (Dec 13 2026 wording; before: "May have an additional …") → +1 to the Era cap
 const DB_CAP={cities:/additional City|Max Cities \+1/i,max_settlements:/additional Settlement|Max Settlements \+1/i,armies:/additional Army|Max Armies \+1/i};
 function capBonus(k,b){const re=DB_CAP[k];return re?dbActive(b).filter(x=>re.test(x.text)):[];}
-function eraCapBase(k){const E=ERAS[currentEra()]||{};return typeof E[k]==="number"?E[k]:null;}
+function eraCapBase(k){if(k==="cities"&&RC.ERA_REWORK)return null;const E=ERAS[currentEra()]||{};return typeof E[k]==="number"?E[k]:null;}   // ERA_REWORK: no City cap
 function eraCap(k){const c=eraCapBase(k);return c==null?null:c+capBonus(k).length;}
 // Settlements counted against Max Settlements: a Hamlet is part of its capital and doesn't count (Dec 5 2026, designer)
 function settCount(b){return ((b||S).settlements||[]).filter(s=>s.tier!=="Hamlet").length;}
@@ -624,7 +639,7 @@ function metroWhy(id){
   if(id!=null){const s=S.settlements.find(x=>String(x.id)===String(id));if(s&&!s.capital)return "Metropolis: capital only";}
   return "";}
 // flags that point at a rules section (rulebook anchors use the same slug as rules_payload)
-const FLAG_RULE=[[/^Treasury negative|^Insolvent|^INSOLVENT/,"Insolvency & Bankruptcy"],[/^Settle:/,"Chartering Settlements"],[/Muster Field/,"Mustering"]];
+const FLAG_RULE=[[/^Treasury negative|^Insolvent|^INSOLVENT/,"Insolvency"],[/^Settle:/,"Chartering Settlements"],[/Muster Field/,"Mustering"]];
 function rslug(t){return "rb-"+String(t).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
 // Dec 13 2026 (designer): two devices accepting each other's crossing offers at once both stand (see stMerge) — flagged for the Duke,
 // not undone: over the step's agreement limit, or two agreements with the same player.
@@ -655,10 +670,10 @@ function boardFlags(){
   const aCap=eraCap("armies");if(aCap!=null&&S.armies.length>aCap)f.push("Armies "+S.armies.length+" / "+aCap+" allowed in "+era+capSrc("armies"));
   if(!capitalSett())f.push("No capital set");
   {const me=playerOfBoard(S);if(me)dsOverFlags(me).forEach(x=>f.push(x));}
-  {const cut=(S.booksLog||[]).filter(x=>x.t>=tTurn()-1&&/^Insolvent: /.test(x.m)).map(x=>x.m.replace(/^Insolvent: /,""));
-    if((S.treasury||0)<0||S.insolvent)f.push("INSOLVENT"+((S.treasury||0)<0?" (Treasury "+(+S.treasury).toLocaleString()+")":"")+" — Build Timers halted"+(cut.length?" · cut automatically: "+cut.join("; "):""));}
+  if((S.treasury||0)<0)f.push("INSOLVENT (Treasury "+(+S.treasury).toLocaleString()+"): can't spend gold; below 0 at the end of the Season step sets Public Order to "+PO_MIN);
   {const me=playerOfBoard(S);if(me){charterFlags(me).forEach(x=>f.push(x));
-    if((S.armies||[]).some(a=>a.muster&&a.muster.n>0)&&!canMuster(S))f.push("Mustering without an active Muster Field");
+    {const m=equipFlag(S);if(m)f.push(m);}
+  if((S.armies||[]).some(a=>a.muster&&a.muster.n>0)&&!canMuster(S))f.push("Mustering without an active Muster Field");
     srcMatch(S,"no_alliance").forEach(x=>{if(D.players.some(q=>sameAlliance(String(q.id),String(me.id))))f.push(x.n+": can't be in an Alliance");});}}
   if(S.settlements.filter(s=>s.tier==="Metropolis").length>1)f.push("More than one Metropolis");
   {const nm=[...new Set(S.placed.filter(q=>scopeOf(q.name)==="Realm").map(q=>q.name).concat(Object.keys(S.wonders||{})))];

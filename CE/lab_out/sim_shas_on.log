@@ -1,0 +1,24 @@
+84 games · players 4 · 21 map(s) · 40 turns · 7 workers → ../lab_out/sim/shas_on
+  4/84 games · 0 errors · 330s elapsed · ~6605s left
+  8/84 games · 0 errors · 546s elapsed · ~5183s left
+  12/84 games · 0 errors · 663s elapsed · ~3976s left
+  16/84 games · 0 errors · 948s elapsed · ~4030s left
+  20/84 games · 0 errors · 1157s elapsed · ~3703s left
+  24/84 games · 0 errors · 1218s elapsed · ~3045s left
+  28/84 games · 0 errors · 1481s elapsed · ~2961s left
+  32/84 games · 0 errors · 1652s elapsed · ~2684s left
+  36/84 games · 0 errors · 1892s elapsed · ~2523s left
+  40/84 games · 0 errors · 2095s elapsed · ~2304s left
+  44/84 games · 0 errors · 2301s elapsed · ~2092s left
+  48/84 games · 0 errors · 2419s elapsed · ~1814s left
+  52/84 games · 0 errors · 2616s elapsed · ~1610s left
+  56/84 games · 0 errors · 2758s elapsed · ~1379s left
+  60/84 games · 0 errors · 3023s elapsed · ~1209s left
+  64/84 games · 0 errors · 3176s elapsed · ~993s left
+  68/84 games · 0 errors · 3369s elapsed · ~793s left
+  72/84 games · 0 errors · 3588s elapsed · ~598s left
+  76/84 games · 0 errors · 3854s elapsed · ~406s left
+  80/84 games · 0 errors · 3946s elapsed · ~197s left
+  84/84 games · 0 errors · 4188s elapsed · ~0s left
+done: 84 games, 0 errors, 4188s → ..\lab_out\sim\shas_on\games.jsonl
+done Sun Dec 20 09:30:27 EST 2026

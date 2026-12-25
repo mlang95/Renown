@@ -61,7 +61,7 @@ function culDetail(n,p,ed){const b=p.board,chosen=(cultureOf(b)||"")===n,H=herit
     '<div class="wl-dgrid"><div>'+radarSVG(c.radar,DOMC[(c.domains||[])[0]]||"var(--ink)")+
       '<h4>Actions</h4><div class="wl-chips">'+(c.actions||[]).map(a=>'<span>'+esc(a)+'</span>').join("")+'</div></div>'+
     '<div><h4>Monuments</h4>'+(c.monuments||[]).map(m=>row(m,MSUM[m])).join("")+
-      '<h4>Wonders</h4>'+(c.wonders||[]).map(w=>row(w,WSUM[w])).join("")+'</div></div>'+her;}
+      ((c.wonders||[]).length?'<h4>Wonders</h4>'+c.wonders.map(w=>row(w,WSUM[w])).join(""):'')+'</div></div>'+her;}
 function profileView(){const p=pById(WEL.pid);if(!p)return seatView();const ed=canEdit(p),cur=WEL.cul;
   const card=n=>'<button class="wl-cul'+(n===cur?" on":"")+((cultureOf(p.board)||"")===n?" mine":"")+'" data-wl="cul" data-c="'+esc(n)+'">'+culHer(n,p,26)+
     '<span><b>'+esc(n||CUL_SELF)+'</b><span class="note">'+(n?esc(CUL[n].archetype||""):"")+'</span></span>'+(n?domDots(CUL[n].domains):"")+'</button>';

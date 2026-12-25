@@ -1,0 +1,1522 @@
+[
+ {
+  "title": "Quarry",
+  "anchor": "Quarry",
+  "mode": "root",
+  "nodes": {
+   "Quarry": [
+    0,
+    2
+   ],
+   "Supply Depot": [
+    1,
+    2
+   ],
+   "Trade Guild": [
+    1,
+    4
+   ],
+   "Toxicarium": [
+    1,
+    5
+   ],
+   "Priory": [
+    1,
+    0
+   ],
+   "Citadel": [
+    2,
+    2
+   ],
+   "College of Engineering": [
+    2,
+    4
+   ],
+   "Charnel House": [
+    2,
+    5
+   ],
+   "Abbey": [
+    2,
+    0
+   ],
+   "Tenebrous Oubliette": [
+    3,
+    2
+   ],
+   "Castle Hall": [
+    3,
+    3
+   ],
+   "Masons' Guild": [
+    3,
+    4
+   ],
+   "Plague Pit": [
+    3,
+    5
+   ],
+   "Monastery": [
+    3,
+    0
+   ],
+   "Fortified Church": [
+    3,
+    1
+   ],
+   "Black Hold": [
+    4,
+    2
+   ],
+   "Imperial Palace": [
+    4,
+    3
+   ],
+   "Office of Works": [
+    4,
+    4
+   ],
+   "Ossuary Crypt": [
+    4,
+    5
+   ],
+   "Papal Palace": [
+    4,
+    0
+   ],
+   "Sacristy Redoubt": [
+    4,
+    1
+   ]
+  },
+  "edges": [
+   [
+    "Priory",
+    "Abbey"
+   ],
+   [
+    "Tenebrous Oubliette",
+    "Black Hold"
+   ],
+   [
+    "Citadel",
+    "Castle Hall"
+   ],
+   [
+    "Toxicarium",
+    "Charnel House"
+   ],
+   [
+    "Supply Depot",
+    "Citadel"
+   ],
+   [
+    "Trade Guild",
+    "College of Engineering"
+   ],
+   [
+    "Citadel",
+    "Fortified Church"
+   ],
+   [
+    "Castle Hall",
+    "Imperial Palace"
+   ],
+   [
+    "College of Engineering",
+    "Masons' Guild"
+   ],
+   [
+    "Abbey",
+    "Monastery"
+   ],
+   [
+    "Masons' Guild",
+    "Office of Works"
+   ],
+   [
+    "Plague Pit",
+    "Ossuary Crypt"
+   ],
+   [
+    "Monastery",
+    "Papal Palace"
+   ],
+   [
+    "Charnel House",
+    "Plague Pit"
+   ],
+   [
+    "Quarry",
+    "Priory"
+   ],
+   [
+    "Fortified Church",
+    "Sacristy Redoubt"
+   ],
+   [
+    "Quarry",
+    "Supply Depot"
+   ],
+   [
+    "Citadel",
+    "Tenebrous Oubliette"
+   ],
+   [
+    "Quarry",
+    "Toxicarium"
+   ],
+   [
+    "Quarry",
+    "Trade Guild"
+   ]
+  ]
+ },
+ {
+  "title": "Peat Bog",
+  "anchor": "Peat Bog",
+  "mode": "root",
+  "nodes": {
+   "Peat Bog": [
+    0,
+    2
+   ],
+   "Academy": [
+    1,
+    2
+   ],
+   "Toxicarium": [
+    1,
+    3
+   ],
+   "Apothecary": [
+    1,
+    4
+   ],
+   "Dark Scriptorium": [
+    1,
+    1
+   ],
+   "University": [
+    2,
+    2
+   ],
+   "Charnel House": [
+    2,
+    3
+   ],
+   "Infirmary": [
+    2,
+    4
+   ],
+   "Forgery Workshop": [
+    2,
+    1
+   ],
+   "War College": [
+    3,
+    2
+   ],
+   "Plague Pit": [
+    3,
+    3
+   ],
+   "Hospitaller": [
+    3,
+    4
+   ],
+   "Collegium Archives": [
+    3,
+    0
+   ],
+   "Cipher Chamber": [
+    3,
+    1
+   ],
+   "Ministry of Military Strategy": [
+    4,
+    2
+   ],
+   "Ossuary Crypt": [
+    4,
+    3
+   ],
+   "Preceptory of the Knight's Templar": [
+    4,
+    4
+   ],
+   "Studium Generale": [
+    4,
+    0
+   ],
+   "Whispering Undercroft": [
+    4,
+    1
+   ]
+  },
+  "edges": [
+   [
+    "Peat Bog",
+    "Academy"
+   ],
+   [
+    "Peat Bog",
+    "Apothecary"
+   ],
+   [
+    "Toxicarium",
+    "Charnel House"
+   ],
+   [
+    "Forgery Workshop",
+    "Cipher Chamber"
+   ],
+   [
+    "University",
+    "Collegium Archives"
+   ],
+   [
+    "Peat Bog",
+    "Dark Scriptorium"
+   ],
+   [
+    "Dark Scriptorium",
+    "Forgery Workshop"
+   ],
+   [
+    "Infirmary",
+    "Hospitaller"
+   ],
+   [
+    "Apothecary",
+    "Infirmary"
+   ],
+   [
+    "War College",
+    "Ministry of Military Strategy"
+   ],
+   [
+    "Plague Pit",
+    "Ossuary Crypt"
+   ],
+   [
+    "Charnel House",
+    "Plague Pit"
+   ],
+   [
+    "Hospitaller",
+    "Preceptory of the Knight's Templar"
+   ],
+   [
+    "Collegium Archives",
+    "Studium Generale"
+   ],
+   [
+    "Peat Bog",
+    "Toxicarium"
+   ],
+   [
+    "Academy",
+    "University"
+   ],
+   [
+    "University",
+    "War College"
+   ],
+   [
+    "Cipher Chamber",
+    "Whispering Undercroft"
+   ]
+  ]
+ },
+ {
+  "title": "Animal Husbandry",
+  "anchor": "Animal Husbandry",
+  "mode": "root",
+  "nodes": {
+   "Animal Husbandry": [
+    0,
+    1
+   ],
+   "Butchery": [
+    1,
+    1
+   ],
+   "Tannery": [
+    1,
+    2
+   ],
+   "Stable": [
+    1,
+    3
+   ],
+   "Courier Network": [
+    1,
+    0
+   ],
+   "Smokehouse": [
+    2,
+    1
+   ],
+   "Armory": [
+    2,
+    2
+   ],
+   "Saddlery": [
+    2,
+    3
+   ],
+   "Caravanery": [
+    2,
+    0
+   ],
+   "Levy Hall": [
+    3,
+    1
+   ],
+   "Gilded Foundry": [
+    3,
+    2
+   ],
+   "Farriery": [
+    3,
+    3
+   ],
+   "Beacon Towers": [
+    3,
+    0
+   ],
+   "Baggage Train": [
+    4,
+    1
+   ],
+   "Court Armoury": [
+    4,
+    2
+   ],
+   "Marshal Tiltyard": [
+    4,
+    3
+   ],
+   "Outrider Intercept Post": [
+    4,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "Tannery",
+    "Armory"
+   ],
+   [
+    "Levy Hall",
+    "Baggage Train"
+   ],
+   [
+    "Caravanery",
+    "Beacon Towers"
+   ],
+   [
+    "Animal Husbandry",
+    "Butchery"
+   ],
+   [
+    "Courier Network",
+    "Caravanery"
+   ],
+   [
+    "Animal Husbandry",
+    "Courier Network"
+   ],
+   [
+    "Gilded Foundry",
+    "Court Armoury"
+   ],
+   [
+    "Saddlery",
+    "Farriery"
+   ],
+   [
+    "Armory",
+    "Gilded Foundry"
+   ],
+   [
+    "Smokehouse",
+    "Levy Hall"
+   ],
+   [
+    "Farriery",
+    "Marshal Tiltyard"
+   ],
+   [
+    "Beacon Towers",
+    "Outrider Intercept Post"
+   ],
+   [
+    "Stable",
+    "Saddlery"
+   ],
+   [
+    "Butchery",
+    "Smokehouse"
+   ],
+   [
+    "Animal Husbandry",
+    "Stable"
+   ],
+   [
+    "Animal Husbandry",
+    "Tannery"
+   ]
+  ]
+ },
+ {
+  "title": "Courtyard",
+  "anchor": "Courtyard",
+  "mode": "root",
+  "nodes": {
+   "Courtyard": [
+    0,
+    1
+   ],
+   "Market Square": [
+    1,
+    1
+   ],
+   "Episcopal Court": [
+    1,
+    2
+   ],
+   "Coliseum": [
+    1,
+    3
+   ],
+   "Jester's Court": [
+    1,
+    0
+   ],
+   "Court Artists": [
+    2,
+    1
+   ],
+   "Interrogation Chambers": [
+    2,
+    2
+   ],
+   "Grand Tournament": [
+    2,
+    3
+   ],
+   "Bell Tower": [
+    2,
+    0
+   ],
+   "Esteemed Bank": [
+    3,
+    1
+   ],
+   "Execution Dock": [
+    3,
+    2
+   ],
+   "List Yard": [
+    3,
+    3
+   ],
+   "Embassy": [
+    3,
+    0
+   ],
+   "Aristocratic Court": [
+    4,
+    1
+   ],
+   "Inquisitorial Palace": [
+    4,
+    2
+   ],
+   "Royal Pavilion": [
+    4,
+    3
+   ],
+   "Senate Hall": [
+    4,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "Esteemed Bank",
+    "Aristocratic Court"
+   ],
+   [
+    "Jester's Court",
+    "Bell Tower"
+   ],
+   [
+    "Courtyard",
+    "Coliseum"
+   ],
+   [
+    "Market Square",
+    "Court Artists"
+   ],
+   [
+    "Bell Tower",
+    "Embassy"
+   ],
+   [
+    "Courtyard",
+    "Episcopal Court"
+   ],
+   [
+    "Court Artists",
+    "Esteemed Bank"
+   ],
+   [
+    "Interrogation Chambers",
+    "Execution Dock"
+   ],
+   [
+    "Coliseum",
+    "Grand Tournament"
+   ],
+   [
+    "Execution Dock",
+    "Inquisitorial Palace"
+   ],
+   [
+    "Episcopal Court",
+    "Interrogation Chambers"
+   ],
+   [
+    "Courtyard",
+    "Jester's Court"
+   ],
+   [
+    "Grand Tournament",
+    "List Yard"
+   ],
+   [
+    "Courtyard",
+    "Market Square"
+   ],
+   [
+    "List Yard",
+    "Royal Pavilion"
+   ],
+   [
+    "Embassy",
+    "Senate Hall"
+   ]
+  ]
+ },
+ {
+  "title": "Fishmongery",
+  "anchor": "Fishmongery",
+  "mode": "root",
+  "nodes": {
+   "Fishmongery": [
+    0,
+    1
+   ],
+   "Shipyard": [
+    1,
+    1
+   ],
+   "Priory": [
+    1,
+    2
+   ],
+   "Fish Weir": [
+    1,
+    3
+   ],
+   "False Lights": [
+    1,
+    0
+   ],
+   "Ropewalk": [
+    2,
+    1
+   ],
+   "Abbey": [
+    2,
+    2
+   ],
+   "Cooperage": [
+    2,
+    3
+   ],
+   "Corsair Haven": [
+    2,
+    0
+   ],
+   "Sail Loft": [
+    3,
+    1
+   ],
+   "Monastery": [
+    3,
+    2
+   ],
+   "Emporium": [
+    3,
+    3
+   ],
+   "Black Market": [
+    3,
+    0
+   ],
+   "Fleet Anchorage": [
+    4,
+    1
+   ],
+   "Papal Palace": [
+    4,
+    2
+   ],
+   "Port Authority": [
+    4,
+    3
+   ],
+   "Thieves' Guild": [
+    4,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "Priory",
+    "Abbey"
+   ],
+   [
+    "Corsair Haven",
+    "Black Market"
+   ],
+   [
+    "Fish Weir",
+    "Cooperage"
+   ],
+   [
+    "False Lights",
+    "Corsair Haven"
+   ],
+   [
+    "Cooperage",
+    "Emporium"
+   ],
+   [
+    "Fishmongery",
+    "False Lights"
+   ],
+   [
+    "Fishmongery",
+    "Fish Weir"
+   ],
+   [
+    "Sail Loft",
+    "Fleet Anchorage"
+   ],
+   [
+    "Abbey",
+    "Monastery"
+   ],
+   [
+    "Monastery",
+    "Papal Palace"
+   ],
+   [
+    "Emporium",
+    "Port Authority"
+   ],
+   [
+    "Fishmongery",
+    "Priory"
+   ],
+   [
+    "Shipyard",
+    "Ropewalk"
+   ],
+   [
+    "Ropewalk",
+    "Sail Loft"
+   ],
+   [
+    "Fishmongery",
+    "Shipyard"
+   ],
+   [
+    "Black Market",
+    "Thieves' Guild"
+   ]
+  ]
+ },
+ {
+  "title": "Inn",
+  "anchor": "Inn",
+  "mode": "root",
+  "nodes": {
+   "Inn": [
+    0,
+    1
+   ],
+   "Stable": [
+    1,
+    1
+   ],
+   "Toxicarium": [
+    1,
+    2
+   ],
+   "Courier Network": [
+    1,
+    3
+   ],
+   "Secret Cellar": [
+    1,
+    0
+   ],
+   "Saddlery": [
+    2,
+    1
+   ],
+   "Charnel House": [
+    2,
+    2
+   ],
+   "Caravanery": [
+    2,
+    3
+   ],
+   "Smuggler's Nook": [
+    2,
+    0
+   ],
+   "Farriery": [
+    3,
+    1
+   ],
+   "Plague Pit": [
+    3,
+    2
+   ],
+   "Beacon Towers": [
+    3,
+    3
+   ],
+   "Black Market": [
+    3,
+    0
+   ],
+   "Marshal Tiltyard": [
+    4,
+    1
+   ],
+   "Ossuary Crypt": [
+    4,
+    2
+   ],
+   "Outrider Intercept Post": [
+    4,
+    3
+   ],
+   "Thieves' Guild": [
+    4,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "Caravanery",
+    "Beacon Towers"
+   ],
+   [
+    "Smuggler's Nook",
+    "Black Market"
+   ],
+   [
+    "Courier Network",
+    "Caravanery"
+   ],
+   [
+    "Toxicarium",
+    "Charnel House"
+   ],
+   [
+    "Inn",
+    "Courier Network"
+   ],
+   [
+    "Saddlery",
+    "Farriery"
+   ],
+   [
+    "Farriery",
+    "Marshal Tiltyard"
+   ],
+   [
+    "Plague Pit",
+    "Ossuary Crypt"
+   ],
+   [
+    "Beacon Towers",
+    "Outrider Intercept Post"
+   ],
+   [
+    "Charnel House",
+    "Plague Pit"
+   ],
+   [
+    "Stable",
+    "Saddlery"
+   ],
+   [
+    "Inn",
+    "Secret Cellar"
+   ],
+   [
+    "Secret Cellar",
+    "Smuggler's Nook"
+   ],
+   [
+    "Inn",
+    "Stable"
+   ],
+   [
+    "Black Market",
+    "Thieves' Guild"
+   ],
+   [
+    "Inn",
+    "Toxicarium"
+   ]
+  ]
+ },
+ {
+  "title": "Furnace",
+  "anchor": "Furnace",
+  "mode": "root",
+  "nodes": {
+   "Furnace": [
+    0,
+    1
+   ],
+   "Blacksmith": [
+    1,
+    1
+   ],
+   "Siege Camp": [
+    1,
+    2
+   ],
+   "Joinery": [
+    1,
+    3
+   ],
+   "Forge": [
+    2,
+    1
+   ],
+   "Siege Works": [
+    2,
+    2
+   ],
+   "Shieldwright": [
+    2,
+    3
+   ],
+   "Master Workshop": [
+    3,
+    1
+   ],
+   "Battery Park": [
+    3,
+    2
+   ],
+   "Pavisiers' Yard": [
+    3,
+    3
+   ],
+   "Jewelry Foundry": [
+    3,
+    0
+   ],
+   "Advanced Blast Furnace": [
+    4,
+    1
+   ],
+   "Artillery Park": [
+    4,
+    2
+   ],
+   "College of Arms": [
+    4,
+    3
+   ],
+   "Polish House": [
+    4,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "Master Workshop",
+    "Advanced Blast Furnace"
+   ],
+   [
+    "Battery Park",
+    "Artillery Park"
+   ],
+   [
+    "Siege Works",
+    "Battery Park"
+   ],
+   [
+    "Furnace",
+    "Blacksmith"
+   ],
+   [
+    "Pavisiers' Yard",
+    "College of Arms"
+   ],
+   [
+    "Blacksmith",
+    "Forge"
+   ],
+   [
+    "Forge",
+    "Jewelry Foundry"
+   ],
+   [
+    "Furnace",
+    "Joinery"
+   ],
+   [
+    "Forge",
+    "Master Workshop"
+   ],
+   [
+    "Shieldwright",
+    "Pavisiers' Yard"
+   ],
+   [
+    "Jewelry Foundry",
+    "Polish House"
+   ],
+   [
+    "Joinery",
+    "Shieldwright"
+   ],
+   [
+    "Furnace",
+    "Siege Camp"
+   ],
+   [
+    "Siege Camp",
+    "Siege Works"
+   ]
+  ]
+ },
+ {
+  "title": "Chandlery",
+  "anchor": "Chandlery",
+  "mode": "root",
+  "nodes": {
+   "Chandlery": [
+    0,
+    1
+   ],
+   "Reliquary": [
+    1,
+    1
+   ],
+   "Episcopal Court": [
+    1,
+    2
+   ],
+   "Apothecary": [
+    1,
+    0
+   ],
+   "Pilgrimage Site": [
+    2,
+    1
+   ],
+   "Interrogation Chambers": [
+    2,
+    2
+   ],
+   "Infirmary": [
+    2,
+    0
+   ],
+   "Unforgotten Shrine": [
+    3,
+    1
+   ],
+   "Execution Dock": [
+    3,
+    2
+   ],
+   "Hospitaller": [
+    3,
+    0
+   ],
+   "Exalted Basilica": [
+    4,
+    1
+   ],
+   "Inquisitorial Palace": [
+    4,
+    2
+   ],
+   "Preceptory of the Knight's Templar": [
+    4,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "Chandlery",
+    "Apothecary"
+   ],
+   [
+    "Chandlery",
+    "Episcopal Court"
+   ],
+   [
+    "Unforgotten Shrine",
+    "Exalted Basilica"
+   ],
+   [
+    "Interrogation Chambers",
+    "Execution Dock"
+   ],
+   [
+    "Infirmary",
+    "Hospitaller"
+   ],
+   [
+    "Apothecary",
+    "Infirmary"
+   ],
+   [
+    "Execution Dock",
+    "Inquisitorial Palace"
+   ],
+   [
+    "Episcopal Court",
+    "Interrogation Chambers"
+   ],
+   [
+    "Reliquary",
+    "Pilgrimage Site"
+   ],
+   [
+    "Hospitaller",
+    "Preceptory of the Knight's Templar"
+   ],
+   [
+    "Chandlery",
+    "Reliquary"
+   ],
+   [
+    "Pilgrimage Site",
+    "Unforgotten Shrine"
+   ]
+  ]
+ },
+ {
+  "title": "Carpentry",
+  "anchor": "Forestry",
+  "mode": "root",
+  "nodes": {
+   "Forestry": [
+    0,
+    1
+   ],
+   "Siege Camp": [
+    1,
+    1
+   ],
+   "Fletchery": [
+    1,
+    2
+   ],
+   "Joinery": [
+    1,
+    0
+   ],
+   "Siege Works": [
+    2,
+    1
+   ],
+   "Training Grounds": [
+    2,
+    2
+   ],
+   "Shieldwright": [
+    2,
+    0
+   ],
+   "Battery Park": [
+    3,
+    1
+   ],
+   "Skirmish Field": [
+    3,
+    2
+   ],
+   "Pavisiers' Yard": [
+    3,
+    0
+   ],
+   "Artillery Park": [
+    4,
+    1
+   ],
+   "Ballistarium": [
+    4,
+    2
+   ],
+   "College of Arms": [
+    4,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "Battery Park",
+    "Artillery Park"
+   ],
+   [
+    "Skirmish Field",
+    "Ballistarium"
+   ],
+   [
+    "Siege Works",
+    "Battery Park"
+   ],
+   [
+    "Pavisiers' Yard",
+    "College of Arms"
+   ],
+   [
+    "Forestry",
+    "Fletchery"
+   ],
+   [
+    "Forestry",
+    "Joinery"
+   ],
+   [
+    "Shieldwright",
+    "Pavisiers' Yard"
+   ],
+   [
+    "Joinery",
+    "Shieldwright"
+   ],
+   [
+    "Forestry",
+    "Siege Camp"
+   ],
+   [
+    "Siege Camp",
+    "Siege Works"
+   ],
+   [
+    "Training Grounds",
+    "Skirmish Field"
+   ],
+   [
+    "Fletchery",
+    "Training Grounds"
+   ]
+  ]
+ },
+ {
+  "title": "Salt Works",
+  "anchor": "Salt Works",
+  "mode": "root",
+  "nodes": {
+   "Salt Works": [
+    0,
+    1
+   ],
+   "Butchery": [
+    1,
+    1
+   ],
+   "Joinery": [
+    1,
+    2
+   ],
+   "Workyard": [
+    1,
+    0
+   ],
+   "Smokehouse": [
+    2,
+    1
+   ],
+   "Shieldwright": [
+    2,
+    2
+   ],
+   "Census Hall": [
+    2,
+    0
+   ],
+   "Levy Hall": [
+    3,
+    1
+   ],
+   "Pavisiers' Yard": [
+    3,
+    2
+   ],
+   "Storehouse": [
+    3,
+    0
+   ],
+   "Baggage Train": [
+    4,
+    1
+   ],
+   "College of Arms": [
+    4,
+    2
+   ],
+   "Serfdom": [
+    4,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "Levy Hall",
+    "Baggage Train"
+   ],
+   [
+    "Salt Works",
+    "Butchery"
+   ],
+   [
+    "Workyard",
+    "Census Hall"
+   ],
+   [
+    "Pavisiers' Yard",
+    "College of Arms"
+   ],
+   [
+    "Salt Works",
+    "Joinery"
+   ],
+   [
+    "Smokehouse",
+    "Levy Hall"
+   ],
+   [
+    "Shieldwright",
+    "Pavisiers' Yard"
+   ],
+   [
+    "Storehouse",
+    "Serfdom"
+   ],
+   [
+    "Joinery",
+    "Shieldwright"
+   ],
+   [
+    "Butchery",
+    "Smokehouse"
+   ],
+   [
+    "Census Hall",
+    "Storehouse"
+   ],
+   [
+    "Salt Works",
+    "Workyard"
+   ]
+  ]
+ },
+ {
+  "title": "Manor House",
+  "anchor": "Manor House",
+  "mode": "chain",
+  "nodes": {
+   "Arboretum": [
+    0,
+    2
+   ],
+   "Apiary": [
+    0,
+    3
+   ],
+   "Plant Nursery": [
+    0,
+    4
+   ],
+   "Arable Land": [
+    0,
+    0
+   ],
+   "Vine Nursery": [
+    0,
+    1
+   ],
+   "Orchard": [
+    1,
+    2
+   ],
+   "Brewhouse": [
+    1,
+    3
+   ],
+   "Herb Garden": [
+    1,
+    4
+   ],
+   "Bakery": [
+    1,
+    0
+   ],
+   "Vineyard": [
+    1,
+    1
+   ],
+   "Cidery": [
+    2,
+    2
+   ],
+   "Meadery": [
+    2,
+    3
+   ],
+   "Spice Merchant": [
+    2,
+    4
+   ],
+   "Mill": [
+    2,
+    0
+   ],
+   "Winery": [
+    2,
+    1
+   ],
+   "Cider Cellar": [
+    3,
+    2
+   ],
+   "Mead Hall": [
+    3,
+    3
+   ],
+   "Pepper Barn": [
+    3,
+    4
+   ],
+   "Tithe Barn": [
+    3,
+    0
+   ],
+   "Vintner's Hall": [
+    3,
+    1
+   ],
+   "Manor House": [
+    4,
+    2
+   ]
+  },
+  "edges": [
+   [
+    "Arable Land",
+    "Bakery"
+   ],
+   [
+    "Apiary",
+    "Brewhouse"
+   ],
+   [
+    "Cidery",
+    "Cider Cellar"
+   ],
+   [
+    "Orchard",
+    "Cidery"
+   ],
+   [
+    "Plant Nursery",
+    "Herb Garden"
+   ],
+   [
+    "Tithe Barn",
+    "Manor House"
+   ],
+   [
+    "Vintner's Hall",
+    "Manor House"
+   ],
+   [
+    "Mead Hall",
+    "Manor House"
+   ],
+   [
+    "Cider Cellar",
+    "Manor House"
+   ],
+   [
+    "Pepper Barn",
+    "Manor House"
+   ],
+   [
+    "Meadery",
+    "Mead Hall"
+   ],
+   [
+    "Brewhouse",
+    "Meadery"
+   ],
+   [
+    "Bakery",
+    "Mill"
+   ],
+   [
+    "Arboretum",
+    "Orchard"
+   ],
+   [
+    "Spice Merchant",
+    "Pepper Barn"
+   ],
+   [
+    "Herb Garden",
+    "Spice Merchant"
+   ],
+   [
+    "Mill",
+    "Tithe Barn"
+   ],
+   [
+    "Vine Nursery",
+    "Vineyard"
+   ],
+   [
+    "Winery",
+    "Vintner's Hall"
+   ],
+   [
+    "Vineyard",
+    "Winery"
+   ]
+  ],
+  "links": []
+ }
+]

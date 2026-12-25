@@ -1,4 +1,5 @@
 <div class="topbar" id="topbar">
+  <div class="gamesw" id="gameSw" role="group" aria-label="Game" hidden></div>
   <div class="views" id="viewTabs">
     <div class="vtab" data-v="esc" id="vtEsc" title="Escalation campaign" hidden>Campaign</div>
     <div class="vtab" data-v="table" title="play: the Table, the map, your actions">Realm</div>
@@ -118,7 +119,7 @@
         <button data-gold="-2000">−2k</button><button data-gold="-500">−500</button>
         <button data-gold="500">+500</button><button data-gold="2000">+2k</button>
       </div>
-      <div class="kv" style="margin-top:6px"><span class="k">turn</span><span class="val" id="turn">0</span></div>
+      <div class="kv" style="margin-top:6px"><span class="k">turns played</span><span class="val" id="turn">0</span></div>
       <label class="note" style="display:flex;gap:6px;align-items:center;margin-top:4px">
         <input type="checkbox" id="autoNet" checked> auto-apply net gold on end turn</label>
     </details>
@@ -126,8 +127,8 @@
     <details class="tot lsec" open id="lsGold"><summary><h3>Gold / turn</h3><span class="n" id="netgold">0</span></summary>
       <div class="kv"><span class="k tipk" data-tipk="t_gold">Gold income (flat)</span><span class="val" id="t_gold">0</span></div>
       <div class="kv"><span class="k tipk" data-tipk="t_scale">Scaling gold</span><span class="val" id="t_scale">0</span></div>
-      <div class="kv"><span class="k tipk" data-tipk="t_upkeep"><span data-upkeep>Upkeep</span> — infra/wonder</span><span class="val" id="t_upkeep">0</span></div>
-      <div class="kv"><span class="k tipk" data-tipk="t_pupkeep"><span data-upkeep>Upkeep</span> — Holdings</span><span class="val" id="t_pupkeep">0</span></div>
+      <div class="kv kv-infra"><span class="k tipk" data-tipk="t_upkeep"><span data-upkeep>Upkeep</span> — infra/wonder</span><span class="val" id="t_upkeep">0</span></div>
+      <div class="kv"><span class="k tipk" data-tipk="t_pupkeep"><span data-upkeep>Upkeep</span> — <span id="t_pupkeepL">Settlements (Winter)</span></span><span class="val" id="t_pupkeep">0</span></div>
       <div class="kv"><span class="k tipk" data-tipk="t_reduce"><span data-supply>Supply</span> −X pool</span><span class="val" id="t_reduce">0</span></div>
       <div class="kv"><span class="k tipk" data-tipk="t_army"><span data-supply>Supply</span> — Armies (net)</span><span class="val" id="t_army">0</span></div>
       <div class="note" id="netnote"></div>

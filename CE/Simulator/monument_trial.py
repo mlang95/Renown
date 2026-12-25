@@ -16,8 +16,8 @@ runs = [a for a in sys.argv[1:] if not a.startswith("--")]
 here = os.path.dirname(os.path.abspath(__file__))
 PLANS = json.load(open(os.path.join(here, "plans_monuments.json"), encoding="utf-8"))
 sys.path.insert(0, os.path.join(here, ".."))
-import importlib.util
-_s = importlib.util.spec_from_file_location("rd", os.path.join(here, "..", "renown_data_d10.py")); RD = importlib.util.module_from_spec(_s)
+import importlib.util, ce_paths
+_s = importlib.util.spec_from_file_location("rd", os.path.join(here, "..", ce_paths.DATA_FILE)); RD = importlib.util.module_from_spec(_s)
 _o = sys.stdout; sys.stdout = open(os.devnull, "w")
 try: _s.loader.exec_module(RD)
 finally: sys.stdout = _o

@@ -30,6 +30,7 @@ row and stand the art on it). Nothing is truncated silently: oversize art fails 
     python sprites.py --data ../renown_data_d10.py --sheet sprites_sheet.html
 """
 import argparse, json, os, sys
+import ce_paths
 
 SPRITE_VERSION = "0.9.9"
 
@@ -4585,7 +4586,7 @@ courses(c, 1, 8, 5, 33)
 for y0 in (9, 18, 25):
     put(c, SLIT, 4, y0)
 door4(c, 3, 30, 6)
-SPRITES["inf:Garrison"] = fin32(c)
+SPRITES["inf:Barracks"] = fin32(c)
 
 # March-Tower: tall stone watchtower, timber lookout gallery on struts, beacon burning in an iron brazier on top
 c = sky(11, 39)
@@ -4708,6 +4709,21 @@ SPRITES["inf:Aqueducts"] = art(["kkkkkkkkkkkk",
 # helm, quilted coat, round shield, axe) < Marines (kettle hat, mail collar, buckler, boathook) < Men-at-Arms (Sergeant:
 # sallet, riveted brigandine, halberd) < Oathsworn (Knight Templar: great helm, pale surcoat, the oath-sword, lance). Lit from the upper left.
 # 'p' = owner colour and 'P' its shade, both swapped per player; 'j' = skin in shade.
+# Crossroads Market (Dec 20 2026, designer: "more about crossroads"): a fingerpost pointing both ways, a waystone cross on its
+# steps where the roads meet, a striped stall on the corner (front piece)
+c = cv(25, 16)
+put(c, ["kkkkkkk.", "kbbbbbBk", "kkkkkkk."], 3, 2)      # arm pointing right
+put(c, [".kkkkk", "kbbbbB", ".kkkkk"], 0, 6)            # arm pointing left
+vline(c, 4, 1, 15, "b")                                  # the post
+put(c, ["..k..", ".kmk.", "kmmMk", ".kmk.", ".ktk.", ".ktT.", ".ktT.", ".ktT."], 9, 4)
+put(c, [".kkkkk.", "kttttTk"], 8, 12)
+put(c, ["kkkkkkkkk", "ktttttTTk"], 7, 14)
+put(c, ["kkkkkkkk", "kcscscsC", "kkkkkkkk"], 17, 7)
+for x in (17, 24):
+    vline(c, x, 10, 15, "b")
+put(c, ["kkkkkkkk", "kwyywcWk", "kwwwwwWk", "kkkkkkkk"], 17, 12)
+SPRITES["inf:Crossroads Market"] = fin32(c)
+SPRITES["inf:Market Hall"] = SPRITES["inf:Aqueducts"]   # Dec 20 2026: Market Hall replaces Aqueducts; the arcade carries over
 SPRITES["army:Levy"] = art([
     "................k.......",
     "...............kmk......",
@@ -7092,12 +7108,329 @@ SCATTER = {
 }
 
 
+# ================================================================ BATCH 16: the short-paths draft's Holdings (32) and the Moot Hill Monuments (48), Dec 22 2026
+DRAFT_ART = {"Tithe Barn", "Vintner's Hall", "Mead Hall", "Cider Cellar", "Pepper Barn", "Moot Hill", "Great Hall", "War Hall", "Bishop's Mint", "Paymaster's Hall",
+             "Assize Court", "Star Chamber", "Shire Hall", "Relic Market", "Prince-Bishopric", "Condotta House", "Vehmic Court", "Pardoner's Hall"}   # drawn ahead of the data: check() passes them
+
+
+def _coin(c, x, y): put(c, [".kk.", "kyYk", ".kk."], x, y)
+
+
+def _stars(c, pts):
+    for x, y in pts:
+        put(c, [".Y.", "YyY", ".Y."], x - 1, y - 1)
+
+
+# Tithe Barn: long stone barn under thatch, cart doors open on the sheaves
+c = cv32()
+wall(c, 1, 18, 30, 13, "t")
+courses(c, 2, 20, 29, 29)
+for i in range(11):
+    for x in range(11 - i, 21 + i):
+        c[8 + i][x] = "k" if x in (11 - i, 20 + i) or i in (0, 10) else ("I" if x > 17 + i or i % 3 == 1 and x % 4 else "i")
+put(c, ["kkkkkkkkkkkk", "kbBkddddkbBk", "kbBkddddkbBk", "kbBkdkkdkbBk", "kbBkkyYkkbBk", "kbBkkkkkkbBk", "kbBkyYkyYbBk", "kbBkyYkyYbBk", "kkkkkkkkkkkk"], 10, 22)
+for x0 in (4, 25):
+    put(c, ["kkk", "ktk", "ktk", "ktk", "ktk", "ktk", "ktk", "kkk"], x0, 23)
+SPRITES["holding:Tithe Barn"] = fin32(c)
+
+# Vintner's Hall: jettied guild chamber over a stone wine shop, the grape sign, two casks
+c = cv32()
+wall(c, 2, 22, 15, 9, "t")
+wall(c, 0, 13, 19, 10, "w")
+for x in (5, 9, 13):
+    vline(c, x, 15, 21, "b")
+hline(c, 1, 17, 21, "b")
+roof(c, 9, 4, 9, "a")
+for x0 in (2, 6, 10, 14):
+    put(c, ["kyk", "kYk"], x0 - 1, 16)
+door4(c, 8, 24)
+hline(c, 19, 27, 13, "k")
+put(c, [".aAaA.", "kaAaAk", ".kaAk.", "..aA..", "...k.."], 21, 14)
+for x0 in (18, 25):
+    put(c, BARREL8, x0, 23)
+SPRITES["holding:Vintner's Hall"] = fin32(c)
+
+# Mead Hall: steep thatched feasting hall, crossed beam ends, shields along the wall
+c = cv32()
+wall(c, 2, 21, 27, 10, "b")
+gable(c, 15, 6, 15, "i")
+for i in range(1, 15):
+    for x in range(15 - i + 1, 15 + i):
+        if x > 15 or i % 3 == 0 and x % 4:
+            c[6 + i][x] = "I"
+line(c, 10, 0, 17, 8, "k", 2)
+line(c, 19, 0, 12, 8, "k", 2)
+win4(c, 14, 14)
+door4(c, 14, 24)
+for x0, ch in ((4, "c"), (9, "a"), (19, "y"), (24, "c")):
+    put(c, [".KK.", "K%s%sK" % (ch, SHADE[ch]), "K%s%sK" % (ch, SHADE[ch]), ".KK."], x0, 24)
+SPRITES["holding:Mead Hall"] = fin32(c)
+
+# Cider Cellar: earth-covered vault, stone arch, casks in the dark, an apple tree above
+c = cv32()
+tree32(c, 18, 0, "c")
+for y in range(14, 31):
+    hw = int(16 * (1 - ((30 - y) / 17.5) ** 2) ** .5)
+    for x in range(max(0, 16 - hw), min(31, 15 + hw) + 1):
+        c[y][x] = "k" if x in (max(0, 16 - hw), min(31, 15 + hw)) or y == 14 else ("L" if x > 25 or (x * 3 + y * 5) % 13 == 0 else "l")
+hline(c, 10, 21, 14, "k")
+put(c, ["....kkkkkk....", "..kkttttttkk..", ".kttttttttTTk.", "kttkkddddkkTTk", "ktkddddddddkTk"] + ["ktkddddddddkTk"] * 7, 4, 19)
+put(c, ["..KKKK..", "..KbbK..", "..KmMK..", "KKKKKKKK", "KbBKKbBK", "KmMKKmMK", "KbBKKbBK"], 7, 24)
+put(c, ["kckckck", "kkkkkkk", "kbbbbBk", "kbbbbBk", "kkkkkkk"], 21, 26)
+SPRITES["holding:Cider Cellar"] = fin32(c)
+
+# Pepper Barn: boarded store on staddle stones, loft hoist, an open sack of black pepper
+c = cv32()
+for x0 in (2, 9, 17):
+    put(c, ["kkkkk", ".ktk.", ".ktk.", "ktTTk", "kkkkk"], x0 - 1, 26)
+wall(c, 0, 14, 21, 13, "b")
+for x in range(3, 18, 3):
+    vline(c, x, 16, 25, "B")
+roof(c, 10, 4, 10, "r")
+put(c, ["kkkk", "kddk", "kddk", "kkkk"], 9, 9)
+put(c, [".kkkkk."] + ["kdddddk"] * 9, 7, 17)
+hline(c, 11, 26, 6, "k")
+vline(c, 25, 7, 12, "k")
+put(c, [".kk.", "kiIk", "kiIk", "kkkk"], 24, 13)
+put(c, [".kuUuk.", "kuUuUuk", "kiiiiIk", "kiiiiIk", "kiiiiIk", "kkkkkkk"], 24, 25)
+SPRITES["holding:Pepper Barn"] = fin32(c)
+
+# Moot Hill: the assembly mound, its oak, standing stones, the freemen
+c = cv32()
+put(c, ["kbBk"] * 8, 14, 9)
+disc(c, 15.5, 6.5, [(7.4, "l")])
+disc(c, 9, 9, [(4, "l")])
+disc(c, 22, 9, [(4, "l")])
+for y in range(16, 31):
+    hw = int(15.5 * (1 - ((30 - y) / 15.5) ** 2) ** .5) + 1
+    for x in range(max(0, 16 - hw), min(31, 15 + hw) + 1):
+        c[y][x] = "k" if x in (max(0, 16 - hw), min(31, 15 + hw)) or y == 16 else ("L" if x > 24 or (x * 3 + y * 7) % 13 == 0 else "l")
+for x0, y0 in ((4, 22), (24, 22), (9, 17), (19, 17)):
+    put(c, [".kk.", "ktTk", "ktTk", "ktTk", "kkkk"], x0, y0)
+for x0, y0, ch in ((10, 24, "w"), (18, 24, "c"), (14, 21, "a")):
+    put(c, [".kk.", "khhk", "k%s%sk" % (ch, SHADE[ch]), "k%s%sk" % (ch, SHADE[ch]), "k%s%sk" % (ch, SHADE[ch]), ".kk."], x0, y0)
+SPRITES["holding:Moot Hill"] = fin32(c)
+
+# Great Hall: tall lit windows, gabled stone porch with the owner's arms, a stack at each end
+c = cv32()
+for x0 in (4, 25):
+    put(c, ["kkkk", ".kuk", ".kuk", ".kuk", ".kuk"], x0 - 1, 5)
+wall(c, 1, 16, 30, 15, "w")
+hline(c, 2, 29, 27, "b")
+for i in range(8):
+    for x in range(7 - i, 25 + i):
+        c[9 + i][x] = "k" if x in (7 - i, 24 + i) or i in (0, 7) else ("R" if x > 21 + i or i % 3 == 1 and x % 4 else "r")
+for x0 in (3, 7, 21, 25):
+    put(c, ["kkkk", "kyyk", "kyYk", "kyYk", "kyYk", "kyYk", "kkkk"], x0, 19)
+wall(c, 11, 17, 10, 14, "t")
+roof(c, 15, 11, 6, "r")
+put(c, ["kkkk", "kcCk", ".kk."], 14, 18)
+door4(c, 14, 24)
+SPRITES["holding:Great Hall"] = fin32(c)
+
+# War Hall: battlemented hall, crossed spears over the door, shields, a banner
+c = cv32()
+flag(c, 15, 1, "c", 9)
+wall(c, 1, 11, 30, 20, "t")
+courses(c, 2, 13, 29, 29)
+cren(c, 1, 10, 30)
+for d, ch in ((-1, "k"), (1, "k"), (0, "b")):
+    line(c, 9, 20 + d, 22, 14 + d, ch)
+    line(c, 22, 20 + d, 9, 14 + d, ch)
+put(c, ["ks", "sk"], 7, 13)
+put(c, ["sk", "ks"], 23, 13)
+door4(c, 14, 23, 8)
+for x0, ch in ((2, "c"), (8, "s"), (19, "s"), (25, "c")):
+    put(c, ["KKKKK", "K%s%s%sK" % (ch, ch, SHADE[ch]), "K%sm%sK" % (ch, SHADE[ch]), "K%s%s%sK" % (ch, ch, SHADE[ch]), ".K%sK." % ch, "..K.."], x0, 23)
+SPRITES["holding:War Hall"] = fin32(c)
+
+# Bishop's Mint: purple-roofed stone coin house, mitre on the gable, the die and struck coin
+c = cv32()
+put(c, ["kkkk"] + [".ktk"] * 8, 13, 6)
+wall(c, 0, 16, 19, 15, "t")
+courses(c, 1, 18, 17, 29)
+roof(c, 9, 7, 9, "a")
+put(c, [".kyk.", "kyYyk", "kyyYk", "kkkkk"], 7, 10)
+win4(c, 2, 20)
+win4(c, 13, 20)
+door4(c, 8, 24)
+put(c, ANVIL8, 19, 23)
+_coin(c, 21, 20)
+for i in range(4):
+    put(c, ["kkkkk", "kyyYk"], 27, 29 - 2 * i)
+hline(c, 28, 30, 22, "k")
+SPRITES["holding:Bishop's Mint"] = fin32(c)
+
+# Paymaster's Hall: plaster hall under a dark roof, the pay table and its coin, a soldier waiting
+c = cv32()
+wall(c, 0, 17, 15, 14, "w")
+hline(c, 1, 13, 24, "b")
+roof(c, 7, 10, 7, "u")
+_coin(c, 6, 13)
+win4(c, 2, 19)
+door4(c, 9, 24)
+put(c, ["kkkkkkkkk", "kbbbbbbBk", "kkkkkkkkk", ".kb...kb.", ".kb...kb.", ".kb...kb."], 14, 25)
+for x0 in (15, 19):
+    put(c, [".kk.", "kyYk", "kyYk"], x0, 22)
+put(c, ["..kk..", ".kmMk.", ".khhk.", ".kccCk", "kccCCk", "kccCCk", ".kkkk.", ".kmMk.", ".kmMk.", ".kk.kk"], 23, 21)
+vline(c, 30, 13, 30, "b")
+put(c, ["k", "m", "m"], 30, 11)
+SPRITES["holding:Paymaster's Hall"] = fin32(c)
+
+# Assize Court: pediment with gilt scales, pillars, steps
+c = cv32()
+for i in range(11):
+    a, b = max(0, 15 - int(i * 1.5) - 1), min(31, 16 + int(i * 1.5) + 1)
+    for x in range(a, b + 1):
+        c[4 + i][x] = "k" if x in (a, a + 1, b, b - 1) and i < 10 or i in (0, 10) else "s"
+hline(c, 11, 20, 8, "y")
+vline(c, 15, 7, 12, "y")
+vline(c, 16, 7, 12, "Y")
+for x0 in (10, 19):
+    put(c, ["y.y", "yYy"], x0, 10)
+wall(c, 2, 14, 28, 14, "t")
+for x0 in (2, 8, 20, 26):
+    put(c, ["ksZk"] * 12, x0, 15)
+put(c, ["kkkkkk"] + ["kbBbBk"] * 9, 13, 18)
+for y, x0, x1 in ((27, 1, 30), (28, 1, 30), (29, 0, 31), (30, 0, 31)):
+    hline(c, x0, x1, y, "k" if y % 2 else "s")
+SPRITES["holding:Assize Court"] = fin32(c)
+
+# Star Chamber: dark walls under a night-blue vault of gold stars, the doors shut
+c = cv32()
+disc(c, 15.5, 16, [(11.5, "a")])
+_stars(c, ((10, 11), (16, 8), (21, 12), (15, 13)))
+put(c, [".y.", "yyy", ".y."], 14, 1)
+wall(c, 2, 16, 28, 15, "u")
+hline(c, 1, 30, 16, "K")
+for x0 in (5, 23):
+    put(c, ["kkkk", "kyyk", "kyYk", "kyYk", "kyYk", "kkkk"], x0, 19)
+put(c, [".kkkkkkkk."] + ["kdddkkdddk"] * 9, 11, 21)
+_stars(c, ((14, 25), (18, 25)))
+SPRITES["holding:Star Chamber"] = fin32(c)
+
+# Shire Hall: timbered chamber on open stone arches, the clock turret
+c = cv32()
+wall(c, 11, 6, 10, 8, "w")
+spire(c, 15, 0, 7, "r")
+put(c, ["kkkk", "kyYk", "kYyk", "kkkk"], 14, 8)
+wall(c, 1, 17, 30, 7, "w")
+for i in range(5):
+    for x in range(4 - i, 28 + i):
+        c[13 + i][x] = "k" if x in (4 - i, 27 + i) or i in (0, 4) else ("R" if x > 24 + i or i == 2 and x % 4 else "r")
+for x0 in (3, 8, 13, 18, 23):
+    put(c, ["kkkk", "kyYk", "kkkk"], x0, 19)
+wall(c, 1, 23, 30, 8, "t")
+for x0 in (3, 10, 17, 24):
+    put(c, [".kkk.", "kdddk", "kdddk", "kdddk", "kdddk", "kdddk"], x0, 25)
+SPRITES["holding:Shire Hall"] = fin32(c)
+
+# Relic Market: a friar's stall of relics, gilt crosses and a skull, a casket beside it
+c = cv32()
+stall(c, 0, 12, 23, "a", "s", "yYy", h=19)
+for x0 in (3, 15):
+    put(c, CROSS5, x0, 20)
+put(c, SKULL, 9, 20)
+put(c, ["..kk..", ".kbBk.", ".khhk.", ".kbbBk", "kbbBBk", "kbbBBk", "kbbBBk", "kbbBBk", ".kkkk."], 24, 16)
+put(c, [".kkkkk.", "kyyyyYk", "kkkdkkk", "kyyyyYk", "kyyyyYk", "kkkkkkk"], 24, 25)
+SPRITES["holding:Relic Market"] = fin32(c)
+
+# Prince-Bishopric (Moot Hill > War Hall > Bishop's Mint): twin-spired minster behind a crenellated residence wall, mitre and
+# princely arms over the gate
+c = cv48()
+for x0 in (6, 32):
+    wall(c, x0, 15, 10, 20, "t")
+    courses(c, x0 + 1, 17, x0 + 8, 33)
+    steeple(c, x0 + 4, 0, 11, "a")
+    put(c, ["kkkk", "kyyk", "kyYk", "kyYk", "kkkk"], x0 + 3, 19)
+wall(c, 15, 18, 18, 18, "t")
+roof(c, 23, 9, 10, "a")
+disc(c, 23.5, 22.5, [(1, "y"), (2.4, "c"), (3.6, "e")])
+wall(c, 1, 31, 46, 16, "t")
+courses(c, 2, 33, 45, 45)
+cren(c, 1, 30, 46)
+for x0 in (5, 36):
+    put(c, ["ccCC", "cyyC", "ccCC", "ccCC", "ccCC", ".cC."], x0 + 1, 34)
+put(c, [".kkkkkkkk.", "kbbkbbkbBk"] + ["kbbkbbkbBk"] * 7, 19, 38)
+put(c, ["...kk...", "..kyYk..", ".kyyYYk.", "kyykkYYk", "kyyyYYYk", "kkkkkkkk"], 20, 31)
+SPRITES["monument:Prince-Bishopric"] = fin32(c)
+
+# Condotta House (Moot Hill > War Hall > Paymaster's Hall): a mercenary captain's town palace: rusticated ground floor,
+# arched windows, heavy cornice, war banners, the contract nailed by the door
+c = cv48()
+flag(c, 7, 2, "c", 10)
+flag(c, 38, 2, "c", 10)
+wall(c, 3, 12, 42, 35, "w")
+put(c, ["k" * 46, "k" + "tT" * 22 + "k", "k" * 46], 1, 11)
+for x in range(4, 44, 4):
+    c[14][x] = c[14][x + 1] = "T"
+for y in range(32, 47):
+    for x in range(3, 45):
+        c[y][x] = "k" if x in (3, 44) or y in (32, 46) else ("T" if y % 4 == 0 or (x + (y // 4) * 3) % 6 == 0 or x > 41 else "t")
+hline(c, 2, 45, 23, "k")
+hline(c, 2, 45, 32, "K")
+for y0 in (15, 25):
+    for x0 in (6, 13, 29, 36):
+        put(c, [".kkkk.", "kyykYk", "kyykYk", "kyykYk", "kyykYk", "kkkkkk"], x0, y0)
+put(c, ["kkkkkkkk", "kcccccCk", "kcsccsCk", "kccssCCk", "kccssCCk", "kcsccsCk", ".kcccCk.", "..kkkk.."], 20, 15)
+put(c, [".kkkkkkkk.", "kttttttTTk", "ktkkkkkkTk", "ktkbbbBkTk"] + ["ktkbbbBkTk"] * 9, 19, 34)
+put(c, ["kkkkk", "ksssk", "kdddk", "ksssk", "kddsk", "kscsk", "kkkkk"], 32, 36)
+for x0 in (6, 12):
+    put(c, ["k", "m", "m", "b", "b", "b", "b", "b", "b", "b", "b"], x0, 36)
+line(c, 5, 46, 13, 40, "b")
+SPRITES["monument:Condotta House"] = fin32(c)
+
+# Vehmic Court (Moot Hill > Star Chamber > Shire Hall): the secret tribunal under its great linden: the stone table, sword and
+# rope upon it, hooded judges on their bench
+c = cv48()
+put(c, ["kbbBBk"] * 21, 21, 18)
+put(c, [".kkbbbBBBkk.", "kbbbbbBBBBBk"], 18, 38)
+for cx, cy, R in ((13, 15, 9), (35, 15, 9), (24, 10, 10.5)):
+    disc(c, cx, cy, [(R, "n")])
+for (x, y) in ((8, 13), (13, 10), (17, 17), (22, 6), (27, 12), (31, 9), (37, 14), (20, 13), (33, 18), (12, 19)):
+    put(c, ["LL", ".L"], x, y)
+vline(c, 38, 22, 26, "k")
+put(c, [".kkk.", "kiiIk", "ki.Ik", "ki.Ik", "kiiIk", ".kkk."], 36, 27)
+for x0 in (2, 9, 34, 41):
+    put(c, ["..k..", ".kuk.", "kuuUk", "kdddk", "kydyk", "kdddk", "kuuUk", "kuuUk", "kuuUk", "kuuUk", "kuuUk", "kkkkk"], x0, 35)
+put(c, ["k" * 26, "k" + "t" * 21 + "TTTk", "k" * 26] + [".kttTk..............kttTk."] * 4, 11, 40)
+put(c, ["k.........", "kkmmmmmmmm", "kymssssssm", "kkmmmmmmmm", "k........."], 18, 36)
+SPRITES["monument:Vehmic Court"] = fin32(c)
+
+# Pardoner's Hall (Moot Hill > Star Chamber > Relic Market): a gilded chapter hall selling absolution: sealed pardons hung
+# across its front, the iron-bound chest on the steps
+c = cv48()
+steeple(c, 23, 0, 9, "y")
+wall(c, 18, 13, 11, 8, "s")
+wall(c, 3, 25, 42, 18, "w")
+roof(c, 23, 9, 15, "y")
+for i in range(6):
+    for x in range(8 - i, 40 + i):
+        if c[20 + i][x] == "." or i == 5:
+            c[20 + i][x] = "k" if x in (8 - i, 39 + i) or i in (0, 5) else ("Y" if x > 36 + i or i % 3 == 1 and x % 4 else "y")
+disc(c, 23, 17.5, [(1, "c"), (2.4, "s"), (3.6, "a")])
+for x0 in (5, 12, 29, 36):
+    put(c, ["kkkkkk", "kssssk", "kddddk", "kssssk", "kdddsk", "kssssk", "kssccs", "ksscck", "kkkkcC"], x0, 28)
+put(c, [".kkkkkkk.", "kbbbkbbBk"] + ["kbbbkbbBk"] * 8, 19, 30)
+for y, x0, x1 in ((40, 2, 45), (41, 2, 45), (42, 1, 46), (43, 1, 46), (44, 0, 47), (45, 0, 47), (46, 0, 47)):
+    hline(c, x0, x1, y, "k" if y % 2 == 0 else "s")
+put(c, [".kkkkkkkkk.", "kbbbmbbbbBk", "kbbbmbbbbBk", "kkkkkykkkkk", "kbbbmYbbbBk", "kbbbmbbbbBk", "kkkkkkkkkkk"], 33, 39)
+for x0, y0 in ((4, 43), (9, 43), (6, 40)):
+    _coin(c, x0, y0)
+SPRITES["monument:Pardoner's Hall"] = fin32(c)
+
+
 # ---------------------------------------------------------------- lookup
 def load_data(path):
     ns = {}
     with open(path, encoding="utf-8") as fh:
         exec(fh.read(), ns)
     return ns
+
+# Dec 24 2026 (designer): the pictures follow the new printed names
+for _o, _n in {'Festival & Games': 'Fairground', 'Merchant Armoury': 'Merchant Armory', 'Court Armoury': 'Court Armory', 'Caravanery': 'Caravanserai', 'Spice Merchant': 'Spice Market', 'Court Artists': 'Atelier', 'Hospitaller': 'Great Hospital', 'Grand Tournament': 'Tourney Grounds', 'Animal Husbandry': 'Pasture', 'Polish House': 'Lapidary House', 'Battery Park': 'Siege Battery', 'Serfdom': 'Serf Demesne', 'Port Authority': 'Customs House', 'March-Tower': 'March Tower', 'Colossus': 'The Colossus', 'Garrison': 'Barracks'}.items():
+    for _p in ("holding:", "monument:"):
+        if _p + _o in SPRITES: SPRITES[_p + _n] = SPRITES[_p + _o]
 
 
 def sprite_key(name, ns):
@@ -7135,15 +7468,15 @@ def sprite_key(name, ns):
 #   front  - small foreground piece at the lot's left edge
 SKYLINE = {
     "Library": ("slot", "left"), "Town Hall": ("slot", "right"), "Cathedral": ("slot", "center"),
-    "March-Tower": ("edge", "left"), "Muster Field": ("edge", "left"), "Garrison": ("edge", "right"),
+    "March-Tower": ("edge", "left"), "Muster Field": ("edge", "left"), "Barracks": ("edge", "right"),
     "Wooden Walls": ("band", ""), "Stone Walls": ("band", ""),
     "Dirt Roads": ("ground", "dirt"), "Stone Roads": ("ground", "stone"),
-    "Bridges": ("gap", ""), "Aqueducts": ("span", ""), "Town Square": ("front", "left"),
+    "Market Hall": ("span", ""), "Town Square": ("front", "left"), "Crossroads Market": ("front", "right"),
     "Chapel": ("slot", "center"), "Magistrate's Hall": ("slot", "right"), "Keep": ("edge", "right"),
 }
 # display only: when both are built, draw the upgrade in the same spot (frees skyline room)
 INFRA_SUPERSEDES = {"Stone Roads": "Dirt Roads", "Stone Walls": "Wooden Walls", "Cathedral": "Chapel",
-                    "Keep": "Garrison", "Magistrate's Hall": "Town Hall"}
+                    "Keep": "Barracks", "Magistrate's Hall": "Town Hall"}
 # display only: these tiers are drawn bare (no slot / edge / band / front pieces);
 # ground, gap and link pieces are shared between settlements and still pass by them
 PLATE_NO_INFRA = ["Hamlet", "Village"]
@@ -7280,7 +7613,7 @@ def check(ns):
     infra = set(ns.get("INFRASTRUCTURE", {}))
     for n in infra - set(SKYLINE) - set(ns.get("WONDERS", {})):   # Wonders (Wondrous tier) draw as wonder: sprites, not skyline slots
         out.append(f"infrastructure {n} missing from SKYLINE")
-    for n, (kind, _) in SKYLINE.items():
+    for n, (kind, _) in (SKYLINE.items() if infra else ()):   # a version without Infrastructure draws none of it
         if n not in infra:
             out.append(f"SKYLINE entry {n} not in INFRASTRUCTURE")
         elif kind != "ground" and "inf:" + n not in SPRITES:
@@ -7288,7 +7621,7 @@ def check(ns):
     for n in PLATE_NO_INFRA:
         if n not in ns.get("SETTLEMENTS", {}):
             out.append(f"PLATE_NO_INFRA entry {n} not in SETTLEMENTS")
-    for a, b in INFRA_SUPERSEDES.items():
+    for a, b in (INFRA_SUPERSEDES.items() if infra else ()):
         if a not in infra or b not in infra:
             out.append(f"INFRA_SUPERSEDES {a} -> {b}: name not in INFRASTRUCTURE")
     for n in ns.get("WONDERS", {}):
@@ -7355,9 +7688,10 @@ def check(ns):
     dep = set(ns.get("DEPRECATED_NODES", {}))                                     # deprecated Holdings: art kept for reuse
     known = set(ns.get("NODES", {})) | dep | set(ns.get("WONDERS", {})) | set(ns.get("SETTLEMENTS", {}))
     known |= {v for k, v in ns.get("NAME_DISPLAY", {}).items() if k in known}   # art keyed by the printed name
+    known |= DRAFT_ART
     for key in SPRITES:
         kind, _, name = key.partition(":")
-        if kind in ("monument", "wonder", "tier", "holding") and name not in known:
+        if kind in ("monument", "wonder", "tier", "holding") and name not in known and not (kind == "wonder" and not ns.get("WONDERS")):
             out.append(f"{key}: name not in data")
         if kind == "feet" and name not in raw and name not in dep:
             out.append(f"{key}: not a Raw Material")
@@ -7404,7 +7738,7 @@ function skyline(c,t,W,G,all){const at=(k,x)=>{const s=D.S[k];if(s)paint(c,s,x,G
   if(on("Town Hall"))at("inf:Town Hall",Math.min(W-w("inf:Town Hall"),cx+cw-3));
   at("sky:core:"+t,cx);
   ["Chapel","Cathedral"].filter(on).forEach(n=>at("inf:"+n,Math.floor((W-w("inf:"+n))/2)));   // centre slot in front of the core
-  {let x=0;["March-Tower","Muster Field"].filter(on).forEach(n=>{at("inf:"+n,x);x+=w("inf:"+n)+1;});}   // left edge pieces side by sideif(on("Garrison"))at("inf:Garrison",W-w("inf:Garrison"));
+  {let x=0;["March-Tower","Muster Field"].filter(on).forEach(n=>{at("inf:"+n,x);x+=w("inf:"+n)+1;});}   // left edge pieces side by sideif(on("Barracks"))at("inf:Barracks",W-w("inf:Barracks"));
   ["Stone Walls","Wooden Walls"].filter(on).forEach(n=>{for(let x=0;x<W;x+=w("inf:"+n))at("inf:"+n,x);
     if(D.S["inf:"+n+":tower"]){at("inf:"+n+":tower",0);at("inf:"+n+":tower",W-w("inf:"+n+":tower"));}});}
 if(D.T.length){g=sec("settlement skylines (faded 20% toward the sky); Town+ also shown with every skyline infrastructure piece");
@@ -7420,7 +7754,7 @@ if(D.C.length){g=sec("raw feet strip in front of its first builds_into holding")
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "renown_data_d10.py"))
+    ap.add_argument("--data", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), ce_paths.DATA_FILE))
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--sheet")
     ap.add_argument("--only", nargs="*", help="key prefixes for the sheet, e.g. holding: backdrop:")

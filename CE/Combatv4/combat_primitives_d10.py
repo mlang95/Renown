@@ -21,7 +21,7 @@ Extracted from vectorized_combat._roll_saves_vec / _roll_strikes_vec (canonical)
 """
 import numpy as np
 from dice_config import (FACES, FOCUSED_THR, ROUT_THR, CAP_THR, AUTO_PASS_FLOOR,
-                         PARRY_BASE, RECOVER_BASE, DEADLY_AP, DEADLY_MODE,
+                         PARRY_BASE, RECOVER_BASE, DEADLY_AP, DEADLY_MODE, SHIELDED_VALUE,
                          UNSTOPPABLE_MOD, IMPROVED_PARRY_MOD)
 _AP_FLOOR = AUTO_PASS_FLOOR if AUTO_PASS_FLOOR is not None else 1
 
@@ -53,7 +53,7 @@ def crit_floor_from_tags_scalar(tags):
 
 
 def shielded_value(shield_tags):
-    """Shielded strength of a shield: 'Shielded N' (e.g. Tower: Shielded 2) wins, plain 'Shielded' = 1, else 0."""
+    """Shielded strength of a shield: 'Shielded N' (e.g. Tower: Shielded 2) wins, plain 'Shielded' = SHIELDED_VALUE, else 0."""
     best = 0
     for t in shield_tags or ():
         t = str(t)
@@ -63,7 +63,7 @@ def shielded_value(shield_tags):
             except (IndexError, ValueError):
                 pass
         elif t == "Shielded":
-            best = max(best, 1)
+            best = max(best, SHIELDED_VALUE)
     return best
 
 
@@ -140,6 +140,10 @@ try:
     from renown_data_d10 import ARTICULATED_SAVE as _ARTIC_SAVE   # Dec 18 2026: Articulated armour floor
 except Exception:
     _ARTIC_SAVE = 8
+try:
+    from renown_data_d10 import PROOF as _PROOF   # Proof X (Dec 23 2026): the Estoc's Negate also stops the lower floor
+except Exception:
+    _PROOF = False
 
 
 def build_save_clips(n, save_target, def_planishing, atk_ignores_tempered, deadly_shift=0, def_artic=None):
@@ -172,6 +176,7 @@ def build_save_clips(n, save_target, def_planishing, atk_ignores_tempered, deadl
 
     if def_artic is not None:   # Articulated (armour): the Save can't be worse than _ARTIC_SAVE+, Deadly included; nothing negates it
         art = _as_bool_arr(def_artic, n)
+        if _PROOF: art = art & ~ignores
         save_clipped = np.where(art, np.minimum(save_clipped, _ARTIC_SAVE), save_clipped)
         deadly_clipped = np.where(art, np.minimum(deadly_clipped, _ARTIC_SAVE), deadly_clipped)
     auto_pass_save = save_t < _AP_FLOOR
@@ -186,7 +191,7 @@ def build_parry_thr(n, def_parry_improved, atk_unstoppable, atk_is_ranged,
 
     Base PARRY_BASE+ (one rung better with Improved Parry), -2 to Parry vs Unstoppable
     (i.e. +2 to the target), +1 vs an explicit Deflect tag. Uncapped: 11+ = can't Parry (Nov 9 2026).
-    Ranged Strikes do NOT worsen Parry (Nov 7 2026: Ranged = Deadly + Unstoppable + Awkward +
+    Ranged Strikes do NOT worsen Parry (Nov 7 2026: Ranged = Deadly + Unstoppable + Unbalanced +
     Negate Riposte; Unstoppable already covers their Parry penalty) — they only suppress Riposte. Fatigue no longer affects Parry
     (def_fat kept for call-site compatibility, ignored). Deadly
     strikes Parry only on a Focused roll — handled in the kernel, not here.

@@ -69,7 +69,7 @@ def _parse(path, tag):
                     treasury=r["treasury"], net=r["net"], po=r["po"], faith=r["faith"], doubt=r["doubt"], craft=r["craft"],
                     ind=r["ind"], pro=r["pro"], cun=r["cun"], pie=r["pie"], edicts=r["edicts"], armies=r["armies"], retinues=r["retinues"],
                     settlements=r["settlements"], holdings=r["holdings"], holdings_active=r["holdingsActive"], infra=r["infra"],
-                    wonders=r["wonders"], monuments=r["monuments"], wars=r["wars"], trade_pacts=r["trade_pacts"], naps=r["naps"],
+                    wonders=r["wonders"], monuments=r["monuments"], wars=r["wars"], trade_pacts=r["trade_pacts"], naps=r.get("naps", 0),
                     allied=r["allied"], vassal=r["vassal"], camps=r["camps"], survival="|".join(r.get("survivalWhy") or []) or "ok",
                     wards=w[0], wards_used=w[1], kit=r.get("kitNow", ""),
                     hamlet=r["tiers"].get("Hamlet", 0), village=r["tiers"].get("Village", 0), town=r["tiers"].get("Town", 0),
@@ -101,10 +101,10 @@ def _parse(path, tag):
                     top=json.dumps(d["top"][:5]), offered=json.dumps(d["offered"]), surv="|".join(d.get("surv") or []) or "ok",
                     temper=w.get("temper"), ready=w.get("ready"), era_ok=w.get("eraOk"), prowess_ok=w.get("prowessOk"),
                     cash_low=w.get("cashLow"), po=w.get("po"), bthreat=w.get("bthreat"),
-                    rivals_open=sum(1 for r_ in w.get("rivals", []) if not (r_["nap"] or r_["truce"] or r_["war"] or r_["ally"] or r_["restrict"])),
-                    rivals_foe=sum(1 for r_ in w.get("rivals", []) if r_["foe"] and not (r_["nap"] or r_["truce"] or r_["war"] or r_["ally"] or r_["restrict"])),
-                    rivals_target=sum(1 for r_ in w.get("rivals", []) if r_["foe"] and r_["edge"] >= 0.6 and not (r_["nap"] or r_["truce"] or r_["war"] or r_["ally"] or r_["restrict"])),
-                    at_war=sum(1 for r_ in w.get("rivals", []) if r_["war"]), naps=sum(1 for r_ in w.get("rivals", []) if r_["nap"])))
+                    rivals_open=sum(1 for r_ in w.get("rivals", []) if not (r_.get("nap") or r_["truce"] or r_["war"] or r_["ally"] or r_["restrict"])),
+                    rivals_foe=sum(1 for r_ in w.get("rivals", []) if r_["foe"] and not (r_.get("nap") or r_["truce"] or r_["war"] or r_["ally"] or r_["restrict"])),
+                    rivals_target=sum(1 for r_ in w.get("rivals", []) if r_["foe"] and r_["edge"] >= 0.6 and not (r_.get("nap") or r_["truce"] or r_["war"] or r_["ally"] or r_["restrict"])),
+                    at_war=sum(1 for r_ in w.get("rivals", []) if r_["war"]), naps=sum(1 for r_ in w.get("rivals", []) if r_.get("nap"))))
             for t, pid, dom, act, out in rec["envoys"]:
                 R["envoys"].append(dict(base, t=t, pid=pid, culture=cmap.get(pid), dom=dom, act=act, out=out))
             for a in rec.get("armies", []):

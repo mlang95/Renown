@@ -26,6 +26,7 @@ settlement-board web app are all generated from one Python data file.
 | File | Role |
 |---|---|
 | `renown_data_d10.py` | **edit this.** Build copies it to `renown_data.py` (DIE=d10). `renown_data_d8.py` / `renown_data_CE.py` / `Combatv4/renown_data.py` are other variants / stale copies |
+| `renown_data_boardgame.py` | **edit this for the board game version** (5-Holding Monument paths, tier gear, Moot Hill Holdings, no Bandits / Infrastructure / Hamlets; printed into `a_boardgame_d10/`). `RENOWN_GAME=boardgame` makes every script's `import renown_data` read it. A change meant for both versions is made in both files. The old switches in d10 (`RENOWN_SHORT_PATHS`, `RENOWN_NEW_ECON`, `RENOWN_TIER_GEAR`) are the draft it was merged from (Dec 23 2026) |
 | `RULES_push_simple.md` | rules prose (SIMPLE=1). Numbers/tables come from data via markers — never type a number the data holds |
 | `renown_data.py` | build output copy; same content as d10 after a build |
 | `worldbuilding/renown_worldlore.py` | lore source (CE keeps its own lore copy; drift from Combatv3 is intended) |
@@ -53,9 +54,9 @@ The Compendium is retired: its chapters render inside Rules.docx.
 | Output | Script |
 |---|---|
 | Rules.docx | `md_to_docx.py` + `docx_tables.py` |
-| Wiki | `build_wiki.py` + `wiki_markers.py` |
-| Settlement board | `gen_settlement_board.py` → `settlement_board.html`, served by `server.py` (stdlib, SQLite). Page source: `board/board.css`, `board/body.html`, `board/js/*.js` (concatenated in name order into one script). Rules-text patterns the board acts on: `effect_registry.py` (matched at build time → `DATA.efx`) |
-| Cards / sheets / boards | `generate_cards.py`, `domain_board.py`, `infra_board.py`, `settlement_mats.py`, `host_sheet.py`, … |
+| Wiki | `build_wiki_both.py`: runs `build_wiki.py` + `wiki_markers.py` for the RPG (full game, d10 data; the site's top level) and the Board Game (`boardgame/`), with a switch on every page |
+| Settlement board | `gen_settlement_board.py` → `settlement_board.html` (RPG) and `settlement_board_boardgame.html` (Board Game, `RENOWN_GAME=boardgame`), served by `server.py` (stdlib, SQLite; each lobby game is one or the other, `games.game`). Page source: `board/board.css`, `board/body.html`, `board/js/*.js` (concatenated in name order into one script). Rules-text patterns the board acts on: `effect_registry.py` (matched at build time → `DATA.efx`) |
+| Cards / sheets / boards | `generate_cards.py`, `domain_board.py`, `infra_board.py`, `settlement_mats.py`, `bandit_card.py`, … |
 | Simulation | `Combatv4/` — `vectorized_combat_d10.py`, `batch_engine.py`, `loadouts.py`, `dice_config.py` (not `renown_combat*.py`) |
 | Game simulator | `Simulator/` — `run_sim.bat` (settings) → `sim_runner.js` (all-AI games: the built settlement board run headless under Node, `engine/sim_core.js` drives it) → `analyse_sim.py` (tables, `report.html`, end screens) → `lab_out/sim/<TAG>/` (git-ignored) |
 

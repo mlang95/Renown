@@ -1,3 +1,4 @@
+if(RC.INFRA_ON===false)document.body.classList.add("noinfra");   // a build without Infrastructure: its tab, section and ledger row are hidden (board.css)
 // ===================== UNDO / REDO =====================
 // Snapshots everything except Table data (votes are timestamped; undoing them would rewrite the sequence)
 // and view-local keys. Online with several players (not hot-seat): undo restores only YOUR board.
@@ -113,7 +114,7 @@ function gameReplace(nd){const keepV=D.view,keepA=D.active;UNDO.mute=true;
 // keepPicks (Start game): culture, heraldry, Rising and faction picked before Start carry onto the fresh board
 function newGameState(keepPicks){const o=gameData();
   o.players=o.players.map(p=>{const b=newBoard(),ob=p.board||{},tb=ob.tbl||{};
-    b.tbl={seat:tb.seat,seatTs:tb.seatTs,mods:tb.mods||{}};if(tb.ai)b.tbl.ai=true;   // an AI seat stays AI through Start game
+    b.tbl={seat:tb.seat,seatTs:tb.seatTs,mods:tb.mods||{}};if(tb.ai){b.tbl.ai=true;if(tb.aiLevel){b.tbl.aiLevel=tb.aiLevel;b.tbl.aiStyle=tb.aiStyle||"domain";}}   // an AI seat stays AI through Start game
     if(keepPicks)["culture","heraldry","ageRising"].forEach(k=>{if(ob[k])b[k]=ob[k];});
     b.domains=startDomsFor({board:b});
     if(keepPicks&&ob.faction){const pS=S;S=b;try{setFaction(ob.faction);}finally{S=pS;}}   // re-grants the faction's starting pieces
@@ -141,8 +142,9 @@ function isReady(p){return !!p&&(aiOn(p)||(!!claimOf(p)&&!!(TB().ready||{})[p.id
 function readyCheck(){const seat=seated(),n=seat.filter(isReady).length;return {seat,n,all:seat.length>0&&n===seat.length};}
 async function startGame(){if(!(ADMIN||canHost())){flash("Host or Duke only");return;}
   if(!ADMIN&&!readyCheck().all){flash("every seated player must claim and ready up");return;}
-  if(!confirm("Start the game? Setup begins on this map from a fresh table: boards, Season count, Season and map pieces reset. Players, seats, claims, cultures and "+FAC_TERMS+" carry over. From now on each player acts only on their own board."))return;
+  if(!confirm("Start the game? Setup begins on this map from a fresh table: boards, Season count, Season and map pieces reset. Players, seats, claims, cultures and "+FAC_TERMS+" carry over; empty seats are left out. From now on each player acts only on their own board."))return;
   const o=newGameState(true);o.map=Object.assign({},o.map||{},{cells:{},outlaw:{},camps:{},markers:[]});o.started=true;
+  {const on=new Set(seated().map(p=>String(p.id)));if(on.size>1)o.players=o.players.filter(p=>on.has(String(p.id)));}   // a seat nobody took isn't in the game
   gameReplace(o);flash("game started");}
 document.getElementById("gameNew").onclick=async()=>{if(!gameAllowed()){flash("only the Host can start a new game");return;}
   if(!confirm("Start a new game? Players, seats, claims, map and settings are kept; every board, Season count, Season, diplomacy, battle and the Table reset, and the game returns to setup (restrictions off until Start game)."))return;
@@ -179,7 +181,12 @@ function gkLink(name){const x=esc(name),i=GK_BY[x];return i==null?x:'<span class
 // as renown_data.LEADIN_RE marks it for the cards and the wiki
 const LEADIN_ONE="[A-Z][\\w'’\\-]*(?: (?:of|the|per|start|end|[A-Z][\\w'’\\-]*)){0,4}:";
 const LEADIN_RE=new RegExp("(^|; |\\. )("+LEADIN_ONE+"(?: "+LEADIN_ONE+")?)(?= )","g");
-function kwify(text,self){const t=dispScore(text==null?"":text),seen=new Set();let out="",i=0,m;LEADIN_RE.lastIndex=0;
+// Dec 19 2026: multi-word display phrases ("one Envoy you sent" → "one Edict you issued") are applied before the keyword links, which
+// split the text into separate nodes the page-wide display pass (below) can only rename word by word
+let KW_PHR=null;function kwPhrases(t){if(KW_PHR===null){const AL=DATA.aliases||{},K=Object.keys(AL).filter(k=>/\s/.test(k)).sort((a,b)=>b.length-a.length);
+    KW_PHR=K.length?{re:new RegExp("\\b("+K.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")\\b","g"),AL}:false;}
+  return KW_PHR?t.replace(KW_PHR.re,m=>KW_PHR.AL[m]):t;}
+function kwify(text,self){const t=kwPhrases(dispScore(text==null?"":text)),seen=new Set();let out="",i=0,m;LEADIN_RE.lastIndex=0;
   while((m=LEADIN_RE.exec(t))){const s=m.index+m[1].length;out+=kwPart(t.slice(i,s),self,seen)+"<b>"+kwPart(m[2],self,seen)+"</b>";i=s+m[2].length;}
   return out+kwPart(t.slice(i),self,seen);}
 function kwPart(text,self,seen){const h=esc(text);if(!GK_RE)return h;
@@ -189,9 +196,8 @@ function kwPart(text,self,seen){const h=esc(text);if(!GK_RE)return h;
     if(idx==null)return m;const key=GK_LIST[idx].t;
     if(seen.has(key)||key===self)return m;seen.add(key);
     return pre+'<span class="gk" data-gk="'+idx+'">'+term+'</span>';});}
-// Wiki links: the wiki's own copy (build_wiki flips WIKI_LOCAL) uses sibling pages and opens them in the wiki frame;
+// Wiki links: the wiki's own copy (build_wiki flips WIKI_LOCAL, 10_table.js) uses sibling pages and opens them in the wiki frame;
 // anywhere else (server.py / a local file) they go to the hosted wiki in a new tab. --wiki-base overrides both.
-const WIKI_LOCAL=/*__WIKI_LOCAL__*/false;
 const WIKI_BASE=DATA.wikiBase||(WIKI_LOCAL?"":(DATA.wikiHome||""));
 function wikiA(href){return '<div><a href="'+esc(WIKI_BASE+href)+'" target="'+(WIKI_LOCAL&&window.top!==window?"_top":"_blank")+'" rel="noopener">wiki ↗</a></div>';}
 function gkHtml(e){
@@ -207,7 +213,7 @@ function gkHtml(e){
   const r=(e.k==="w"?WON:INFRA)[e.t]||{};
   return '<div class="gh">'+esc(e.t)+' <span class="note">'+(e.k==="w"?"Wonder":esc(r.tier||"Infrastructure"))+'</span></div>'+
     (r.requirement?'<div class="note">Requires: '+esc(r.requirement)+'</div>':'')+
-    '<div><b>Effect</b> '+esc(r.effect_raw||"—")+'</div>'+(r.upkeep?'<div class="note">'+UPKEEP()+' '+esc(r.upkeep)+'</div>':'')+
+    '<div><b>Effect</b> '+esc(r.effect_raw||"—")+'</div>'+(r.upkeep?'<div class="note">'+UPKEEP()+' '+esc(r.upkeep)+infraPer(e.t)+'</div>':'')+
     wikiA("infrastructure-ref.html#"+gslug(e.t))+
     (((e.k==="w"?S.wonders:S.infra)||{})[e.t]?'<div class="note">✓ in your '+(e.k==="w"?'Wonders':'Infrastructure')+'</div>'
       :'<div><button data-addi="'+(e.k==="w"?"wonder":"infra")+'|'+esc(e.t)+'">+ add to '+(e.k==="w"?'Wonders':'Infrastructure')+'</button></div>');}
@@ -382,7 +388,7 @@ setInterval(chatPoll,POLL_MS);
 async function initServer(){
   const tok=document.getElementById("srvToken");
   if(tok){tok.value=TOKEN;tok.onchange=()=>{TOKEN=tok.value.trim();try{localStorage.setItem("renown_token",TOKEN);}catch(e){}initServer();};}
-  SYNC.ready=false;
+  SYNC.ready=false;if(GUIDE_PAGE)return;             // the guided first game stays in this browser
   const res=await apiRaw("GET","/api/state");       // full server state
   if(!res||res.status!==200||!res.json)return;
   const j=res.json;SYNC.base={};SYNC.ver={};SYNC.rev=j.rev;

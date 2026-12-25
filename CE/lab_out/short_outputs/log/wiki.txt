@@ -1,0 +1,16 @@
+  [lore] world.txt -> C:\Users\Matt\OneDrive\Desktop\Game\CE\references\world.txt  (6 sections, 15 cultures)
+  [lore] map image -> C:\Users\Matt\OneDrive\Desktop\Game\CE\worldbuilding\map7.png
+  WARN WIKI_ORDER: no rule section 'Infrastructure'
+  WARN WIKI_ORDER: no rule section 'Bandits'
+  WARN WIKI_ORDER: no rule section 'Melee Weapons'
+  WARN WIKI_ORDER: no rule section 'Ranged Weapons'
+  WARN WIKI_ORDER: no rule section 'Shields'
+  WARN WIKI_ORDER: no rule section 'Armor'
+  WARN WIKI_ORDER: no rule section 'Factions'
+  WARN WIKI_ORDER: not placed: Equipment
+  [map generator] WARNING renown-maps.html is older than: ../sprites.py - re-run build_mapapp.py (or set RENOWN_MAPGEN_BUILD=1)
+  [map generator] C:\Users\Matt\OneDrive\Desktop\Game\CE\mapgen\renown-maps.html -> C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/wiki/mapgen/renown-maps.html (self-contained)
+  [board] C:\Users\Matt\OneDrive\Desktop\Game\CE\references\settlement_board.html -> C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/wiki/settlement_board.html
+  [roots] C:\Users\Matt\OneDrive\Desktop\Game\CE\references\holding_trees_by_root.pdf -> C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/wiki/holding_trees_by_root.pdf
+wiki -> C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/wiki/index.html
+  32 rule pages (7 blank parents skipped) | 10 type pages | 4 domain + 3 standing views | paths | 186 glossary | 428 search

@@ -7,8 +7,8 @@
 // Where it happens:
 //   Spring Diplomacy Phase  an offer of type "Negotiate" (17_diplo_step.js); counts as that phase's agreement
 //   Allies                  once per turn per allied pair (a Vassal counts as its Suzerain's ally), in any phase
-//   Sieges                  the besieged player may offer in any Rest Phase while the Siege lasts; at Siege Timer 0 it is offered
-//                           once more before the Siege Battle / Capture / Sack (boardSiegesDue). An accepted Siege deal ends the Siege.
+//   Sieges                  the besieged or the besieging player may offer in any Rest Phase while the Siege lasts; at Siege Timer 0
+//                           each may once more (the besieged first) before the Siege Battle / Capture / Sack (boardSiegesDue). An accepted Siege deal ends the Siege.
 // deal = {give:{gold, per, setts:[sid], armies:[aid]}, get:{…}, sign:[Treaty], end:[Treaty], promise}   per: gold each turn until next Spring
 //   give: proposer → receiver · get: receiver → proposer
 function negBlank(){const s=()=>({gold:0,per:0,setts:[],armies:[]});return {give:s(),get:s(),sign:[],end:[],promise:""};}
@@ -26,7 +26,7 @@ function negArmyNear(giver,recv,a){const k=armyHex(giver,a);if(!k)return false;c
   const ks=(recv.board.armies||[]).map(x=>armyHex(recv,x)).concat((recv.board.settlements||[]).map(s=>settHex(recv,s))).filter(Boolean);
   return ks.some(x=>hexDist(hk(x),c)<=1);}
 function negSignOpts(p,q){return dsTreaties(p,q);}
-function negEndOpts(p,q){const x=effPair(p.id,q.id),L=[];if(x.trade)L.push("Trade Agreement");if(x.nap)L.push("Non-Aggression Pact");return L;}
+function negEndOpts(p,q){const x=effPair(p.id,q.id),L=[];if(x.trade)L.push("Trade Agreement");return L;}
 // ---- checks: [] = the deal can be carried out now ----
 function negSideProblems(g,r,s){const out=[],tr=+g.board.treasury||0;
   if((+s.gold||0)>0&&(+s.gold)>tr)out.push(g.name+" can't pay "+(+s.gold).toLocaleString()+" now (Treasury "+tr.toLocaleString()+")");
@@ -65,7 +65,7 @@ function negApply(p,q,d,ctx){if(negProblems(p,q,d).length)return false;const txt
     (s.armies||[]).forEach(id=>{const a=(g.board.armies||[]).find(x=>String(x.id)===String(id));if(a){out.push(armyName(a)+" joins "+r.name);negMoveArmy(g,r,a);}});};
   side(p,q,d.give);side(q,p,d.get);hbSign(p,q,d);
   (d.sign||[]).forEach(t=>applyTreaty(p,q,t));
-  (d.end||[]).forEach(t=>{const x=pairOf(p.id,q.id);if(t==="Trade Agreement")x.trade=false;else if(t==="Non-Aggression Pact"){x.nap=false;x.truce=TRUCE_LEN;}});
+  (d.end||[]).forEach(t=>{const x=pairOf(p.id,q.id);if(t==="Trade Agreement")x.trade=false;});
   negDeals().push({turn:tTurn(),season:curSeason(),from:String(p.id),to:String(q.id),ctx:ctx||"",txt,promise:String(d.promise||"").trim()});
   if(negDeals().length>30)D.deals=negDeals().slice(-30);
   [p,q].forEach(x=>noteAdd(x,"Negotiate ("+(ctx||"deal")+"): "+txt));
@@ -100,7 +100,9 @@ function negAccept(o){const p=pById(o.from),q=pById(o.to);if(!p||!q||o.status!==
     const by=pById(t.by),ba=by&&t.aid!=null?(by.board.armies||[]).find(x=>String(x.id)===String(t.aid)):null;if(ba)siegeRetreat(by,ba,"agreement");}}
   return true;}
 function negDecline(o){if(o.status!=="open")return;o.status="declined";const c=o.ctx||{};
-  if(c.kind==="siege"){const t=negSiegeTimer(c.key);if(t&&+t.n<=0)t.negDone=true;}}   // at Timer 0 a declined offer lets the Siege resolve
+  if(c.kind==="siege"){const t=negSiegeTimer(c.key);if(t&&+t.n<=0)negSidePass(t,o.from);}}   // at Timer 0 a declined offer was that side's last
+// Siege Timer 0: each side may make one last offer, the besieged player first (Dec 24 2026, designer; was the besieged player only)
+function negSidePass(t,id){(t.negOut=t.negOut||{})[String(id)]=1;if(t.negOut[String(t.tp)]&&t.negOut[String(t.by)])t.negDone=true;}
 // old offers lapse: an ally offer at the end of its turn, a Siege offer once its Siege is gone
 function negLapse(){negs().forEach(o=>{if(o.status!=="open")return;const c=o.ctx||{};
   if((c.kind==="ally"&&o.turn!==tTurn())||(c.kind==="siege"&&!negSiegeTimer(c.key)))o.status="lapsed";});
@@ -110,10 +112,18 @@ function negSackValue(t){const q=pById(t.tp),st=q&&settById(q,t.sid);const tier=
 function aiDealOK(ai,other,d,ctx){   // d from other's side: other gives d.give to ai, ai gives d.get
   if((d.get.setts||[]).length||(d.get.armies||[]).length)return {ok:false,why:"won't give up land or troops"};
   const tl=negTurnsLeft();let val=(+d.give.gold||0)-(+d.get.gold||0)+((+d.give.per||0)-(+d.get.per||0))*tl+(d.give.setts||[]).length*6000+(d.give.armies||[]).length*2000,need=0;
-  for(const t of (d.sign||[])){const a=aiTreatyAccept(ai,other,t);if(!a.ok){if(/hostile|distrusts|already in an Alliance|needs Can Trade|keeps to itself|no Pacts/.test(a.why||""))return a;need+=aiNegPrice(ai,other,t);}}
+  for(const t of (d.sign||[])){const a=aiTreatyAccept(ai,other,t);if(!a.ok){if(/hostile|distrusts|already in an Alliance|needs Can Trade|keeps to itself/.test(a.why||""))return a;need+=aiNegPrice(ai,other,t);}}
   if((d.end||[]).length&&aiFriend(ai,other))return {ok:false,why:"keeps its Treaties with a friend"};
-  if(ctx&&ctx.kind==="siege"){const t=negSiegeTimer(ctx.key);if(t&&String(t.by)===String(ai.id))need+=negSackValue(t);}
+  if(ctx&&ctx.kind==="siege"){const t=negSiegeTimer(ctx.key);if(t&&String(t.by)===String(ai.id))need+=negSackValue(t);
+    if(t&&String(t.tp)===String(ai.id))need-=Math.round(negSackValue(t)*siegeLoseP(t));}   // the besieged pays up to what a lost Siege would likely cost
   return val>=need?{ok:true,why:"worth "+val.toLocaleString()+(need?" (wanted "+need.toLocaleString()+")":"")}:{ok:false,why:"wants "+need.toLocaleString()+", offered "+val.toLocaleString()};}
+// the odds that the besieged player loses the Siege Battle (1 = no one inside to fight it)
+function siegeLoseP(t){const def=pById(t.tp),by=pById(t.by),st=def&&settById(def,t.sid),ba=by&&(by.board.armies||[]).find(a=>String(a.id)===String(t.aid));if(!st||!ba||typeof aiWinChance!=="function")return 1;
+  const inn=siegeDefender(def,st),da=!inn||!inn.aid?null:String(inn.aid).startsWith("g:")?garrisonOf(def,t.sid):(def.board.armies||[]).find(a=>String(a.id)===String(inn.aid));
+  return da&&+da.count>0?1-aiWinChance(da,ba):1;}
+// an AI besieger likely to lose the Siege Battle settles for gold: the Sack's worth × its chance to win
+function aiBesiegerOffer(by,t){const def=pById(t.tp),w=siegeLoseP(t);if(!def||w>=0.5)return null;
+  const v=Math.floor(Math.min(negSackValue(t)*w,Math.max(0,+def.board.treasury||0))/100)*100;if(v<500)return null;const d=negBlank();d.get.gold=v;return d;}
 function aiSiegeOffer(def,t){const by=pById(t.by),st=settById(def,t.sid);if(!by||!st)return null;const v=negSackValue(t),tr=+def.board.treasury||0;if(v>tr)return null;
   const inn=siegeDefender(def,st),ba=(by.board.armies||[]).find(a=>String(a.id)===String(t.aid));
   const da=inn&&inn.aid&&!String(inn.aid).startsWith("g:")?(def.board.armies||[]).find(a=>String(a.id)===String(inn.aid)):null;
@@ -127,10 +137,13 @@ function aiNegTick(){if(!AI_AUTO_BATTLE)return false;let ch=false;negLapse();
 // returns true while the Siege waits on it
 function negSiegeDue(t){if(t.negDone||t.bandit||t.by==null)return false;const key=negSiegeKey(t),def=pById(t.tp),by=pById(t.by);if(!def||!by){t.negDone=true;return false;}
   if(negOpenFor({kind:"siege",key}).length)return true;            // an offer is waiting for its answer
-  if(t.negAsked)return !t.negDone;                                  // the besieged player is choosing
-  t.negAsked=true;
-  if(aiOn(def)){const d=aiSiegeOffer(def,t);if(d){negOffer(def,by,d,{kind:"siege",key});aiNote(def,"Siege: offered "+d.give.gold.toLocaleString()+" gold to end it");return true;}t.negDone=true;return false;}
-  return true;}                                                     // a person: the Siege card asks them
+  t.negOut=t.negOut||{};
+  for(const [me,ot] of [[def,by],[by,def]]){const id=String(me.id);if(t.negOut[id])continue;t.negAsked=id;
+    if(!aiOn(me))return true;                                       // a person: the Siege card asks them
+    const d=sameP(me,def)?aiSiegeOffer(def,t):aiBesiegerOffer(by,t);
+    if(d){negOffer(me,ot,d,{kind:"siege",key});aiNote(me,sameP(me,def)?"Siege: offered "+d.give.gold.toLocaleString()+" gold to end it":"Siege: asked "+d.get.gold.toLocaleString()+" gold to end it");return true;}
+    negSidePass(t,id);}
+  t.negDone=true;return false;}
 // ---- the editor (one form for every context) ----
 let NEG_SEL={};
 function negDraft(key){return NEG_SEL[key]=NEG_SEL[key]||negBlank();}
@@ -161,7 +174,7 @@ DO.negSend=el=>{const p=pById(el.dataset.who),q=pById(el.dataset.to),key=el.data
 DO.negAcc=el=>{const o=negs().find(x=>x.id===el.dataset.o),q=o&&pById(o.to);if(!o||!q||!canAct(q))return;if(!negAccept(o)){flash("That deal can't be carried out now");return;}rlCommit();};
 DO.negDec=el=>{const o=negs().find(x=>x.id===el.dataset.o),q=o&&pById(o.to);if(!o||!q||!canAct(q))return;negDecline(o);rlCommit();};
 DO.negWd=el=>{const o=negs().find(x=>x.id===el.dataset.o),p=o&&pById(o.from);if(!o||!p||!canAct(p)||o.status!=="open")return;o.status="withdrawn";rlCommit();};
-DO.negNone=el=>{const t=negSiegeTimer(el.dataset.skey),p=t&&pById(t.tp);if(!t||!p||!canAct(p))return;t.negDone=true;rlCommit();};
+DO.negNone=el=>{const t=negSiegeTimer(el.dataset.skey),p=t&&pById(el.dataset.who);if(!t||!p||!canAct(p))return;negSidePass(t,p.id);rlCommit();};
 // ---- the dock: offers to me / from me, Ally and Siege forms, Agreements in force ----
 function negDockHTML(me,ph){if(!me||!D.started)return "";negLapse();const id=String(me.id),out=[];
   const row=o=>{const p=pById(o.from),q=pById(o.to);if(!p||!q)return "";const c=o.ctx||{},tag=c.kind==="siege"?"Siege":"Ally";const mine=o.from===id;
@@ -170,13 +183,13 @@ function negDockHTML(me,ph){if(!me||!D.started)return "";negLapse();const id=Str
        '<button data-do="negAcc" data-o="'+o.id+'"'+(negProblems(p,q,o.deal).length?' disabled title="'+esc(negProblems(p,q,o.deal).join(" · "))+'"':'')+'>accept</button><button data-do="negDec" data-o="'+o.id+'">decline</button>')+'</div>';};
   const L=negs().filter(o=>(o.to===id||o.from===id)&&(o.status==="open"||o.turn===tTurn()));
   if(L.length)out.push(dockCard("Negotiate — offers",L.map(row).join(""),L.some(o=>o.status==="open"&&o.to===id)?"now":""));
-  // Sieges on my Settlements: in the Rest Phase, and at Timer 0 before it resolves
-  realmTimers().filter(t=>t.kind==="siege"&&!t.bandit&&t.by!=null&&String(t.tp)===id).forEach(t=>{const by=pById(t.by),key=negSiegeKey(t);if(!by)return;
+  // Sieges on my Settlements or by my Armies: in the Rest Phase, and at Timer 0 before it resolves
+  realmTimers().filter(t=>t.kind==="siege"&&!t.bandit&&t.by!=null&&(String(t.tp)===id||String(t.by)===id)).forEach(t=>{const by=pById(String(t.tp)===id?t.by:t.tp),key=negSiegeKey(t);if(!by)return;
     const zero=+t.n<=0,open=negOpenFor({kind:"siege",key}).some(o=>o.from===id);if(open)return;
-    if(!(zero?(t.negAsked&&!t.negDone):ph==="rest"))return;const ek="siege:"+key;
+    if(!(zero?(String(t.negAsked)===id&&!t.negDone&&!(t.negOut||{})[id]):ph==="rest"))return;const ek="siege:"+key;
     out.push(dockCard("Negotiate — Siege of "+esc(t.label||"")+(zero?' <b class="neg">Siege Timer 0</b>':''),
       negEditorHTML(me,by,ek)+'<div class="tb-row"><button data-do="negSend" data-who="'+id+'" data-to="'+by.id+'" data-key="'+esc(ek)+'" data-ctx="siege" data-skey="'+esc(key)+'">offer ▸</button>'+
-      (zero?'<button data-do="negNone" data-skey="'+esc(key)+'">no offer — let it resolve</button>':'')+'</div>',zero?"now":""));});
+      (zero?'<button data-do="negNone" data-who="'+id+'" data-skey="'+esc(key)+'">no offer — let it resolve</button>':'')+'</div>',zero?"now":""));});
   // allies: once per turn per pair
   const A=D.players.filter(q=>negAllies(me,q)&&!negAllyUsed(me,q)&&!negs().some(o=>o.status==="open"&&o.ctx&&o.ctx.kind==="ally"&&((o.from===id&&o.to===String(q.id))||(o.to===id&&o.from===String(q.id)))));
   if(A.length){const sel=NEG_SEL.__ally=NEG_SEL.__ally||{},q=A.find(x=>String(x.id)===sel.to)||A[0],ek="ally:"+id+":"+q.id;
@@ -216,7 +229,7 @@ function hbPatron(v){if(!isHB(v))return null;const m=(D.merc||{})[v.id];return m
 function hbSign(p,q,d){if(!isHB(q)||!(d.sign||[]).some(t=>/ Alliance$/.test(t))||!(+d.give.per>0))return;
   (D.merc=D.merc||{})[q.id]={patron:String(p.id),gold:+d.give.per,turn:tTurn()};noteAdd(q,"Mercenary of "+p.name+" until next Spring");noteAdd(p,q.name+" is your mercenary until next Spring");}
 function hbLapse(){if(D.merc){D.mercPrev=D.merc;D.merc={};}}
-function hbBreak(p){const pat=hbPatron(p);if(!pat)return;const x=pairOf(p.id,pat.id);x.war=true;x.nap=false;x.trade=false;
+function hbBreak(p){const pat=hbPatron(p);if(!pat)return;const x=pairOf(p.id,pat.id);x.war=true;x.trade=false;
   delete D.merc[p.id];[p,pat].forEach(q=>noteAdd(q,p.name+" broke its mercenary deal: At War with "+pat.name));chron("war",{player:p.name,other:pat.name,key:pk(p.id,pat.id)});}
 // AI: bid for an unallied Highest Bidder in the Spring Diplomacy Phase when the coffers allow
 function aiHBBid(p){if(!hbWindow()||isHB(p)||isVassal(p.id))return false;const S=DS(),tr=+p.board.treasury||0;if(tr<6000||(typeof aiCashOutlook==="function"&&!aiCashOutlook(p).ok))return false;

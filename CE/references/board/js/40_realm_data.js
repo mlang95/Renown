@@ -40,9 +40,9 @@ function influenceRowsBase(b){
   if(b.pietyInfl&&b.pietyInfl.turn===tTurn()-1&&b.pietyInfl.n)rows.push({k:"Piety actions last turn ("+(b.faction||"")+")",cnt:1,val:+b.pietyInfl.n});   // "gain Influence +N next Empire Phase"
   // Public Order bands "±N Influence" apply when Influence is gained (cumulative bands; Ossuary Crypt immune, Plague Pit ×2)
   {const dbl=poDoubled(),po=Math.max(PO_MIN,Math.min(PO_MAX,b.po||0));
-   poActiveKeys(po,b).forEach(k=>{const e=POB(k);if(!Array.isArray(e))return;const m=String(e[1]).match(/^([+\-\u2212]\s?\d+)\s*Influence$/i)||String(e[1]).match(/^Influence\s*([+\-\u2212]\s?\d+)$/i);if(!m)return;
+   poActiveKeys(po,b).forEach(k=>poClauses(k).forEach(t=>{const e=POB(k),m=t.match(/^([+\-\u2212]\s?\d+)\s*Influence$/i)||t.match(/^Influence\s*([+\-\u2212]\s?\d+)$/i);if(!m)return;
      const v=parseInt(m[1].replace(/\s/g,"").replace("\u2212","-"),10)*(dbl[e[0]]?2:1);
-     rows.push({k:"Public Order: "+e[0]+(dbl[e[0]]?" ×2":""),cnt:1,val:v});});}
+     rows.push({k:"Public Order: "+e[0]+(dbl[e[0]]?" ×2":""),cnt:1,val:v});}));}
   if(p)fxOf(p,"pool").forEach(f=>{const dv=b.domains||{};
     const cnt=f.per==="Rising"?T_DOMS.filter(d=>(dv[d]||0)>=RIS).length:f.per==="Established"?T_DOMS.filter(d=>(dv[d]||0)>=EST).length:
       f.per==="others"?Math.max(0,D.players.length-1):f.per==="war"?(playerAtWar(pid)?1:0):
@@ -58,12 +58,11 @@ function influenceRows(b){const rows=influenceRowsBase(b),p=playerOfBoard(b),T=+
 function influenceTotal(b){return Math.max(0,influenceRows(b).reduce((a,r)=>a+r.val,0));}   // Nothing below zero
 // ---- Public Order modifiers (PO_MODIFIERS; 1 per instance) ----
 const POM=DATA.poModifiers||{faith:{},doubt:{}};
-// next: project the consecutive counter (Insolvent) to the next Empire Phase's Seasonal Yields step (next Season's net)
 function poModRows(b,next){b.poMods=b.poMods||{};const p=playerOfBoard(b),pid=p?String(p.id):null,rows=[];
-  const nx=next?Math.round(seasonNet(b,nextSeason()).net||0):0;
   const auto={"State of Alarm":()=>playerAtWar(pid)&&!(p&&fxOf(p,"ignoreWar").length)&&!anyMatch(b,"immune_state_of_alarm").length?1:0,
-    "War Weariness":()=>srcHas(b,"immune_war_weariness")||!playerAtWar(pid)?0:(+b.lossStreak||0),"Victory Rush":()=>b.lastBattle==="won"&&playerAtWar(pid)?1:0,"Restored Order":()=>b.campKillT!=null&&+b.campKillT===tTurn()-(next?0:1)?1:0,
-    "Insolvent":()=>next?((+b.treasury||0)+nx<0||b.insolvent?(+b.insolv||0)+1:0):(+b.insolv||0),"Mounting Panic":()=>p&&!srcHas(b,"immune_mounting_panic")?besiegedCount(p):0,
+    "War Weariness":()=>srcHas(b,"immune_war_weariness")||!playerAtWar(pid)?0:warLosses(b),"Triumph":()=>b.lastBattle==="won"&&playerAtWar(pid)?Math.max(1,+b.winStreak||0):0,   // the win streak, for everyone (Dec 24 2026; was Victory Rush)
+    "Restored Order":()=>b.campKillT!=null&&+b.campKillT===tTurn()-(next?0:1)?1:0,
+    "Mounting Panic":()=>p&&!srcHas(b,"immune_mounting_panic")?besiegedCount(p)*(+((RC.PO_MODIFIER_AMOUNT||{})["Mounting Panic"])||1):0,   // Dec 20 2026: Doubt 2 per Settlement
     "Local Unrest":()=>p&&!srcHas(b,"immune_local_unrest")?unrestCamps(p).length:0,
     "Border Tension":()=>p?intrudersOf(p).filter(x=>!x.ally).length:0,"Invasion":()=>p&&!srcHas(b,"immune_invasion")?intrudersOf(p).filter(x=>x.war).length:0};
   ["faith","doubt"].forEach(side=>Object.keys(POM[side]||{}).forEach(k=>{const a=auto[k];
@@ -94,14 +93,16 @@ function poModRows(b,next){b.poMods=b.poMods||{};const p=playerOfBoard(b),pid=p?
     else IR.forEach(r=>rows.push(r));}
   if(p)bordersOf(p).forEach(q=>srcMatch(q.board,"border_fd").forEach(x=>
     rows.push({side:x.m[1].toLowerCase(),k:x.n+" · "+q.name,desc:"bordering "+q.name,auto:true,n:+x.m[2],by:[{pid:String(q.id),kind:srcKind(x.n)}]})));
-  return rows.concat(epRows(b));}
+  const all=rows.concat(epRows(b));
+  if(srcHas(b,"immune_doubt"))all.forEach(r=>{if(r.side==="doubt"&&r.n>0){r.desc+=" (Immune Doubt)";r.n=0;r.by=null;}});   // Dec 22 2026: Immune Doubt covers the Empire Phase too
+  return all;}
 const TOT_TIPS={"t_gold": "Unconditional gold (+X) from your active Pursuits (Innate, and Mastery once earned) and active Infrastructure / Wonders. Season-only gold, scaling gold, Winter tax and trade are counted separately.", "t_scale": "Gold that multiplies by a count — e.g. Manor House: +100 per active Natural Pursuit (its Mastery: +100 per active Energy Pursuit).", "t_upkeep": "{UPKEEP} of your built Infrastructure and Wonders. Faction Infrastructure pays none.", "t_pupkeep": "PU_TEXT", "t_reduce": "The sum of “{SUPPLY} −X” effects on your active pieces. The pool is spent against Army {SUPPLY}; anything left over is unused.", "t_army": "{SUPPLY}: each Army costs its Retinue type's cost; the total of all Armies minus the reduction pool, never below 0.", "t_craft": "CRAFT", "t_trade": "Craft X × income per Craft: what each Trade Agreement pays both players on turns when you are the Host. None in Spring; both players need Can Trade; none while at war.", "t_infl": "Unconditional “Influence +X” from your active pieces. Part of your Influence per turn — the full breakdown is on the Table.", "t_po": "Unconditional Faith minus Doubt from your active pieces, plus the Faith / Doubt modifiers under Public Order. Applied to Public Order at End turn.", "t_ext": "EXTORT"};
 // SIMPLE has no Mastery: these two tips drop it, and the scaling example quotes the live Manor House text
-function totTipSimple(k){if(k==="t_gold")return "Unconditional gold (+X) from your active Pursuits and active Infrastructure / Wonders. Season-only gold, scaling gold, Winter tax and trade are counted separately.";
+function totTipSimple(k){if(k==="t_gold")return "Unconditional gold (+X) from your active Pursuits"+(RC.INFRA_ON===false?"":" and active Infrastructure / Wonders")+". Season-only gold, scaling gold, Winter tax and trade are counted separately.";
   if(k==="t_scale"){const m=(R["Manor House"]||{}).innate_raw;return "Gold that multiplies by a count"+(m?" — e.g. Manor House: "+String(m).replace(/^\s*Natural;\s*/i,"").replace(/\*\*/g,"").replace(/\.\s*$/,""):"")+".";}
   return null;}
 function totTip(k){let t=((SIMPLE&&totTipSimple(k))||TOT_TIPS[k]||"").replace(/\{UPKEEP\}/g,UPKEEP()).replace(/\{SUPPLY\}/g,SUPPLY());
-  if(t==="PU_TEXT"){const bt=(PUP.byType||{});t="Fixed by Pursuit type: "+Object.keys(bt).filter(x=>x!=="Other").map(x=>x+" "+bt[x]).join(", ")+", all others "+(bt.Other??PUP.def??0)+". None for faction pieces or Pursuits still building.";}
+  if(t==="PU_TEXT")t=GLOSS[UPKEEP()]||GLOSS["Upkeep"]||"";
   if(t==="CRAFT")t=GLOSS["Craft"]||"Craft +X from your active pieces.";
   if(t==="EXTORT")t=(GLOSS["Extort X"]||"Take X from the stated source.")+" Flat Extort from your active pieces is summed here; conditional ones are counted as triggered. Not included in net gold \u2014 the gold comes from the stated source when it resolves (Empire Phase, Extort step).";
   return t;}
@@ -109,12 +110,12 @@ function totTip(k){let t=((SIMPLE&&totTipSimple(k))||TOT_TIPS[k]||"").replace(/\
 // self:  "<Name>: Faith|Doubt +N each Empire Phase"
 // lower: "Each Empire Phase, each [other] non-allied player with a lower <Domain> value gains Faith|Doubt +N"
 // floor: "If your Public Order would be set below N, set it to N"
-const EP_SELF=/(Faith|Doubt)\s*\+(\d+)\s+each Empire Phase/i,EP_LOW=/Each Empire Phase[,:] each (?:other )?non-allied player with a lower (\w+) value gains (Faith|Doubt)\s*\+(\d+)/i,
+const EP_SELF=/(Faith|Doubt)\s*\+(\d+)\s+each Empire Phase/i,EP_LOW=/(?:Each Empire Phase|In (Spring|Summer|Fall|Winter))[,:] each (?:other )?non-allied player with a lower (\w+) value gains (Faith|Doubt)\s*\+(\d+)/i,
       EP_FLOOR=/If your Public Order would be set below (-?\d+), set it to (-?\d+)/i;
 function epSources(b){const out=[],dv=b.domains||{},TIERS=[["Rising",RIS],["Established",EST],["Sovereign",SOV]];
   DOMAINS.forEach(d=>{const e=DBOARD[d];if(!e||typeof e!=="object")return;TIERS.forEach(([t,th])=>{const tx=e[t];if(!tx||(dv[d]||0)<th)return;
     const nm=String(tx).split(":")[0].trim(),m1=tx.match(EP_LOW),m2=!m1&&tx.match(EP_SELF),m3=tx.match(EP_FLOOR);
-    if(m1)out.push({src:nm,kind:"lower",dom:m1[1],side:m1[2].toLowerCase(),val:+m1[3],once:/from only one /i.test(tx)});   // once: "gains this Doubt from only one <Standing> each Empire Phase" (Righteous Zealot, Dec 2 2026)
+    if(m1)out.push({src:nm,kind:"lower",season:m1[1]||null,dom:m1[2],side:m1[3].toLowerCase(),val:+m1[4],once:/from only one /i.test(tx)});   // once: "gains this Doubt from only one <Standing> each Empire Phase" (Righteous Zealot, Dec 2 2026)
     if(m2)out.push({src:nm,kind:"self",side:m2[1].toLowerCase(),val:+m2[2]});
     if(m3)out.push({src:nm,kind:"floor",below:+m3[1],to:+m3[2]});});});
   dbActive(b).filter(x=>x.free&&x.tier==="Sovereign").forEach(x=>{const m=String(x.text).match(EP_FLOOR);if(m)out.push({src:"Studium Generale · "+x.name,kind:"floor",below:+m[1],to:+m[2]});});
@@ -140,7 +141,7 @@ function applyPOFloor(b,v){const f=poFloor(b);if(f&&v<f.below)v=f.to;const c=poC
 function epRows(b){const rows=[],me=playerOfBoard(b),mid=me?String(me.id):null,dv=b.domains||{};
   epSources(b).filter(x=>x.kind==="self").forEach(x=>rows.push({side:x.side,k:x.src,desc:x.side[0].toUpperCase()+x.side.slice(1)+" +"+x.val+" each Empire Phase",auto:true,n:x.val}));
   if(mid)D.players.forEach(q=>{if(String(q.id)===mid||sameAlliance(String(q.id),mid))return;const qv=q.board.domains||{};
-    epSources(q.board).filter(x=>x.kind==="lower"&&(dv[x.dom]||0)<(qv[x.dom]||0)).forEach(x=>{
+    epSources(q.board).filter(x=>x.kind==="lower"&&(!x.season||x.season===curSeason())&&(dv[x.dom]||0)<(qv[x.dom]||0)).forEach(x=>{
       const r={side:x.side,k:x.src+" · "+q.name,desc:q.name+"'s "+x.dom+" "+(qv[x.dom]||0)+" > your "+(dv[x.dom]||0)+", not allied",auto:true,n:x.val,by:[{pid:String(q.id),kind:x.hold?"holding":"standing"}]};
       // a once-only Standing (Righteous Zealot): one row counts, the largest; the others are listed in it
       const o=x.once&&rows.find(y=>y.once===x.src);if(!o){if(x.once)r.once=x.src;rows.push(r);return;}
@@ -148,9 +149,9 @@ function epRows(b){const rows=[],me=playerOfBoard(b),mid=me?String(me.id):null,d
   if(mid)D.players.forEach(q=>{if(String(q.id)===mid)return;          // other players' Holdings aimed at you
     withBoard(q.board,()=>Object.keys(PC).filter(n=>PC[n]>0))
     .forEach(n=>{let m=hitOf("h:"+n,"fd_others_without");
-      if(m&&!holdsActive(b,m[1].trim()))rows.push({side:m[2].toLowerCase(),k:n+" · "+q.name,desc:"no "+m[1].trim(),auto:true,n:+m[3],by:[{pid:String(q.id),kind:"holding"}]});
+      if(m&&(!m[1]||m[1]===curSeason())&&!holdsActive(b,m[2].trim()))rows.push({side:m[3].toLowerCase(),k:n+" · "+q.name,desc:"no "+m[2].trim(),auto:true,n:+m[4],by:[{pid:String(q.id),kind:"holding"}]});
       m=hitOf("h:"+n,"fd_per_treaty");
-      if(m&&!isVassal(mid)){const x=effPair(mid,q.id),c=x.household?0:(x.trade?1:0)+(x.nap?1:0)+(sameAlliance(mid,String(q.id))?1:0);
+      if(m&&!isVassal(mid)){const x=effPair(mid,q.id),c=x.household?0:(x.trade?1:0)+(sameAlliance(mid,String(q.id))?1:0);
         if(c)rows.push({side:m[1].toLowerCase(),k:n+" · "+q.name,desc:c+(c>1?" Treaties":" Treaty")+" with "+q.name+" (not Peace)",auto:true,n:+m[2]*c,by:[{pid:String(q.id),kind:"holding"}]});}});});
   return rows;}
 function poModTotal(b){const t=poModRows(b).reduce((a,r)=>a+(r.side==="faith"?r.n:-r.n),0);return t;}
@@ -292,7 +293,7 @@ function wireDashExtras(host){const $=id=>host.querySelector("#"+id),sg=siegeSta
   host.querySelectorAll(".rtCap").forEach(b=>b.onclick=()=>{const T=realmTimers(),t=T[+b.dataset.i];if(!t)return;
     if(siegeDefenderHolds(t)){flash("A defender is inside: win the Siege Battle first");return;}
     if(b.dataset.destroy){const q=pById(t.tp),st=q&&settById(q,t.sid);if(st&&st.capital){flash("A capital can't be destroyed — Capture or Sack it");return;}}
-    T.splice(+b.dataset.i,1,{type:"Capture Timer",kind:"capture",tp:t.tp,sid:t.sid,by:t.by,aid:t.aid,label:t.label+(b.dataset.destroy?" (destroy)":""),destroy:!!b.dataset.destroy,n:+((TMR["Capture Timer"]||{}).default)||1});
+    siegeLost(t);T.splice(+b.dataset.i,1,{type:"Capture Timer",kind:"capture",tp:t.tp,sid:t.sid,by:t.by,aid:t.aid,label:t.label+(b.dataset.destroy?" (destroy)":""),destroy:!!b.dataset.destroy,n:+((TMR["Capture Timer"]||{}).default)||1});
     resolveRealm().forEach(x=>flash(x));save();render();});
   host.querySelectorAll(".rtSack").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,c=host.querySelector('.rtSkW[data-i="'+i+'"]:checked'),k=c?+c.value:-1;
     if(siegeDefenderHolds(realmTimers()[i])){flash("A defender is inside: win the Siege Battle first");return;}
@@ -320,15 +321,15 @@ function pk(a,b){return [String(a),String(b)].sort().join("|");}
 // ---- Vassalage (RULES §Vassalization): a Vassal's Treaties mirror its Suzerain's → every pair resolves to the top Suzerains' pair ----
 function isVassal(id){return !!diplo().suzerain[String(id)];}
 function vassalsOf(id){const d=diplo();return D.players.filter(q=>String(d.suzerain[String(q.id)])===String(id));}
-function effPair(a,b){a=String(a);b=String(b);const ra=topSuz(a),rb=topSuz(b),Z={war:false,trade:false,nap:false,truce:0};
+function effPair(a,b){a=String(a);b=String(b);const ra=topSuz(a),rb=topSuz(b),Z={war:false,trade:false,truce:0};
   if(ra===rb)return Object.assign({household:true,mirror:false},Z);
   const x=diplo().pairs[pk(ra,rb)]||Z,mir=ra!==a||rb!==b;return Object.assign({},Z,x,{household:false,mirror:mir,ra,rb});}
-function pairOf(a,b){if(String(a)===String(b))return null;const d=diplo(),k=pk(a,b);return d.pairs[k]=d.pairs[k]||{war:false,trade:false,nap:false,truce:0};}
+function pairOf(a,b){if(String(a)===String(b))return null;const d=diplo(),k=pk(a,b);return d.pairs[k]=d.pairs[k]||{war:false,trade:false,truce:0};}
 function pname(id){const p=D.players.find(q=>String(q.id)===String(id));return p?p.name:"?";}
 function allianceLabel(gid){const a=diplo().alliances[gid];return a?(a.type+" Alliance "+gid):"";}
 function pboard(id){const p=D.players.find(q=>String(q.id)===String(id));return p&&p.board||{};}
 // Can Trade (Dirt Roads, Harbor, …): both players of a Trade Agreement need it; bordering is not required
-function hasRoad(id){const b=pboard(id);if((b.infra||{})["Dirt Roads"])return true;if(srcHas(b,"trade_no_roads"))return true;
+function hasRoad(id){if(RC.INFRA_ON===false)return true;const b=pboard(id);if((b.infra||{})["Dirt Roads"])return true;if(srcHas(b,"trade_no_roads"))return true;
   if(srcHas(b,"trade_border")){const p=pById(id);return !!p&&bordersOf(p).length>0;}return false;}
 // alliance types locked by Era (TREATIES[<type> Alliance].era)
 function eraRank(e){const ks=Object.keys(ERAS).sort((a,b)=>ERAS[a].renown-ERAS[b].renown);return ks.indexOf(e);}
@@ -343,7 +344,6 @@ function allianceRoom(p,q,type){const t=String(type).split(" ")[0],d=diplo(),g=d
   const n=(same?allianceMembers(g).filter(m=>!sameP(m,q)&&topSuz(m.id)!==topSuz(q.id)).length:1)+1;return n<=allianceMax();}
 function allianceOK(type){if(+RC.TWO_PLAYER_NO_ALLIANCES&&twoPlayer())return false;if(allianceMax()<2)return false;const e=allianceEra(type);return e==="Any"||eraRank(currentEra())>=eraRank(e);}
 function pairFlags(a,b,x){const d=diplo(),f=[];const sameAl=sameAlliance(a,b);
-  if(x.war&&x.nap)f.push("War with Non-Aggression Pact in force");
   if(x.war&&x.truce>0)f.push("War during truce ("+x.truce+")");
   if(x.war&&sameAl)f.push("War within the same alliance");
   if(sameAl)[a,b].forEach(id=>{const q=pById(id),n=q?fxOf(q,"noAlliance")[0]:null;if(n)f.push(q.name+" can't be in an Alliance ("+n.src+")");});
@@ -352,7 +352,7 @@ function pairFlags(a,b,x){const d=diplo(),f=[];const sameAl=sameAlliance(a,b);
   return f;}
 function dStatus(x){return x.war?"W":x.truce>0?"TR":"P";}
 // letter codes (no emoji)
-const DCODE={W:"War",P:"Peace",TR:"Truce (turns left)",TA:"Trade Agreement",NAP:"Non-Aggression Pact",AL:"same Alliance",VS:"Vassal / Suzerain"};
+const DCODE={W:"War",P:"Peace",TR:"Truce (turns left)",TA:"Trade Agreement",AL:"same Alliance",VS:"Vassal / Suzerain"};
 let DIPLO_SEL=null;
 function diploHTML(){
   const d=diplo(),P=D.players;
@@ -368,7 +368,7 @@ function diploHTML(){
       const st=dStatus(x);
       b.push(st==="W"?'<b style="color:var(--upkeep)">W</b>':st==="TR"?'<b style="color:var(--order)">TR'+x.truce+'</b>':'<span style="color:var(--income)">P</span>');
       if(x.sacredWar)b.push('<span title="Sacred War">SW</span>');
-      if(x.trade)b.push('TA');if(x.nap)b.push('NAP');
+      if(x.trade)b.push('TA');
       if(sameAlliance(r.id,c.id))b.push('AL');if(x.mirror&&!x.household)b.push('<span class="note" title="mirrors '+esc(pname(x.ra)+' – '+pname(x.rb))+'">m</span>');
       if(String(d.suzerain[r.id])===String(c.id)||String(d.suzerain[c.id])===String(r.id))b.push('VS');
       if(pairFlags(r.id,c.id,x).length)b.push('<b style="color:var(--upkeep)">!</b>');
@@ -378,26 +378,25 @@ function diploHTML(){
   h+='</tbody></table></div>';
   if(DIPLO_SEL&&(()=>{const [a,b]=DIPLO_SEL.split("|");return isVassal(a)||isVassal(b);})()){const [a,b]=DIPLO_SEL.split("|"),x=effPair(a,b);
     h+='<div class="tot" style="margin-top:8px;background:var(--panel2)"><b>'+esc(pname(a))+' – '+esc(pname(b))+'</b> '+
-      '<span class="note">status: <b>'+DCODE[dStatus(x)]+(x.truce>0&&!x.war?' '+x.truce:'')+'</b>'+(x.trade?' · TA':'')+(x.nap?' · NAP':'')+(sameAlliance(a,b)?' · AL':'')+'</span>'+
+      '<span class="note">status: <b>'+DCODE[dStatus(x)]+(x.truce>0&&!x.war?' '+x.truce:'')+'</b>'+(x.trade?' · TA':'')+(sameAlliance(a,b)?' · AL':'')+'</span>'+
       '<div class="note" style="margin-top:4px">Vassal: Treaties mirror the Suzerain\u2019s; can\u2019t perform or be targeted by Diplomacy actions.'+
       (x.household?' Same Suzerain household \u2014 allied.':' Mirrors <a href="#" class="dpjump" data-k="'+esc(pk(x.ra,x.rb))+'">'+esc(pname(x.ra)+' – '+pname(x.rb))+' ▸</a>')+'</div></div>';}
   else if(DIPLO_SEL){const [a,b]=DIPLO_SEL.split("|"),x=pairOf(a,b);
     const sameAl=sameAlliance(a,b);
     const sw=x.war&&x.sacredWar,swNo=sw?"Sacred War: no Treaty between them; it ends only when one of them is Vassalized":"";   // Dec 17 2026
-    const warNo=x.war?"already at war":x.truce>0?"truce active ("+x.truce+")":x.nap?"Non-Aggression Pact in force":sameAl?"same alliance":"";
+    const warNo=x.war?"already at war":x.truce>0?"truce active ("+x.truce+")":sameAl?"same alliance":"";
     const warFlag="";
     const trNo=x.trade?"":(!hasRoad(a)||!hasRoad(b))?"needs Can Trade ("+[a,b].filter(q=>!hasRoad(q)).map(pname).join(", ")+" missing)":"";
     const btn=(act,label,dis)=>'<button class="dpa'+(dis?' flagged':'')+'" data-act="'+act+'"'+(dis?' title="'+esc(dis)+'" data-why="'+esc(dis)+'"':'')+'>'+esc(label)+'</button> ';
     const swBtn=q=>{const no=x.war?"already at war":swWhyNot(pById(q),pById(q===a?b:a),x);return btn("sw:"+q,"Sacred War by "+pname(q),no);};
     const pf=pairFlags(a,b,x);
     h+='<div class="tot" style="margin-top:8px;background:var(--panel2)"><b>'+esc(pname(a))+' – '+esc(pname(b))+'</b> '+
-      '<span class="note">status: <b>'+DCODE[dStatus(x)]+(x.truce>0&&!x.war?' '+x.truce:'')+'</b>'+(sw?' · <b>Sacred War</b>'+(x.swBy?' (declared by '+esc(pname(x.swBy))+')':''):'')+(x.trade?' · TA':'')+(x.nap?' · NAP':'')+'</span>'+
+      '<span class="note">status: <b>'+DCODE[dStatus(x)]+(x.truce>0&&!x.war?' '+x.truce:'')+'</b>'+(sw?' · <b>Sacred War</b>'+(x.swBy?' (declared by '+esc(pname(x.swBy))+')':''):'')+(x.trade?' · TA':'')+'</span>'+
       '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">'+
       btn("war","Declare War",warNo)+
       (sw?'':swBtn(a)+swBtn(b))+
       btn("peace","Peace Treaty"+(TRUCE_LEN?" (truce "+TRUCE_LEN+")":""),swNo||(x.war?"":"not at war"))+
       (x.trade?btn("endtrade","End Trade Agreement",swNo):btn("trade","Trade Agreement",swNo||(x.war?"at war":trNo)))+
-      (x.nap?btn("endnap","End NAP"+(TRUCE_LEN?" (truce "+TRUCE_LEN+")":""),swNo):btn("nap","Non-Aggression Pact",swNo||(x.war?"at war":"")))+
       '<span style="margin-left:6px">Truce <button class="dpt" data-d="-1">−</button> '+x.truce+' <button class="dpt" data-d="1">+</button></span></div>'+
       (pf.length?'<div class="flagbox" style="margin-top:6px">⚑ '+pf.map(esc).join(' · ')+'</div>':'')+
       '<div class="note" style="margin-top:4px">'+Object.keys(TREATIES).map(t=>'<b>'+esc(t)+'</b> ('+esc(TREATIES[t].era||'')+'): '+esc(TREATIES[t].effect||'')).join('<br>')+'</div></div>';}
@@ -417,7 +416,7 @@ function diploHTML(){
   return h;
 }
 // why q may not declare a Sacred War on r now (the Sacred War action's own check, the Piety Standing it needs aside: the panel sets state)
-function swWhyNot(q,r,x){if(!q||!r)return "";if(sameAlliance(String(q.id),String(r.id)))return "same alliance";if(x.nap)return "Non-Aggression Pact in force";
+function swWhyNot(q,r,x){if(!q||!r)return "";if(sameAlliance(String(q.id),String(r.id)))return "same alliance";
   if(x.truce>0)return "truce active ("+x.truce+")";return swOneOnly(q)&&swDeclared(q).length?pname(q.id)+" is already on a Sacred War":"";}
 function wireDiplo(host){
   const d=diplo();
@@ -427,24 +426,26 @@ function wireDiplo(host){
   host.querySelectorAll(".dpa").forEach(b=>b.onclick=()=>{const x=cur();
     const act=b.dataset.act;
     if(b.dataset.why&&!confirm(b.dataset.why+"\n\nSet it anyway?"))return;   // a flag, not a lock (Dec 17 2026: asks first)
-    if(act.startsWith("sw:")){const by=act.slice(3);x.war=true;x.sacredWar=true;x.swBy=String(by);x.trade=false;x.nap=false;save();render();return;}
+    if(act.startsWith("sw:")){const by=act.slice(3);x.war=true;x.sacredWar=true;x.swBy=String(by);x.trade=false;save();render();return;}
     if(act==="war"){x.war=true;x.sacredWar=false;x.trade=false;}   // declaring war ends trade
     if(act==="peace"){x.war=false;x.sacredWar=false;x.truce=TRUCE_LEN;{const [pa,pb]=DIPLO_SEL.split("|");peaceEndSieges(pById(pa),pById(pb)).forEach(m=>flash(m));}}
     if(act==="trade")x.trade=true;
     if(act==="endtrade")x.trade=false;
-    if(act==="nap")x.nap=true;
-    if(act==="endnap"){x.nap=false;x.truce=TRUCE_LEN;}
     save();render();});
   host.querySelectorAll(".dal").forEach(s=>s.onchange=()=>{let v=s.value;
     if(v.startsWith("+")){let n=1;while(d.alliances[String(n)])n++;v=String(n);d.alliances[v]={type:s.value.slice(1)};}
-    if(v)d.member[s.dataset.p]=v;else delete d.member[s.dataset.p];
+    const me=pById(s.dataset.p),was=d.member[s.dataset.p]||"";
+    if(v&&v!==was){const no=allianceMembers(v).filter(m=>!sameP(m,me)&&!effPair(m.id,me.id).trade);   // flags, not locks
+      if(no.length&&!confirm(me.name+" needs a Trade Agreement with "+no.map(m=>m.name).join(" and ")+".\n\nSet it anyway?")){render();return;}}
+    if(was&&was!==v){const L=allyLeave(me);if(gameStarted())L.forEach(m=>{if(aiOn(m))aiAllyLeft(m,me);});else D.allyLeft=[];}   // the members left behind may Declare War at once
+    if(v){if(!d.alliances[v])d.alliances[v]={type:s.value.slice(1)};d.member[s.dataset.p]=v;}
     Object.keys(d.alliances).forEach(k=>{if(!Object.values(d.member).includes(k))delete d.alliances[k];});save();render();});
   host.querySelectorAll(".dvs").forEach(s=>s.onchange=()=>{const me=s.dataset.p,v=s.value;
     if(v&&(String(v)===String(me)||String(d.suzerain[v])===String(me))){s.value=d.suzerain[me]||"";return;}   // no self / mutual vassalage
     if(v){d.suzerain[me]=v;
       Object.keys(d.pairs).forEach(k=>{if(k.split("|").includes(String(me)))delete d.pairs[k];});   // Vassal ends all existing Treaties
-      delete d.member[me];Object.keys(d.alliances).forEach(k=>{if(!Object.values(d.member).includes(k))delete d.alliances[k];});
-      Object.keys(d.suzerain).forEach(q=>{if(String(d.suzerain[q])===String(me))d.suzerain[q]=v;});}   // Suzerain vassalized → its Vassals follow to the new Suzerain
+      delete d.member[me];allyTidy();
+      Object.keys(d.suzerain).forEach(q=>{if(String(d.suzerain[q])===String(me)){if(RC.VASSALS_FREED)delete d.suzerain[q];else d.suzerain[q]=v;}});}   // Suzerain vassalized → its Vassals follow to the new Suzerain
     else delete d.suzerain[me];save();render();});
   host.querySelectorAll(".dpjump").forEach(a=>a.onclick=e=>{e.preventDefault();DIPLO_SEL=a.dataset.k;render();});
   const tt=host.querySelector("#truceTick");if(tt)tt.onclick=()=>{Object.values(d.pairs).forEach(x=>{if(x.truce>0)x.truce--;});save();render();};

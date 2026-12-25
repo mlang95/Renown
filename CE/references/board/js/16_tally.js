@@ -1,7 +1,7 @@
 // ===================== INTRIGUE & TALLY PHASES (RULES: Envoy Phase steps 3 and 5) =====================
 // Both run inside tSim as timed slots, like votes: a slot per player (Intrigue "IN:", Tally Supports "TS:", Endorsements "TE:",
 // retries "TR:"), each recorded in that player's turn record (tCur) and replayed on every render.
-// Intrigue (after Forum, before the first vote): clockwise from the Host, each uses all of their Intrigue effects, then Done.
+// Intrigue (before the first Court session): clockwise from the Host, each uses all of their Intrigue effects, then Done.
 // Tally (after every Envoy is voted): 5.1 Supports (Indomitable) · 5.2 players who vote in the Tally Phase (Whispering Undercroft)
 // cast every vote · 5.3 Endorsements (High Chancery) · 5.4 retries (Forgery Workshop), voted at once. Resolve waits for the end.
 function tallyVoter(p){return !!p&&srcHas(p.board,"tally_votes");}
@@ -19,6 +19,7 @@ function intrigueKinds(p){const L=[];
   if(srcMatch(p.board,"whisper_declare").length)L.push("whisper");
   if(srcMatch(p.board,"colossus_self").length)L.push("colossus");
   if(onceEffects(p).some(e=>e.ph==="intrigue"&&e.x))L.push("exchange");
+  if(srcMatch(p.board,"puppet_vote").length)L.push("puppet");
   return L;}
 // Clandestine Councilor: [{who, src}] players made to Abstain on E
 function intrigueSilenced(E){const out=[];D.players.forEach(p=>{const c=tCur(p).clandestine;if(c&&c.envoy===E.id){const q=pById(c.target);if(q)out.push({who:q,src:c.src+" ("+p.name+")"});}});return out;}
@@ -42,7 +43,7 @@ function tallyRun(R,ord,runSlot,applyVote,finish,envoyRun){R.stage="tally";const
     const rec=r.rec||{},E=own.find(x=>x.id===rec.envoy);
     if(E&&+rec.x>0){const x=Math.max(0,Math.min(+rec.x,voteCap(p,E.dom,false),R.pool[p.id]-R.spent[p.id]));
       if(x){const e=supCut(E,p,x);E.sup+=e;R.spent[p.id]+=x;E.votes.push({who:p,a:"S",x,eff:e,self:true,src:o.src,tally:true});finish(E);}}}
-  // 5.2 Tally votes: each player who votes in the Tally Phase votes on every Envoy, in the Vote order
+  // 5.2 Tally votes: each player who votes in the Tally Phase votes on every Envoy, in the session order
   for(const h of ord.filter(tallyVoter))for(const E of main){if(E.council||E.fixed||sameP(E.owner,h)||fxOf(h,"noVote").length)continue;
     const sl=intrigueSilenced(E).find(s=>sameP(s.who,h));if(sl){E.votes.push({who:h,a:"A",x:0,eff:0,auto:true,silenced:sl.src,tally:true});continue;}
     const r=runSlot(E.id+">"+h.id,h,tCur(h).votes[E.id]);if(!r){R.curEnvoy=E;R.waiting="tally-vote";return false;}
@@ -73,9 +74,9 @@ function intrigueHTML(R){if(R.waiting!=="intrigue"||!R.intrigueWho)return "";con
       const tg=D.players.filter(q=>!sameP(q,p)&&((q.board.domains||{})[dom]||0)<mine);
       rows.push(tRow(esc(s.src)+': a player with a lower '+esc(dom)+' value Abstains on an Envoy',tg.length&&plan.length?envSel("inSilE-"+k,plan)+
         '<select id="inSilP-'+k+'">'+tg.map(q=>'<option value="'+q.id+'">'+esc(q.name)+' ('+esc(dom)+' '+((q.board.domains||{})[dom]||0)+')</option>').join("")+'</select><button data-do="inSilence" data-who="'+p.id+'">silence</button>':'<span class="note">no player with a lower '+esc(dom)+' value</span>'));}
-    if(kind==="courier"){const src=srcMatch(p.board,"courier_auth_minus")[0].n,u=pt.courierTarget&&pt.courierTarget.turn===tTurn()?pt.courierTarget:null;
-      if(u){const E=plan.find(x=>x.id===u.envoy);rows.push(tRow(esc(src)+': Authority −1 on '+esc(E?envLabel(E):"?"),'<span class="note">used</span>'));return;}
-      rows.push(tRow(esc(src)+': Authority −1 on one Envoy',plan.length?envSel("inCouE-"+k,plan)+'<button data-do="inCourier" data-who="'+p.id+'">apply</button>':''));}
+    if(kind==="courier")courierSources(p).forEach((h,i)=>{const u=courierUses(p).find(x=>x.src===h.src);
+      if(u){const E=plan.find(x=>x.id===u.envoy);rows.push(tRow(esc(h.src)+': Authority −'+u.n+' on '+esc(E?envLabel(E):"?"),'<span class="note">used</span>'));return;}
+      rows.push(tRow(esc(h.src)+': Authority −'+h.n+' on one Envoy',plan.length?envSel("inCouE-"+k+"-"+i,plan)+'<button data-do="inCourier" data-who="'+p.id+'" data-ix="'+i+'">apply</button>':''));});
     if(kind==="senate"){const src=srcMatch(p.board,"senate_intervene")[0].n,u=pt.senateChoice&&pt.senateChoice.turn===tTurn()?pt.senateChoice:null;
       if(u){const E=plan.find(x=>x.id===u.envoy);rows.push(tRow(esc(src)+': '+esc(u.out)+' '+esc(E?envLabel(E):"?"),'<span class="note">used</span>'));return;}
       const opts=plan.filter(E=>!sameP(E.owner,p)).map(E=>atWarPair(p,E.owner)?{E,out:"Condemned"}:alliedP(p,E.owner)?{E,out:"Endorsed"}:null).filter(Boolean);
@@ -87,6 +88,11 @@ function intrigueHTML(R){if(R.waiting!=="intrigue"||!R.intrigueWho)return "";con
     if(kind==="colossus"){const cs=srcMatch(p.board,"colossus_self")[0],dom=cs.m[2],sel=c.selfSup||{};
       plan.filter(E=>sameP(E.owner,p)&&E.dom.toLowerCase()===dom.toLowerCase()).forEach(E=>{const x=+sel[E.id]||0,cap=Math.min(voteCap(p,E.dom,false),room+x);
         rows.push(tRow(esc(cs.n)+': Support '+esc(envLabel(E))+(x?' · <b>'+x+'</b> committed':''),x?'<button data-do="inColossus" data-who="'+p.id+'" data-env="'+esc(E.id)+'" data-x="0">clear</button>':(cap>0?amtSel("inColX-"+tsId(E.id),cap)+'<button data-do="inColossus" data-who="'+p.id+'" data-env="'+esc(E.id)+'" class="pos">Support</button>':'<span class="note">no Influence available</span>')));});}
+    // Aristocratic Court (Dec 19 2026): up to N times, spend gold: 1 of another player's Influence Supports / Opposes an Envoy, as
+    // their own vote (applied when that Envoy is voted on: puppetVotes, 10_table.js). Chosen here, before the votes.
+    if(kind==="puppet"){const h=srcMatch(p.board,"puppet_vote")[0],L=puppetUses(p),mx=puppetMax(h),gold=+h.m[2]||0,qs=seated().filter(q=>!sameP(q,p));
+      rows.push(tRow(esc(h.n)+': '+L.length+'/'+mx+' · '+gold.toLocaleString()+' Gold each'+(L.length?' — '+L.map(u=>esc((pById(u.target)||{}).name||"?")+' '+(u.a==="S"?"Supports":"Opposes")+' '+esc(envLabel(R.plan.find(E=>E.id===u.envoy)||{owner:{name:"?"},dom:""}))).join("; "):""),
+        L.length<mx&&plan.length&&qs.length?envSel("inPupE-"+k,plan)+'<select id="inPupP-'+k+'">'+qs.map(q=>'<option value="'+q.id+'">'+esc(q.name)+'</option>').join("")+'</select><select id="inPupA-'+k+'"><option value="S">Support</option><option value="O">Oppose</option></select><button data-do="inPuppet" data-who="'+p.id+'">spend</button>':''));}
     if(kind==="exchange")onceEffects(p).filter(e=>e.ph==="intrigue"&&e.x).forEach(e=>{const u=+onceState(p,e.game)[e.key]||0,mx=+e.x[1];
       rows.push(tRow(esc(e.n)+': '+esc(e.c),'<b>'+u+'/'+mx+'</b><button data-do="xch" data-k="'+esc(e.key)+'" data-who="'+p.id+'"'+(u>=mx?' disabled':'')+'>exchange</button>'));});});
   rows.push('<div class="tb-row"><button data-do="inDone" data-who="'+p.id+'" class="on">Done</button><span class="note">'+room+' Influence left</span></div>');
@@ -111,8 +117,20 @@ function selVal(id){return (document.getElementById(id)||{}).value||"";}
 DO.inSilence=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,s=standingHit(p.board,"intrigue_silence"),k=tsId(p.id),eid=selVal("inSilE-"+k),q=pById(selVal("inSilP-"+k)),dom=s&&s.m[1];
   if(!s||!q||!R.plan.some(E=>E.id===eid)||((q.board.domains||{})[dom]||0)>=((p.board.domains||{})[dom]||0))return;
   tCurW(p).clandestine={envoy:eid,target:String(q.id),src:s.src,ts:tnow()};noteAdd(p,s.src+": "+q.name+" Abstains on "+envLabel(R.plan.find(E=>E.id===eid)));rlCommit();};
-DO.inCourier=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,h=srcMatch(p.board,"courier_auth_minus")[0],eid=selVal("inCouE-"+tsId(p.id));if(!h||!R.plan.some(E=>E.id===eid))return;
-  const pt=PT(p);pt.courierTarget={turn:tTurn(),envoy:eid,src:h.n};pt.holdingActs=pt.holdingActs||{};pt.holdingActs.courierAuth=tTurn();rlCommit();};
+function puppetMax(h){const w=String(h&&h.m[1]||"0").toLowerCase();return +({one:1,two:2,three:3,four:4,five:5,twice:2}[w]||w)||0;}
+function puppetUses(p){const u=PT(p).puppet;return u&&u.turn===tTurn()?u.L:[];}
+function puppetAdd(p,eid,q,a){const h=srcMatch(p.board,"puppet_vote")[0];if(!h||!q||sameP(q,p)||(a!=="S"&&a!=="O"))return false;const L=puppetUses(p),gold=+h.m[2]||0;
+  if(L.length>=puppetMax(h)||(+p.board.treasury||0)<gold)return false;
+  const pt=PT(p);if(!pt.puppet||pt.puppet.turn!==tTurn())pt.puppet={turn:tTurn(),L:[]};pt.puppet.L.push({envoy:eid,target:String(q.id),a,src:h.n});
+  tGold(p.board,-gold,h.n+": "+q.name+" "+(a==="S"?"Supports":"Opposes"));noteAdd(p,h.n+": "+gold+" Gold — 1 of "+q.name+"'s Influence "+(a==="S"?"Supports":"Opposes")+" an Envoy");return true;}
+DO.inPuppet=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,k=tsId(p.id),eid=selVal("inPupE-"+k),q=pById(selVal("inPupP-"+k)),a=selVal("inPupA-"+k);
+  if(!R.plan.some(E=>E.id===eid))return;if(puppetAdd(p,eid,q,a))rlCommit();};
+DO.inCourier=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,ix=+el.dataset.ix||0,h=courierSources(p)[ix],eid=selVal("inCouE-"+tsId(p.id)+"-"+ix);if(!h||!R.plan.some(E=>E.id===eid))return;
+  courierUse(p,h,eid);rlCommit();};
+// "Intrigue Phase: Authority -N on one Envoy" (Courier Network, Star Chamber): once a turn for each Holding that has it
+function courierSources(p){return srcMatch(p.board,"courier_auth_minus").map(x=>({src:x.n,n:+x.m[1]||1})).filter((x,i,L)=>L.findIndex(y=>y.src===x.src)===i);}
+function courierUses(p){return (PT(p).courierUses||[]).filter(x=>x.turn===tTurn());}
+function courierUse(p,h,envoy){if(courierUses(p).some(x=>x.src===h.src))return;PT(p).courierUses=courierUses(p).concat([{turn:tTurn(),envoy,src:h.src,n:h.n}]);}
 DO.inSenate=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,h=srcMatch(p.board,"senate_intervene")[0],[eid,out]=selVal("inSenE-"+tsId(p.id)).split("|"),E=R.plan.find(x=>x.id===eid);if(!h||!E)return;
   if((out==="Condemned"&&!atWarPair(p,E.owner))||(out==="Endorsed"&&!alliedP(p,E.owner)))return;
   const pt=PT(p);pt.senateChoice={turn:tTurn(),envoy:eid,out,src:h.n};pt.holdingActs=pt.holdingActs||{};pt.holdingActs.senateHall=tTurn();rlCommit();};

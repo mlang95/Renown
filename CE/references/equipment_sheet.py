@@ -53,7 +53,6 @@ TYPE_COLORS = {
 # Per-alliance accent (overrides Alliance default if the alliance name maps here)
 ALLIANCE_ACCENTS = {
     "Peace Treaty (default)": HexColor("#6E6E6E"),  # grey — neutral default
-    "Non-Aggression Pact":    HexColor("#7A6A4A"),  # tan — cautious peace
     "Trade Agreement":        HexColor("#3A7A4A"),  # green — economy
     "Defensive Alliance":     HexColor("#2A4D7F"),  # blue — protection
     "Military Alliance":      HexColor("#B23A3A"),  # red — warfare
@@ -224,11 +223,6 @@ ALLIANCES = [
      "Cannot Declare War while Truce Timer is active.",
      "End Treaty action, or expires when Truce Timer reaches 0."),
 
-    ("Non-Aggression Pact",
-     "Sign Treaty action", "Until ended",
-     "Neither party may Declare War on the other.",
-     "Cannot Declare War on the other party.",
-     "End Treaty action. Both Players gain Truce Timer 5."),
 
     ("Trade Agreement",
      "Sign Treaty action", "Until ended",

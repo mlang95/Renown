@@ -1,0 +1,23 @@
+504 games · players 2,3,4,5,6,7 · 21 map(s) · 40 turns · 14 workers → ../lab_out/sim/full_dec19
+  25/504 games · 0 errors · 217s elapsed · ~4155s left
+  50/504 games · 0 errors · 368s elapsed · ~3346s left
+  75/504 games · 0 errors · 573s elapsed · ~3280s left
+  100/504 games · 0 errors · 986s elapsed · ~3981s left
+  125/504 games · 0 errors · 1304s elapsed · ~3954s left
+  150/504 games · 0 errors · 1749s elapsed · ~4126s left
+  175/504 games · 0 errors · 2225s elapsed · ~4183s left
+  200/504 games · 0 errors · 2805s elapsed · ~4264s left
+  225/504 games · 0 errors · 3433s elapsed · ~4258s left
+  250/504 games · 0 errors · 4075s elapsed · ~4140s left
+  275/504 games · 0 errors · 5288s elapsed · ~4403s left
+  300/504 games · 0 errors · 6375s elapsed · ~4335s left
+  325/504 games · 0 errors · 7478s elapsed · ~4119s left
+  350/504 games · 0 errors · 8982s elapsed · ~3952s left
+  375/504 games · 0 errors · 10775s elapsed · ~3707s left
+  400/504 games · 0 errors · 12588s elapsed · ~3273s left
+  425/504 games · 0 errors · 14848s elapsed · ~2760s left
+  450/504 games · 0 errors · 17437s elapsed · ~2092s left
+  475/504 games · 0 errors · 19906s elapsed · ~1215s left
+  500/504 games · 0 errors · 22422s elapsed · ~179s left
+  504/504 games · 0 errors · 22718s elapsed · ~0s left
+done: 504 games, 0 errors, 22718s → ..\lab_out\sim\full_dec19\games.jsonl

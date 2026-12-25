@@ -116,7 +116,7 @@ function escSeizer(){const E=D.esc,last=E.hist[E.hist.length-1],ps=D.players;
   E.seizeR={r:E.round,pid:p.id,why};return p;}
 // the Battle's terrain: the loser's pick when they hold the terrain benefit, else the centre terrain; a Hill is under the chooser's army
 function escTerrain(){const E=D.esc,b=E.boon,tl=ESCD.terrains||[],pick=b&&b.r===E.round&&b.keys.includes("terrain")&&tl.includes(b.terrain)?b.terrain:null;
-  return {tile:pick||ESCD.centre_terrain||"Open Field",pid:pick?b.pid:null};}
+  return {tile:pick||ESCD.centre_terrain||"Grassland",pid:pick?b.pid:null};}
 function escReveal(){const E=D.esc;
   D.players.forEach(p=>{const pb=escPB(p);pb.load=escFixLoad(p.board,pb.load||escStartLoad());escRefit(p);
     E.shown[p.id]=clone(pb.load);});
@@ -340,7 +340,7 @@ function escSideHTML(p,me){const b=p.board,u=escU(b),pb=escPB(p),foeView=!sameP(
   const fx=standingFxOf(b.domains||{}).map(f=>'<span class="kw mod" title="'+esc(f.t+" "+f.d)+'">'+esc(f.text)+'</span>').join(" ");
   const hold=[...escOwn(b)].map(n=>'<span class="kw'+(ESCD.hold[n]&&ESCD.hold[n].monument?' mod':'')+'" title="'+esc((ESCD.hold[n]||{}).fx||"")+'">'+esc(n)+'</span>').join(" ");
   const wt=[...u.wTiers].sort((a,b)=>TIER_RANK[a]-TIER_RANK[b]).join(", ");
-  const mods=u.mods.map(m=>'<span class="kw mod" data-tok="'+esc(m.tok)+'" title="'+esc(gloss(m.tok))+'">'+esc(m.tok)+' <span style="opacity:.6">('+esc(m.node)+')</span></span>').join(" ");
+  const mods=u.mods.map(m=>'<span class="kw mod" data-tok="'+esc(m.tok)+'" title="'+esc(gloss(m.tok))+'">'+esc(tokText(m.tok))+' <span style="opacity:.6">('+esc(m.node)+')</span></span>').join(" ");
   const row=(k,v)=>'<div class="kv"><span class="k">'+k+'</span><span class="val" style="text-align:right">'+(v||'<span class="note">none</span>')+'</span></div>';
   return '<div class="tot esc-side"><h3 style="font-size:14px">'+esc(p.name)+(escIsAi(p)?' <span class="badge tier">AI</span>':'')+
     (E.trk&&E.trk.n&&String(E.trk.pid)===String(p.id)?' <span class="badge earn">struggle on their side: node '+E.trk.n+'/'+escTrackN()+'</span>':'')+'</h3>'+
@@ -438,7 +438,7 @@ function escWire(host){
     else if(k==="again"||k==="restart"){escReset();return;}
     save();render();});
   host.querySelectorAll("[data-esc-t]").forEach(s=>s.onchange=()=>{const me=escMe(),b=D.esc.boon;if(!me||!b||String(b.pid)!==String(me.id))return;
-    b.terrain=s.value||null;escLog(me.name+" picks the terrain: "+(b.terrain||ESCD.centre_terrain||"Open Field"));save();render();});
+    b.terrain=s.value||null;escLog(me.name+" picks the terrain: "+(b.terrain||ESCD.centre_terrain||"Grassland"));save();render();});
   host.querySelectorAll("[data-esc-l]").forEach(s=>s.onchange=()=>{const me=escMe();if(!me)return;const pb=escPB(me),k=s.dataset.escL;
     pb.load=Object.assign({},pb.load,k==="b2h"?{b2h:s.value==="1"}:k==="secondary"?{}:{[k]:s.value});if(k==="secondary")setSecondary(pb.load,s.value);
     pb.load=escFixLoad(me.board,pb.load);save();render();});

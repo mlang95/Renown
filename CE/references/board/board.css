@@ -463,6 +463,10 @@
   /* top bar / views / players */
   .topbar{display:flex;align-items:center;gap:16px;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--topbar);position:sticky;top:0;z-index:20;flex-wrap:wrap}
   .views{display:flex;gap:4px}
+  .gamesw{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-family:var(--serif)}
+  .gamesw[hidden]{display:none}
+  .gamesw>*{padding:6px 11px;color:var(--dim);background:var(--panel2);text-decoration:none;white-space:nowrap}
+  .gamesw .on{background:var(--ink);color:var(--bg)}.gamesw a:hover{color:var(--ink)}
   .vtab{padding:6px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel2);color:var(--dim);cursor:pointer;font-family:var(--serif)}
   .vtab.on{color:var(--ink);border-color:var(--line2);background:var(--sel)}
   .players{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -711,6 +715,7 @@
     #themeSel,#shapeSel{max-width:118px}
     .topbar{flex-wrap:wrap}
     .topbar .views{order:1;flex:1;min-width:0;width:auto}
+    .topbar .gamesw{order:0;width:100%}.topbar .gamesw>*{flex:1;text-align:center;padding:5px 8px}
     .topbar .tbundo{order:2;margin-left:0!important}
     .tbmore{order:3;padding:6px 10px}
     .tstrip{order:6;flex-wrap:nowrap;overflow-x:auto;gap:10px;scrollbar-width:none}.tstrip::-webkit-scrollbar{display:none}
@@ -751,7 +756,7 @@
     /* Table view: the oval becomes a seat list in turn order, phase card first */
     .tb-felt{height:auto;display:flex;flex-direction:column;gap:6px}
     .tb-oval{display:none}
-    .tb-map{position:static;height:70vh;border-radius:var(--radius-sm)}
+    .tb-map{position:relative;height:70vh;border-radius:var(--radius-sm)}
     .insp{position:fixed;left:8px;right:8px;bottom:8px;top:auto;width:auto;max-height:55vh;z-index:40}
     .mapbar{position:static;max-width:none;order:-1}
     .rl-felt #rlSeason{position:static;max-width:none;order:1}
@@ -1122,6 +1127,8 @@ body.mf-on[data-view="table"] .mf-zoom{display:flex;flex-direction:column;gap:2p
 .mf-zoom button[data-z="fit"]{font-size:11px;font-weight:600}
 .rl.mf .tb-map.zm{cursor:grab}.rl.mf .tb-map.zm.panning{cursor:grabbing;user-select:none}
 .rl.mf .tb-map.zm{scrollbar-width:thin}
+.rmap-open{pointer-events:none}
+.rmap-cap{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);padding:5px 14px;background:color-mix(in srgb,var(--topbar) 90%,transparent);border:1px solid var(--line2);font-weight:600;white-space:nowrap;pointer-events:none}
 .tb-map.zm>svg.rmap{margin:auto;flex:none}   /* zoomed out below fit: the map sits centred in a margin */
 /* panel resize handles: edges and corners, like a window */
 .mfrz{position:absolute;z-index:3;font-style:normal}
@@ -1152,7 +1159,7 @@ body.mf-on[data-view="table"] .mf-zoom{display:flex;flex-direction:column;gap:2p
 /* the ribbon as a box (designer, Dec 13 2026): stats in two rows (Gold, Influence, Edicts, Public Order, Craft / Domains, Armies,
    Settlements, Renown), the turn line wraps to the same width */
 .mf-ribbon{width:max-content;max-width:min(560px,calc(100vw - 660px))}
-.mf-ribbon .hrow{display:grid;grid-template-columns:repeat(5,auto);gap:4px 6px;overflow:visible}
+.mf-ribbon .hrow{display:flex;flex-wrap:wrap;gap:4px 6px;overflow:visible}
 .mf-ribbon .hc[data-pop="dom"]{grid-column:span 2}
 .mf-ribbon .tstrip{flex-wrap:wrap;row-gap:2px}
 /* ---- Dec 13 2026 upgrades (15c_upgrades.js) ---- */
@@ -1194,7 +1201,7 @@ body.mf-nodiplo #mfDiplo{display:none}
 /* Players row: your relations with that player (Dec 14 2026) */
 .rel-cs{display:inline-flex;gap:3px;margin-left:4px;vertical-align:1px}
 .rel-c{font:600 10px var(--mono);padding:0 4px;border:1px solid currentColor;white-space:nowrap;line-height:1.5}
-.rel-c.war{color:var(--upkeep)}.rel-c.tru{color:var(--order)}.rel-c.tra,.rel-c.nap{color:var(--craft)}.rel-c.all{color:var(--income)}.rel-c.vas{color:var(--influence)}
+.rel-c.war{color:var(--upkeep)}.rel-c.tru{color:var(--order)}.rel-c.tra{color:var(--craft)}.rel-c.all{color:var(--income)}.rel-c.vas{color:var(--influence)}
 .mf-ribbon{max-width:min(640px,calc(100vw - 660px))}   /* room for the money row on one line (Dec 14 2026) */
 body.mf-on[data-view="table"] .mf-ribbon .hmoney .hc{padding:2px 7px 2px 6px}
 /* Edicts in progress on the map (Dec 14 2026): Duress fire, Living Saints glow, Wealth coin glints */
@@ -1282,3 +1289,21 @@ body.mf-on[data-view="table"] .mf-ribbon .hmoney .hc{padding:2px 7px 2px 6px}
 .ds .ds-trs{display:flex;flex-direction:column;gap:3px;padding:5px 10px 4px;border-bottom:1px solid var(--line2)}
 .ds .ds-tr{display:flex;gap:6px;align-items:flex-start}.ds .ds-tr .ki{flex:0 0 18px;display:flex;justify-content:center;padding-top:1px}.ds .ds-tr .ki svg{width:16px;height:16px;display:block}
 .ds .gc-k .ds-fx{font-size:10.5px}
+.noinfra :is(#sec-infra,#refInfraTree,.tab[data-k="infra"],.kv-infra){display:none!important}
+
+/* Setup over the map: the full-screen map covered the panel. It takes Your move's place until Turn 1 */
+body.mf-on[data-view="table"] #setupPanel:not([hidden]){position:fixed;z-index:31;right:10px;top:calc(var(--tbh,0px) + 10px);width:344px;max-height:62vh;overflow:auto;background:var(--panel);
+  border:2px solid var(--order);border-radius:var(--radius);padding:12px 14px;box-shadow:0 8px 24px #0009;font-size:14px}
+body.mf-on.setup-on[data-view="table"] #mfMove{display:none}
+#setupPanel .su-d select{font-size:14px;padding:6px 8px}
+body.setup-on #phPill{display:none!important}
+/* phone: a strip value wraps instead of losing its end */
+@media(max-width:700px){.hc .hv{white-space:normal;line-height:1.15}.hc .hv small{margin-left:0;margin-right:4px}}
+/* guided first game (92_guide.js): the line beside the button to click, and the mark on that button */
+.guidebox{position:fixed;z-index:58;width:max-content;max-width:min(280px,calc(100vw - 16px));display:flex;flex-direction:column;gap:6px;background:#1a1408;color:#f3d38a;
+  border:2px solid #f3d38a;border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.35;box-shadow:0 8px 24px #000b;pointer-events:none}
+.guidebox[hidden]{display:none}.guidebox .gd-b{display:flex;gap:6px;justify-content:flex-end}
+.guidebox button{pointer-events:auto;background:none;border:1px solid #f3d38a88;color:#f3d38a;border-radius:6px;padding:2px 9px;font-size:12px;min-height:26px}.guidebox button:hover{background:#f3d38a22}
+.gd-on{outline:3px solid #f3d38a!important;outline-offset:1px;animation:gdOn 1.4s ease-in-out infinite}@keyframes gdOn{50%{outline-color:#f3d38a55}}
+@media (prefers-reduced-motion:reduce){.gd-on{animation:none}}
+@media(max-width:700px){.guidebox button{min-height:34px;padding:4px 12px;font-size:13px}}

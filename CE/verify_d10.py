@@ -51,7 +51,7 @@ import combat_primitives as cp
 import loadouts
 import batch_engine
 
-for name, mod, want in [("renown_data", rd, "renown_data_d10.py"),
+for name, mod, want in [("renown_data", rd, ce_paths.DATA_FILE),
                         ("vectorized_combat", vc, "vectorized_combat_d10.py"),
                         ("combat_kernel", ck, "combat_kernel_d10.py"),
                         ("combat_morale", cm, "combat_morale_d10.py"),
@@ -71,7 +71,7 @@ except Exception as e:
 
 print(f"\n2. DICE CONFIG  ({dc.describe()})")
 # Dec 2026: VERSION is plain (0.5.0.x, bump_version.py) and no longer carries "-d10"; check the file instead.
-check("renown_data is the d10 build", os.path.basename(getattr(rd, "__file__", "")) == "renown_data_d10.py" and rd.FACES == 10,
+check("renown_data is the d10 build", os.path.basename(getattr(rd, "__file__", "")) == ce_paths.DATA_FILE and rd.FACES == 10,
       f"{os.path.basename(getattr(rd, '__file__', '?'))} v{rd.VERSION}")
 check("renown_data.FACES matches dice_config", rd.FACES == dc.FACES, f"{rd.FACES} vs {dc.FACES}")
 
@@ -125,8 +125,12 @@ check("Arquebus tactic restriction present", bool(arq.get("tactics_allowed")),
       arq.get("tactics_allowed"))
 
 # die-dependent text tracks dice_config
-check("Focused glossary matches FOCUSED_THR",
-      str(dc.FOCUSED_THR) in rd.GLOSSARY[rd.PIVOTAL], rd.GLOSSARY[rd.PIVOTAL])
+if rd.PIVOTAL in rd.GLOSSARY:
+    check("Focused glossary matches FOCUSED_THR",
+          str(dc.FOCUSED_THR) in rd.GLOSSARY[rd.PIVOTAL], rd.GLOSSARY[rd.PIVOTAL])
+for _k, _v in ((rd.RIPOSTE, dc.RIPOSTE_THR), (rd.POISON, dc.POISON_THR), (rd.DEADLY, dc.DEADLY_PARRY_THR)):   # the board game version prints the numbers
+    if rd.PIVOTAL not in rd.GLOSSARY:
+        check(f"{_k} text matches dice_config", f"Unmodified {_v}+" in rd.GLOSSARY[_k], rd.GLOSSARY[_k])
 stale = [k for k in (rd.BLUNDER, rd.MINUS_1_TBH, rd.NEGATE_TEMPERED, rd.FATIGUE_TOKEN)
          if "6+" in str(rd.GLOSSARY.get(k, ""))]
 check("no stray '6+' in combat glossary", not stale, stale)

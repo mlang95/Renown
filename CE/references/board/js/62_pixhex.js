@@ -19,7 +19,7 @@ function pixHexSett(t,k,p,s){const X=SPR&&SPR.hx;if(!X)return "";const v=hStr(St
     const Q=[X.centre[t].concat([0])].concat(X.houses[t][cap?1:0][v].map(h=>h.concat([0])));
     ["church","square","muster","commerce"].forEach(sl=>{const n=top[sl];if(!n)return;const L=(sl==="square"&&top.fountain&&X.alt[n])||X.piece[n];
       if(L)L.forEach(q=>Q.push(q.concat([F(n)])));});
-    if(top.fountain)Q.push(X.fountain[!top.square?"solo":X.alt[top.square]?"side":"bld"].concat([F(top.fountain)]));
+    if(top.fountain)Q.push((X.fountain[top.fountain]||X.fountain)[!top.square?"solo":X.alt[top.square]?"side":"bld"].concat([F(top.fountain)]));
     Q.sort((a,c)=>a[0]-c[0]);Q.forEach(q=>items.push(X.L[q[1]]?["L",q[1],q[4]]:["S",q[1],q[4],q[2],q[3]]));
     if(wl)items.push(["L","w"+wl+"f",F(top.wall)]);}
   if(PX_HS[sig])return PX_HS[sig];

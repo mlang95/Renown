@@ -1,0 +1,12 @@
+{
+  "pool_csv": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\lab_out\\sg_dec21\\loadouts_sg_5_22_pc10.csv",
+  "pool_kind": "simple_gear",
+  "per_cell": 10,
+  "balance": "none",
+  "ti_min": 5,
+  "ti_max": 22,
+  "runs": 50,
+  "modes": [
+    "optimal"
+  ]
+}

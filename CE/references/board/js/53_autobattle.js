@@ -25,7 +25,7 @@ function autoStep(){if(!autoOn())return;
     if(fl.done){endSkirmish();autoKick();return;}
     const ord=fl.first?[fl.first,fl.first==="A"?"B":"A"]:["A","B"];
     for(const X of ord){if(!mine(X))continue;const k=fl.can[X],c=sideCalc(X);
-      const act=k.strike?()=>roll(X,"Strike"):k.cleave?()=>roll(X,"Cleave"):
+      const act=k.fear?()=>roll(X,"Fear"):k.strike?()=>roll(X,"Strike"):k.cleave?()=>roll(X,"Cleave"):
         k.parry?()=>roll(X,"Parry"):k.save?()=>roll(X,"Save"):k.recover?()=>roll(X,"Recover"):
         k.rip?()=>{if(c.canParry)roll(X,"RipParry");roll(X,"RipSave");}:k.apply?()=>{applyCas(X,pendCas(X));save();render();}:
         k.panic?()=>roll(X,"Morale"):k.brk?()=>roll(X,"Break"):null;

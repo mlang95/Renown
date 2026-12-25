@@ -13,8 +13,8 @@ const MF_PANELS=[
   {id:"mfDiplo",t:"Diplomacy",body:'<div id="viewDash"></div>',min:true}];   // Dec 13 2026 (designer): the Diplomacy table, opens itself each Diplomacy step
 // Dec 13 2026 (designer): the default layout is the designer's own (Your move centre-right; Phase, Players stacked on the right;
 // Log & tools open bottom right). The key moved to _st2 so every device starts from it once; moves / sizes are kept from then on.
-let MF_ST=(()=>{try{return JSON.parse(localStorage.getItem("renown_mf_st2")||"{}")||{};}catch(e){return {};}})();
-function mfSave(){try{localStorage.setItem("renown_mf_st2",JSON.stringify(MF_ST));}catch(e){}}
+let MF_ST=(()=>{try{return JSON.parse(localStorage.getItem(lkey("renown_mf_st2"))||"{}")||{};}catch(e){return {};}})();
+function mfSave(){try{localStorage.setItem(lkey("renown_mf_st2"),JSON.stringify(MF_ST));}catch(e){}}
 function mfSt(id){const P=MF_PANELS.find(x=>x.id===id)||{};return MF_ST[id]=MF_ST[id]||{min:!!P.min||(!!P.minC&&typeof mfCompact==="function"&&mfCompact())};}
 const MF_RZ=["n","s","e","w","ne","nw","se","sw"];   // resize handles on each panel's edges and corners
 function mfTemplate(){
@@ -70,7 +70,7 @@ document.addEventListener("pointerdown",e=>{const p=e.target.closest&&e.target.c
   if(host.querySelector(".rl")&&!!host._mf!==mfOn())renderTable();else if(host._mf)mfPlace(host);document.body.classList.toggle("mf-on",mfOn());},150);});}
 
 // ---- a Settlement's Holdings, Ward by Ward: each chain from its root along the Holdings built onto it (the inspect card) ----
-const HOLD_TYPE_COL={"Raw Materials":"#a1887f","Husbandry":"#81c784","Logistics":"#7986cb","Works":"#4dd0e1","Commerce":"#ffd54f","Court":"#ce93d8",
+const HOLD_TYPE_COL={"Raw Materials":"#a1887f","Husbandry":"#81c784","Logistics":"#7986cb","Construction":"#4dd0e1","Commerce":"#ffd54f","Civic":"#ce93d8",
   "Devotion":"#90caf9","Secrecy":"#b0bec5","Arms":"#ef9a9a","Monument":"#ffb300"};
 function settChains(p,s){const L=(p.board.placed||[]).filter(q=>String(q.sid)===String(s.id)&&!q.fac),names=new Set(L.map(q=>q.name));
   const kids=n=>L.filter(q=>q.rideOn===n),roots=L.filter(q=>!q.rideOn||!names.has(q.rideOn)),out=[];
@@ -110,12 +110,16 @@ function mfChrome(){const rib=document.getElementById("mfRibbon"),want=!!rib&&mf
 // the step of this phase the table is on (index into DATA.phaseSteps[phase]); -1 when the phase has no tracked steps
 function phaseStepIdx(){if(tPhase()!=="envoy"||!TB().phaseTs)return -1;let R;try{R=tSim();}catch(e){return -1;}
   if(R.spring)return -1;
-  if(R.waiting==="declare"||R.waiting==="tie")return 0;
-  if(R.waiting==="diplomacy")return 1;
-  return {intrigue:2,vote:3,tally:4,resolve:5}[R.stage]??(R.done?5:-1);}
+  const N=((DATA.phaseSteps||{}).envoy||[]).map(s=>s[0]),at=re=>N.findIndex(x=>re.test(x));   // by name: the rules list five steps now, not six
+  if(R.waiting==="declare"||R.waiting==="tie")return at(/^issue/i);
+  if(R.waiting==="diplomacy")return at(/diplomacy|forum/i);
+  return {intrigue:at(/^intrigue/i),vote:at(/^vote/i),tally:at(/^tally/i),resolve:at(/^resolve/i)}[R.stage]??(R.done?N.length-1:-1);}
+
+// a vote or a submit redraws the table, not the ribbon: move the ribbon's step mark along with it
+function markPhaseStep(){const L=document.querySelectorAll("#turnStrip .ts-step");if(!L.length)return;const cs=phaseStepIdx();L.forEach((e,k)=>{e.classList.toggle("on",k===cs);e.classList.toggle("done",cs>k);});}
 
 // ---- Eras: what the next one changes and how many turns away it is (the Season count rises by renownPerTurn each turn) ----
-function eraNext(key){const L=Object.keys(ERAS).sort((a,b)=>ERAS[a].renown-ERAS[b].renown),cur=currentEra(),i=L.indexOf(cur);
+function eraNext(key){if(key==="cities"&&RC.ERA_REWORK)return null;const L=Object.keys(ERAS).sort((a,b)=>ERAS[a].renown-ERAS[b].renown),cur=currentEra(),i=L.indexOf(cur);
   for(let j=i+1;j<L.length;j++){const d=(+ERAS[L[j]][key]||0)-(+ERAS[cur][key]||0);if(!d)continue;
     const per=+(DATA.renownPerTurn??1)||1,n=Math.max(1,Math.ceil((ERAS[L[j]].renown-(D.renown||1))/per));return {era:L[j],d,turns:n};}
   return null;}
@@ -163,7 +167,7 @@ function mfZoomAt(dir,cx,cy){const box=document.getElementById("rlMap"),sv=box&&
   const mx=(cx-ox)/s,my=(cy-oy)/s,ns=dir==="fit"?0:s*(Math.abs(dir)<1?(dir>0?1+dir:1/(1-dir)):(dir>0?1.25:0.8));
   const cross=(s<fitS*.98&&ns>fitS*1.02)||(s>fitS*1.02&&ns<fitS*.98);   // zooming past fit stops on it once; below fit the map shrinks inside a margin (Dec 15 2026)
   if(dir==="fit"||Math.abs(ns/fitS-1)<=.02||cross)MAPZ.fit=true;else{MAPZ.fit=false;MAPZ.z=Math.max(Math.round(fitS*30)/100,Math.min(4,Math.round(ns*100)/100));}
-  try{localStorage.setItem("renown_mapz",JSON.stringify({z:MAPZ.z,fit:MAPZ.fit}));}catch(e){}
+  try{localStorage.setItem(lkey("renown_mapz"),JSON.stringify({z:MAPZ.z,fit:MAPZ.fit}));}catch(e){}
   render();
   if(!MAPZ.fit){const b2=document.getElementById("rlMap"),s2=b2&&b2.querySelector("svg.rmap");if(!s2)return;const r2=s2.getBoundingClientRect();
     b2.scrollLeft+=r2.left+mx*MAPZ.z-cx;b2.scrollTop+=r2.top+my*MAPZ.z-cy;}}

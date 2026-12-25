@@ -12,8 +12,9 @@ Usage:
     python build_board.py 32 26 --seed 7  --hex 20 --param players=6 --param forests=14
 Or import generate_board(...).
 """
-import math, re, argparse, os, tempfile
+import io, math, re, argparse, os, tempfile
 from reportlab.pdfgen import canvas as rl_canvas
+from reportlab.lib.utils import ImageReader
 from reportlab.lib.units import mm
 from svglib.svglib import svg2rlg
 from reportlab.graphics import renderPDF, renderPM
@@ -222,6 +223,58 @@ def _render_board_png(placed, board_w, board_h, R, out_png, settlements=None,
     renderPM.drawToFile(svg2rlg(tmp), out_png, fmt="PNG", dpi=dpi)
 
 
+# ---- the video game's look (Dec 24 2026, designer: "sprite or atlas, probably default to atlas") ----
+# map_svg.js draws the ground with the video game's own map code; Edge or Chrome turns it into a picture (the paint uses filters
+# svglib can't draw), and the pages are cut from that. Without node, the page or a browser the old drawn tiles are printed.
+STYLES = ("atlas", "pixel", "ink")
+BOARD_PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "references", "settlement_board.html")
+_BROWSERS = [os.path.join(os.environ.get(v, ""), *b) for v in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")
+             for b in (("Microsoft", "Edge", "Application", "msedge.exe"), ("Google", "Chrome", "Application", "chrome.exe"))]
+
+
+def _browser():
+    import shutil
+    return next((b for b in _BROWSERS if os.path.isfile(b)), None) or next(filter(None, map(shutil.which, ("msedge", "google-chrome", "chromium"))), None)
+
+
+def _shot(svg, view, px, out):
+    """An SVG body drawn px wide and high by a headless browser: a throwaway profile, signed out and offline."""
+    import pathlib, shutil, subprocess
+    d = tempfile.mkdtemp(prefix="map_")
+    try:
+        page = pathlib.Path(d, "m.html")
+        page.write_text(f'<!doctype html><meta charset="utf-8"><style>:root{{--chip:#e9ddc2}}html,body{{margin:0;background:#fff}}svg{{display:block}}</style>'
+                        f'<svg xmlns="http://www.w3.org/2000/svg" width="{px[0]}" height="{px[1]}" viewBox="0 0 {view[0]:.3f} {view[1]:.3f}">{svg}</svg>', encoding="utf-8")
+        subprocess.run([_browser(), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1", "--no-first-run", "--inprivate",
+                        "--incognito", "--disable-sync", "--disable-extensions", "--disable-background-networking", "--disable-component-update", f"--user-data-dir={os.path.join(d, 'p')}",
+                        f"--window-size={px[0]},{px[1]}", f"--screenshot={out}", page.as_uri()], capture_output=True, timeout=240)
+        if not os.path.exists(out) or not os.path.getsize(out):
+            raise RuntimeError("the browser made no picture")
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def _game_art(m, style, R, resources, page, out_png, dpi=200, max_px=1600):
+    """(the board as a picture at print size, its size in mm); also writes the whole-map preview with the start zones."""
+    import json, subprocess
+    from concurrent.futures import ThreadPoolExecutor
+    if not getattr(m, "export", None): raise RuntimeError("this map has no export to draw from")
+    if not _browser(): raise RuntimeError("no Edge or Chrome found")
+    r = subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "map_svg.js"), os.path.abspath(page or BOARD_PAGE), style] + (["res"] if resources else []),
+                       input=json.dumps(m.export), capture_output=True, text=True, encoding="utf-8")
+    if r.returncode: raise RuntimeError((r.stderr.strip().splitlines() or ["map_svg.js failed"])[-1])
+    d = json.loads(r.stdout); k = R / d["R"]; w, h = d["W"] * k, d["H"] * k       # mm
+    f, g = dpi / 25.4, max_px / max(w, h)
+    zones = f'<g transform="scale({1 / k:.5f})">{_zones_svg(getattr(m, "start_zones", None), R, 1.5 * R, math.sqrt(3) * R)}</g>'
+    big = os.path.join(tempfile.mkdtemp(prefix="map_"), "board.png")
+    with ThreadPoolExecutor(2) as ex:
+        list(ex.map(lambda a: _shot(*a), [(d["svg"], (d["W"], d["H"]), (round(w * f), round(h * f)), big),
+                                          (d["svg"] + zones, (d["W"], d["H"]), (round(w * g), round(h * g)), out_png)]))
+    from PIL import Image
+    im = Image.open(big).convert("RGB"); os.remove(big); os.rmdir(os.path.dirname(big))
+    return im, (w, h)
+
+
 def generate_tactical_board(width=9, height=6, *, seed=7, out_pdf="tactical_board.pdf",
                             hex_mm=20.0, paper="A4", margin_mm=6.0, mapgen_params=None,
                             climate=None):
@@ -292,7 +345,7 @@ def _coerce_map(src):
             src = json.load(fh)
     if isinstance(src, dict):
         import mapgen_regional
-        m = mapgen_regional.import_map(src)
+        m = mapgen_regional.import_map(src); m.export = src
         m.meta = {k: src.get(k) for k in ("preset", "seed", "generator", "climate", "colors")}
         return m
     raise TypeError(f"can't read a board from {type(src).__name__}")
@@ -300,7 +353,7 @@ def _coerce_map(src):
 
 def generate_board(width=None, height=None, *, seed=7, place_resources=True,
                    out_pdf="renown_board.pdf", hex_mm=40.0, paper="A4",
-                   margin_mm=6.0, mapgen_params=None, map=None, climate=None):
+                   margin_mm=6.0, mapgen_params=None, map=None, climate=None, style="atlas", page=None):
     """Generate a numbered, tileable A4 PDF board.
 
     width, height   : hex grid dimensions. Optional when `map` is supplied.
@@ -315,6 +368,8 @@ def generate_board(width=None, height=None, *, seed=7, place_resources=True,
                       print pipeline. Nothing downstream cares where the map
                       came from: it only reads h.terrain and h.resource.
     climate         : hexstyle climate key; overrides the preset's / export's.
+    style           : atlas (default) or pixel = the video game's map; ink = the older drawn tiles.
+    page            : the built video game page to take the map code from (default references/settlement_board.html).
     """
     if paper not in PAPER:
         raise ValueError(f"paper must be one of {list(PAPER)}")
@@ -344,6 +399,13 @@ def generate_board(width=None, height=None, *, seed=7, place_resources=True,
     dy = math.sqrt(3) * R
     tbody = _terrain_bodies(_resolve_colors(m, climate))
     coast = _coast_svg(m, R, dx, dy)
+    out_png = os.path.splitext(out_pdf)[0] + ".png"
+    art = None
+    if style != "ink":
+        try:
+            art, _ = _game_art(m, style, R, place_resources, page, out_png)
+        except Exception as e:
+            print(f"  WARN map style {style}: {e} - printed with the drawn tiles instead")
 
     placed = []
     for h in m.all():
@@ -368,24 +430,30 @@ def generate_board(width=None, height=None, *, seed=7, place_resources=True,
     for pr in range(prows):
         for pc in range(pcols):
             bx0, by0 = pc * win_w, pr * win_h
-            sel = [p for p in placed
-                   if bx0 - R <= p[0] <= bx0 + win_w + R
-                   and by0 - R <= p[1] <= by0 + win_h + R]
-            svg = _page_svg((bx0, by0, win_w, win_h), sel, R, page_wmm, page_hmm,
-                            margin_mm, overlay=coast)
-            tmp = os.path.join(_TMPDIR, f"_pg_{pr}_{pc}.svg")
-            with open(tmp, "w") as f:
-                f.write(svg)
-            renderPDF.draw(svg2rlg(tmp), c, 0, 0)
+            if art is not None:                    # this page's part of the picture
+                k = art.width / board_w
+                part = art.crop(tuple(round(v * k) for v in (bx0, by0, min(bx0 + win_w, board_w), min(by0 + win_h, board_h))))
+                buf = io.BytesIO(); part.save(buf, "JPEG", quality=90); buf.seek(0)
+                pw, ph = part.width / k, part.height / k
+                c.drawImage(ImageReader(buf), margin_mm * mm, (page_hmm - margin_mm - ph) * mm, pw * mm, ph * mm)
+            else:
+                sel = [p for p in placed
+                       if bx0 - R <= p[0] <= bx0 + win_w + R
+                       and by0 - R <= p[1] <= by0 + win_h + R]
+                svg = _page_svg((bx0, by0, win_w, win_h), sel, R, page_wmm, page_hmm,
+                                margin_mm, overlay=coast)
+                tmp = os.path.join(_TMPDIR, f"_pg_{pr}_{pc}.svg")
+                with open(tmp, "w") as f:
+                    f.write(svg)
+                renderPDF.draw(svg2rlg(tmp), c, 0, 0)
             label = (f"Renown  {board_id}  | "
                      f"page col {pc} row {pr}  (of {pcols}x{prows})")
             _trim_and_label(c, page_wmm, page_hmm, margin_mm, label)
             c.showPage()
             n += 1
     c.save()
-    out_png = os.path.splitext(out_pdf)[0] + ".png"
     try:
-        _render_board_png(placed, board_w, board_h, R, out_png,
+        if art is None: _render_board_png(placed, board_w, board_h, R, out_png,
                           settlements=getattr(m, "settlements", None), overlay=coast,
                           zones=getattr(m, "start_zones", None))
     except Exception as e:                 # preview is non-essential; PDF is the deliverable
@@ -422,6 +490,8 @@ if __name__ == "__main__":
                     help="one-sheet skirmish board (landscape, terrain only, hills)")
     ap.add_argument("--climate", default=None, choices=sorted(hexstyle.CLIMATES),
                     help="colour set (default: the board's preset climate)")
+    ap.add_argument("--style", default="atlas", choices=STYLES, help="the video game's Atlas (default) or Pixel map, or the older drawn tiles (ink)")
+    ap.add_argument("--page", default=None, help="built video game page to take the map code from")
     ap.add_argument("--region", default=None,
                     help="regional preset: generate with gen.js (same board as the map app for this seed)")
     ap.add_argument("--out", default="renown_board.pdf", dest="out_pdf")
@@ -441,11 +511,11 @@ if __name__ == "__main__":
                                                    players=int(mparams.get("players", 2)))
         info = generate_board(hex_mm=a.hex_mm, paper=a.paper, margin_mm=a.margin_mm,
                               place_resources=not a.no_resources, out_pdf=a.out_pdf,
-                              map=rm.export, climate=a.climate)
+                              map=rm.export, climate=a.climate, style=a.style, page=a.page)
     else:
         info = generate_board(a.width, a.height, seed=a.seed, hex_mm=a.hex_mm,
                               paper=a.paper, margin_mm=a.margin_mm,
                               place_resources=not a.no_resources,
                               out_pdf=a.out_pdf, mapgen_params=mparams,
-                              climate=a.climate)
+                              climate=a.climate, style=a.style, page=a.page)
     print(info)

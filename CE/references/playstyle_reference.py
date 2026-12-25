@@ -365,7 +365,9 @@ def banner(c, name, x, ytop, bh):
     x1 = x + HW + RW + 2
     x2 = x1 + COLW + PAD
     w2 = x + W - PAD - x2
-    for sx in (x1 - 3, x2 - PAD/2):
+    her = getattr(rd, "HERITAGES", True)   # Heritages off: no mechanics column, the Monuments take the full width (Dec 23 2026)
+    cw = COLW if her else x + W - PAD - x1
+    for sx in (x1 - 3, x2 - PAD/2) if her else (x1 - 3,):
         c.setStrokeColor(SEP); c.setLineWidth(0.6); c.line(sx, ybot + 6, sx, ytop - 6)
     top = ytop - 12
     floor = ybot + 6
@@ -383,24 +385,24 @@ def banner(c, name, x, ytop, bh):
         return [(("" if k == 0 else " ") + w, SERIF_B, _c(DOMC[doms[min(k // per, len(doms) - 1)]]))
                 for k, w in enumerate(words)]
     def put(yy, runs):
-        return draw_lines(c, x1, yy, layout(c, runs, ESZ, COLW, 8), ESZ, SLEAD) - 1.6
+        return draw_lines(c, x1, yy, layout(c, runs, ESZ, cw, 8), ESZ, SLEAD) - 1.6
     tag(c, x1, top, "Monuments")
     yy = top - 10.5
     for m in cu.get("monuments", []):
         yy = put(yy, mon_runs(m) + [(" — " + MSUM.get(m, ""), SERIF, INK)])
     yy -= 1
     ws = [[("◆ " + disp(w), SERIF_B, WONINK), (" — " + WSUM.get(w, ""), SERIF, INK)] for w in cu.get("wonders", [])]
-    if yy - (sum(len(layout(c, r, ESZ, COLW, 8)) for r in ws) - 1) * SLEAD - 1.6 * (len(ws) - 1) >= floor:
+    if yy - (sum(len(layout(c, r, ESZ, cw, 8)) for r in ws) - 1) * SLEAD - 1.6 * (len(ws) - 1) >= floor:
         for r in ws:
             yy = put(yy, r)
     else:   # no room for every summary: names only
-        flow(c, x1, yy, COLW, [("◆ " + disp(w), SERIF, WONINK) for w in cu.get("wonders", [])],
+        flow(c, x1, yy, cw, [("◆ " + disp(w), SERIF, WONINK) for w in cu.get("wonders", [])],
              SZ, LEAD, sep=("   ", SERIF, WONINK))
 
     # col 2: faction mechanics, rarest first, while they fit
-    tag(c, x2, top, "Faction Mechanics")
+    if her: tag(c, x2, top, "Faction Mechanics")
     yy = top - 10.5
-    for label, f in rarest_first(cu):
+    for label, f in rarest_first(cu) if her else []:
         runs = [(label.strip(), SERIF_B, META)]
         if f and FSUM.get(f): runs.append((" — " + FSUM[f], SERIF, INK))
         lines = layout(c, runs, SSZ + 0.2, w2, 6)
@@ -432,7 +434,7 @@ def page_chrome(c, pg, npg):
     c.setFont(SERIF_I, 8.5); c.setFillColor(MUTE)
     c.drawCentredString(PAGE_W/2, FOOT_Y,
         "Radar = relative emphasis (1\u20135)  \u00b7  Standing = minimum Domain Standings to unlock every listed Monument"
-        "  \u00b7  \u25c6 Wonder")
+        + ("  \u00b7  \u25c6 Wonder" if getattr(rd, "INFRA_ON", True) else ""))
     c.drawRightString(PAGE_W - MX, FOOT_Y, f"{pg}/{npg}")
 
 

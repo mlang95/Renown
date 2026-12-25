@@ -25,6 +25,14 @@ function aiTemper(p){const x=PT(p),c=(p.board||{}).culture||"";if(x.aiTemper&&x.
     if(v.troopsTried)v.troop_keys=base.try_keys.concat((base.troop_keys||[]).filter(r=>!base.try_keys.includes(r)));}
   x.aiTemper={c,v};return v;}
 const aiTf=n=>0.2+0.24*n;   // a 0–5 number as a weight: 0 → ×0.2, 5 → ×1.4
+// Dec 20 2026 (designer: "cunning players should be performing cunning actions"): for a culture with Cunning among its Domains the
+// temperament never scales its Cunning actions below x floor, and drops the "influence" x0.6; "punish" targets someone not hostile at
+// x punishOther (was x0.2). Its style still picks which action (chaos / profit / raid / harness). Dec 19 run: Shassolin 6.6,
+// Ossensteins 1.5, Cailendroffs 0.9, Astravantheliad 1.0 Cunning Edicts a game. Knob AI_CUN_DOM (env, JSON; {"on":0} = off).
+const AI_CUN_DOM=Object.assign({on:1,floor:1,punishOther:0.8,side:1},globalThis.AI_CUN_DOM_OVERRIDE||{});
+// a Cunning culture inside an Alliance, or a Vassal under one, still marks a seat outside its side (aiCunningTarget skips the
+// Suzerain household and the Alliance); others keep the old rule (no Cunning mark while in an Alliance). Designer Dec 20 2026: "Yes, let them".
+function aiCunSide(p){return !!(AI_CUN_DOM.on&&+AI_CUN_DOM.side&&aiDoms(p).includes("Cunning"));}
 const aiCult=q=>((q&&q.board)||{}).culture||"";
 // who borders whom (cached per turn: the reach map is costly)
 const AI_TB={};function aiBorders(p){const k=tTurn()+":"+p.id;if(!AI_TB[k])AI_TB[k]=bordersOf(p).map(q=>String(q.id));return AI_TB[k];}
@@ -87,10 +95,10 @@ function aiCapitalOdds(p,q){const now=tTurn()+"|"+tPhase();if(AI_CAP_C.t!==now)A
     const lone=(q.board.settlements||[]).length===1&&!(q.board.armies||[]).some(a=>(+a.count||0)>0);
     Object.assign(out,{win,d,timer,k,score:win/(1+d/AI_CAP.march)/(1+(timer-1)/AI_CAP.timer)*(lone?AI_CAP.lone:1)});}
   return AI_CAP_C.v[key]=out;}
-// a soft_capital seat's Demand Tribute asks gold only, no Non-Aggression Pact: the capital stays open to invasion
+// a soft_capital seat's Demand Tribute is remembered (tribT): the capital stays open to invasion
 {const _tr=aiTributeResolve;aiTributeResolve=function(c){if(!aiCapHunt(c.o))return _tr(c);const o=c.o,q=c.q,g=aiTributeAsk(o,q);PT(o).tribT=tTurn();
   if(aiTributeYield(q,o)){if(g>0){tGold(q.board,-g,"Tribute to "+o.name);tGold(o.board,g,"Tribute from "+q.name);}aiRelAdd(q,o,-1);
-    c.log(q.name+" agrees to "+o.name+"'s terms: "+(g?g.toLocaleString()+" gold":"nothing")+" (no Pact asked)");aiNote(q,"Paid tribute to "+o.name+(g?" ("+g.toLocaleString()+")":""));return;}
+    c.log(q.name+" agrees to "+o.name+"'s terms: "+(g?g.toLocaleString()+" gold":"nothing"));aiNote(q,"Paid tribute to "+o.name+(g?" ("+g.toLocaleString()+")":""));return;}
   aiRelAdd(q,o,-3);c.log(q.name+" refuses "+o.name+"'s terms ("+(g?g.toLocaleString()+" gold":"nothing")+"): War");warOn(c,o,q,true);warOnFac(c);};}
 {const _foe=aiFoe;aiFoe=function(p,q){if(!aiTOn())return _foe(p,q);
   if(effPair(p.id,q.id).war)return "at war";if(alliedP(p,q))return "";
@@ -104,13 +112,29 @@ function aiCapitalOdds(p,q){const now=tTurn()+"|"+tPhase();if(AI_CAP_C.t!==now)A
 {const _ct=aiCunningTarget;aiCunningTarget=function(p){const r=_ct(p);if(!aiTOn())return r;if(r&&/^(Duress|keep)/.test(r.why||""))return r;   // a hard seat's Duress mark stands
   const T=aiTemper(p),O=D.players.filter(q=>!sameP(q,p)&&seated().includes(q)&&!alliedP(p,q));if(!O.length)return null;
   const worst=O.slice().sort((x,y)=>aiRel(p,x)-aiRel(p,y))[0];
-  if(T.cunning==="none"||T.cunning==="influence"||T.cunning==="punish")return worst&&aiRel(p,worst)<=(T.cunning==="punish"?-2:-3)?{q:worst,why:"pay back "+worst.name}:null;
+  if(T.cunning==="none"||T.cunning==="influence"||T.cunning==="punish"){if(worst&&aiRel(p,worst)<=(T.cunning==="punish"?-2:-3))return {q:worst,why:"pay back "+worst.name};
+    return AI_CUN_DOM.on&&aiDoms(p).includes("Cunning")?r:null;}   // Dec 20 2026: a Cunning culture with no one hostile keeps its usual mark
   if(T.cunning==="profit"){const q=O.slice().sort((x,y)=>(tradeRaw(y.board).total+(+y.board.treasury||0)/4)-(tradeRaw(x.board).total+(+x.board.treasury||0)/4))[0];return {q,why:"profit: "+q.name+" has the most to take"};}
   const f=O.map(q=>({q,why:aiFoe(p,q)})).filter(x=>x.why).sort((x,y)=>aiRel(p,x.q)-aiRel(p,y.q))[0];   // chaos: its most disliked mark first, else whoever is ahead
   if(f)return {q:f.q,why:"chaos: "+f.q.name+" ("+f.why+")"};return r||{q:O[Math.floor(Math.random()*O.length)],why:"chaos"};};}
 
 // ready for war: cash and Public Order hold (as aiStable); the Bandit threat it will leave behind grows with its war number —
 // war 2 or less as aiStable (under 0.75), each point above adds 0.15, so war 4 and 5 go to war whatever the Bandits do
+// ---- ready for conquest (Dec 21 2026; replaces the Year 1-3 early-war window of Dec 20) ----
+// batch_dec20d, 356 wars: 46% ended in a Capture. With the attacker's live Retinues AI_EARLY_WAR.lead+ ahead of the target's and
+// its home Bandit threat (aiBanditThreat) at most AI_EARLY_WAR.bthreat, 65% (162 wars, none of them declared in Year 2). Year-2
+// wars failed (19%) because Bandit Camps arrive then and the attacker's Public Order fell to -10, not because of the Year; cash and
+// Public Order gates added nothing on top. So every war target needs both (aiWarFoe: Declare War, the war-reach staging), and a
+// Prowess culture with war temperament minWar+ that passes them counts any non-allied rival as a target ("expansion"); the
+// war-machine hold-back (59a) doesn't apply to it then. Votes and treaties still read aiFoe.
+// Knob: AI_EARLY_WAR (env AI_EARLY_WAR as JSON; {"on":0} = off: no gates, no expansion).
+const AI_EARLY_WAR=Object.assign({on:1,minWar:3,lead:10,bthreat:0.3},globalThis.AI_EARLY_WAR_OVERRIDE||{});
+const aiGameYear=()=>(+D.yearsGone||0)+1;
+const aiLiveRet=p=>(p.board.armies||[]).reduce((t,a)=>t+Math.max(0,+a.count||0),0);
+const aiConquestReady=p=>aiBanditThreat(p)<=AI_EARLY_WAR.bthreat;
+function aiEarlyWar(p,T){T=T||aiTemper(p);return !!AI_EARLY_WAR.on&&(+T.war||0)>=AI_EARLY_WAR.minWar&&aiDoms(p).includes("Prowess")&&aiConquestReady(p);}
+function aiWarFoe(p,q,T){const lead=aiLiveRet(p)-aiLiveRet(q);if(AI_EARLY_WAR.on&&(!aiConquestReady(p)||lead<AI_EARLY_WAR.lead))return "";
+  const f=aiFoe(p,q);if(f)return f;return aiEarlyWar(p,T)&&!alliedP(p,q)?"expansion ("+lead+" Retinues ahead)":"";}
 function aiWarReady(p,T){return aiCashOutlook(p).low>=0&&(+p.board.po||0)-1>aiFaithFloor(p,{})&&aiBanditThreat(p)<0.75+0.15*Math.max(0,T.war-2);}
 const AI_WAR_EDGE=0.6;   // war only on a rival it should beat (aiWarEdge, 55_ai.js)
 // Demand Tribute aimed at this seat: it gives in when the demander's best force would likely beat its own (proud war cultures,
@@ -169,8 +193,8 @@ const AI_HARM_PIE=new Set(["Send Missionaries","Spread Truth","Convert","Tithe"]
   // war: who to declare on comes from the temperament; the 55_ai.js "war on the weaker" offer is replaced
   for(let i=L.length-1;i>=0;i--)if(L[i].act==="Declare War")L.splice(i,1);
   if(T.war>0&&aiWarReady(p,T)&&aiEraAllows("Declare War")){const hunt=aiCapHunt(p);
-    const W=seated().filter(q=>{if(sameP(q,p))return false;const x=effPair(p.id,q.id);return !alliedP(p,q)&&!x.war&&!x.nap&&!(+x.truce>0)&&!actRestrict(p,"Declare War",q).length;})
-      .map(q=>{const o=hunt?aiCapitalOdds(p,q):null,e=aiWarEdge(p,q);return {q,why:aiFoe(p,q),e:o?Math.max(e,o.win):e,s:o?o.score:e,o};}).filter(x=>x.why&&x.e>=AI_WAR_EDGE&&aiWarHomeOk(p,x.q))   // and home holds while it marches (59g_ai_war_effort.js)
+    const W=seated().filter(q=>{if(sameP(q,p))return false;const x=effPair(p.id,q.id);return !alliedP(p,q)&&!x.war&&!(+x.truce>0)&&!actRestrict(p,"Declare War",q).length;})
+      .map(q=>{const o=hunt?aiCapitalOdds(p,q):null,e=aiWarEdge(p,q);return {q,why:aiWarFoe(p,q,T),e:o?Math.max(e,o.win):e,s:o?o.score:e,o};}).filter(x=>x.why&&x.e>=AI_WAR_EDGE&&aiWarHomeOk(p,x.q))   // and home holds while it marches (59g_ai_war_effort.js)
       .sort((x,y)=>y.s-x.s);   // a soft_capital seat: the capital it can most likely take first
     if(W.length){const w=W[0],police=/aggressor|hostile/.test(w.why),soft=(T.fights==="defend"||T.fights==="proxy")&&!police;
       const serves={diplomacy:0.9*T.war/5*(soft?0.3:1),edicts:0.3},pc=aiPassChance(p,"Prowess")||{c:1,net:0};
@@ -191,11 +215,12 @@ const AI_HARM_PIE=new Set(["Send Missionaries","Spread Truth","Convert","Tithe"]
     const blocked=buildOpts(p).some(o=>o.v.startsWith("b:")&&/no free Ward/.test(o.label||"")&&(arms(o.v.slice(2))||(T.war>=3&&aiGearGain(p,o.v.slice(2),aiKit(p)))));
     if(blocked)L.forEach(c=>{if(c.act==="Settle"||c.act==="Expand")mul(c,1.5,"Wards for arms");});}
   L.forEach(c=>{const A=c.act,q=c.tgt&&!String(c.tgt).startsWith("al:")?pById(c.tgt):null,dq=q&&!sameP(q,p);
-    if(AI_HARM_CUN.has(A)){let m=aiTf(T.cunning_harm);
+    if(AI_HARM_CUN.has(A)){const cd=AI_CUN_DOM.on&&aiDoms(p).includes("Cunning");   // Dec 20 2026: a Cunning culture performs Cunning actions
+      let m=cd?Math.max(AI_CUN_DOM.floor,aiTf(T.cunning_harm)):aiTf(T.cunning_harm);
       if(T.cunning==="chaos"&&/Raze|Foster|Sabotage/.test(A))m*=1.2;
       if(T.cunning==="profit"){if(/Intercept|Destabilize/.test(A))m*=1.4;else if(A==="Raze")m*=0.6;}
-      if(T.cunning==="punish"&&!(q&&aiRel(p,q)<=-2))m*=0.2;
-      if(T.cunning==="influence")m*=0.6;if(T.cunning==="none")m*=0.3;
+      if(T.cunning==="punish"&&!(q&&aiRel(p,q)<=-2))m*=cd?AI_CUN_DOM.punishOther:0.2;
+      if(!cd){if(T.cunning==="influence")m*=0.6;if(T.cunning==="none")m*=0.3;}
       if(T.fights==="raid"&&/Intercept|Sabotage/.test(A))m*=1.3;
       if(T.bandits==="harness"&&A==="Foster Rebellion")m*=1.4;
       mul(c,m,"Cunning "+T.cunning);}
@@ -220,18 +245,9 @@ const AI_HARM_PIE=new Set(["Send Missionaries","Spread Truth","Convert","Tithe"]
   if(aiCapHunt(p)&&(!aiWarReady(p,T)||PT(p).tribT===tTurn()))for(let i=L.length-1;i>=0;i--)if(L[i].act==="Demand Tribute")L.splice(i,1);
   return L.filter(c=>c.score>0).sort((x,y)=>y.score-x.score);};}
 
-// ---- Non-Aggression Pacts follow intent: a seat means to attack q when it is a war culture (war 3+), q is one of its marks, and
-// its best force likely beats q's (edge at least `at`). Everyone else gains from the peace and signs ----
+// ---- a seat means to attack q when it is a war culture (war 3+), q is one of its marks, and its best force likely beats q's (edge at least `at`)
 function aiMeansWar(p,q,at){const T=aiTemper(p);return T.war>=3&&!!aiFoe(p,q)&&aiWarEdge(p,q)>=at;}
-// a war culture (war 3+) keeps its wars open: it neither offers nor accepts a Non-Aggression Pact, nor sells one (Nov 26 2026: NAPs
-// covered ~3/4 of rival pairs by turn 40 and were the largest single block on Declare War)
 const aiWarmonger=p=>aiTOn()&&(+aiTemper(p).war||0)>=3;
-{const _tt=aiTreatyType;aiTreatyType=function(p,q){const t=_tt(p,q);if(!aiTOn())return t;const x=effPair(p.id,q.id);
-  if(t==="Non-Aggression Pact"&&(aiWarmonger(p)||aiMeansWar(p,q,0.5)))return null;                  // not to a rival it means to attack
-  if(!t&&!x.war&&!x.nap&&!alliedP(p,q)&&!aiWarmonger(p)&&!aiMeansWar(p,q,0.5)&&aiAffinity(p,q)>-2)return "Non-Aggression Pact";
-  return t;};}
-{const _nb=aiNapBreak;aiNapBreak=function(p){if(!aiTOn())return _nb(p);const T=aiTemper(p);if(T.war<3||!aiWarReady(p,T))return null;
-  return seated().filter(q=>!sameP(q,p)&&effPair(p.id,q.id).nap&&!alliedP(p,q)&&aiMeansWar(p,q,AI_WAR_EDGE)).sort((x,y)=>aiWarEdge(p,y)-aiWarEdge(p,x))[0]||null;};}
 // ---- treaties offered to an AI seat ----
 {const _acc=aiTreatyAccept;aiTreatyAccept=function(q,p,type){if(!aiTOn())return _acc(q,p,type);const T=aiTemper(q),dis=aiAffinity(q,p)<=-2;
   if(/Alliance/.test(type)&&dis)return {ok:false,why:"distrusts the "+aiCult(p)};
@@ -239,8 +255,6 @@ const aiWarmonger=p=>aiTOn()&&(+aiTemper(p).war||0)>=3;
     if(T.trade==="insular"&&aiCashOutlook(q).ok)return {ok:false,why:"keeps to itself"};
     if(T.trade==="friends"&&aiRel(q,p)<0&&!aiFriend(q,p))return {ok:false,why:"trades only with friends"};
     if(T.trade==="all"&&!dis&&aiRel(q,p)>-3)return {ok:true,why:"trades with everyone"};}
-  if(type==="Non-Aggression Pact"){if(aiWarmonger(q))return {ok:false,why:"wants war: no Pacts"};if(aiMeansWar(q,p,0.5))return {ok:false,why:"means to attack "+p.name};
-    if(aiRel(q,p)>-3&&!dis)return {ok:true,why:"both gain from the peace"};}
-  if((type==="Non-Aggression Pact"||type==="Defensive Alliance")&&T.generosity>=4&&!dis&&(aiHarm(q).by[String(p.id)]||0)<2&&(type!=="Defensive Alliance"||!diplo().member[topSuz(q.id)]))
+  if(type==="Defensive Alliance"&&T.generosity>=4&&!dis&&(aiHarm(q).by[String(p.id)]||0)<2&&allyPlan(p,q,type))
     return {ok:true,why:"keeps the peace"};
   return _acc(q,p,type);};}

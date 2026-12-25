@@ -16,11 +16,12 @@ Run by build_all_CE.bat before :pushrepo so the map ships with every push.
 import ast, os, re, subprocess, sys, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SKIP_DIRS = {".git", "node_modules", "__pycache__", ".ipynb_checkpoints", ".vscode", ".idea"}
+SKIP_DIRS = {".git", "node_modules", "__pycache__", ".ipynb_checkpoints", ".vscode", ".idea", "publisher_pass"}   # publisher_pass: a separate trial copy (Dec 23 2026)
 SUMMARY_DIRS = {"lab_out", "Assets", "fonts"}           # counted, not listed file by file
 SRC_EXT = {".py", ".bat", ".js", ".md", ".json", ".csv", ".txt", ".html", ".yml", ".yaml"}
 BIG_HTML = 200_000                                        # generated HTML: list, don't read for purpose
 DATA_FILE = os.path.join("CE", "renown_data_d10.py")
+BG_FILE = os.path.join("CE", "renown_data_boardgame.py")   # the board game version
 RULES_MD = os.path.join("CE", "RULES_push_simple.md")
 BAT = os.path.join("CE", "build_all_CE.bat")
 BOARD = os.path.join("CE", "references", "gen_settlement_board.py")
@@ -99,8 +100,8 @@ def tree(root):
     return out, files
 
 
-def data_index(root):
-    p = os.path.join(root, DATA_FILE)
+def data_index(root, file=DATA_FILE):
+    p = os.path.join(root, file)
     text = read(p)
     if not text: return []
     rows = []
@@ -217,6 +218,13 @@ def main():
           "Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `renown_data`.", "",
           "| Name | Line | Type | Size / value |", "|---|---|---|---|"]
     L += [f"| `{n}` | {ln} | {t} | {str(s).replace('|', '/')} |" for n, ln, t, s in di] + [""]
+
+    game = os.environ.get("RENOWN_GAME"); rows = data_index(root, BG_FILE)   # loading that file sets RENOWN_GAME: put it back
+    os.environ.pop("RENOWN_GAME", None)
+    if game is not None: os.environ["RENOWN_GAME"] = game
+    if rows:
+        L += [f"### `{BG_FILE}` (the board game version, RENOWN_GAME=boardgame)", "", "| Name | Line | Type | Size / value |", "|---|---|---|---|"]
+        L += [f"| `{n}` | {ln} | {t} | {str(s).replace('|', '/')} |" for n, ln, t, s in rows] + [""]
 
     L += [f"## 4. Build steps — `{BAT}`", "", "| Label | Line | Scripts | Echo |", "|---|---|---|---|"]
     for r in bat_steps(root):

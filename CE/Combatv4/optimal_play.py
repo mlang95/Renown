@@ -29,7 +29,7 @@ import numpy as np
 from dice_config import clamp_init, blunder_at
 import combat_primitives as _cp
 
-from dice_config import FACES, FOCUSED_THR, CAP_THR, AUTO_PASS_FLOOR, PARRY_BASE, DEADLY_AP, UNSTOPPABLE_MOD
+from dice_config import FACES, FOCUSED_THR, RIPOSTE_THR, POISON_THR, DEADLY_PARRY_THR, DEADLY_PARRY_MOD, DEADLY_HEAL_MOD, CAP_THR, AUTO_PASS_FLOOR, PARRY_BASE, DEADLY_AP, UNSTOPPABLE_MOD
 from dice_config import DW_REROLL_RIPOSTE as _DWR
 from dice_config import DW_PARRY_FLOOR as _DWF
 
@@ -108,7 +108,7 @@ def _cas_per_strike(def_s, atk_s, save_t, deadly_frac, atk_unstop, atk_ranged, a
     pthr = PARRY_BASE - def_s["parry_bonus"] + UNSTOPPABLE_MOD * atk_unstop + atk_deflect + atk_fp   # 11+ = no Parry (_p_ge -> 0)
     pm = def_s["parry"]
     dw = def_s["dw"]
-    pthr_d = np.maximum(FOCUSED_THR, pthr)                           # Deadly: at best a Focused roll
+    pthr_d = pthr + DEADLY_PARRY_MOD if DEADLY_PARRY_MOD > 0 else np.maximum(DEADLY_PARRY_THR, pthr)                           # Deadly: at best a Focused roll
     if _DWF:   # Florentine floor rule: Dual Wield Parry never worse than _DWF+ (Deadly too), Riposte +1, no reroll
         pthr = np.where(dw, np.minimum(pthr, _DWF), pthr)
         pthr_d = np.where(dw, np.minimum(pthr_d, _DWF), pthr_d)
@@ -122,18 +122,21 @@ def _cas_per_strike(def_s, atk_s, save_t, deadly_frac, atk_unstop, atk_ranged, a
     has_rec = rthr > 0
     p_rec = np.where(has_rec, _p_ge(np.minimum(rthr, CAP_THR)), 0.0)
     p_rec_foc = np.where(has_rec, _p_ge(FOCUSED_THR), 0.0)
-    p_foc = _p_ge(FOCUSED_THR)
+    p_foc, p_rec_poi = _p_ge(POISON_THR), np.where(has_rec, _p_ge(POISON_THR), 0.0)
     # normal strike: fails on roll < sc (unless auto-pass); Poison also fails a Focused save roll
     f_plain = np.where(auto_pass, 0.0, _p_lt(sc))
-    f_poison = np.where(atk_poison, np.where(auto_pass, p_foc, _p_ge(np.maximum(FOCUSED_THR, sc))), 0.0)
-    cas_n = (1 - pp_n) * (f_plain * (1 - p_rec) + f_poison * (1 - p_rec_foc))
+    f_poison = np.where(atk_poison, np.where(auto_pass, p_foc, _p_ge(np.maximum(POISON_THR, sc))), 0.0)
+    cas_n = (1 - pp_n) * (f_plain * (1 - p_rec) + f_poison * (1 - p_rec_poi))
     f_d = _p_lt(dsc)
-    f_dp = np.where(atk_poison, _p_ge(np.maximum(FOCUSED_THR, dsc)), 0.0)
-    cas_d = (1 - pp_d) * (f_d + f_dp) * (1 - (0.0 if _cp.DEADLY_NO_RECOVER else p_rec_foc))   # Version D: no Recover
+    f_dp = np.where(atk_poison, _p_ge(np.maximum(POISON_THR, dsc)), 0.0)
+    if DEADLY_HEAL_MOD > 0:   # Healed at this much worse; a Save die Poison failed as well needs both
+        h1, h2 = np.where(has_rec, _p_ge(rthr + DEADLY_HEAL_MOD), 0.0), np.where(has_rec, _p_ge(np.maximum(rthr + DEADLY_HEAL_MOD, POISON_THR)), 0.0)
+        cas_d = (1 - pp_d) * np.where(atk_poison, _p_lt(np.minimum(dsc, POISON_THR)) * (1 - h1) + p_foc * (1 - h2), f_d * (1 - h1))
+    else: cas_d = (1 - pp_d) * (f_d + f_dp) * (1 - (0.0 if _cp.DEADLY_NO_RECOVER else p_rec_foc))   # Version D: no Recover
     cas = (1 - deadly_frac) * cas_n + deadly_frac * cas_d
     rip_ok = def_s["riposte"] & ~no_rip
     rp1 = (def_s["rp1"] | dw) if _DWF else def_s["rp1"]                  # Florentine floor rule grants Riposte +1
-    q_r = _p_ge(np.maximum(pthr, np.where(rp1, FOCUSED_THR - 1, FOCUSED_THR)))   # a parrying roll that Ripostes (Riposte +1: 9)
+    q_r = _p_ge(np.maximum(pthr, np.where(rp1, RIPOSTE_THR - 1, RIPOSTE_THR)))   # a parrying roll that Ripostes (Riposte +1: 9)
     rip_n = np.where(rr, q_r * (2 - q_n) if _DWR else q_r, q_r)                 # reroll: first roll, or the reroll (unless DW_REROLL_RIPOSTE off)
     rip = np.where(rip_ok, (1 - deadly_frac) * np.where(pm, rip_n, 0.0)
                    + deadly_frac * pp_d, 0.0)

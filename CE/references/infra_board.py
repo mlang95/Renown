@@ -61,7 +61,7 @@ def infra_row(c, x, y, w, name, tier, upkeep):
     while fs > 6 and c.stringWidth(_D(name), SERIF_B, fs) > room: fs -= 0.25
     c.setFont(SERIF_B, fs); c.setFillColor(INK); c.drawString(x + 10, y - 12, name)
     c.setFont(SERIF, 6.5); c.setFillColor(TAG)
-    c.drawString(x + 10, y - 21, f"{getattr(rd, 'UPKEEP_TERM', 'upkeep').lower()} {upkeep}" if upkeep else "free")
+    c.drawString(x + 10, y - 21, f"{getattr(rd, 'UPKEEP_TERM', 'upkeep').lower()} {upkeep}" + (" per Settlement" if getattr(rd, "INFRA_PER_SETTLEMENT", False) and tier != "Wondrous" else "") if upkeep else "free")
     # 4 player pip guides on the right
     c.setStrokeColor(col); c.setLineWidth(0.8)
     for k in range(4):
@@ -128,6 +128,8 @@ def build(out):
     print(f"infra board -> {out}")
 
 if __name__ == "__main__":
+    if not getattr(rd, "INFRA_ON", True):
+        print("infra board: no Infrastructure in this build, nothing to print"); sys.exit(0)
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join("cards", "infra_board.pdf")
     d = os.path.dirname(out)
     if d and not os.path.exists(d): os.makedirs(d, exist_ok=True)

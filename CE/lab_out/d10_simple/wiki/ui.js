@@ -5,16 +5,19 @@
   var tb=document.getElementById('theme');
   function setTheme(t){root.setAttribute('data-theme',t);try{localStorage.setItem('theme',t)}catch(e){}}
   if(tb)tb.addEventListener('click',function(){setTheme(root.getAttribute('data-theme')==='dark'?'light':'dark')});
+  // the switch to the other game keeps the place on the page
+  var sw=document.querySelector('.gamesw a');
+  if(sw)sw.addEventListener('click',function(){var u=sw.getAttribute('href').split('#')[0];if(!/index\.html$/.test(u))sw.setAttribute('href',u+location.hash);});
   // game mode: rules + reference only
   var gm=document.getElementById('gamemode');
   function setGame(on){body.classList.toggle('game-mode',on);if(gm)gm.classList.toggle('on',on);root.classList.remove('game-pending');try{localStorage.setItem('gamemode',on?'1':'0')}catch(e){}}
   var gs=false;try{gs=localStorage.getItem('gamemode')==='1'}catch(e){}
   setGame(gs);
   if(gm)gm.addEventListener('click',function(){setGame(!body.classList.contains('game-mode'))});
-  // collapsible nav groups (persisted); escalation collapsed by default
+  // collapsible nav groups (persisted)
   var KEY='navcollapsed', collapsed;
   try{collapsed=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){collapsed=null}
-  var first=(collapsed===null); if(first)collapsed=['escalation'];
+  var first=(collapsed===null); if(first)collapsed=[];
   var groups=[].slice.call(document.querySelectorAll('.navgroup'));
   groups.forEach(function(g){ if(collapsed.indexOf(g.dataset.group)>=0)g.classList.add('collapsed'); });
   var act=document.querySelector('nav a.active');
@@ -38,4 +41,15 @@
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a.term');
     if(touch&&a&&a.dataset.def&&shown!==a){e.preventDefault();show(a);return;} if(!a)hide();});
   window.addEventListener('scroll',function(){if(!touch)hide();},{passive:true});
+  // the Holdings filters; the address keeps them (pursuits.html#d=Piety&t=Rising)
+  var F=[].slice.call(document.querySelectorAll('[data-f]')); if(F.length){
+    var rows=[].slice.call(document.querySelectorAll('table.pursuits tbody tr'));
+    var run=function(set){var v={},n=0;F.forEach(function(f){v[f.dataset.f]=f.value.trim()});
+      rows.forEach(function(r){var s=r.dataset,ok=(!v.d||s.d.split(' ').indexOf(v.d)>=0)&&(!v.t||s.t===v.t)&&(!v.y||s.y===v.y)&&(!v.q||r.textContent.toLowerCase().indexOf(v.q.toLowerCase())>=0);r.hidden=!ok;if(ok)n++;});
+      document.getElementById('count').textContent=n;
+      if(set)history.replaceState(null,'','#'+F.filter(function(f){return f.value.trim()}).map(function(f){return f.dataset.f+'='+encodeURIComponent(f.value.trim())}).join('&'));};
+    var read=function(){location.hash.slice(1).split('&').forEach(function(p){var i=p.indexOf('='),f=F.filter(function(f){return f.dataset.f===p.slice(0,i)})[0];if(f)f.value=decodeURIComponent(p.slice(i+1));});run();};
+    F.forEach(function(f){f.addEventListener('input',function(){run(true)})});
+    document.getElementById('clear').addEventListener('click',function(){F.forEach(function(f){f.value=''});run(true)});
+    window.addEventListener('hashchange',read);read();}
 })();

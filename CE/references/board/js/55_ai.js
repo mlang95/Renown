@@ -19,6 +19,17 @@ function aiNoteShown(p){const pt=PT(p),n=pt.aiNote;return aiNoteHidden(n)?pt.aiN
 // projected Treasury after each turn from the next Season up to and including Winter, with `extra` more upkeep per turn and
 // `spend` paid once now; ok = income covers costs to Winter, low = the lowest the Treasury gets
 // the cushion is kept only when the next Empire Phase pays the Winter bill: that is when an unforeseen Extort or new Upkeep tips it below 0
+// war chest (Dec 21 2026, designer: defenders can't answer a war; batch_dec21e: 70% of war targets had Treasury 0 or less, and a seat
+// at 0 builds ~0.5 a turn against 1-2 with 2,000+, so more income alone goes into Holdings): while a rival could beat it — at war
+// with it, or not allied and AI_WAR_CHEST.lead+ live Retinues ahead — and that rival's biggest Army would likely beat p's best
+// (aiWinChance AI_WAR_EDGE+, or p has none), p keeps the raise cost of its best Retinue unspent. Only Muster may spend it
+// (aiIntents, aiPerform, the gold sink in 59zzzzzzzzzz_ai_infra.js). Knob: AI_WAR_CHEST (env as JSON; {"on":0} = off). AI-only.
+const AI_WAR_CHEST=Object.assign({on:1,lead:10},globalThis.AI_WAR_CHEST_OVERRIDE||{});
+function aiWarReserve(p){if(!AI_WAR_CHEST.on||!p||!p.board)return 0;const b=p.board,live=x=>(x.board.armies||[]).filter(a=>(+a.count||0)>0).sort((u,v)=>(+v.count||0)-(+u.count||0));
+  const mine=live(p)[0],ret=x=>live(x).reduce((t,a)=>t+(+a.count||0),0),edge=typeof AI_WAR_EDGE==="number"?AI_WAR_EDGE:0.6;
+  const thr=D.players.some(q=>{if(sameP(q,p)||!seated().includes(q))return false;const war=!!effPair(p.id,q.id).war;
+    if(!war&&(alliedP(p,q)||ret(q)-ret(p)<AI_WAR_CHEST.lead))return false;const o=live(q)[0];if(!o)return false;return !mine||aiWinChance(o,mine)>=edge;});
+  if(!thr)return 0;const r=aiKit(p).retinue||"Levy";try{return Math.max(0,+raiseCost(b,r)||0);}catch(e){return 0;}}
 function aiCashMargin(p){const E=seasonEcon();return E&&nextSeason()===E.bill_season?(+aiSpine(p).cashMargin||0):0;}
 function aiCashOutlook(p,extra,spend){const b=p.board,i0=SEAS_ORDER.indexOf(curSeason()),g0=(+b.treasury||0)-(+spend||0);let g=g0,low=g;
   for(let k=1;k<=SEAS_ORDER.length;k++){const s=SEAS_ORDER[(i0+k)%SEAS_ORDER.length];g+=Math.round(seasonNet(b,s).net||0)-(extra||0);low=Math.min(low,g);if(s==="Winter")break;}
@@ -125,7 +136,7 @@ function aiDoubtMatch(p){const b=p.board,dv=d=>+((b.domains||{})[d])||0;let best
   // a once-only source (Righteous Zealot: one a player each Empire Phase) stops only at the highest value among its holders
   const top={};D.players.forEach(q=>{if(sameP(q,p)||alliedP(p,q))return;epSources(q.board).filter(x=>x.once).forEach(x=>{top[x.src]=Math.max(top[x.src]||0,+((q.board.domains||{})[x.dom])||0);});});
   D.players.forEach(q=>{if(sameP(q,p)||alliedP(p,q))return;
-    epSources(q.board).filter(x=>x.kind==="lower"&&x.side==="doubt").forEach(x=>{const dom=x.dom,n=x.val,th=x.once?top[x.src]:+((q.board.domains||{})[dom])||0;
+    epSources(q.board).filter(x=>x.kind==="lower"&&x.side==="doubt").forEach(x=>{const dom=x.dom,n=x.season?x.val/4:x.val,th=x.once?top[x.src]:+((q.board.domains||{})[dom])||0;
       if(n>=aiSpine(p).matchDoubt&&dv(dom)<th&&th<=SOV&&(!best||n>best.n))best={dom,th,n,why:"stop "+q.name+"'s "+x.src+" (Doubt +"+n+"): match "+dom+" "+th};});});
   return best;}
 // goals in priority order, each a list of Standing steps; the first unmet step (lowest tier first within a goal) is the target
@@ -166,7 +177,7 @@ function aiEraAllows(txt){const ce=ERAS[currentEra()]||{};return Object.keys(ERA
 // a rival worth hurting: at war, outpacing this bot on Edicts, or remembered as hostile
 function aiFoe(p,q){if(effPair(p.id,q.id).war)return "at war";if(alliedP(p,q))return "";
   if(edictTotal(q)>edictTotal(p))return "ahead on Renown ("+edictTotal(q)+" vs "+edictTotal(p)+")";if(aiRel(p,q)<=-3)return "hostile ("+aiRel(p,q)+")";return "";}
-function aiFriend(p,q){const x=effPair(p.id,q.id);return alliedP(p,q)||x.trade||x.nap||aiRel(p,q)>=3;}
+function aiFriend(p,q){const x=effPair(p.id,q.id);return alliedP(p,q)||x.trade||aiRel(p,q)>=3;}
 // gold a Holding makes each turn (flat innate gold) less its upkeep
 // Dec 4 2026: + Upkeep -X off the Winter bill, + Tax +X on each of the seat's tax-paying Settlements (b: the seat's board, default
 // the current one), + AI_HOLD_BAIT[n] (env as JSON, e.g. {"Castle Hall":3000}): extra gold a bot sees in a Holding, for bait tests
@@ -177,6 +188,8 @@ function aiHoldNet(n,b){const r=R[n]||{};let g=0;(r.innate||[]).forEach(a=>{if(a
 // Public Order a Holding moves each turn (flat innate Faith − Doubt); its value in gold for a bot is that × AI_PO_GOLD
 // only its own Faith / Doubt: a clause like "they gain Doubt +1" or "it gains Faith +1 more" is another player's
 function aiHoldPO(n){let v=0;((R[n]||{}).innate||[]).forEach(a=>{if(!a.flat||a.season||a.scale||!/^(Faith|Doubt)\s*\+/i.test(String(a.text||"").trim()))return;if(a.cat==="faith")v+=+a.val||0;if(a.cat==="doubt")v-=+a.val||0;});return v;}
+// Dec 22 2026: a Holding's own Doubt costs little while the seat's Faith income still covers it (Public Order above 0 and not falling with it built)
+function aiDoubtCovered(p,n){const b=p.board,d=aiHoldPO(n);if(d>=0||(+b.po||0)<=0)return false;const m=boardMetrics(b);return (+m.faith||0)-(+m.doubt||0)+poModTotal(b)+d>=0;}
 function aiHoldValue(n){return aiHoldNet(n)+aiHoldPO(n)*(+RC.AI_PO_GOLD||0);}
 // a Build candidate's gold a turn ({net, val}) and the monuments priority of a Monument off the culture's list (59t_ai_board_worth.js: from the board)
 function aiBuildEcon(p,n){return {net:aiHoldNet(n),val:aiHoldValue(n)};}
@@ -198,41 +211,37 @@ function aiTreatyType(p,q){const x=effPair(p.id,q.id),pp=aiProfile(p)||{};
   if(x.war)return aiWarGoing(p,q)?null:"Peace Treaty";   // a war still going its way isn't given up at the first Diplomacy Phase
   if(!x.trade&&hasRoad(p.id)&&hasRoad(q.id)&&aiTend(p).trade>=0.5)return "Trade Agreement";   // a high-Craft seat wants trade first
   if(pp.prowess_coded&&(aiProfile(q)||{}).prowess_coded&&!alliedP(p,q)){
-    if(allianceOK("Military")&&allianceRoom(p,q,"Military"))return "Military Alliance";if(!x.nap)return "Non-Aggression Pact";}
+    if(allianceOK("Military")&&!allyWhyNot(p,q,"Military"))return "Military Alliance";}   // Dec 24 2026: needs their Trade Agreement first, so that is what it offers next
   if(!x.trade&&hasRoad(p.id)&&hasRoad(q.id))return "Trade Agreement";   // Trade Agreement: both need Can Trade
-  if(!x.nap&&!pp.prowess_coded)return "Non-Aggression Pact";
-  if(!alliedP(p,q)&&allianceOK("Defensive")&&allianceRoom(p,q,"Defensive"))return "Defensive Alliance";
+  if(!alliedP(p,q)&&allianceOK("Defensive")&&!allyWhyNot(p,q,"Defensive"))return "Defensive Alliance";
   return null;}
 // a war worth keeping: clearly the stronger side (Retinues), the Treasury holds, and Public Order isn't sliding into the bands that hurt
 // p's best Army against q's best Army (or, with none, q's largest Garrison): p's chance to win (aiWinChance); 0 with no Army
 function aiWarEdge(p,q){const mine=(p.board.armies||[]).filter(a=>(+a.count||0)>0).sort((x,y)=>(+y.count||0)-(+x.count||0))[0];if(!mine)return 0;
   const theirs=(q.board.armies||[]).filter(a=>(+a.count||0)>0).concat(garrisonsOf(q)).sort((x,y)=>(+y.count||0)-(+x.count||0))[0];
   return theirs?aiWinChance(mine,theirs):1;}
-// ---- Demand Tribute between AI seats (the action's text: negotiate terms; agree -> a Non-Aggression Pact or Alliance, the target
+// ---- Demand Tribute between AI seats (the action's text: negotiate terms; agree -> an Alliance, the target
 // picking among the offered terms; refuse -> Declare War at once). The demander asks AI_TRIBUTE_SHARE of the target's Treasury
-// and a Non-Aggression Pact; the target gives in when clearly outmatched or friendly (58_ai_temper.js: by its best force)
+// ... the target gives in when clearly outmatched or friendly (58_ai_temper.js: by its best force)
 const AI_TRIBUTE_SHARE=0.25;
 function aiTributeAsk(o,q){return Math.floor(Math.max(0,+q.board.treasury||0)*AI_TRIBUTE_SHARE/100)*100;}
 function aiTributeYield(q,o){return aiMil(o)>=1.5*Math.max(1,aiMil(q))||aiRel(q,o)>=3;}
 function aiTributeResolve(c){const o=c.o,q=c.q,g=aiTributeAsk(o,q);
   if(aiTributeYield(q,o)){if(g>0){tGold(q.board,-g,"Tribute to "+o.name);tGold(o.board,g,"Tribute from "+q.name);}
-    pairOf(o.id,q.id).nap=true;aiRelAdd(q,o,-1);
-    c.log(q.name+" agrees to "+o.name+"'s terms: "+(g?g.toLocaleString()+" gold and ":"")+"a Non-Aggression Pact");aiNote(q,"Paid tribute to "+o.name+(g?" ("+g.toLocaleString()+")":""));return;}
-  aiRelAdd(q,o,-3);c.log(q.name+" refuses "+o.name+"'s terms ("+(g?g.toLocaleString()+" gold and ":"")+"a Non-Aggression Pact): War");warOn(c,o,q,true);warOnFac(c);}
+    aiRelAdd(q,o,-1);
+    c.log(q.name+" agrees to "+o.name+"'s terms: "+(g?g.toLocaleString()+" gold":"nothing"));aiNote(q,"Paid tribute to "+o.name+(g?" ("+g.toLocaleString()+")":""));return;}
+  aiRelAdd(q,o,-3);c.log(q.name+" refuses "+o.name+"'s terms ("+(g?g.toLocaleString()+" gold":"nothing")+"): War");warOn(c,o,q,true);warOnFac(c);}
 // ---- Negotiate (Diplomacy Phase) between AI seats: gold for a Treaty. aiNegPrice = what q wants from p for it;
 // aiNegOffer = what p will pay (null: not worth buying); aiNegAccept = q's answer to {treaty, gold, payer}
 function aiNegPrice(q,p,t){const e=aiWarEdge(q,p);
   if(t==="Peace Treaty")return 3000+Math.round(10000*Math.max(0,e-0.5)/100)*100;          // the side winning the war wants more
-  if(t==="Non-Aggression Pact")return 2000+Math.round(6000*Math.max(0,e-0.5)/100)*100;
   return 1000;}
 function aiNegOffer(p,q,t){const g=+p.board.treasury||0,x=effPair(p.id,q.id),need=t==="Peace Treaty"?(x.war&&!aiWarGoing(p,q)?0.4:0)
-    :t==="Non-Aggression Pact"?(aiMil(q)>1.2*aiMil(p)&&aiWarThreat(p)>=0.6?0.25:0):t==="Trade Agreement"?(!aiCashOutlook(p).ok?0.1:0):0;
+    :t==="Trade Agreement"?(!aiCashOutlook(p).ok?0.1:0):0;
   if(!need)return null;const price=aiNegPrice(q,p,t);return price<=g*need?price:null;}
 function aiNegAccept(q,p,terms){const t=terms.treaty,b=aiTreatyAccept(q,p,t);if(b.ok)return b;
-  if(/hostile|distrusts|already in an Alliance|needs Can Trade|keeps to itself|no Pacts/.test(b.why||""))return b;
+  if(/hostile|distrusts|already in an Alliance|needs Can Trade|keeps to itself/.test(b.why||""))return b;
   const pr=aiNegPrice(q,p,t);return (+terms.gold||0)>=pr?{ok:true,why:"paid "+(+terms.gold).toLocaleString()+" for it"}:{ok:false,why:"wants "+pr.toLocaleString()+" for a "+t};}
-// a Non-Aggression Pact partner this seat ends its Pact with in the Diplomacy Phase, to make war after the Truce (58_ai_temper.js)
-function aiNapBreak(p){return null;}
 function aiWarGoing(p,q){return aiMil(p)>=aiMil(q)*(1.3-0.3*aiTend(p).Prowess)&&aiCashOutlook(p).ok&&(+p.board.po||0)>-4&&aiBanditThreat(p)<0.6;}
 // would AI q accept `type` from p? Reasons: desire for war, income from trade, like-minded cultures, memory
 function aiTreatyAccept(q,p,type){const dq=aiDoms(q),rel=aiRel(q,p),like=aiLike(q,p),wantsWar=(aiProfile(q)||{}).prowess_coded&&aiMil(q)>aiMil(p);
@@ -241,18 +250,14 @@ function aiTreatyAccept(q,p,type){const dq=aiDoms(q),rel=aiRel(q,p),like=aiLike(
   if(type==="Trade Agreement"){if(!hasRoad(p.id)||!hasRoad(q.id))return {ok:false,why:"needs Can Trade"};if(dq.some(d=>d==="Industry"||d==="Piety"))return {ok:true,why:"trade income"};
     if(!aiCashOutlook(q).ok)return {ok:true,why:"needs income"};if(dq.includes("Cunning"))return edictTotal(p)>edictTotal(q)?{ok:false,why:p.name+" is ahead"}:{ok:true,why:"useful for now"};
     return {ok:true,why:like?"like-minded":"trade income and Influence"};}   // trade pays both sides (gold, Influence per Trade Partner)
-  if(type==="Non-Aggression Pact")return wantsWar?{ok:false,why:"wants war with weaker "+p.name}:{ok:true,why:"safety"};
-  if(type==="Military Alliance"||type==="Defensive Alliance"){if(diplo().member[topSuz(q.id)])return {ok:false,why:"already in an Alliance"};
+  if(type==="Military Alliance"||type==="Defensive Alliance"){if(!allyPlan(p,q,type))return {ok:false,why:"already in an Alliance"};
     if(like||rel>=3)return {ok:true,why:like?"like-minded":"trusted ("+rel+")"};
     if(dq.includes("Cunning")&&aiMil(p)>aiMil(q))return {ok:true,why:"side with the stronger"};return {ok:false,why:"no reason to ally"};}
   return {ok:false,why:"unknown treaty"};}
 function aiApplyTreaty(p,q,type){const x=pairOf(p.id,q.id),d=diplo();
   if(type==="Peace Treaty"){x.war=false;x.sacredWar=false;x.truce=TRUCE_LEN;peaceEndSieges(p,q);}
   else if(type==="Trade Agreement")x.trade=true;
-  else if(type==="Non-Aggression Pact")x.nap=true;
-  else{const t=type.split(" ")[0];let g=d.member[topSuz(p.id)];
-    if(!g||(d.alliances[g]||{}).type!==t){let n=1;while(d.alliances[String(n)])n++;g=String(n);d.alliances[g]={type:t};d.member[topSuz(p.id)]=g;}
-    d.member[topSuz(q.id)]=g;}
+  else allyJoin(p,q,type);
   aiRelAdd(p,q,2);aiRelAdd(q,p,2);}
 
 // ---- Armies: outfit with the best Retinue and gear unlocked (AI_MUSTER); offensive = 2H, defensive = 1H + Shield ----
@@ -263,24 +268,42 @@ function aiImportY(rules,toks){if(toks.some(t=>rules.home.has(t)))return 0;retur
 // Shield, a 2H weapon without one) is scored by its chance against this Era's Bandit Army at full strength (aiWinChance) and the best
 // one is taken; the culture's troop preference (aiTroopRank) only breaks ties. Armour: the best Save unlocked. Was: preferred
 // Retinue first (a "Warriors, Levies" culture kept Levies with Oathsworn Knights unlocked) and 1H-only unless Prowess / at war.
+// the short gear list (RENOWN_TIER_GEAR=1): the best weapon, Shield and Ranged Weapon the seat may Equip, by the combat lab's win rates (TIER_GEAR_WORTH)
+const NG=!!(DATA.rulesConst||{}).TIER_GEAR;
+function ngBest(u){const st=unlockedShieldTiers(u),T=(DATA.rulesConst||{}).TIER_GEAR_WORTH||{},rg=u.set.has("dual-equip");let b={weapon:"Farm Tools",shield:"None",ranged:"None",v:0};
+  for(const k in T){const [w,s,r]=k.split("|");if(!(T[k]>b.v))continue;
+    if(w!=="Farm Tools"&&!u.anyTier.has(w)&&!(EQ.weapons[w]&&u.wTiers.has(EQ.weapons[w].tier)&&!/^(Cavalry Spear|Lance)$/.test(w)))continue;if(s&&!(u.shields&&EQ.shields[s]&&st.has(EQ.shields[s].tier)))continue;
+    if(r&&(!u.rangedUnl.has(r)||(w!=="Farm Tools"&&!rg)))continue;b={weapon:w,shield:s||"None",ranged:r||"None",v:+T[k]};}
+  return b;}
+const NG_C={};
+function ngU(p){const k=withBoard(p.board,()=>Object.keys(PC).filter(n=>PC[n]>0).sort().join(","));let c=NG_C[p.id];
+  if(!c||c.k!==k)c=NG_C[p.id]={k,u:withBoard(p.board,()=>armyUnlocks(computeEarned(new Set(Object.keys(PC))).earned))};return c.u;}
+// what Holding n would add to the seat's gear: a better weapon set, armour or Retinue ("" = nothing)
+function ngGain(p,n){const src=ARMYSRC[n],u=ngU(p),out=[],L=[].concat(src.innate||[],src.mastery||[]).map(String),of=x=>L.filter(t=>t.startsWith(x)).map(t=>t.slice(x.length));
+  const v=Object.assign({},u,{anyTier:new Set([...u.anyTier,...of("anytier:")]),wTiers:new Set([...u.wTiers,...of("tier:")]),rangedUnl:new Set([...u.rangedUnl,...of("ranged:")]),shields:u.shields||L.includes("tier:Shields"),
+    shieldByTier:u.shieldByTier||of("shield:").length>0,shieldTiers:new Set([...u.shieldTiers,...of("shield:")]),set:new Set([...u.set,...L])}),a=ngBest(u),b=ngBest(v);
+  if(b.v>a.v)out.push([b.ranged,b.weapon,b.shield].filter(x=>x!=="None"&&x!=="Farm Tools").join(" + "));
+  const sv=S=>Math.min(...[...S].map(k=>+(EQ.armors[k]||{}).save||99)),mine=sv(u.armors);
+  of("armor:").forEach(t=>Object.keys(EQ.armors).forEach(k=>{if(EQ.armors[k].tier===t&&+EQ.armors[k].save<mine)out.push(k);}));
+  const rc=x=>+((EQ.retinues[x]||{}).cost)||0,top=Math.max(...[...u.retinues].map(rc));of("retinue:").forEach(r=>{if(rc(r)>top)out.push(r);});return out.join(", ");}
 const AI_KIT_C={};
 function aiKit(p){const key=[tTurn(),currentEra(),withBoard(p.board,()=>Object.keys(PC).sort().join(",")),Math.round(yearBase(p.board)||0)].join("|"),c=AI_KIT_C[p.id];
-  if(c&&c.key===key)return Object.assign({},c.v);
+  if(c&&c.key===key)return sgAiKit(p,Object.assign({},c.v));
   const v=withBoard(p.board,()=>{const have=new Set(Object.keys(PC)),u=armyUnlocks(computeEarned(have).earned),T=EQ.tiers||[],ti=t=>t==null?-1:T.indexOf(t);
   // the bot takes an imported piece only while its per-turn net (yearBase) covers that piece's import Supply
   const IR=importRules(),net=IR.imp.length?(yearBase(p.board)||0):0,impOK=toks=>{const y=aiImportY(IR,toks);return !(y>0)||y<=net;};
   const rets=Object.keys(EQ.retinues).filter(n=>u.retinues.has(n)&&impOK(["retinue:"+n]));if(!rets.length)rets.push("Levy");
   const wOK=n=>{const it=EQ.weapons[n];return !EQ.prof2hOf[n]&&(tierOK(it.tier,u.wTiers)||u.anyTier.has(n))&&reqMet(it,u)&&weaponUnlockMet(n,u)&&lanceOnlyOK(n,u,true)&&impOK(["tier:"+it.tier,"anytier:"+n]);},is2H=n=>(EQ.weapons[n].tags||[]).includes("2H");
-  const W=Object.keys(EQ.weapons).filter(wOK);if(!W.length)W.push("Farm Tools");
+  const ng=NG?ngBest(u):null,W=ng?[ng.weapon]:Object.keys(EQ.weapons).filter(wOK);if(!W.length)W.push("Farm Tools");
   const armor=Object.keys(EQ.armors).filter(n=>n==="Cloth"||(u.armors.has(n)&&impOK(["armor:"+EQ.armors[n].tier]))).sort((a,b)=>((+EQ.armors[a].save||99)-(+EQ.armors[b].save||99))||((EQ.tiers||[]).indexOf(EQ.armors[b].tier)-(EQ.tiers||[]).indexOf(EQ.armors[a].tier)))[0]||"Cloth";   // ties: the higher Tier (Articulated Plate over Full Plate, Dec 18 2026)
-  const st=unlockedShieldTiers(u),bestSh=(Object.keys(EQ.shields).filter(k=>k!=="null"&&u.shields&&tierOK(EQ.shields[k].tier,st)&&impOK(["shield:"+EQ.shields[k].tier]))
+  const st=unlockedShieldTiers(u),bestSh=ng?ng.shield:(Object.keys(EQ.shields).filter(k=>k!=="null"&&u.shields&&tierOK(EQ.shields[k].tier,st)&&impOK(["shield:"+EQ.shields[k].tier]))
     .sort((a,b)=>(+EQ.shields[b].save_bonus||0)-(+EQ.shields[a].save_bonus||0)||ti(EQ.shields[b].tier)-ti(EQ.shields[a].tier))[0]||"None");
   const ref=aiBanditRef(),full=+EQ.army_max||25;let best=null;
-  rets.forEach(r=>W.forEach(w=>{const sh=is2H(w)?"None":bestSh,k={retinue:r,weapon:w,armor,shield:sh,count:full},sc=aiWinChance(k,ref);
+  rets.forEach(r=>W.forEach(w=>{const sh=is2H(w)?"None":bestSh,k={retinue:r,weapon:w,armor,shield:sh,ranged:ng?ng.ranged:"None",count:full},sc=aiWinChance(k,ref);
     const better=!best||sc>best.sc+1e-6||(Math.abs(sc-best.sc)<=1e-6&&(aiTroopRank(p,r)<aiTroopRank(p,best.k.retinue)||(aiTroopRank(p,r)===aiTroopRank(p,best.k.retinue)&&(+EQ.retinues[r].cost||0)>(+EQ.retinues[best.k.retinue].cost||0))));
     if(better)best={k,sc};}));
-  const k=best.k;return {retinue:k.retinue,weapon:k.weapon,armor,shield:k.shield,ranged:"None",off:is2H(k.weapon)};});
-  AI_KIT_C[p.id]={key,v};return Object.assign({},v);}
+  const k=best.k;return {retinue:k.retinue,weapon:k.weapon,armor,shield:k.shield,ranged:k.ranged,off:is2H(k.weapon)};});
+  AI_KIT_C[p.id]={key,v};return sgAiKit(p,Object.assign({},v));}
 // strength of Retinue n in the seat's kit: its chance against this Era's Bandit Army at full strength
 function aiRetStrength(p,n){const k=aiKit(p);return aiWinChance({retinue:n,weapon:k.weapon,armor:k.armor,shield:k.shield,count:+EQ.army_max||25},aiBanditRef());}
 // a newly raised Army (not yet outfitted) takes the kit; its Endurance starts at the new Retinue's
@@ -290,13 +313,17 @@ function aiGearRank(kind,n){const T=EQ.tiers||[],ti=t=>t==null?-1:T.indexOf(t);
   const sh=EQ.shields[n==="None"?"null":n]||{};return n==="None"?-1:(+sh.save_bonus||0)*100+ti(sh.tier);}
 // a newly raised Army takes the full kit (its Retinue, Endurance and upkeep included); an existing Army is re-equipped whenever
 // better gear of its kind is unlocked — weapon, armour and Shield only, never its Retinue type, and never mid-Battle
-function aiOutfit(p){let n=0,PV=null;const B=battle(),inBattle=a=>!!B.id&&["A","B"].some(X=>B[X]&&String(B[X].pid)===String(p.id)&&String(B[X].aid)===String(a.id));
-  (p.board.armies||[]).forEach(a=>{if(inBattle(a))return;const k=aiKit(p);if(!a.aiKit&&PT(p).aiRaiseRet&&EQ.retinues[PT(p).aiRaiseRet])k.retinue=PT(p).aiRaiseRet;const rt=EQ.retinues[k.retinue]||{};
+// Dec 24 2026 (designer): with an Equip step (EQUIP_PHASE) only in the Empire Phase; an Army raised later has the kit all of them share
+function aiOutfit(p){if(equipOn()&&!setupOn()&&tPhase()!=="empire"&&p.board.eqKit)return 0;let n=0,PV=null;const B=battle(),inBattle=a=>!!B.id&&["A","B"].some(X=>B[X]&&String(B[X].pid)===String(p.id)&&String(B[X].aid)===String(a.id));
+  // Dec 23 2026 (designer): one Retinue type for all its Armies and Garrisons, changed for all at once, not during its Battle
+  const one=oneRet(p.board);if(one&&!["A","B"].some(X=>B.id&&B[X]&&String(B[X].pid)===String(p.id))){const r=aiKit(p).retinue;
+    if(r&&EQ.retinues[r]&&(r!==one||(p.board.armies||[]).some(a=>a.retinue!==r))){setOneRet(p.board,r);n++;if(r!==one)aiNote(p,"Retinue type: "+one+" → "+r);}}
+  (p.board.armies||[]).forEach(a=>{if(inBattle(a))return;const k=aiKit(p);if(one)k.retinue=oneRet(p.board);else if(!a.aiKit&&PT(p).aiRaiseRet&&EQ.retinues[PT(p).aiRaiseRet])k.retinue=PT(p).aiRaiseRet;const rt=EQ.retinues[k.retinue]||{};
     if(!a.aiKit){Object.assign(a,{retinue:k.retinue,weapon:k.weapon,armor:k.armor,shield:k.shield,ranged:k.ranged,aiKit:k.off?"offensive":"defensive"});
       if(!(+a.count>0)||a.endurance==null||(+a.endurance||0)<(+rt.endurance||0))a.endurance=+rt.endurance||a.endurance;a.upkeep=+rt.cost||a.upkeep;n++;retinueSwapCharge(p.board,a);
       aiNote(p,(a.label||("Army "+a.id))+" outfitted ("+a.aiKit+"): "+[k.retinue,k.weapon,k.armor,k.shield!=="None"?k.shield:""].filter(Boolean).join(", "));return;}
     const up=[];
-    // Mustering (Nov 27 2026): an Army within your Province may change equipment (not in a Battle); a dearer Retinue type pays the
+    // Mustering (Nov 27 2026): an Army in your Reach may change equipment (not in a Battle); a dearer Retinue type pays the
     // Muster-cost difference. Outside the Province only an active Muster Timer allows a Retinue change (Muster's text)
     const inProv=(()=>{if(!mapState().grid)return true;const h=armyHex(p,a);return !h||(PV||(PV=provinceOf(p))).has(h);})(),mustering=!!(a.muster&&a.muster.n>0);
     // while it has an active Muster Timer an Army may change its Retinue type, paying the difference (Muster's text): to the
@@ -305,23 +332,44 @@ function aiOutfit(p){let n=0,PV=null;const B=battle(),inBattle=a=>!!B.id&&["A","
     // difference now and the higher Supply from then on, and the Treasury must stay above 0 through next Winter. Nov 27 2026: the
     // rules now give every player this, within their Province (or with an active Muster Timer)
     if((inProv||mustering)&&k.retinue!==a.retinue&&EQ.retinues[k.retinue]&&aiRetStrength(p,k.retinue)>aiRetStrength(p,a.retinue)){
-      const paid=+a.paidSupply||musterSupply(p.board,{retinue:a.retinue}),diff=Math.max(0,musterSupply(p.board,{retinue:k.retinue})-paid);
-      const nrt=EQ.retinues[k.retinue]||{},more=Math.max(0,(+nrt.cost||0)-(+((EQ.retinues[a.retinue]||{}).cost)||0));
+      const paid=+a.paidSupply||musterSupply(p.board,{retinue:a.retinue}),diff=eraArmyCost()!=null?0:Math.max(0,musterSupply(p.board,{retinue:k.retinue})-paid);   // Dec 20 2026: changing Retinue type is free
+      const nrt=EQ.retinues[k.retinue]||{},more=eraArmyCost()!=null?0:Math.max(0,(+nrt.cost||0)-(+((EQ.retinues[a.retinue]||{}).cost)||0));   // Dec 20 2026: Era Army cost, no difference
       if(diff<=(+p.board.treasury||0)&&aiCashOutlook(p,more,diff).low>=0){const was=a.retinue;a.retinue=k.retinue;a.upkeep=+nrt.cost||a.upkeep;
         if(diff)tGold(p.board,-diff,"Retinue upgrade: "+(a.label||("Army "+a.id))+" → "+k.retinue+" (difference)");a.paidSupply=paid+diff;
         up.push(was+" → "+k.retinue+(diff?" (pays "+diff.toLocaleString()+")":""));}}
+    if(NG){const G=["weapon","armor","shield","ranged"].filter(x=>(a[x]||"None")!==k[x]);if(G.length){G.forEach(x=>{a[x]=k[x];});a.weapon2h="None";a.ranged2="None";up.push(G.map(x=>k[x]).filter(x=>x!=="None").join(", ")||"no Shield");}
+      if(up.length){n++;aiNote(p,(a.label||("Army "+a.id))+" re-equipped: "+up.join(", "));}return;}   // equipment is chosen at the start of each Battle: the best it may Equip, wherever it is
     if(!inProv){if(up.length){n++;aiNote(p,(a.label||("Army "+a.id))+" re-equipped: "+up.join(", "));}return;}   // weapon / armour / Shield: only within the Province
     if(aiGearRank("weapon",k.weapon)>aiGearRank("weapon",a.weapon)){a.weapon=k.weapon;up.push(k.weapon);}
     if(aiGearRank("armor",k.armor)>aiGearRank("armor",a.armor)){a.armor=k.armor;up.push(k.armor);}
     if(k.shield!==a.shield&&(k.shield==="None"?(EQ.weapons[a.weapon]||{}).tags&&EQ.weapons[a.weapon].tags.includes("2H"):aiGearRank("shield",k.shield)>aiGearRank("shield",a.shield))){a.shield=k.shield;up.push(k.shield==="None"?"no Shield (2H)":k.shield);}
     if(up.length){n++;aiNote(p,(a.label||("Army "+a.id))+" re-equipped: "+up.join(", "));}});
+  // Dec 23 2026 (designer): Garrisons use the Retinue types and equipment Armies use
+  if((DATA.rulesConst||{}).GARRISON_GROWS&&hasGarrisons(p.board)&&!["A","B"].some(X=>B.id&&B[X]&&String(B[X].pid)===String(p.id)&&String(B[X].aid||"").startsWith("g:"))){
+    const k=aiKit(p),g=garrisonGear(p.board),G=(one?[]:["retinue"]).concat(["weapon","armor","shield","ranged"]).filter(x=>(g[x]||"None")!==(k[x]||"None"));
+    if(G.length){G.forEach(x=>{g[x]=k[x]||"None";});garrisonsOf(p);n++;aiNote(p,"Garrisons equipped: "+[k.retinue,k.weapon,k.ranged,k.armor,k.shield].filter(x=>x&&x!=="None").join(", "));}}
   return n;}
 // ---- Armies: Move like a Bandit Army (Battle > Lay Siege > March), toward Bandits and players at war ----
 function aiMoveTargets(p){const M=mapState(),own=terrOwners(),T=Object.keys(M.camps||{}).filter(k=>!M.camps[k].out).map(k=>({k,n:+M.camps[k].n||0,mine:!!(own[k]&&own[k].has(String(p.id))),why:(banArmyAt(M.camps[k].n)?"Bandit Army":"Bandit Camp")+" ("+(+M.camps[k].n||0)+") @ "+k}));
-  Object.keys(M.cells).forEach(k=>{const c=M.cells[k],q=cellPlayer(c);if(q&&!sameP(q,p)&&effPair(p.id,q.id).war)T.push({k,why:q.name+(c.type==="Army"?"'s Army":"'s Settlement")});});return T;}
+  // Dec 21 2026: no Settlement it can't Lay Siege to (siegeBlocked: a Hamlet, or one already under a Siege, Capture or Sack Timer).
+  // batch_dec21e: 59% of "no Army can reach a target" at war were Armies beside their own Siege (the Vassalize agenda keeps only the
+  // enemy capital), the rest mostly beside a Hamlet or a Settlement already taken
+  Object.keys(M.cells).forEach(k=>{const c=M.cells[k],q=cellPlayer(c);if(q&&c.type!=="Army"){const cs=cellSett(k);if(cs.s&&siegeBlocked(q.id,cs.s.id))return;}
+    if(q&&!sameP(q,p)&&effPair(p.id,q.id).war)T.push({k,why:q.name+(c.type==="Army"?"'s Army":"'s Settlement"),army:c.type==="Army"?{pid:String(q.id),aid:String(c.aid)}:null});});return T;}
 function aiMovable(p){return (p.board.armies||[]).filter(a=>(+a.endurance||0)>0&&!(a.muster&&a.muster.n>0)&&!armyHeld(p,a)&&armyHex(p,a)&&(+a.count||0)>0);}
 // an Army hunts only at full strength (Muster to EQ.army_max first) and only engages what it outnumbers
 const aiFull=a=>(+a.count||0)>=(+EQ.army_max||25);
+// fit to Lay Siege or march on a war target: full, a Prowess culture's 15+, or (Dec 21 2026, designer: at war, Armies should fight)
+// huntMin+ Retinues that should beat every war enemy's biggest live Army and the Garrison of the Settlement it would besiege
+// (aiWinChance AI_WAR_FIT.win+). batch_dec20d: "no Army can reach a target" 1,234 times in wars, mostly an Army beside its target
+// short of 25 (15) after a Bandit fight on the way, with no Muster in the field. Knob: AI_WAR_FIT (env as JSON; {"on":0} = off).
+const AI_WAR_FIT=Object.assign({on:1,win:0.5},globalThis.AI_WAR_FIT_OVERRIDE||{});
+function aiWarFit(p,a,t){if(aiFull(a)||((aiProfile(p)||{}).prowess_coded&&(+a.count||0)>=15))return true;
+  if(!AI_WAR_FIT.on||(+a.count||0)<aiSpine(p).huntMin)return false;
+  const foes=D.players.filter(q=>!sameP(q,p)&&effPair(p.id,q.id).war);if(!foes.length)return false;
+  const O=foes.map(q=>(q.board.armies||[]).filter(x=>(+x.count||0)>0).sort((x,y)=>(+y.count||0)-(+x.count||0))[0]).filter(Boolean);
+  if(t&&t.tp!=null){const q=pById(t.tp),g=q&&garrisonOf(q,t.sid);if(g&&(+g.count||0)>0)O.push(g);}
+  return O.every(o=>aiWinChance(a,o)>=AI_WAR_FIT.win);}
 // ---- opening spine (AI_SPINE): the rules a strong opening follows, each a knob so it can be loosened ----
 //   engage     (unused since Nov 24: winHunt) fight value an Army needed before it attacked
 //   winHunt    chance to win (aiWinChance) an Army needs before it attacks; winDefend the same to fight a threat to home
@@ -330,27 +378,28 @@ const aiFull=a=>(+a.count||0)>=(+EQ.army_max||25);
 //   huntMin    Retinues an Army needs before it hunts (it need not be full)
 //   faithPO    while Bandit camps are out and Public Order is at or below this, Faith Holdings serve the faith priority fully
 //   expandGold (unused since Nov 24 2026: Settle / Expand need no Rising Industry)
-//   matchDoubt a rival's "lower Domain value gains Doubt" effect this strong a turn is matched with Domain Points
+//   matchDoubt a rival's "lower Domain value gains Doubt" effect this strong a turn is matched with Domain Points (a Season-only one counts a quarter)
 //   defend     a Bandit Army this many hexes from one of the seat's Settlements is met before any hunt (0 = off)
-//   books      1 = an Insolvent seat cuts as the rules order it (Disband Armies, then Shutter) and restores what it can pay
 //   pillageEngage  fight value an Army needs to Battle a Bandit Army Pillaging one of the seat's Settlements
 //   retire     1 = raise Armies of a better Retinue as it unlocks and disband the weakest once the new one is full
 //   gearWin    (Nov 25 2026) chance a full Army in the seat's best kit should have against this Era's Bandit Army: below it the gear
 //              climb (aiGearNeed) switches on. Was measured against winHunt (0.2), so the climb almost never switched on
 //   huntFull   1 = an Army hunts Bandits only at full strength, except camps half its size or smaller (clean-up)
-const AI_SPINE_DEF={engage:1.3,winHunt:0.2,winDefend:0.35,cashMargin:2000,huntMin:10,faithPO:0,expandGold:4000,matchDoubt:2,defend:4,books:1,pillageEngage:0.6,retire:1,gearWin:0.6,huntFull:1};
+const AI_SPINE_DEF={engage:1.3,winHunt:0.2,winDefend:0.35,cashMargin:2000,huntMin:10,faithPO:0,expandGold:4000,matchDoubt:2,defend:4,pillageEngage:0.6,retire:1,gearWin:0.6,huntFull:1};
 function aiSpine(p){return Object.assign({},AI_SPINE_DEF,RC.AI_SPINE||{},globalThis.AI_SPINE_OVERRIDE||{},aiSeatKnobs(p,"spine"));}
 // fight value of Army a against Army b: Lanchester square law on expected casualties per Skirmish. Each side's rate is its
 // front line (10 at most) × chance to Strike (to-Strike after the target's Shielded, less Hook) × chance the target's Save
 // fails (armour after AP and Shield bonus), scaled by its whole size. Above 1 = a favours itself.
 // the weapon profile actually swung: a "2H…" name (a Bandit loadout's 2HBastard) is its weapon's 2H profile, as is a weapon with b2h set
 function aiKitOf(a){const n0=a.weapon||"Farm Tools",base=EQ.prof2hOf[n0]||n0,two=!!EQ.prof2hOf[n0]||(!!a.b2h&&!!prof2h(base));
-  return {ret:a.retinue||"Levy",w:base,wo:(two?prof2h(base):EQ.weapons[base])||{},ar:a.armor||"Cloth",sh:a.shield&&a.shield!=="None"&&!two?a.shield:"null",n:+a.count||0};}
+  return {ret:a.retinue||"Levy",w:base,wo:((SG||NG)&&n0==="Farm Tools"&&a.ranged&&a.ranged!=="None"&&EQ.ranged[a.ranged])||(two?prof2h(base):EQ.weapons[base])||{},ar:a.armor||"Cloth",sh:a.shield&&a.shield!=="None"&&!two?a.shield:"null",n:+a.count||0,fl:aiProofOf(a)};}
+// Proof X (Dec 23 2026): the Save floor an Army's Holdings give it (0 = none); versions without PROOF read Articulated off the armor
+function aiProofOf(a){const RC=DATA.rulesConst||{};if(!RC.PROOF)return 0;const t=aiWinSide(a).tok;return t.has(RC.ARTICULATED)?+RC.ARTICULATED_SAVE:t.has(RC.GUSSETED)?(BT.faces||10):0;}
 function aiHitRate(x,y){const r=EQ.retinues[x.ret]||{},w=x.wo||EQ.weapons[x.w]||{},ys=EQ.shields[y.sh]||{},F=BT.faces||10;
   const tag=(L,re)=>{for(const t of L||[]){const m=String(t).match(re);if(m)return m[1]!=null?+m[1]:1;}return 0;};
-  const shielded=tag(ys.tags,/^Shielded(?: (\d+))?$/),hook=(ys.tags||[]).includes("Immune Hook")?0:tag(w.tags,/^Hook (\d+)$/);
+  const shielded=(ys.tags||[]).includes("Shielded")?+BT.shielded||1:tag(ys.tags,/^Shielded (\d+)$/),hook=(ys.tags||[]).includes("Immune Hook")?0:tag(w.tags,/^Hook (\d+)$/);
   const toHit=Math.min(F,(+r.to_hit||6)+Math.max(0,shielded-hook));
-  const yA=EQ.armors[y.ar]||{},RCx=DATA.rulesConst||{},need0=(+yA.save||F)-(+w.ap||0)-(+ys.save_bonus||0),need=RCx.ARTICULATED&&(yA.tags||[]).includes(RCx.ARTICULATED)?Math.min(need0,+RCx.ARTICULATED_SAVE||8):need0;   // Articulated: Save floor           // AP is negative: it raises what the Save needs
+  const yA=EQ.armors[y.ar]||{},RCx=DATA.rulesConst||{},need0=(+yA.save||F)-(+w.ap||0)-(+ys.save_bonus||0),need=y.fl&&!(w.tags||[]).includes(RCx.NEGATE_GUSSETED)?Math.min(need0,y.fl):RCx.ARTICULATED&&(yA.tags||[]).includes(RCx.ARTICULATED)?Math.min(need0,+RCx.ARTICULATED_SAVE||8):need0;   // Articulated: Save floor           // AP is negative: it raises what the Save needs
   return Math.max(0,Math.min(1,(F+1-toHit)/F))*(1-Math.max(0,Math.min(1,(F+1-need)/F)));}
 function aiFightValue(a,b){const x=aiKitOf(a),y=aiKitOf(b),fx=Math.min(x.n,10),fy=Math.min(y.n,10);
   return (aiHitRate(x,y)*fx*x.n+1e-9)/(aiHitRate(y,x)*fy*y.n+1e-9);}
@@ -368,7 +417,7 @@ function aiHuntOk(a,B){if(!aiBeats(a,B))return false;const p=aiArmyOwner(a);if(!
 function aiBeats(a,B){const o=B&&sideArmy(B).a,p=aiArmyOwner(a);if(!o||!(+o.count>0))return !!o;return (+a.count||0)>=aiSpine(p).huntMin&&aiWinChance(a,o)>=aiSpine(p).winHunt;}
 // gold cost of an action, read from its Cost text ("4000 gold")
 // a once-per-phase "you may instead perform …" (Master Conspirator) this seat already used this turn
-function aiInstUsed(p,E,a){const f=pfInsteadSrc(E,a),k=aiPicked(p);return !!(f&&f.once&&((p.board.instUsed||{})[f.src]===tTurn()||k.inst[f.src]));}
+function aiInstUsed(p,E,a){const f=pfInsteadSrc(E,a),k=aiPicked(p);return !!(f&&f.once&&(instSpent(p,f,E)||(k.inst[f.src]&&!(f.every&&k.inst[f.src]===envRoot(E)))));}
 // what this seat already chose this turn: once-per-phase "instead" sources, Settlements it raises an Army in
 function aiPicked(p){const x=PT(p).aiPick;return x&&x.t===tTurn()?x:{inst:{},raise:[],wards:0};}
 // a Build that takes a Ward (one that rides another Holding takes none)
@@ -446,9 +495,7 @@ function aiDefend(p){const T=aiHomeThreats(p),keep=new Set();if(!T.length)return
       const d0=hexDist(hk(k),hk(t.sk)),c=D_.filter(d=>!d.engage&&!d.enter).sort((x,y)=>hexDist(hk(x.h),hk(t.sk))-hexDist(hk(y.h),hk(t.sk))||x.cost-y.cost)[0];
       if(c&&hexDist(hk(c.h),hk(t.sk))<d0&&aiMoveTo(p,a,c.h))return {msg:nm(a)+" → "+c.h+": back to defend "+t.sk,keep};}}
   return {msg:"",keep};}
-// ---- Insolvency & Bankruptcy (RULES), as the seat's player does it: while the Treasury is below 0 and the books don't balance (base
-// income short of costs), Disband Armies one at a time, cheapest Supply first; then set pieces Shuttered — Wonders, Monuments,
-// Infrastructure, non-Natural Holdings, highest Upkeep first. A Shuttered piece comes back once the Treasury and income pay for it.
+// an AI seat Disbands an Army (Insurrection, retire, thin)
 function aiDisband(p,a){const M=mapState();Object.keys(M.cells).forEach(k=>{const c=M.cells[k];if(c.type==="Army"&&String(c.player)===String(p.id)&&String(c.aid)===String(a.id))delete M.cells[k];});
   p.board.armies=(p.board.armies||[]).filter(x=>x!==a);D.bqueue=bq().filter(o=>![o.A,o.B].some(s=>s&&String(s.pid)===String(p.id)&&String(s.aid)===String(a.id)));}
 // retire: once an Army of a better Retinue is at full strength, the weakest-Retinue Army is disbanded (its Supply pays for the new one);
@@ -459,29 +506,8 @@ function aiRetire(p){if(!+aiSpine(p).retire)return 0;const b=p.board,A=(b.armies
   if(A.some(a=>a!==weak&&rc(a)>rc(weak)&&aiFull(a))&&A.length>=2){aiDisband(p,weak);aiNote(p,"Retire "+(weak.label||("Army "+weak.id))+" ("+weak.retinue+"): replaced by a full Army of a better Retinue");return 1;}
   const best=aiKit(p).retinue,capA=withBoard(b,()=>eraCap("armies"));
   if(capA!=null&&(b.armies||[]).length>=capA&&(+((EQ.retinues[best]||{}).cost)||0)>rc(weak)&&!A.some(a=>a.retinue===best)&&!aiHomeThreats(p).length
-     &&aiCashOutlook(p,(+((EQ.retinues[best]||{}).cost)||0)-rc(weak)).ok){aiDisband(p,weak);aiNote(p,"Retire "+(weak.label||("Army "+weak.id))+" ("+weak.retinue+") to raise "+best+" (Army cap)");return 1;}
+     &&aiCashOutlook(p,eraArmyCost()!=null?0:(+((EQ.retinues[best]||{}).cost)||0)-rc(weak)).ok){aiDisband(p,weak);aiNote(p,"Retire "+(weak.label||("Army "+weak.id))+" ("+weak.retinue+") to raise "+best+" (Army cap)");return 1;}
   return 0;}
-// Insolvency (RULES › Insolvency & Bankruptcy), automatic for every seat (Dec 1 2026; was AI only): while the Treasury is below 0,
-// Disband Armies cheapest Supply first, then Shutter Wonders → Monuments → Infrastructure → Holdings (highest Upkeep first) until the
-// books balance; once no longer Insolvent, restore Shuttered pieces cheapest first as the Treasury and the year's net allow.
-// note(msg): where each cut / restore is reported. b.booksLog keeps them for the board flag.
-function aiBooks(p){if(!+aiSpine(p).books)return 0;return booksAuto(p,m=>aiNote(p,m));}
-function booksAuto(p,note){const b=p.board,base=()=>Math.round(yearBase(b)||0);let n=0;
-  const say=m=>{note(m);b.booksLog=(b.booksLog||[]).concat([{t:tTurn(),m}]).slice(-8);};
-  if((+b.treasury||0)>=0&&!Object.keys(b.ishut||{}).length&&!(b.placed||[]).some(x=>x.shut))return 0;   // nothing owed, nothing Shuttered
-  const pieces=()=>withBoard(b,()=>{itm();const L=[],freeT=noUpkeepTiers();
-    Object.keys(S.wonders||{}).forEach(k=>L.push({g:0,k,up:(WON[k]||{}).upkeep||0,on:infraOn(k),shut:!!S.ishut[k],set:v=>{if(v)S.ishut[k]=1;else delete S.ishut[k];}}));
-    S.placed.forEach(x=>{if(x.fac||NATURAL.has(x.name)||x.bt>0||x.dmg>0)return;const was=x.shut;x.shut=false;const up=pursuitUpkeep(x);x.shut=was;
-      L.push({g:(R[x.name]||{}).monument?1:3,k:x.name,up,on:!x.shut,shut:!!x.shut,set:v=>{if(v)x.shut=true;else delete x.shut;}});});
-    Object.keys(S.infra||{}).forEach(k=>{if(S.facInfra.includes(k)||(INFRA[k]&&freeT[INFRA[k].tier])||S.itimer[k]>0||S.idmg[k]>0)return;
-      L.push({g:2,k,up:(INFRA[k]||{}).upkeep||0,on:!S.ishut[k],shut:!!S.ishut[k],set:v=>{if(v)S.ishut[k]=1;else delete S.ishut[k];}});});
-    return L.filter(x=>x.up>0);});
-  if((+b.treasury||0)<0){
-    while(base()<0&&(b.armies||[]).length){const a=b.armies.slice().sort((x,y)=>armyUpkeep(x,b)-armyUpkeep(y,b))[0],up=armyUpkeep(a,b);aiDisband(p,a);n++;say("Insolvent: Disband "+(a.label||("Army "+a.id))+" ("+up+" "+SUPPLY()+")");}
-    for(const x of pieces().filter(x=>x.on).sort((x,y)=>x.g-y.g||y.up-x.up)){if(base()>=0)break;withBoard(b,()=>x.set(true));n++;say("Insolvent: "+x.k+" Shuttered ("+x.up+" "+UPKEEP()+")");}}
-  else if(!b.insolvent)for(const x of pieces().filter(x=>x.shut).sort((x,y)=>x.up-y.up)){
-    if((+b.treasury||0)<x.up||base()-x.up<0)break;withBoard(b,()=>x.set(false));n++;say(x.k+" restored ("+x.up+" "+UPKEEP()+")");}
-  return n;}
 function aiEngageSize(o){if(!o||!o.B)return Infinity;if(o.B.kind==="bandit"){const cp=mapState().camps[o.B.camp];return cp?+cp.n||0:Infinity;}
   const q=pById(o.B.pid),a=q&&(q.board.armies||[]).find(x=>String(x.id)===String(o.B.aid));return a?+a.count||0:Infinity;}
 function aiMove(p){const df=aiDefend(p);if(df.msg)return df.msg;
@@ -494,24 +520,27 @@ function aiMove(p){const df=aiDefend(p);if(df.msg)return df.msg;
     {const e=engage(a);if(e)return (a.label||("Army "+a.id))+": Battle "+e;}                    // already beside something it can beat
     // already beside an enemy Settlement it may attack (engageTargets: the rules allow it from here): Lay Siege now, as a
     // player would — the march below can't, since an Army inside a non-allied Presence may only leave it or attack
-    if(aiFull(a)||((aiProfile(p)||{}).prowess_coded&&(+a.count||0)>=15)){const t=engageTargets(p,a).find(e=>e.kind==="siege");
+    {const t=engageTargets(p,a).find(e=>e.kind==="siege"&&aiWarFit(p,a,e));
       if(t){const q=pById(t.tp),st=q&&settById(q,t.sid),n=laySiegeStart(p,a,q,st);
         if(n!=null)return (a.label||("Army "+a.id))+": Lay Siege to "+q.name+"'s "+(st.name||st.tier)+" · Siege Timer "+n;}}
     const k=armyHex(p,a),mi=moveRange(p,a,k);if(!mi||!mi.dest)continue;const D_=Object.keys(mi.dest).map(h=>Object.assign({h},mi.dest[h]));
     // at war and marching on the enemy (aiWarFirst): a Bandit fight on the way only at good odds (AI_WAR_DETOUR), so the Army arrives whole
     const wf=aiWarFirst(p)&&T.some(t=>t.n==null),okB=B=>{if(!wf||B.kind!=="bandit")return B.kind==="bandit"?aiHuntOk(a,B):aiBeats(a,B);const o=sideArmy(B).a;return !!o&&aiWinChance(a,o)>=AI_WAR_DETOUR;};
-    const eng=t=>D_.filter(d=>d.engage&&d.engage.kind===t&&(t!=="battle"||okB(d.engage.B))).sort((x,y)=>x.cost-y.cost)[0];
+    const eng=t=>D_.filter(d=>d.engage&&d.engage.kind===t&&(t!=="battle"||okB(d.engage.B))&&(t!=="siege"||aiWarFit(p,a,d.engage))).sort((x,y)=>x.cost-y.cost)[0];
     let pick=eng("battle"),why=pick?"Battle: "+pick.engage.label:"";
-    if(!pick&&(aiFull(a)||((aiProfile(p)||{}).prowess_coded&&(+a.count||0)>=15))){pick=eng("siege");why=pick?"Lay Siege: "+pick.engage.label:"";}
+    if(!pick){pick=eng("siege");why=pick?"Lay Siege: "+pick.engage.label:"";}
     // a war target only for an Army fit to take it on (full, or a Prowess culture's 15+ — as for a Siege)
-    const strong=aiFull(a)||((aiProfile(p)||{}).prowess_coded&&(+a.count||0)>=15);
+    const strong=aiWarFit(p,a);
     if(!pick){const huntable=T.filter(t=>(t.n==null&&strong)||(t.n!=null&&aiHuntOk(a,{kind:"bandit",camp:t.k})));
       const warFirst=aiWarFirst(p),isWar=t=>t.n==null;   // war targets carry no camp size
       // Nov 26 2026: a Bandit camp outside the seat's own Province ranks below every war target; its own camps keep their place
       // (before war targets unless aiWarFirst)
       const tier=t=>isWar(t)?(warFirst?0:1):t.mine?(warFirst?1:0):2;
-      const capT=t=>/capital: Vassalize/.test(t.why||"")?1:0;   // an enemy capital (56_ai_hard.js tags it) before the enemy's other targets
-      const tg=huntable.slice().sort((x,y)=>tier(x)-tier(y)||capT(y)-capT(x)||((x.n||0)-(y.n||0))||hexDist(hk(k),hk(x.k))-hexDist(hk(k),hk(y.k)))[0];   // cheapest wins first (Nov 25 2026: was biggest first)
+      const capT=t=>/capital: Vassalize/.test(t.why||"")?1:0;
+      // Dec 21 2026 (designer: "Armies should try and fight each other"): an enemy Army it should beat (aiWinChance AI_WAR_EDGE+)
+      // before the enemy's Settlements
+      const seek=t=>{if(!t.army)return 0;const o=sideArmy(t.army).a;return o&&(+o.count||0)>0&&aiWinChance(a,o)>=AI_WAR_EDGE?1:0;};   // an enemy capital (56_ai_hard.js tags it) before the enemy's other targets
+      const tg=huntable.slice().sort((x,y)=>tier(x)-tier(y)||seek(y)-seek(x)||capT(y)-capT(x)||((x.n||0)-(y.n||0))||hexDist(hk(k),hk(x.k))-hexDist(hk(k),hk(y.k)))[0];   // cheapest wins first (Nov 25 2026: was biggest first)
       if(tg){const d0=hexDist(hk(k),hk(tg.k));
         // never into a dangerous Bandit Army's reach — except a war culture marching on the enemy with no safe step: it advances
         // through the step with the fewest such Armies in reach
@@ -588,7 +617,7 @@ function aiArch(p){const A=RC.AI_ARCHETYPE||{},w=String((aiProfile(p)||{}).arche
 // ---- Domain styles (AI_STYLE): which ways of meeting economy / faith / bandits this culture uses ----
 function aiStyle(p,k){const S_=((RC.AI_STYLE||{})[k])||{},out=new Set();aiDoms(p).forEach(d=>(S_[d]||[]).forEach(t=>out.add(t)));return out;}
 // would Holding n upgrade this bot's Army kit? (ARMYSRC tokens: tier:<weapon tier>, armor:<tier>, retinue:<name>) — the gear path
-function aiGearGain(p,n,kit){const src=ARMYSRC[n];if(!src)return "";const T=EQ.tiers||[],ti=t=>T.indexOf(t),out=[];
+function aiGearGain(p,n,kit){const src=ARMYSRC[n];if(!src)return "";if(NG)return ngGain(p,n);const T=EQ.tiers||[],ti=t=>T.indexOf(t),out=[];
   const wt=ti((EQ.weapons[kit.weapon]||{}).tier),at=ti((EQ.armors[kit.armor]||{}).tier),rc=+((EQ.retinues[kit.retinue]||{}).cost)||0;
   [].concat(src.innate||[],src.mastery||[]).map(String).forEach(t=>{const [k,v]=t.split(":");
     if(k==="tier"&&ti(v)>wt)out.push(v+" weapons");if(k==="armor"&&ti(v)>at){const nm=Object.keys(EQ.armors||{}).filter(x=>(EQ.armors[x]||{}).tier===v);out.push(nm.length?nm.join(" / "):v+" armour");}
@@ -660,9 +689,9 @@ function aiTend(p){const b=p.board,dv=d=>+((b.domains||{})[d])||0,pr=aiProfile(p
 // the seat keeps itself up: income covers costs to next Winter, Public Order above its Faith floor, Bandits in hand.
 // Every offensive tendency (war, Cunning/Piety harassment beyond the culture) waits for this; defence doesn't.
 function aiStable(p){const b=p.board;return aiCashOutlook(p).low>=0&&(+b.po||0)-1>aiFaithFloor(p,{})&&aiBanditThreat(p)<0.75;}   // threat 0.75: one small camp next door already scores ~0.45
-// war coming to this seat: already at war, or a stronger, war-minded rival with no Pact or Alliance holding it back
+// war coming to this seat: already at war, or a stronger, war-minded rival with no Alliance holding it back
 function aiWarThreat(p){let t=0;D.players.forEach(q=>{if(sameP(q,p)||!seated().includes(q))return;const x=effPair(p.id,q.id);
-  if(x.war)t=1;else if(!alliedP(p,q)&&!x.nap&&aiTend(q).Prowess>=0.6&&aiMil(q)>aiMil(p))t=Math.max(t,0.6);});return t;}
+  if(x.war)t=1;else if(!alliedP(p,q)&&aiTend(q).Prowess>=0.6&&aiMil(q)>aiMil(p))t=Math.max(t,0.6);});return t;}
 // the Cunning seat's target outside an Alliance: the stronger side of a war between two others (keep it balanced), else the Edict leader
 function aiCunningTarget(p){const O=D.players.filter(q=>!sameP(q,p)&&seated().includes(q)&&!alliedP(p,q));let best=null;
   O.forEach(a=>O.forEach(c=>{if(a.id<c.id&&effPair(a.id,c.id).war){const s=aiMil(a)>=aiMil(c)?a:c;if(!best||aiMil(s)>aiMil(best))best=s;}}));
@@ -690,7 +719,7 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
       const rides=withBoard(b,()=>{const sd=smartSid(n);return sd!=null&&!!canPlace(n,sd).rider;}),opens=((R[n]||{}).builds_into||[]).filter(x=>R[x]).length;
       const armyCut=s.pr.prowess_coded&&new RegExp(SUPPLY()+"\\s*-\\s*\\d","i").test(String((R[n]||{}).innate_raw||""))&&(b.armies||[]).length>0;   // Prowess: cheaper Armies
       // a Holding that adds Doubt every turn counts against the faith priority — harder the lower Public Order already is
-      let pen=po<0?aiPrioW("faith")*0.5*(-po)*(s.po<=0?1:0.6):0;
+      let pen=po<0?aiPrioW("faith")*0.5*(-po)*(s.po<=0?1:aiDoubtCovered(p,n)?0.1:0.6):0;
       if((R[n]||{}).root&&!cs&&!rides&&scarce)pen+=aiPrioW("holdings")*0.6;               // a stray Root would take a chain's Ward
       {const hs=effList(n).filter(h=>have.has(h));if(!cs&&hs.length&&hs.every(h=>RSV.has(h)))pen+=aiPrioW("holdings")*0.8;}   // nor ride a host the chain needs
       // a Holding that upgrades the Army kit answers Bandits (and war): Bandit gear climbs with the Era
@@ -721,7 +750,7 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
       if(/Faith \+/i.test(t))e.faith=0.6;
       if(/Influence|Envoy/i.test(t))e.diplomacy=0.4;
       add("Industry","Improve",{sub:o.v,cost:actCost("Improve",o.v,p).gold,serves:e,why:"Improve "+n+" ("+t.slice(0,60)+")"});});}
-  if(!expediteWhy(p))add("Industry","Expedite",{serves:{holdings:0.6,economy:s.econ*0.3},why:"Expedite: nothing else to do in Industry"});
+  if(!expediteWhy(p))add("Industry","Expedite",{serves:{holdings:0.3,economy:s.econ*0.15},why:"Expedite: nothing else to do in Industry"});
   // Repair: the three damaged pieces that matter most, not just the first on the list — a Holding that unlocks a Retinue or
   // better gear first (it is Inactive while Damaged, so its unlock is lost), then a Monument, then by its gold
   {const L=repairOpts(p).filter(o=>o.v!=="hand"),kit=aiKit(p),pl=b.placed||[];
@@ -744,18 +773,20 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
     add("Piety","Convert",{tgt:String(q.id),doubt:1,serves:{edicts:0.8,diplomacy:0.5,holdings:0.8,economy:s.econ*0.6},why:"Convert "+q.name+"'s "+(st.name||st.tier)+" (Public Order "+(+q.board.po||0)+")"});});
   // Cunning (each costs its ACTIONS cost; Passed Extorts CUNNING_EXTORT back from the target)
   // a Cunning seat outside an Alliance picks its own mark: the stronger side of someone else's war (keep it balanced), else the leader
-  const ct=s.stable&&s.tn.Cunning>=0.5&&!diplo().member[topSuz(p.id)]?aiCunningTarget(p):null,cq=ct?ct.q:foeQ,cwhy=ct?ct.why:(foe?foe.why:""),cfp=ct?(edictTotal(ct.q)>edictTotal(p)?"edicts":"diplomacy"):fp;
+  const ct=s.stable&&s.tn.Cunning>=0.5&&(!diplo().member[topSuz(p.id)]||aiCunSide(p))?aiCunningTarget(p):null,cq=ct?ct.q:foeQ,cwhy=ct?ct.why:(foe?foe.why:""),cfp=ct?(edictTotal(ct.q)>edictTotal(p)?"edicts":"diplomacy"):fp;
   if(cq){const q=cq,war=effPair(p.id,q.id).war,ex=+RC.CUNNING_EXTORT||0,lc=like("Cunning");
     if((war||ct)&&(q.board.armies||[]).length)add("Cunning","Sabotage",{tgt:String(q.id),cost:actCost("Sabotage","",p).gold,serves:{diplomacy:lc},why:"Block "+q.name+"'s Army"+(ct?" ("+cwhy+")":"")});
     if((q.board.placed||[]).length&&!srcHas(q.board,"immune_raze"))add("Cunning","Raze",{tgt:String(q.id),cost:actCost("Raze","",p).gold,serves:{[cfp]:0.9*lc},why:"Raze "+q.name+" ("+cwhy+")"});
     add("Cunning","Intercept Caravan",{tgt:String(q.id),cost:actCost("Intercept Caravan","",p).gold,serves:{[cfp]:0.6*lc,economy:s.econ*(tradeRaw(q.board).total>ex?0.6:0.2)},why:"Intercept "+q.name+"'s trade"});
     add("Cunning","Destabilize",{tgt:String(q.id),cost:actCost("Destabilize","",p).gold,serves:{[cfp]:0.5*lc,economy:s.econ*0.4},why:"Destabilize "+q.name+" (Winter tax)"});
+    // the Board Game's Foster Rebellion (Dec 24 2026): Doubt on the target
+    {const fd=/gain Doubt \+(\d+)/.exec(String(((DATA.actions||{})["Foster Rebellion"]||{}).effect||""));if(fd&&!alliedP(p,q)&&aiDv(p,"Cunning")>=SOV&&!srcHas(q.board,"immune_doubt"))add("Cunning","Foster Rebellion",{tgt:String(q.id),cost:actCost("Foster Rebellion","",p).gold,serves:{[cfp]:0.9*lc},why:"Doubt "+fd[1]+" on "+q.name+" ("+cwhy+")"});}
     // Foster Rebellion grows Outlaw Country when it's full: only a Cunning culture harnesses it, and only while Bandits aren't on its own doorstep
     // (outlaw_grows off: only while the target has an open Outlaw Country Territory not already claimed by a queued Foster Rebellion)
     const frRoom=typeof aiFosterRoom!=="function"||aiFosterRoom(q);
-    if(frRoom&&s.camps&&s.doms.includes("Cunning")&&s.bthreat<0.3)add("Cunning","Foster Rebellion",{tgt:String(q.id),cost:actCost("Foster Rebellion","",p).gold,serves:{[cfp]:0.7*lc},why:"Bandits on "+q.name});}
+    if(frRoom&&banOpt("bandits")&&s.camps&&s.doms.includes("Cunning")&&s.bthreat<0.3)add("Cunning","Foster Rebellion",{tgt:String(q.id),cost:actCost("Foster Rebellion","",p).gold,serves:{[cfp]:0.7*lc},why:"Bandits on "+q.name});}
   // Prowess
-  {const arms=b.armies||[],up=+((EQ.retinues[aiKit(p).retinue]||EQ.retinues.Levy||{}).cost)||0,mt=aiMoveTargets(p),mv=aiMovable(p);
+  {const arms=b.armies||[],up=eraArmyCost()!=null?eraArmyCost():+((EQ.retinues[aiKit(p).retinue]||EQ.retinues.Levy||{}).cost)||0,mt=aiMoveTargets(p),mv=aiMovable(p);
     // raise an Army: the first when Bandits, war or a Prowess culture call for one; another (up to the Era's cap) when the Bandit threat
     // is high and every Army already raised is full or still mustering
     const mf=canMuster(b),live=arms.filter(a=>(+a.count||0)>0||(a.muster&&a.muster.n>0)),capA=withBoard(b,()=>eraCap("armies")),
@@ -765,7 +796,7 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
       upg=+aiSpine(p).retire&&weakA&&(+((EQ.retinues[bestR]||{}).cost)||0)>rc(weakA)&&!live.some(a=>a.retinue===bestR);
     const rz=aiPicked(p).raise;
     if(((!live.length&&(s.camps||s.war.length||s.pr.prowess_coded||s.threat>=0.6))||wantMore||upg)&&mf&&(capA==null||arms.length+rz.length<capA)){
-      const rets=Object.keys(EQ.retinues).filter(n=>withBoard(b,()=>armyUnlocks(computeEarned(new Set(Object.keys(PC))).earned).retinues.has(n)))
+      const rets=oneRet(b)?[oneRet(b)]:Object.keys(EQ.retinues).filter(n=>withBoard(b,()=>armyUnlocks(computeEarned(new Set(Object.keys(PC))).earned).retinues.has(n)))
         .sort((x,y)=>aiRetStrength(p,y)-aiRetStrength(p,x)||aiTroopRank(p,x)-aiTroopRank(p,y)),afford=rets.find(n=>raiseCost(b,n)<=(+b.treasury||0)&&aiCashOutlook(p,0,raiseCost(b,n)).low>=0);   // raising pays its cost once, up front: the Treasury must stay above 0 to Winter after it
       const mo=afford?musterOpts(p).find(o=>o.v.startsWith("n:")&&o.v.endsWith(":"+afford)&&!o.dis&&!/· occupied/.test(o.label)&&!rz.includes(o.v.split(":")[1])):null;   // one Army per Settlement (besides its Garrison)
       const onlyUpg=upg&&live.length&&!wantMore;   // raised only to replace a weaker Army: worth it only as the better Retinue
@@ -799,16 +830,16 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
       if(free.length)s.war.forEach(q=>{const o=pillageOpts(p,q,free)[0];if(o&&o.amt>0&&(!best||o.amt>best.o.amt))best={q,o};});
       if(best)add("Prowess","Pillage",{tgt:String(best.q.id),sub:best.o.v,serves:{economy:s.econ*Math.min(1.2,0.5+best.o.amt/10000),diplomacy:0.4},why:"Pillage "+best.q.name+": "+best.o.label+" · "+best.o.amt.toLocaleString()+" a Season"});}
     if(s.stable&&(s.doms.includes("Prowess")||s.tn.Prowess>=0.5)&&aiEraAllows("Declare War")){   // Prowess culture, or a seat grown into Prowess (Nov 27 2026: no Rising Prowess needed; declared in the Diplomacy Phase)
-      const weak=s.others.filter(q=>{const x=effPair(p.id,q.id);return !alliedP(p,q)&&!x.war&&!x.nap&&!(+x.truce>0)&&!actRestrict(p,"Declare War",q).length&&aiMil(q)<aiMil(p);}).sort((x,y)=>aiMil(x)-aiMil(y))[0];   // a Truce or restriction: no war to declare
+      const weak=s.others.filter(q=>{const x=effPair(p.id,q.id);return !alliedP(p,q)&&!x.war&&!(+x.truce>0)&&!actRestrict(p,"Declare War",q).length&&aiMil(q)<aiMil(p);}).sort((x,y)=>aiMil(x)-aiMil(y))[0];   // a Truce or restriction: no war to declare
       if(weak)add("Prowess","Declare War",{tgt:String(weak.id),serves:{diplomacy:0.9*(0.6+0.6*s.tn.Prowess),edicts:0.6},why:"war on weaker "+weak.name+" ("+aiMil(weak)+" vs "+aiMil(p)+" Retinues)",war:1});}
-    if(!s.cash.ok&&s.pr.prowess_coded){const q=s.others.filter(q=>{const x=effPair(p.id,q.id);return !alliedP(p,q)&&!x.war&&!x.nap&&aiMil(q)<aiMil(p);}).sort((x,y)=>(+y.board.treasury||0)-(+x.board.treasury||0))[0];
+    if(!s.cash.ok&&s.pr.prowess_coded){const q=s.others.filter(q=>{const x=effPair(p.id,q.id);return !alliedP(p,q)&&!x.war&&aiMil(q)<aiMil(p);}).sort((x,y)=>(+y.board.treasury||0)-(+x.board.treasury||0))[0];
       if(q)add("Prowess","Demand Tribute",{tgt:String(q.id),serves:{economy:0.8},why:"Tribute from weaker "+q.name});}}
   // Diplomacy: treaties only with AI seats that would accept (and aren't already proposing to us)
   if(!RC.PHASE_REFORM)s.others.filter(aiOn).forEach(q=>{const t=aiTreatyType(p,q);if(!t)return;const theirs=aiPlanFor(q,"Diplomacy");
     if(theirs&&theirs.act==="Sign Treaty"&&String(theirs.tgt)===String(p.id))return;const ac=aiTreatyAccept(q,p,t);if(!ac.ok)return;
     const tr=t==="Trade Agreement",pc=t==="Peace Treaty";
     add("Diplomacy","Sign Treaty",{tgt:String(q.id),treaty:t,serves:{diplomacy:1,economy:tr?s.econ*0.7:pc&&!s.cash.ok?0.6:0},why:t+" with "+q.name+" ("+q.name+": "+ac.why+")"});});
-  if(s.doms.includes("Cunning")&&!RC.PHASE_REFORM)s.others.forEach(q=>{const x=effPair(p.id,q.id);if((x.trade||x.nap)&&aiFoe(p,q))add("Diplomacy","End Treaty",{tgt:String(q.id),serves:{diplomacy:0.7},why:"turn on "+q.name+" ("+aiFoe(p,q)+")"});});
+  if(s.doms.includes("Cunning")&&!RC.PHASE_REFORM)s.others.forEach(q=>{const x=effPair(p.id,q.id);if(x.trade&&aiFoe(p,q))add("Diplomacy","End Treaty",{tgt:String(q.id),serves:{diplomacy:0.7},why:"turn on "+q.name+" ("+aiFoe(p,q)+")"});});
   // Domain styles: an action done the culture's way serves that priority (economy / faith / bandits) and counts ×1.3
   const ST={economy:aiStyle(p,"economy"),faith:aiStyle(p,"faith"),bandits:aiStyle(p,"bandits")},need={economy:s.econ,faith:aiFaithNeed(p,ST.faith),bandits:Math.max(s.camps?0.3:0.1,s.bthreat)};
   C.forEach(c=>{const T=aiActTags(c);c.tags=[...T];
@@ -838,16 +869,16 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
 // left seats with ~0.5 Armies and Pillage up).
 function aiWinterAdd(p,c){const E=seasonEcon();if(!E||!c||!c.sub)return 0;const v=String(c.sub),b=p.board,W=E.holding_upkeep||{};
   if(c.act==="Build"&&v.startsWith("b:")){const n=v.slice(2),r=R[n]||{};if(NATURAL.has(n))return 0;return +W[r.type==="Monument"?"Monument":"Holding"]||0;}
-  if(c.act==="Improve"&&v.startsWith("i:")){const n=v.slice(2),I=INFRA[n];if(!I||withBoard(b,()=>noUpkeepTiers()[I.tier]))return 0;return winterInfraUp(n);}
+  if(c.act==="Improve"&&v.startsWith("i:")){const n=v.slice(2),I=INFRA[n];if(!I||withBoard(b,()=>noUpkeepTiers()[I.tier]))return 0;return winterInfraUp(n,b);}
   if(c.act==="Improve"&&v.startsWith("w:"))return winterInfraUp(v.slice(2));
   return 0;}
-function aiIntents(p){const b=p.board,C=aiCandidates(p),out=[],needs={};let gold=(seasonEcon()?Math.min(+b.treasury||0,aiCashOutlook(p).low)-aiCashMargin(p):(+b.treasury||0))-aiArch(p).reserve,po=+b.po||0;   // seasonal economy: spend only what next Winter's bill leaves
+function aiIntents(p){const b=p.board,C=aiCandidates(p),out=[],needs={};let gold=(seasonEcon()?Math.min(+b.treasury||0,aiCashOutlook(p).low)-aiCashMargin(p):(+b.treasury||0))-aiArch(p).reserve,po=+b.po||0,WR=aiWarReserve(p);   // seasonal economy: spend only what next Winter's bill leaves
   C.forEach(c=>{if(c.act==="Move"||c.war){needs.speed=true;needs.battle=true;}if(c.dom==="Diplomacy")needs.influence=true;});
   const floor=aiFaithFloor(p,needs);
   const hostileTo=(x,t)=>String(x.tgt||"")===String(t)&&(x.war||x.act==="Declare War");
   const noPiety=!!pietyBlocked(p);   // Wavering Devotion
-  const envoyAct=c=>c.act==="Move"||((DATA.actions||{})[c.act]||{}).domain===c.dom;   // Nov 27 2026: Declare War is a Diplomacy Phase action; Demand Tribute is retired
-  C.forEach(c=>{if(!envoyAct(c))return;const wa=aiWinterAdd(p,c);if(c.cost&&c.cost>gold)return;if(wa&&(+c.cost||0)+wa>gold)return;if(c.dom==="Piety"&&noPiety&&c.act!==WAVER_ACT)return;if(envoyBlocked(p,c.dom)||actRestrict(p,c.act,c.tgt?pById(c.tgt):null).length)return;if(c.doubt&&po-c.doubt<=floor)return;if(out.some(x=>x.act===c.act&&String(x.tgt||"")===String(c.tgt||"")&&x.sub===c.sub))return;
+  const envoyAct=c=>c.act==="Move"||((DATA.actions||{})[c.act]||{}).domain===(c.anyDom||c.dom);   // Nov 27 2026: Declare War is a Diplomacy Phase action; Demand Tribute is retired
+  C.forEach(c=>{if(!envoyAct(c))return;const wa=aiWinterAdd(p,c);const wr=c.act==="Muster"?0:WR;if(c.cost&&c.cost>gold-wr)return;if(wa&&(+c.cost||0)+wa>gold-wr)return;if(c.dom==="Piety"&&noPiety&&c.act!==WAVER_ACT)return;if(envoyBlocked(p,c.dom)||actRestrict(p,c.act,c.tgt?pById(c.tgt):null).length)return;if(c.doubt&&po-c.doubt<=floor)return;if(out.some(x=>x.act===c.act&&String(x.tgt||"")===String(c.tgt||"")&&x.sub===c.sub))return;
     if(c.act==="Sign Treaty"&&out.some(x=>hostileTo(x,c.tgt)))return;if(c.act==="Declare War"&&out.some(x=>x.act==="Sign Treaty"&&String(x.tgt)===String(c.tgt)))return;   // war or a treaty with someone, not both
     gold-=c.cost;if(wa)gold-=wa;po-=c.doubt;out.push(Object.assign({},c,{floor,why:c.why+" ["+c.prio+" "+c.score.toFixed(1)+", net "+c.net+(c.style?", style: "+[...new Set(c.style)].join("/"):"")+(c.arch>1?", "+aiArch(p).name+" ×"+c.arch.toFixed(2):"")+"]"}));});
   return out;}
@@ -861,7 +892,7 @@ function aiPlanFor(p,dom){const P=PT(p).aiPlan;return P&&P.turn===tTurn()?P.list
 // Perform: the planned intent for this Envoy's Domain, else any action of the Domain that passes against some target
 function aiPerform(p,E){const c=tCurW(p);c.perform=c.perform||{};
   // seasonal economy: an unplanned action must leave next Winter's bill covered (its cost + the Upkeep it adds); off: no check
-  const SE=seasonEcon(),bud=SE?Math.min(+p.board.treasury||0,aiCashOutlook(p).low)-aiArch(p).reserve-aiCashMargin(p):Infinity,fits=(act,sub)=>(act!=="Settle"||aiSettleNow(p))&&(act!=="Build"||!aiNeedsWard(p,sub)||aiPicked(p).wards<aiFreeWards(p))&&(!SE||(g=>g<=0||g<=bud)(actCost(act,sub,p).gold+aiWinterAdd(p,{act,sub})));   // Wards already promised to this turn's Builds; an action that costs no gold always fits
+  const SE=seasonEcon(),bud=SE?Math.min(+p.board.treasury||0,aiCashOutlook(p).low)-aiArch(p).reserve-aiCashMargin(p):Infinity,fits=(act,sub)=>(act!=="Settle"||aiSettleNow(p))&&(act!=="Build"||!aiNeedsWard(p,sub)||aiPicked(p).wards<aiFreeWards(p))&&(!SE||(g=>g<=0||g<=bud-(act==="Muster"?0:aiWarReserve(p)))(actCost(act,sub,p).gold+aiWinterAdd(p,{act,sub})));   // Wards already promised to this turn's Builds; an action that costs no gold always fits
   const tryAct=(act,tgt,sub)=>{const T=pfTargets(E,act),t=tgt!=null?T.find(x=>x.v===String(tgt)):T.find(x=>x.ok);if(!t||!t.ok)return null;
     let s=sub||"";const sp=pfSpec(act);if(sp.sub&&s){const x=(pfSubs(p,act,t.v)||[]).find(y=>y.v===s);if(x&&x.dis)return null;}   // e.g. a Build that no longer has a free Ward
     if(sp.sub&&!s&&!sp.subOpt){const S_=pfSubs(p,act,t.v)||[];const f=S_.find(x=>!x.dis&&x.v!=="hand");if(!f)return null;s=f.v;}
@@ -882,11 +913,11 @@ function aiPerform(p,E){const c=tCurW(p);c.perform=c.perform||{};
       why.push(a+" (fallback): "+(!acts.includes(a)?"once-per-phase source used":a==="Sign Treaty"||a==="Declare War"?"never a fallback":a==="Muster"&&!canMuster(p.board)?"no Muster Field":
         !cun&&actDom(a,E)==="Cunning"?"not a Cunning culture":a==="Move"&&!aiMovable(p).some(x=>aiCanGo(p,x))?"no Army can move":(r=>!r?"no legal target / sub":!fits(r.action,r.sub)?"budget":"?")(tryAct(a,null,null))));});
     (globalThis.AI_REJECTS=globalThis.AI_REJECTS||[]).push({t:tTurn(),pid:p.id,dom:E.dom,out:E.out,bud:SE?Math.round(bud):null,why});}
-  if(!rec){c.perform[E.id]={failAccept:1,target:"",failOut:"Failed",failNet:E.net,tried:[],ts:tnow()};aiNote(p,E.dom+" Envoy: no action passes — let it fail");return;}
+  if(!rec){c.perform[E.id]={skip:1,ts:tnow()};aiNote(p,E.dom+" Envoy: nothing worth performing — skipped");return;}   // Dec 23 2026: as a player's Skip button; was "let it fail" (Doubt +1), also on Works and Muster actions, which never Fail
   c.perform[E.id]=rec;let extra="";
   {const T_=PT(p),t=tTurn();if(T_.aiPick&&T_.aiPick.t!==t)T_.aiPick=null;const P_=T_.aiPick=T_.aiPick||{t,inst:{},raise:[],wards:0};
     if(rec.action==="Build"&&aiNeedsWard(p,rec.sub))P_.wards=(P_.wards||0)+1;
-    const f=pfInsteadSrc(E,rec.action);if(f&&f.once)P_.inst[f.src]=1;
+    const f=pfInsteadSrc(E,rec.action);if(f&&f.once)P_.inst[f.src]=envRoot(E);
     if(rec.action==="Muster"&&String(rec.sub||"").startsWith("n:"))P_.raise.push(String(rec.sub).split(":")[1]);}
   if(rec.action==="Move"){const gb=String(rec.sub||"").startsWith("gb:"),m=gb?"":aiMove(p);rec.action=gb?"Battle":aiMoveAct(m);extra=gb?" · Garrison Battle (instead of moving)":" · "+m;}
   if(String(actDom(rec.action,E))==="Prowess")aiFollowMove(p);
@@ -904,7 +935,8 @@ function aiVoteWant(p,E){if(typeof hbPatron==="function"&&sameP(hbPatron(p),E.ow
   const foe=aiFoe(p,o);if(foe&&!opposeBlock(p,E))return {a:"O",x:Math.min(cap,1+Math.max(0,Math.floor(-rel/3))+(edictTotal(o)>edictTotal(p)?1:0)),w:3,why:o.name+" "+foe};
   if(aiFriend(p,o))return {a:"S",x:Math.min(cap,1+Math.max(0,Math.floor(rel/3))),w:2,why:"friend "+o.name+(rel?" ("+rel+")":"")};
   if(aiLike(p,o))return {a:"S",x:1,w:1,why:"like-minded "+o.name};
-  if(E.dom==="Cunning"||E.dom==="Piety")return {a:"O",x:1,w:0.5,why:"default: Oppose a non-friend's "+E.dom+" Envoy ("+o.name+")"};   // the Domains that harass
+  // Dec 19 2026 (designer): no default Oppose on a non-friend's Cunning / Piety Envoy (it was 1 Influence, w 0.5): Oppose only with a
+  // reason (war, a foe, a treaty to block) — sims showed Cunning Envoys below Sovereign almost never sent against it
   return {a:"A",x:0,w:0,why:"no stake"};}
 // an Oppose the board would turn into Abstain (opposeBlock: Industry of Peace, "No Oppose" effects) reserves no Influence: Abstain instead
 function aiVoteOk(p,E,v){if(v&&v.a==="O"&&E&&E.owner){const b=opposeBlock(p,E);if(b)return {a:"A",x:0,w:0,why:"can't Oppose ("+b+")"};}return v;}
@@ -920,8 +952,8 @@ function aiTallyReserve(p,R){const o=tallySupportOf(p);if(!o)return 0;const dom=
     const need=ETH.Passed-(innateInf(p,E.dom,false)-opp);if(opp&&need>0&&need<=cap)best=Math.max(best,need);});
   return best;}
 function aiVoteAll(p,R){const pool=Math.max(0,(R.pool[p.id]??inflPool(p))-(R.spent[p.id]||0)),c=tCurW(p),vm=aiArch(p).vote;let room=pool-aiTallyReserve(p,R),ch=false;
-  Object.keys(c.votes).forEach(id=>{const v=c.votes[id];if(v&&(v.a==="S"||v.a==="O")&&!(R.envoys||[]).some(E=>E.id===id&&E.done))room-=+v.x||0;});
-  const W=(R.plan||[]).filter(E=>!E.council&&!sameP(E.owner,p)&&!E.done&&!c.votes[E.id]).map(E=>({E,v:aiVoteOk(p,E,aiVoteWant(p,E))})).sort((x,y)=>y.v.w-x.v.w);
+  Object.keys(c.votes).forEach(id=>{const v=c.votes[id];if(v&&(v.a==="S"||v.a==="O")&&!(R.envoys||[]).some(E=>E.id===id&&voteCast(E,p)))room-=+v.x||0;});
+  const W=(R.plan||[]).filter(E=>!E.council&&!sameP(E.owner,p)&&!voteCast(E,p)&&!c.votes[E.id]).map(E=>({E,v:aiVoteOk(p,E,aiVoteWant(p,E))})).sort((x,y)=>y.v.w-x.v.w);
   W.forEach(({E,v})=>{let a=v.a,x=v.a==="A"?0:Math.min(Math.max(1,voteCap(p,E.dom||"Prowess",E.council)),Math.ceil(v.x*vm),room);if(a!=="A"&&x<1){a="A";x=0;}room-=x;c.votes[E.id]={a,x,ts:tnow()};ch=true;
     if(a!=="A")aiNote(p,(a==="S"?"Support ":"Oppose ")+x+" on "+E.owner.name+"'s "+E.dom+" Envoy: "+v.why,true);});
   return ch;}
@@ -1003,6 +1035,7 @@ function aiAutoBattle(){if(!AI_AUTO_BATTLE||setupOn())return false;const o=bq().
         const strike=(X,O)=>{roll(X,"Strike");while(cleaveN(X))roll(X,"Cleave");const oc=sideCalc(O);if(!oc)return;if(oc.canParry)roll(O,"Parry");
           roll(O,"Save");if(oc.recThr!=null)roll(O,"Recover");if(ripN(X)){if(sideCalc(X).canParry)roll(X,"RipParry");roll(X,"RipSave");}};
         const land=()=>["A","B"].forEach(X=>{const n=pendCas(X);if(n)applyCas(X,n);});
+        if(B.sk===1)["A","B"].forEach(X=>{if(alive(X)&&sideFear(X==="A"?"B":"A")){roll(X,"Fear");land();}});   // Fear: before any Strikes
         const cA=sideCalc("A"),cB=sideCalc("B"),iA=cA?cA.I:0,iB=cB?cB.I:0;
         if(iA===iB){strike("A","B");strike("B","A");land();}
         else{const [F,S2]=iA>iB?["A","B"]:["B","A"];strike(F,S2);land();if(alive(S2)){strike(S2,F);land();}}
@@ -1078,14 +1111,15 @@ function aiSetupTick(p){const b=p.board,a=ageRec();let ch=false;
   if(!setupOn())return ch;
   const st=mapSetts().filter(x=>String(x.cell.player)===String(p.id));
   if(mapState().grid&&!st.some(x=>x.cell.type==="Town")){if(aiDeploy(p))ch=true;}
-  else if(mapState().grid&&!st.some(x=>x.cell.type==="Hamlet")){autoDeploy(p);ch=true;}
-  if(mapSetts().some(x=>String(x.cell.player)===String(p.id)&&x.cell.type==="Hamlet")&&aiSetupHoldings(p))ch=true;
-  if(!checkedIn(p)&&!withBoard(b,setupHoldFlags).length&&mapSetts().some(x=>String(x.cell.player)===String(p.id)&&x.cell.type==="Hamlet")){
+  else if(mapState().grid&&hamletOn()&&!st.some(x=>x.cell.type==="Hamlet")){autoDeploy(p);ch=true;}
+  const down=mapSetts().some(x=>String(x.cell.player)===String(p.id)&&x.cell.type===(hamletOn()?"Hamlet":"Town"));
+  if(down&&aiSetupHoldings(p))ch=true;
+  if(!checkedIn(p)&&!withBoard(b,setupHoldFlags).length&&down){
     const rows=checkinFD(p);rows.forEach(r=>{if(r.side==="faith")addFaith(r.q.board,r.n);else gainDoubt(r.q.board,r.n);});
     PT(p).checkin={turn:tTurn(),fx:rows.map(checkinTxt)};ch=true;}
   return ch;}
 
-// ---- Settle: a new Settlement the seat has no hex for yet goes on the map (RULES › Chartering Settlements: in your Province,
+// ---- Settle: a new Settlement the seat has no hex for yet goes on the map (RULES › Chartering Settlements: in your Reach,
 // Villages on Grassland, clear of Outlaw Country). Prefers terrain none of its Settlements touch yet (new Raw Materials),
 // then near the capital and away from Outlaw Country.
 function aiSettleWant(p,V,k){return 0;}   // extra site score (59a_ai_warmachine.js: the troops' chain Raw Material)
@@ -1117,7 +1151,7 @@ function aiPlaceSetts(p){const M=mapState(),g=M.grid;if(!g)return false;const b=
       if(!best||sc>best.sc)best={k,sc};});
     if(best){M.cells[best.k]={type:s.tier,player:p.id,sid:s.id};syncMapTiers();aiNote(p,(s.name||s.tier)+" placed @ "+best.k);ch=true;}});
   return ch;}
-// High Quartermaster ("Empire Phase start: one of your Armies Reinforces N Retinues"): the fielded Army furthest below its cap, the
+// High Quartermaster ("Each Empire Phase: one of your Armies Reinforces N Retinues"): the fielded Army furthest below its cap, the
 // dearer Retinue on a tie; an Army still mustering only when none is fielded
 function aiStartReinforce(p){let n=0;anyMatch(p.board,"start_reinforce").forEach(m=>{const key="reinf:"+m.n,N=+m.m[1]||0;
   const gap=a=>armyCapOf(a)-(+a.count||0),cost=a=>+((EQ.retinues[a.retinue]||{}).cost)||0,A=(p.board.armies||[]).filter(a=>gap(a)>0);
@@ -1128,7 +1162,6 @@ function aiTick(){if(!D.started&&!TB().begun)return false;if(!aiDriver())return 
   const ph=tPhase();let ch=false;
   if(setupOn())seated().filter(aiOn).forEach(p=>{try{if(aiSetupTick(p))ch=true;}catch(e){console.warn("ai setup",e);}});
   seated().filter(aiOn).forEach(p=>{
-    if(!setupOn()&&aiBooks(p))ch=true;
     if(!setupOn()&&ph==="empire"&&aiStartReinforce(p))ch=true;
     if(!setupOn()&&aiPlaceSetts(p))ch=true;
     if(!setupOn()&&ph==="rest"&&aiRetire(p))ch=true;
@@ -1146,20 +1179,20 @@ function aiTick(){if(!D.started&&!TB().begun)return false;if(!aiDriver())return 
       if(aiVoteAll(p,R))ch=true;
       if(aiSlotTurn(p,R))ch=true;
       });
-    // Dec 12 2026 (designer): no resolve order — each AI Envoy performs now, in resolve order among themselves; one whose Build is a
+    // Each AI Envoy performs in resolve order, after the earlier ones of its Domain (resolveBefore, Dec 24 2026); one whose Build is a
     // Monument / Wonder that an earlier Envoy still to perform could also build waits for it (AI_CWAIT: until that Envoy has performed)
     for(let g=0;g<80;g++){if(autoRes())tApply(R);
       const E=resolveQueue(R).find(E=>{const p=E.owner;if(!aiOn(p)||!(E.out==="Passed"||E.out==="Endorsed")||((tCur(p).perform||{})[E.id]))return false;
+        const ahead=resolveBefore(R,E);if(ahead&&!aiOn(ahead)&&atTable().some(q=>sameP(q,ahead)))return false;   // a person with the higher Standing goes first
         const w=AI_CWAIT[E.id];if(!w)return true;const E1=resolveQueue(R).find(x=>x.id===w);return !(E1&&!((tCur(E1.owner).perform||{})[E1.id]));});
       if(!E)break;const p=E.owner;aiPerform(p,E);ch=true;delete AI_CWAIT[E.id];
       const rec=(tCur(p).perform||{})[E.id],cw=rec&&rec.action?contestWait(R,E,rec.action,rec.sub):null;
       if(cw){delete tCurW(p).perform[E.id];AI_CWAIT[E.id]=cw.E.id;aiNote(p,contestMsg(cw));}}
     if(ch&&autoRes())tApply(R);}
   return ch;}
-function booksTick(){if(!AI_AUTO_BATTLE||!D.started||setupOn())return false;let ch=false;
-  seated().filter(p=>!aiOn(p)&&(!lockOn()||mine(p))).forEach(p=>{if(booksAuto(p,m=>noteAdd(p,m)))ch=true;});return ch;}
 let AI_BUSY=false;const AI_CWAIT={};
-function aiAfterRender(){if(AI_BUSY)return;AI_BUSY=true;try{if(booksTick()|aiTick()){save();setTimeout(()=>{AI_BUSY=false;render();},0);return;}}catch(e){console.warn("ai",e);}AI_BUSY=false;}
-// seat control: Player / AI / Hard AI (PT.aiLevel "hard" = 56_ai_hard.js, as the simulator's --hard)
-DO.ailevel=(el,e)=>{if(e)e.stopPropagation();const p=pOf(el);if(!p)return;const v=el.value;PT(p).ai=v==="ai"||v==="hard";PT(p).aiLevel=v==="hard"?"hard":"";if(!PT(p).ai)delete PT(p).aiDP;rlCommit();};
+function aiAfterRender(){if(AI_BUSY)return;AI_BUSY=true;try{if(aiTick()){save();setTimeout(()=>{AI_BUSY=false;render();},0);return;}}catch(e){console.warn("ai",e);}AI_BUSY=false;}
+// seat control: Player / AI / Hard AI / Trained AI (PT.aiLevel; 56_ai_hard.js, 59zzzzzzzzzzzzz_ai_trained.js) and its style, Domain / Culture (PT.aiStyle)
+DO.ailevel=(el,e)=>{if(e)e.stopPropagation();const p=pOf(el);if(!p)return;const v=el.value;PT(p).ai=!!v;PT(p).aiLevel=v==="hard"||v==="trained"?v:"";PT(p).aiStyle=PT(p).aiLevel?PT(p).aiStyle||"domain":"";if(!PT(p).ai)delete PT(p).aiDP;rlCommit();};
+DO.aistyle=(el,e)=>{if(e)e.stopPropagation();const p=pOf(el);if(!p)return;PT(p).aiStyle=el.value==="culture"?"culture":"domain";PT(p).aiHardStrat=null;rlCommit();};
 DO.aiseat=(el,e)=>{if(e)e.stopPropagation();const p=pOf(el);if(!p)return;PT(p).ai=el.checked;if(!el.checked)delete PT(p).aiDP;rlCommit();};

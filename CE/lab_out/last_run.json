@@ -1,14 +1,14 @@
 {
-  "tag": "d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst",
-  "utc": "2026-12-18T06:37:48+00:00",
-  "out_dir": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\lab_out\\d10_foc10_fat02_par8_dea10s_uns2_imp1_pinst",
+  "tag": "d10_foc10_fat22_par8_dea10s_uns2_imp1_pinst",
+  "utc": "2026-12-22T01:05:58+00:00",
+  "out_dir": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\lab_out\\d10_foc10_fat22_par8_dea10s_uns2_imp1_pinst",
   "dice": {
     "FACES": 10,
     "FOCUSED_THR": 10,
     "ROUT_THR": 11,
     "CAP_THR": 10,
     "AUTO_PASS_FLOOR": 2,
-    "FATIGUE_STRIKE": 0,
+    "FATIGUE_STRIKE": 2,
     "FATIGUE_MORALE": 2,
     "PARRY_BASE": 8,
     "RECOVER_BASE": 8,

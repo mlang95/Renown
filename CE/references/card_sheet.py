@@ -570,7 +570,7 @@ def draw_starting_card(c, x, y):
     cur_y = _draw_equipment_block(c, x, cur_y, inner_w,
                                   [("retinue", "Levy", lv, None)], "RETINUE — Levy")
     # Crude starting weapons + Cloth armor — shared handler (tier col shows 1\u00b7Cr)
-    crude = [("weapon", wn, _rd.WEAPONS[wn], None) for wn in ["Farm Tools", "Cudgel", "Pitchfork"]]
+    crude = [("weapon", wn, _rd.WEAPONS[wn], None) for wn in ["Farm Tools", "Cudgel", "Pitchfork"] if wn in _rd.WEAPONS]
     crude.append(("armor", "Cloth", _rd.ARMORS["Cloth"], None))
     cur_y = _draw_equipment_block(c, x, cur_y, inner_w, crude, "STARTING GEAR — Crude")
     c.setFont("Helvetica-Oblique", 6.0)

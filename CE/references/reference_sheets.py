@@ -255,7 +255,7 @@ def make_infrastructure_pdf(pdf_path):
     c.setFillColor(black)
     c.setFont("Helvetica-Oblique", 9)
     c.drawCentredString(PAGE_W / 2, PAGE_H - 0.5 * inch - 12,
-                        "Apply to all Settlements in your Province. Build prior tier first.")
+                        "Apply to all Settlements you Control. Build prior tier first.")
 
     # Table area
     table_x = 0.4 * inch
@@ -390,7 +390,7 @@ def make_infrastructure_pdf(pdf_path):
     c.setFillColor(HexColor("#555555"))
     c.drawString(table_x,
                  foot_y,
-                 "Wonders (Wondrous tier) are built in your Capital, have Immune Razed, and are one per game.")
+                 "Wonders (Wondrous tier) are built in your Capital, have Immune Raze, and are one per game.")
     c.setFillColor(black)
 
     c.save()

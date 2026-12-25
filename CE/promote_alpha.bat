@@ -79,6 +79,7 @@ REM untracked copies (dev may now track the same paths, which would block the me
 %GIT% -C "%ALPHA_DIR%" checkout -- CE/lab_out 2>nul
 %GIT% -C "%ALPHA_DIR%" clean -f -q -- CE/lab_out 2>nul
 %GIT% -C "%ALPHA_DIR%" merge --no-edit -X theirs %SHA% -m "Promote %REF% (%SHA%) to %ALPHA_BRANCH%"
+if errorlevel 1 call :merge_deletions
 if errorlevel 1 (
   %GIT% -C "%ALPHA_DIR%" merge --abort 2>nul
   echo ERROR: the merge into %ALPHA_BRANCH% stopped ^(nothing published^). Resolve it in %ALPHA_DIR% or ask Claude.
@@ -125,6 +126,17 @@ echo Alpha folder ready: %ALPHA_DIR%   live games: %ALPHA_DATA%
 echo Nothing was published. Start the public side in WSL:  bash /mnt/c/Users/Matt/Renown-alpha-data/start_public.sh
 pause
 exit /b 0
+
+REM ---------------------------------------------------------------- merge_deletions
+REM "-X theirs" does not cover a file <ref> deleted and the last alpha build changed (a retired print, say):
+REM the deletion wins like every other difference, then the merge is finished. Any other conflict still stops it.
+:merge_deletions
+for /f "delims=" %%F in ('"%GIT% -C "%ALPHA_DIR%" diff --name-only --diff-filter^=U"') do (
+  %GIT% -C "%ALPHA_DIR%" cat-file -e "%SHA%:%%F" 2>nul
+  if errorlevel 1 ( %GIT% -C "%ALPHA_DIR%" rm -q -f -- "%%F" & echo   deleted, as in %REF%: %%F )
+)
+%GIT% -C "%ALPHA_DIR%" commit -q --no-edit
+exit /b %errorlevel%
 
 REM ---------------------------------------------------------------- copy_lab
 REM The last tournament run (git-ignored): summary + pool for the board's Escalation AI,

@@ -70,6 +70,7 @@ import http.server, socketserver, json, os, sqlite3, urllib.parse, datetime, thr
 
 HERE   = os.path.dirname(os.path.abspath(__file__))
 HTML   = os.environ.get("RENOWN_BOARD_HTML", os.path.join(HERE, "settlement_board.html"))   # another built board to serve instead
+HTML_BG = os.environ.get("RENOWN_BOARD_HTML_BOARDGAME", os.path.join(HERE, "settlement_board_boardgame.html"))   # the Board Game's page (a game made as one; every other game is the RPG)
 DB     = os.environ.get("RENOWN_DB", os.path.join(HERE, "renown.db"))
 PORT   = int(os.environ.get("PORT", "8000"))
 TOKEN  = os.environ.get("RENOWN_TOKEN", "")
@@ -171,6 +172,8 @@ def init_lobby():
                                               created TEXT, last_active TEXT, archived INTEGER DEFAULT 0)""")
     if "mode" not in [r[1] for r in c.execute("PRAGMA table_info(games)")]:
         c.execute("ALTER TABLE games ADD COLUMN mode TEXT DEFAULT ''")
+    if "game" not in [r[1] for r in c.execute("PRAGMA table_info(games)")]:                      # Dec 24 2026: '' = RPG, 'boardgame' = Board Game
+        c.execute("ALTER TABLE games ADD COLUMN game TEXT DEFAULT ''")
     if os.path.exists(DB) and not c.execute("SELECT 1 FROM games WHERE id=?", (MAIN_GAME,)).fetchone():
         c.execute("INSERT INTO games(id,name,seats,pin_hash,created,last_active) VALUES(?,?,?,?,?,?)",
                   (MAIN_GAME, "Main game", 0, "", now(), now()))
@@ -234,7 +237,7 @@ def game_summary(r, dev=""):
     """Lobby row + what the game's own file says (players, claims, started, turn, Season, phase, Host); with the asking
     device's id (X-Renown-Dev), its own seat and anything plainly waiting on it (Dec 2 2026)."""
     out = {k: r[k] for k in ("id", "name", "seats", "created", "last_active")}
-    out["mode"] = mode_of(dict(r))
+    out["mode"] = mode_of(dict(r)); out["game"] = r["game"] or ""
     out["archived"] = bool(r["archived"]); out["pin"] = bool(r["pin_hash"] or (r["id"] == MAIN_GAME and ADMIN_PIN))
     seen = SEEN.get(r["id"])
     out["live"] = bool(seen and time.time() - seen < LIVE_SECS)
@@ -263,7 +266,7 @@ def game_summary(r, dev=""):
                     if out["phase"] == "rest" and (bd.get("dp") or 0) > 0:
                         out["waiting"] = "a Domain Point to spend"
                     elif out["phase"] == "envoy" and tb.get("phaseTs") and cur.get("turn") == out["turn"] and not (cur.get("decl") or {}).get("lock"):
-                        out["waiting"] = "declare your Envoys"
+                        out["waiting"] = "declare your Edicts"
             c.close()
         except Exception:
             pass
@@ -421,14 +424,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 seats = 1
             pin = str(body.get("pin") or "")[:64]
             mode = clean_mode(body.get("mode"))
+            game = "boardgame" if body.get("game") == "boardgame" and not mode else ""       # Escalation runs on the RPG's data
             if mode:
                 seats = 2
             c = lobby()
             g = slug(name)
             while c.execute("SELECT 1 FROM games WHERE id=?", (g,)).fetchone():
                 g = slug(name)
-            c.execute("INSERT INTO games(id,name,seats,pin_hash,created,last_active,mode) VALUES(?,?,?,?,?,?,?)",
-                      (g, name, seats, pin_hash(pin), now(), now(), mode))
+            c.execute("INSERT INTO games(id,name,seats,pin_hash,created,last_active,mode,game) VALUES(?,?,?,?,?,?,?,?)",
+                      (g, name, seats, pin_hash(pin), now(), now(), mode, game))
             c.commit(); c.close()
             self._send(200, {"id": g}); return
         m = re.match(r"^/api/games/([a-z0-9-]{1,40})/archive$", path)
@@ -557,10 +561,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         u = urllib.parse.urlparse(self.path); path = u.path
         if path in ("/", "/index.html"):
-            self._file(HTML, "settlement_board.html not found next to server.py — generate it first"); return
+            bg = (game_row(gid()) or {}).get("game") == "boardgame"
+            self._file(HTML_BG if bg else HTML, ("settlement_board_boardgame.html" if bg else "settlement_board.html") + " not found next to server.py — generate it first"); return
         if path == "/api/game":
             r = game_row(gid()) or {}
-            self._send(200, {"id": gid(), "name": r.get("name") or gid(), "seats": r.get("seats") or 0, "mode": mode_of(r)}); return
+            self._send(200, {"id": gid(), "name": r.get("name") or gid(), "seats": r.get("seats") or 0, "mode": mode_of(r), "game": r.get("game") or ""}); return
         if path == "/api/chat":
             self._chat_get(u); return
         if path == "/api/state":

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Holding editor</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#dfe3dc,#171a18);--panel:light-dark(#fff,#212522);--ink:light-dark(#191c1a,#eceee9);--dim:light-dark(#545b55,#a7aea6);
+--line:light-dark(#b9c0b7,#414842);--soft:light-dark(#eef1ec,#2b302c);--card:light-dark(#fff,#262b27);--sel:light-dark(#b3420b,#ff9a5c);--warn:light-dark(#9a3a00,#ffb27a);
+--Industry:#2e5a8c;--Prowess:#9e2b25;--Piety:#8a6a08;--Cunning:light-dark(#3a3a40,#56565f);--Natural:#5d6b35;--Any:#7a5c35}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px 9px}
+button{cursor:pointer}button:hover:not(:disabled){background:var(--soft);border-color:var(--dim)}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--ink);color:var(--panel);border-color:var(--ink)}button.main:hover{background:var(--dim)}
+button.x{border:0;background:none;padding:2px 7px;color:var(--dim)}button.x:hover{color:var(--warn)}
+:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font:600 21px/1.2 Georgia,serif;margin:0 8px 0 0}h2{font:600 16px/1.3 Georgia,serif;margin:16px 0 6px}h2:first-child{margin-top:0}
+summary{font:600 16px/1.3 Georgia,serif;cursor:pointer;margin:12px 0 4px}header .sp{flex:1}#preset{width:210px}
+main{display:grid;grid-template-columns:250px minmax(0,1fr) 370px}
+aside{background:var(--panel);overflow-y:auto;padding:12px}
+#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:4px 7px;border-radius:5px}
+.row span:first-child{flex:1}.row.on{background:var(--ink);color:var(--panel)}.row b{font-variant-numeric:tabular-nums}.row .bad{color:var(--warn)}.row.on .bad{color:inherit}
+.row small{color:var(--dim)}.row.on small{color:inherit}
+#stage{position:relative;overflow:hidden;touch-action:none;cursor:grab;background-image:radial-gradient(var(--line) 1px,transparent 1.2px);background-size:22px 22px}
+#stage.pan{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#links{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#links path{fill:none;stroke:var(--dim);stroke-width:2}#links path.hit{stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
+#links path.near{stroke:var(--sel);stroke-width:3}#links path.on{stroke:var(--sel);stroke-width:5}#links path.tmp{stroke:var(--sel);stroke-dasharray:7 5;stroke-width:3}
+.card{position:absolute;width:244px;height:138px;background:var(--card);border:1px solid var(--line);border-radius:7px;overflow:visible;cursor:pointer;user-select:none;display:flex;flex-direction:column}
+.card .h{background:var(--c);color:#fff;padding:4px 10px 5px;border-radius:6px 6px 0 0;line-height:1.2}
+.card .h b{display:block;font:600 16px/1.2 Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card .h small{font-size:12.5px;opacity:.95}
+.card p{margin:5px 10px 0;font-size:13.5px;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.card.mon{border:3px double var(--c)}.card.sel{outline:3px solid var(--sel);outline-offset:2px}.card.drop{outline:3px dashed var(--sel);outline-offset:3px}
+.card.miss{opacity:.25}.card .new{position:absolute;right:8px;bottom:-9px;border:1px solid var(--line);background:#fff;color:#7a2d00;font-size:12px;font-weight:600;border-radius:4px;padding:0 6px}
+.card .chg{position:absolute;left:-6px;top:-6px;width:13px;height:13px;border-radius:50%;background:var(--sel);border:2px solid var(--card)}
+.port{position:absolute;right:-13px;top:56px;width:26px;height:26px;border-radius:50%;cursor:crosshair;display:grid;place-items:center}
+.port::before{content:"";width:13px;height:13px;border-radius:50%;background:var(--card);border:3px solid var(--dim)}.port:hover::before{border-color:var(--sel);background:var(--sel)}
+#zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:4px}#zoom button{min-width:36px}
+#linkbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--sel);border-radius:6px;padding:6px 10px;display:flex;gap:10px;align-items:center}
+[hidden]{display:none!important}
+label.f{display:grid;gap:3px;margin:8px 0;color:var(--dim);font-size:13.5px}label.f>*{color:var(--ink);font-size:15px;width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ck{display:flex;gap:7px;align-items:center;margin:4px 0}.ck input{width:17px;height:17px}
+.fx{border:1px solid var(--line);border-radius:6px;padding:7px 8px;margin:6px 0;background:var(--soft);cursor:grab}
+.fx .t{line-height:1.75}.fx input[type=number]{width:5.6em;padding:1px 5px;margin:0 2px}.fx input.s{width:4em}.fx textarea{width:100%;min-height:64px}
+.fx .b{display:flex;gap:2px;margin-top:4px;align-items:center;flex-wrap:wrap}.fx .b button{padding:1px 8px;font-size:13.5px}.fx select{padding:1px 4px;font-size:13.5px;max-width:112px}
+.tag{font-size:13px;font-weight:600;color:var(--warn);margin-right:auto}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}.chip{border:1px solid var(--line);border-radius:5px;display:flex;align-items:center;background:var(--soft)}.chip>button:first-child{border:0;background:none;padding:3px 0 3px 8px}
+#lib{max-height:270px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;margin-top:6px}
+#lib button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:14px;background:none}#lib button:hover{background:var(--soft)}#lib h3{font-size:13px;margin:0;padding:6px 9px 2px;color:var(--dim)}
+.act{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.note{color:var(--dim);font-size:14px;margin:4px 0}.err{color:var(--warn)}
+dialog{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:min(860px,94vw);padding:18px}dialog::backdrop{background:#0008}
+dialog textarea{width:100%;height:46vh;font:13px/1.45 Consolas,monospace;white-space:pre;overflow:auto}dialog h2{font-size:20px;margin:0 0 8px}
+.routes{font-size:13.5px;line-height:1.35;margin:2px 0 8px;padding:2px 8px;border-left:2px solid var(--line)}.routes p{margin:5px 0}#ctab{max-height:64vh;overflow:auto;border:1px solid var(--line);border-radius:6px}#ctab table{border-collapse:collapse;width:100%;font-size:14.5px}#ctab th{position:sticky;top:0;background:var(--soft);text-align:left}
+#ctab th,#ctab td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}#ctab td:first-child{font-weight:600;width:24%}#ctab td{width:38%}#ctab del{color:var(--dim)}#ctab ins{text-decoration:none;font-weight:600;color:var(--sel)}
+@media(max-width:1000px){body{height:auto;display:block}main{display:block}#stage{height:64vh}#left{max-height:240px;border:0}#right{border:0}button,select,input{min-height:40px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Holding editor</h1>
+  <select id="preset" aria-label="Start from"></select>
+  <button id="undo">Undo</button><button id="redo">Redo</button>
+  <button id="add">New Holding</button><button id="tidy">Tidy layout</button>
+  <span class="sp"></span>
+  <select id="drafts" aria-label="Saved drafts"></select><button id="save">Save draft</button><button id="drop">Delete draft</button>
+  <button id="cmp">Compare</button><button id="imp">Import</button><button id="exp" class="main">Export</button>
+</header>
+<main>
+  <aside id="left"></aside>
+  <div id="stage"><div id="world"><svg id="links" width="1" height="1"></svg><div id="cards"></div></div>
+    <div id="linkbar" hidden><span id="linktext"></span><button id="unlink">Remove link</button></div>
+    <div id="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zf">Fit</button><button id="zi" aria-label="Zoom in">+</button></div></div>
+  <aside id="right"></aside>
+</main>
+<dialog id="dexp"><h2>Export</h2>
+  <label class="f">Changes since<select class="since" aria-label="Changes since"></select></label>
+  <label class="ck"><input type="checkbox" id="xall"> Every Holding</label>
+  <label class="ck"><input type="checkbox" id="xder"> Include builds_into, type and scope</label>
+  <textarea id="xout" readonly aria-label="NODES dictionary"></textarea>
+  <div class="act"><button class="main" id="xcopy">Copy</button><button id="xdl">Download .py</button><button data-close>Close</button><span id="xmsg" class="note"></span></div></dialog>
+<dialog id="dcmp"><h2>Compare</h2><label class="f">Changes since<select class="since" aria-label="Changes since"></select></label><p class="note" id="cmsg"></p><div id="ctab"></div>
+  <div class="act"><button class="main" id="ccopy">Copy as text</button><button data-close>Close</button><span id="cdone" class="note"></span></div></dialog>
+<dialog id="dimp"><h2>Import</h2>
+  <p class="note">Paste a NODES dictionary, or open a .py or .json file. The NODES block copied straight from renown_data_d10.py works too.</p>
+  <input type="file" id="ifile" accept=".py,.json,.txt" aria-label="File"><textarea id="itext" aria-label="Dictionary to import"></textarea>
+  <div class="act"><button class="main" id="imerge">Merge into this draft</button><button id="ireplace">Replace this draft</button><button data-close>Close</button></div><div id="imsg" class="note"></div></dialog>
+<datalist id="names"></datalist>
+<script id="data" type="application/json">/*DATA*/null</script>
+<script>
+{
+const D=JSON.parse(document.getElementById("data").textContent),$=id=>document.getElementById(id),clone=x=>JSON.parse(JSON.stringify(x));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DOMS=["Industry","Prowess","Cunning","Piety"],STAND=["Rising","Established","Sovereign"],W=244,H=138,CX=290,CY=160;
+let S={nodes:clone(D.nodes),names:{...D.names},pos:{},was:{}},sel=null,link=null,focus="",q="",target=5,libq="",view={x:20,y:20,k:.7},undo=[],redo=[],editing=-1,cutsOpen=false;
+
+// ---- words: the data's terms, as players read them ----
+const AK=Object.keys(D.alias).sort((a,b)=>b.length-a.length),ARE=new RegExp("\\b("+AK.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")\\b","g");
+const disp=s=>String(s).replace(/(?<![\w\-−/.])-(?=\d|X\b)/g,"−").replace(ARE,(k,_g,i,st)=>{if((S.plain||[]).includes(k))return k;const v=D.alias[k];for(let o=v.indexOf(k);o>=0;o=v.indexOf(k,o+1))if(st.substr(i-o,v.length)===v&&i>=o)return k;return v;});
+const undisp=s=>s.replace(/−/g,"-").replace(/\bCourt Phase\b/g,"Envoy Phase").replace(/\ban Edict\b/g,"an Envoy").replace(/\bEdict(s?)\b/g,"Envoy$1").replace(/\ba Force\b/g,"an Army").replace(/\bForces\b/g,"Armies").replace(/\bForce\b/g,"Army");
+const nm=k=>S.names[k]||k,keyOf=t=>{t=t.trim();return Object.keys(S.nodes).find(k=>nm(k)===t)||(S.nodes[t]?t:null);};
+
+// ---- effects: split a text into clauses, tell which ones the board reads ----
+const TEXTRE=D.reg.filter(r=>r[0]!=="clause"&&r[0]!=="craw").map(r=>new RegExp(r[1],"i")),CLRE=D.reg.map(r=>new RegExp(r[1],"i"));
+function clauses(t){const parts=[];let at=0,depth=0;t=String(t||"");for(let i=0;i<=t.length;i++){const c=t[i];if(c==="(")depth++;if(c===")")depth--;if(i===t.length||(c===";"&&depth<=0)){parts.push([at,i]);at=i+1;}}
+  for(const re of TEXTRE){const m=re.exec(t);if(!m)continue;const a=m.index,b=a+m[0].replace(/[;\s]+$/,"").length;for(let i=parts.length-1;i>0;i--)if(parts[i][0]>a&&parts[i][0]<b){parts[i-1][1]=parts[i][1];parts.splice(i,1);}}
+  for(let i=parts.length-1;i>0;i--)if(/^\s*(or|while doing so|on Default)\b/.test(t.slice(...parts[i]))){parts[i-1][1]=parts[i][1];parts.splice(i,1);}
+  return parts.map(p=>t.slice(...p).trim()).filter(Boolean);}
+const tkey=c=>c.toLowerCase().replace(/−/g,"-").replace(/\d+/g,"#").replace(/[.\s]+$/,"").replace(/\s+/g," ");
+const LIB=new Map();
+D.unread.forEach(c=>LIB.set(tkey(c),{t:c,g:"",s:"unread",hide:1}));
+D.lib.filter(x=>x.s!=="gear").forEach(x=>{if(!LIB.has(tkey(x.t)))LIB.set(tkey(x.t),{...x,u:[]});});
+const gname=v=>v.monument?"Monuments":D.groups[v.group]||"Other";
+Object.entries(D.nodes).forEach(([k,v])=>clauses(v.innate).forEach(c=>{const e=LIB.get(tkey(c));if(!e)LIB.set(tkey(c),{t:c,g:gname(v),u:[k]});else if(e.u)e.u.push(k);}));
+D.presets.slice(1,3).forEach(([,N],i)=>Object.entries(N).forEach(([k,v])=>clauses(v.innate).forEach(c=>{if(!LIB.has(tkey(c)))LIB.set(tkey(c),{t:c,g:i?gname(v):"Simple gear",s:i?undefined:"gear",u:[k]});})));
+D.lib.filter(x=>x.s==="gear").forEach(x=>{if(!LIB.has(tkey(x.t)))LIB.set(tkey(x.t),{...x,u:[]});});
+// gear packages the draft's equipment engine reads (package_spec in the data file)
+const PACK=/^(?:[A-Z][A-Za-z' ]*?\s*\(\d+,\s*\d+\)|.+?\s*\(Save \d+\)|Save \+\d+|(?:gain\s+)?Shielded \d+|(?:.+?\s*\()?Pierce \+?\d+\)?|(?:.+?\s*\()?Initiative [+-]\d+\)?|(?:gain\s+)?Ward \d+\+?)$/i;
+const BUILT=new Set(D.presets.filter(p=>/as built/.test(p[0])).flatMap(p=>Object.values(p[1]).filter(v=>!v.deprecated).flatMap(v=>clauses(v.innate).map(tkey))));   // every effect of the built draft is wired
+function status(c){const e=LIB.get(tkey(c));if(e)return e.s||"";const n=c.replace(/−/g,"-").replace(/[.\s]+$/,"");if(PACK.test(n)||BUILT.has(tkey(c)))return "";let best=0;for(const re of CLRE){const m=re.exec(n);if(m)best=Math.max(best,m[0].trim().length);}return best>=n.length?"":best>=12?"part":"new";}
+const TAG={new:"New: needs code",part:"Partly read",gear:"Simple gear only",unread:"Not read by the board"};
+
+// ---- graph ----
+const live=k=>S.nodes[k]&&!S.nodes[k].deprecated;
+const eff=v=>{const e=v.efficient;return !e?[]:typeof e==="string"?[e]:e;};
+function setEff(k,L){const v=S.nodes[k];L=[...new Set(L)];if(!L.length)delete v.efficient;else v.efficient=L.length===1&&typeof v.efficient==="string"?L[0]:L;}
+let G;
+function graph(){const ks=Object.keys(S.nodes).filter(live),par={},kid={};ks.forEach(k=>{par[k]=eff(S.nodes[k]).filter(p=>live(p));kid[k]=[];});ks.forEach(k=>par[k].forEach(p=>kid[p].push(k)));
+  const lo={},hi={},loop=new Set();const len=(k,st)=>{if(hi[k])return;if(st.has(k)){loop.add(k);return;}st.add(k);let a=1e9,b=0;par[k].forEach(p=>{len(p,st);if(hi[p]){a=Math.min(a,lo[p]);b=Math.max(b,hi[p]);}});st.delete(k);lo[k]=b?a+1:1;hi[k]=b+1;};ks.forEach(k=>len(k,new Set()));
+  const mons=ks.filter(k=>S.nodes[k].monument),up=k=>{const s=new Set();const f=x=>{if(!s.has(x)){s.add(x);par[x].forEach(f);}};f(k);return s;},on=new Set();mons.forEach(m=>up(m).forEach(x=>on.add(x)));
+  const cuts=[];ks.forEach(k=>par[k].forEach(p=>{const via=par[k].find(o=>o!==p&&up(o).has(p));if(via)cuts.push([p,k,via]);}));
+  const routes=m=>{const R=[],w=(k,t)=>{if(R.length>40||t.includes(k))return;const n=[k,...t];par[k].length?par[k].forEach(p=>w(p,n)):R.push(n);};w(m,[]);return R.sort((a,b)=>a.length-b.length);};
+  G={ks,par,kid,lo,hi,loop,mons,up,cuts,routes,off:ks.filter(k=>!on.has(k))};}
+function layout(show){const P={},free={},firstRoot=m=>{let k=m,g=0,s=[];while(k&&g++<20){s.unshift(nm(k));k=G.par[k][0];}return s.join(">");};
+  const put=k=>{if(P[k])return P[k];const col=G.hi[k]-1;P[k]={x:col*CX,y:0};const ys=G.par[k].filter(p=>show.has(p)).map(p=>put(p).y);let y=ys.length?ys.reduce((a,b)=>a+b)/ys.length:(free[col]||0);y=Math.max(y,free[col]||0);free[col]=y+CY;P[k].y=y;return P[k];};
+  G.mons.filter(k=>show.has(k)).sort((a,b)=>firstRoot(a)<firstRoot(b)?-1:1).forEach(put);[...show].forEach(put);
+  const mine=S.pos[focus]||{};Object.keys(mine).forEach(k=>{if(P[k])P[k]=mine[k];});return P;}
+let seen=new Set(),seenFor="";
+// Combat Holdings view: gear, Retinues, combat keywords and Battle rules (the game's own reading of each text, plus words a new effect may use)
+const COMBAT="#combat",FIGHT=new Set(D.combat.map(tkey)),FIGHTRE=/^Unlocks |\bAP [-−]\d|\bInitiative [-−+]?\d|\bSave \+?\d|\bWard \d|\b(Proof|Mounted|Shock Cavalry|Shielded|Pierce|Endurance|Fear|Tactics?|Skirmish|Morale)\b|Immune Fatigue/i;
+const fights=k=>S.nodes[k].innate.split(";").some(c=>FIGHT.has(tkey(c.trim()))||FIGHTRE.test(c.trim()));
+const branch=k=>{const s=new Set(),f=x=>{if(!s.has(x)){s.add(x);G.kid[x].forEach(f);}};f(k);return s;};
+// a Monument shows its path; any other Holding shows all it leads to (a card once shown stays until the view changes, so unlinking it doesn't hide it)
+const shown=()=>{if(focus===COMBAT){if(seenFor!==focus){seenFor=focus;seen=new Set();}G.ks.filter(fights).forEach(k=>seen.add(k));return new Set([...seen].filter(live));}if(!focus||!live(focus))return new Set(G.ks);if(S.nodes[focus].monument)return G.up(focus);if(seenFor!==focus){seenFor=focus;seen=new Set();}branch(focus).forEach(k=>seen.add(k));return new Set([...seen].filter(live));};
+let P={};
+const domOf=u=>{const m=/(Industry|Prowess|Cunning|Piety)/.exec(u);return m?m[1]:/Rising|Established|Sovereign/.test(u)?"Any":"Natural";};
+const curve=(a,b)=>{const x1=a.x+W,y1=a.y+69,x2=b.x,y2=b.y+69,d=Math.max(40,Math.abs(x2-x1)/2);
+  if(x2-x1>W){const y=Math.min(a.y,b.y)-11,e=23;return `M${x1} ${y1}C${x1+e} ${y1} ${x1+e/2} ${y} ${x1+e*2} ${y}L${x2-e*2} ${y}C${x2-e/2} ${y} ${x2-e} ${y2} ${x2} ${y2}`;}return `M${x1} ${y1}C${x1+d} ${y1} ${x2-d} ${y2} ${x2} ${y2}`;};
+// changes are counted from the draft's starting point (preset, import), its last export, or the current game
+const ref=()=>since==="game"?GAME:since==="sent"&&S.sent||S.base||GAME;
+const changed=(k,R=ref())=>{const a=R.nodes[k],b=S.nodes[k];if(!a)return ["new"];const o=[];if(!!a.deprecated!==!!b.deprecated)o.push(b.deprecated?"cut":"restored");if(a.innate!==b.innate)o.push("effect");if(a.unlock!==b.unlock)o.push("unlock");
+  if([...eff(a)].sort().join()!==[...eff(b)].sort().join())o.push("links");if((R.names[k]||k)!==nm(k))o.push("name");
+  if([...new Set([...Object.keys(a),...Object.keys(b)])].some(f=>!["innate","unlock","efficient","deprecated"].includes(f)&&JSON.stringify(a[f])!==JSON.stringify(b[f])))o.push("details");return o;};
+
+// ---- drawing ----
+function draw(){graph();drawMap();drawLeft();drawRight();$("undo").disabled=!undo.length;$("redo").disabled=!redo.length;}
+function drawMap(){const show=shown();P=layout(show);const Q=q.toLowerCase();
+  $("cards").innerHTML=[...show].map(k=>{const v=S.nodes[k],c=clauses(v.innate),n=c.filter(x=>status(x)==="new").length,hit=!Q||(nm(k)+" "+disp(v.innate)).toLowerCase().includes(Q);
+    return `<div class="card${v.monument?" mon":""}${k===sel?" sel":""}${hit?"":" miss"}" data-k="${esc(k)}" style="left:${P[k].x}px;top:${P[k].y}px;--c:var(--${domOf(v.unlock||"")})"><div class="h"><b>${esc(nm(k))}</b><small>${esc(v.unlock&&v.unlock!=="-"?v.unlock:"No Standing needed")}</small></div><p>${esc(c.map(disp).join("; "))||"No effect"}</p>${n?`<span class="new">${n} new</span>`:""}${changed(k).length?'<span class="chg"></span>':""}<span class="port"></span></div>`;}).join("");
+  drawLinks();place();}
+function drawLinks(tmp){let h="";Object.keys(P).forEach(k=>G.par[k].forEach(p=>{if(!P[p])return;const d=curve(P[p],P[k]),on=link&&link[0]===p&&link[1]===k;h+=`<path class="${on?"on":k===sel||p===sel?"near":""}" d="${d}"/><path class="hit" data-a="${esc(p)}" data-b="${esc(k)}" d="${d}"/>`;}));
+  $("links").innerHTML=h+(tmp?`<path class="tmp" d="${tmp}"/>`:"");$("linkbar").hidden=!link;if(link)$("linktext").textContent=nm(link[0])+" opens "+nm(link[1]);}
+const place=()=>{$("world").style.transform=`translate(${view.x}px,${view.y}px) scale(${view.k})`;};
+function fit(){const v=Object.values(P);if(!v.length)return;const r=$("stage").getBoundingClientRect(),w=Math.max(...v.map(p=>p.x))+W,h=Math.max(...v.map(p=>p.y))+H,x0=Math.min(...v.map(p=>p.x)),y0=Math.min(...v.map(p=>p.y));
+  view.k=Math.min(1,Math.max(.12,Math.min((r.width-50)/(w-x0),focus?(r.height-50)/(h-y0):9)));view.x=(r.width-(w-x0)*view.k)/2-x0*view.k;view.y=focus?(r.height-(h-y0)*view.k)/2-y0*view.k:25-y0*view.k;place();}
+function zoom(f,cx,cy){const r=$("stage").getBoundingClientRect();cx??=r.width/2;cy??=r.height/2;const k=Math.min(1.8,Math.max(.12,view.k*f));view.x=cx-(cx-view.x)*k/view.k;view.y=cy-(cy-view.y)*k/view.k;view.k=k;place();}
+function go(k){if(!live(k)){sel=k;draw();return;}if(focus){graph();if(!shown().has(k))focus="";}sel=k;link=null;editing=-1;draw();const r=$("stage").getBoundingClientRect(),p=P[k];if(view.k<.5)view.k=.75;view.x=r.width/2-(p.x+W/2)*view.k;view.y=r.height/2-(p.y+H/2)*view.k;place();}
+
+function drawLeft(){const cut=Object.keys(S.nodes).filter(k=>S.nodes[k].deprecated).sort((a,b)=>nm(a)<nm(b)?-1:1),ch=Object.keys(S.nodes).map(k=>[k,changed(k)]).filter(x=>x[1].length),news=[];
+  G.ks.forEach(k=>clauses(S.nodes[k].innate).forEach(c=>{if(status(c)==="new")news.push([k,c]);}));
+  const len=m=>G.lo[m]===G.hi[m]?""+G.hi[m]:G.lo[m]+" to "+G.hi[m],bad=m=>G.lo[m]!==target||G.hi[m]!==target;
+  const top=$("left").scrollTop,rows=(L,f)=>L.map(f).join("");
+  const probs=[...G.off.map(k=>[k,"not on a Monument path"]),...[...G.loop].map(k=>[k,"links in a loop"]),...G.ks.filter(k=>eff(S.nodes[k]).some(p=>S.nodes[p]?S.nodes[p].deprecated:p!=="Hamlet")).map(k=>[k,"opened by a cut Holding"])];
+  $("left").innerHTML=`<input id="find" placeholder="Find a Holding or effect" value="${esc(q)}" style="width:100%" aria-label="Find a Holding or effect">
+  <p class="note">${G.ks.length} Holdings, ${G.mons.length} Monuments</p>
+  <details id="cuts"${cutsOpen?" open":""}><summary>Cut Holdings (${cut.length})</summary>${rows(cut,k=>`<div class="row" data-cutname="${esc(nm(k).toLowerCase())}"><span>${esc(nm(k))}</span><button data-restore="${esc(k)}">Restore</button></div>`)}</details>
+  <h2>Monument paths</h2><label class="ck note">Length wanted <input id="target" type="number" min="1" max="12" value="${target}" style="width:4em"></label>
+  <button class="row${focus?"":" on"}" data-focus=""><span>All paths</span></button>
+  <button class="row${focus===COMBAT?" on":""}" data-focus="${COMBAT}"><span>Combat Holdings</span><b>${G.ks.filter(fights).length}</b></button>
+  ${focus&&live(focus)&&!S.nodes[focus].monument?`<button class="row on" data-focus="${esc(focus)}"><span>${esc(nm(focus))} and its branches</span></button>`:""}
+  ${rows([...G.mons].sort((a,b)=>nm(a)<nm(b)?-1:1),m=>`<button class="row${focus===m?" on":""}" data-focus="${esc(m)}"><span>${esc(nm(m))}</span><b class="${bad(m)?"bad":""}">${len(m)}</b></button>${focus===m?`<div class="routes">${G.routes(m).map(R=>`<p><b>${R.length}</b> ${R.map(x=>esc(nm(x))).join(" › ")}</p>`).join("")}</div>`:""}`)}
+  ${G.cuts.length?`<h2>Shortcuts (${G.cuts.length})</h2>`+rows(G.cuts,([a,b,v])=>`<div class="row"><span>${esc(nm(a))} opens ${esc(nm(b))}<br><small>also through ${esc(nm(v))}</small></span><button data-cutlink="${esc(a)}|${esc(b)}">Remove</button></div>`):""}
+  ${probs.length?`<h2>To fix</h2>`+rows(probs,([k,w])=>`<button class="row" data-go="${esc(k)}"><span>${esc(nm(k))}<br><small>${w}</small></span></button>`):""}
+  ${news.length?`<h2>New effects (${news.length})</h2>`+rows(news,([k,c])=>`<button class="row" data-go="${esc(k)}"><span>${esc(disp(c))}<br><small>${esc(nm(k))}</small></span></button>`):""}
+  <h2>Changes (${ch.length})</h2>${rows(ch,([k,w])=>`<button class="row" data-go="${esc(k)}"><span>${esc(nm(k))}</span><small>${w.join(", ")}</small></button>`)||'<p class="note">None yet.</p>'}`;
+  $("left").scrollTop=top;$("cuts").ontoggle=()=>{cutsOpen=$("cuts").open;};findCut();}
+function findCut(){const Q=q.trim().toLowerCase(),R=[...document.querySelectorAll("[data-cutname]")];let n=0;R.forEach(x=>{const hit=!Q||x.dataset.cutname.includes(Q);x.hidden=!hit;if(hit&&Q)n++;});if(n&&!$("cuts").open)$("cuts").open=true;}
+
+const parseUn=u=>!u||u==="-"?[]:u.split(" + ").map(x=>{const m=/^(\d+|Rising|Established|Sovereign)\s+(\w+)$/.exec(x);return m?(/\d/.test(m[1])?[m[2],m[1]]:[m[1],m[2]]):[x,""];});
+const unText=L=>L.length?L.map(([s,d])=>/^\d$/.test(d)?d+" "+s:s+" "+d).join(" + "):"-";
+function numbers(c,i){let n=0;return c.split(/(\d+)/).map(s=>/^\d+$/.test(s)?`<input type="number" min="0" class="${s.length<4?"s":""}" step="${+s>=500?500:1}" data-num="${i}:${n++}" value="${s}" aria-label="Number">`:esc(disp(s))).join("");}
+function drawRight(){const el=$("right"),top=el.scrollTop,v=S.nodes[sel];
+  if(!v){el.innerHTML=`<h2>No Holding selected</h2><p class="note">Click a card to edit it. Drag a card to move it. Drag from the dot on its right edge to another card to link them. Click a link to remove it.</p>`;return;}
+  const un=parseUn(v.unlock),cs=clauses(v.innate),sc=v.scope||(v.root?"Settlement":v.monument?"Realm":v.group==="g_raw"?"Settlement":"Empire"),opt=(L,x)=>L.map(o=>{const [a,b]=Array.isArray(o)?o:[o,o];return `<option value="${esc(a)}"${a===x?" selected":""}>${esc(b)}</option>`;}).join("");
+  const chip=(k,a,b)=>`<span class="chip"><button data-go="${esc(k)}">${esc(nm(k))}</button><button class="x" data-cutlink="${esc(a)}|${esc(b)}" aria-label="Remove link">×</button></span>`;
+  const unRow=(r,i)=>`<div class="two"><select data-un="${i}:0" aria-label="Standing">${opt([["","No Standing"],...STAND],r[0]||"")}</select><select data-un="${i}:1" aria-label="Domain">${opt([...DOMS,["1","in 1 Domain"],["2","in 2 Domains"],["3","in 3 Domains"]],r[1]||"Industry")}</select></div>`;
+  el.innerHTML=`<label class="f">Name<input id="name" value="${esc(nm(sel))}"></label>${nm(sel)!==sel?`<p class="note">Data key: ${esc(sel)}</p>`:""}
+  ${(G.kid[sel]||[]).length&&!v.monument&&focus!==sel?`<div class="act"><button class="main" data-focus="${esc(sel)}">Show only its branches</button></div>`:""}
+  ${v.deprecated?`<p class="note err">Cut from the game.</p><div class="act"><button data-restore="${esc(sel)}">Restore</button></div>`:""}
+  <h2>Needs</h2>${unRow(un[0]||["",""],0)}${un[0]?`<div style="height:6px"></div>`+unRow(un[1]||["",""],1):""}${un[1]?`<div style="height:6px"></div>`+unRow(un[2]||["",""],2):""}
+  <h2>Effects</h2>${cs.map((c,i)=>{const s=status(c);return `<div class="fx" draggable="${editing!==i}" data-fx="${i}">${editing===i?`<textarea id="raw" aria-label="Effect text">${esc(disp(c))}</textarea>`:`<div class="t">${numbers(c,i)}</div>`}
+    <div class="b"><span class="tag">${TAG[s]||""}</span>${editing===i?`<button data-rawok="${i}">Done</button>`:`<button data-edit="${i}">Edit</button>`}<button data-up="${i}" aria-label="Move up"${i?"":" disabled"}>↑</button><select data-move="${i}" aria-label="Move to"><option value="">Move to…</option>${G.ks.filter(k=>k!==sel).sort((a,b)=>nm(a)<nm(b)?-1:1).map(k=>`<option value="${esc(k)}">${esc(nm(k))}</option>`).join("")}</select><button class="x" data-del="${i}" aria-label="Delete effect">×</button></div></div>`;}).join("")||'<p class="note">No effects.</p>'}
+  <label class="f">Add an effect<input id="libq" value="${esc(libq)}" placeholder="Search, or write your own" autocomplete="off"></label><div id="lib"></div>
+  <h2>Opened by</h2><div class="chips">${eff(v).map(p=>S.nodes[p]?chip(p,p,sel):`<span class="chip" style="padding:3px 8px">${esc(p)}</span>`).join("")||'<span class="note">Nothing</span>'}</div><input data-addlink="up" list="names" placeholder="Add a Holding" aria-label="Add a Holding that opens this">
+  <h2>Opens</h2><div class="chips">${(G.kid[sel]||[]).map(p=>chip(p,sel,p)).join("")||'<span class="note">Nothing</span>'}</div><input data-addlink="down" list="names" placeholder="Add a Holding" aria-label="Add a Holding this opens">
+  <h2>Details</h2><div class="two"><label class="f">Group<select data-f="group">${opt(Object.entries(D.groups),v.group)}</select></label><label class="f">How many<select data-f="scope">${opt([["Settlement","One per Settlement"],["Empire","One per player"],["Realm","One per game"]],sc)}</select></label></div>
+  ${[["monument","Monument"],["root","Root (takes its own Ward)"],["natural","Natural Holding"],["hamlet_only","Hamlet only"]].map(([f,t])=>`<label class="ck"><input type="checkbox" data-c="${f}"${v[f]?" checked":""}> ${t}</label>`).join("")}
+  ${v.root?`<div class="chips">${D.terrain.map(t=>`<label class="ck" style="margin-right:8px"><input type="checkbox" data-t="${esc(t)}"${(v.terrain||[]).includes(t)?" checked":""}> ${esc(t)}</label>`).join("")}</div>`:""}
+  <div class="act">${v.deprecated?"":`<button id="cut">Cut and join its links</button>`}<button id="dup">Duplicate</button>${D.nodes[sel]?`<button id="reset"${changed(sel,GAME).length?"":" disabled"}>Reset to game</button>`:`<button id="del">Delete</button>`}</div>`;
+  $("names").innerHTML=G.ks.map(k=>`<option value="${esc(nm(k))}">`).join("");el.scrollTop=top;drawLib();}
+function drawLib(){const el=$("lib");if(!el)return;const Q=libq.trim().toLowerCase(),L=[...LIB.values()].filter(e=>!e.hide&&(!Q||(disp(e.t)+" "+e.g+" "+(e.u||[]).map(nm).join(" ")).toLowerCase().includes(Q)));
+  const by={};L.slice(0,Q?80:400).forEach(e=>(by[e.g]??=[]).push(e));
+  const mine=libq.trim()&&![...LIB.values()].some(e=>tkey(e.t)===tkey(undisp(libq)))?`<button data-own="1"><b>Add “${esc(libq.trim())}”</b></button>`:libq.trim()?`<button data-own="1">Add “${esc(libq.trim())}”</button>`:"";
+  el.innerHTML=mine+Object.entries(by).map(([g,x])=>`<h3>${esc(g)}</h3>`+x.map(e=>`<button draggable="true" data-lib="${esc(e.t)}">${esc(disp(e.t))}</button>`).join("")).join("");}
+
+// ---- editing ----
+const LS="renown-holding-editor",store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v));}catch(e){return null;}};
+const keep=()=>store(LS,S);
+const GAME={label:"the current game",nodes:D.nodes,names:D.names};let since=store(LS+"-since")||"start";
+const snap=label=>({label,nodes:clone(S.nodes),names:{...S.names}});
+// a draft saved before starting points were kept: count from the preset it is closest to
+function based(x){if(x.base)return x;let best=null,low=1e9;D.presets.forEach(([label,N])=>{const n=[...new Set([...Object.keys(N),...Object.keys(x.nodes)])].filter(k=>{const a=N[k],b=x.nodes[k];return !a||!b||a.innate!==b.innate||a.unlock!==b.unlock||!!a.deprecated!==!!b.deprecated;}).length;if(n<low){low=n;best={label,nodes:clone(N),names:{...D.names}};}});x.base=best;return x;}
+function edit(f){undo.push(JSON.stringify(S));if(undo.length>80)undo.shift();redo=[];f();keep();draw();}
+function step(a,b){if(!a.length)return;b.push(JSON.stringify(S));S=JSON.parse(a.pop());if(sel&&!S.nodes[sel])sel=null;if(focus&&focus!==COMBAT&&!live(focus))focus="";link=null;editing=-1;keep();draw();}
+const setFx=(k,L)=>{S.nodes[k].innate=L.join("; ");};
+const addFx=(k,t)=>edit(()=>{const c=clauses(S.nodes[k].innate);c.push(t);setFx(k,c);});
+const addLink=(a,b)=>{if(!a||!b||a===b||!live(a)||!live(b)||eff(S.nodes[b]).includes(a))return;if(G.up(a).has(b)){alert(nm(b)+" already leads to "+nm(a)+", so this link would make a loop.");return;}edit(()=>setEff(b,[...eff(S.nodes[b]),a]));};
+const rmLink=(a,b)=>edit(()=>{setEff(b,eff(S.nodes[b]).filter(x=>x!==a));link=null;});
+function cutNode(k){edit(()=>{const up=eff(S.nodes[k]),w={};Object.keys(S.nodes).forEach(c=>{const e=eff(S.nodes[c]);if(c===k||!e.includes(k))return;w[c]=up.filter(x=>!e.includes(x));setEff(c,e.flatMap(x=>x===k?up:[x]));});S.nodes[k].deprecated=true;S.was[k]=w;if(focus===k)focus="";sel=null;});}
+function restore(k){edit(()=>{delete S.nodes[k].deprecated;const w=S.was[k];if(w){Object.entries(w).forEach(([c,add])=>{if(S.nodes[c])setEff(c,[...eff(S.nodes[c]).filter(x=>!add.includes(x)),k]);});delete S.was[k];}
+  else Object.keys(S.nodes).forEach(c=>{const o=D.nodes[c];if(o&&eff(o).includes(k)&&!eff(S.nodes[c]).includes(k)){const up=eff(S.nodes[k]),orig=eff(o);setEff(c,[...eff(S.nodes[c]).filter(x=>!up.includes(x)||orig.includes(x)),k]);}});const above=x=>{const s=new Set(),f=y=>eff(S.nodes[y]||{}).forEach(p=>{if(!s.has(p)){s.add(p);f(p);}});f(x);return s;},near=above(k).add(k);
+  Object.keys(S.nodes).forEach(c=>{const e=eff(S.nodes[c]);if(e.length>1&&e.some(x=>near.has(x)))setEff(c,e.filter(x=>!near.has(x)||eff(D.nodes[c]||{}).includes(x)||!e.some(o=>o!==x&&above(o).has(x))));});sel=k;});go(k);}
+function fresh(base){let n=base,i=2;while(S.nodes[n])n=base+" "+i++;return n;}
+function rename(t){t=t.trim();const o=sel;if(!t||t===nm(o)){draw();return;}const same=Object.keys(S.nodes).find(k=>k!==o&&(nm(k).toLowerCase()===t.toLowerCase()||k===t));
+  if(same&&S.nodes[same].deprecated&&!D.nodes[o]){if(confirm(nm(same)+" is one of your cut Holdings. Bring it back instead of making a new one?")){edit(()=>{delete S.nodes[o];Object.keys(S.nodes).forEach(k=>{if(eff(S.nodes[k]).includes(o))setEff(k,eff(S.nodes[k]).filter(x=>x!==o));});sel=null;});restore(same);}else draw();return;}
+  if(same){alert("Another Holding is already called "+t+".");draw();return;}
+  edit(()=>{if(D.nodes[o]){if(t===o)delete S.names[o];else S.names[o]=t;return;}const N={};Object.entries(S.nodes).forEach(([k,v])=>N[k===o?t:k]=v);S.nodes=N;Object.keys(N).forEach(k=>{if(eff(N[k]).includes(o))setEff(k,eff(N[k]).map(x=>x===o?t:x));});Object.values(S.pos).forEach(p=>{if(p[o]){p[t]=p[o];delete p[o];}});sel=t;});}
+
+// ---- Python in and out ----
+const pyStr=s=>JSON.stringify(s).replace(/\\u([0-9a-f]{4})/gi,"\\u$1");
+const py=v=>v===true?"True":v===false?"False":v===null?"None":typeof v==="string"?pyStr(v):Array.isArray(v)?"["+v.map(py).join(", ")+"]":typeof v==="object"?"{"+Object.entries(v).map(([k,x])=>pyStr(k)+": "+py(x)).join(", ")+"}":String(v);
+function exportPy(all,der){const R=all?GAME:ref(),gone=all?[]:Object.keys(R.nodes).filter(k=>!S.nodes[k]),ks=Object.keys(S.nodes).filter(k=>all||changed(k).length),names={},ORD=["group","root","terrain","unlock","natural","innate","efficient","hamlet_only","deprecated","monument"];
+  const body=ks.map(k=>{const v=S.nodes[k],o={...v};if(der){o.builds_into=G.kid[k]||[];o.type=v.monument?"Monument":D.groups[v.group];o.scope=v.scope||(v.root?"Settlement":v.monument?"Realm":v.group==="g_raw"?"Settlement":"Empire");}
+    const fs=D.nodes[k]?[...Object.keys(D.nodes[k]).filter(f=>f in o),...Object.keys(o).filter(f=>!(f in D.nodes[k]))]:[...ORD.filter(f=>f in o),...Object.keys(o).filter(f=>!ORD.includes(f))];
+    return "    "+pyStr(k)+": {\n"+fs.map(f=>"        "+pyStr(f)+": "+py(o[f])).join(",\n")+"}";});
+  [...new Set([...Object.keys(S.names),...Object.keys(D.names)])].forEach(k=>{if(S.nodes[k]&&(R.names[k]||k)!==nm(k))names[k]=nm(k);});
+  return (gone.length?"# Deleted: "+gone.join(", ")+"\n":"")+"NODES = {\n"+body.join(",\n")+"\n}\n"+(Object.keys(names).length?"\nNAME_DISPLAY = "+"{\n"+Object.entries(names).map(([k,v])=>"    "+pyStr(k)+": "+pyStr(v)).join(",\n")+"\n}\n":"");}
+// reads Python literals plus what the NODES block in the data file uses: names, f-strings, "a" if X else "b", not, +, X["y"], str(), *(list)
+function pyRead(src,errs){let i=0;const C=D.consts,fail=m=>{throw Error(m+" on line "+(src.slice(0,i).split("\n").length));};
+  const ws=()=>{for(;;){while(/\s|\\/.test(src[i]||""))i++;if(src[i]==="#"){while(i<src.length&&src[i]!=="\n")i++;}else return;}};
+  const is=t=>{ws();return src.startsWith(t,i)&&!(/\w$/.test(t)&&/\w/.test(src[i+t.length]||""));},eat=t=>is(t)?(i+=t.length,true):false,need=t=>{if(!eat(t))fail("Expected "+t);};
+  const str=()=>{let raw=false,f=false;while(/[rfbuRFBU]/.test(src[i])){if(/r/i.test(src[i]))raw=true;if(/f/i.test(src[i]))f=true;i++;}let qn=src.startsWith('"""',i)?'"""':src.startsWith("'''",i)?"'''":src[i];i+=qn.length;let o="";
+    while(!src.startsWith(qn,i)){if(i>=src.length||(qn.length===1&&src[i]==="\n"))fail("Unclosed text");const c=src[i];
+      if(c==="\\"&&!raw){const n=src[i+1];i+=2;if(n==="u"||n==="x"){const l=n==="u"?4:2;o+=String.fromCharCode(parseInt(src.substr(i,l),16));i+=l;}else if(n!=="\n")o+=({n:"\n",t:"\t",r:"\r",0:"\0"}[n]??n);}
+      else if(f&&(c==="{"||c==="}")){if(src[i+1]===c){o+=c;i+=2;}else{i++;o+=String(expr());need("}");}}else{o+=c;i++;}}i+=qn.length;return o;};
+  const list=end=>{const L=[];while(!eat(end)){if(eat("*"))L.push(...atom());else L.push(expr());if(!eat(",")){need(end);break;}}return L;};
+  const dict=()=>{const o={};while(!eat("}")){const k=expr();need(":");ws();const at=i;try{o[k]=expr();ws();if(src[i]!==","&&src[i]!=="}")fail("Couldn't read the value of "+k);}catch(e){errs.push(k+": "+e.message);i=at;skip();o[k]=undefined;}if(!eat(",")){need("}");break;}}return o;};
+  const skip=()=>{let d=0;for(;;){ws();const c=src[i];if(c===undefined)return;if(d===0&&(c===","||c==="}"))return;if(/["']/.test(c)){try{str();}catch(e){i++;}continue;}if("([{".includes(c))d++;if(")]}".includes(c))d--;i++;}};
+  const atom=()=>{ws();const c=src[i];let v;if(/["']/.test(c)||/^[rfbuRFBU]{1,2}["']/.test(src.substr(i,3))){v=str();for(;;){ws();if(/["']/.test(src[i]||"")||/^[rfbuRFBU]{1,2}["']/.test(src.substr(i,3)))v+=str();else break;}}
+    else if(eat("(")){const L=list(")");v=L.length===1?L[0]:L;}else if(eat("["))v=list("]");else if(eat("{"))v=dict();else if(eat("-"))return -atom();
+    else{const m=/^(\d[\d_.]*|[A-Za-z_]\w*)/.exec(src.slice(i,i+200));if(!m)fail("Unexpected "+(c||"end"));i+=m[0].length;const w=m[0];if(/^\d/.test(w))v=+w.replace(/_/g,"");else if(/^(True|true)$/.test(w))v=true;else if(/^(False|false)$/.test(w))v=false;else if(/^(None|null)$/.test(w))v=null;else if(w==="str"){need("(");v=String(expr());need(")");}else if(w in C)v=C[w];else fail("Unknown name "+w);}
+    while(is("[")){i++;const k=expr();need("]");v=v[k];}return v;};
+  const sum=()=>{let v=atom();while(is("+")){i++;v=v+atom();}return v;},not=()=>eat("not")?!not():sum(),truthy=v=>Array.isArray(v)?v.length:v;
+  const expr=()=>{const at=i;let v,err;try{v=not();}catch(e){throw e;}if(eat("if")){const c=not();need("else");const b=expr();return truthy(c)?v:b;}return v;};
+  const out={};const grab=n=>{const m=new RegExp("(^|\\n)"+n+"\\s*=\\s*(?=\\{)").exec(src);if(m){i=m.index+m[0].length;out[n]=expr();}};grab("NODES");grab("NAME_DISPLAY");
+  if(!out.NODES){i=0;ws();if(src[i]!=="{")fail("No NODES dictionary found");out.NODES=expr();}return out;}
+function doImport(merge){const errs=[];let r;try{r=pyRead($("itext").value.replace(/\r/g,""),errs);}catch(e){$("imsg").innerHTML=`<span class="err">Not imported. ${esc(e.message)}.</span>`;return;}
+  const N={},bad=[];Object.entries(r.NODES).forEach(([k,v])=>{if(!v||typeof v!=="object"||Array.isArray(v)){bad.push(k);return;}const o={...v};Object.keys(o).forEach(f=>{if(o[f]===undefined){const b=(S.nodes[k]||D.nodes[k]||{})[f];if(b===undefined)delete o[f];else o[f]=b;}});["builds_into","type"].forEach(f=>delete o[f]);if(!("group" in o)&&(S.nodes[k]||D.nodes[k])){N[k]={...clone(S.nodes[k]||D.nodes[k]),...o};return;}const dflt=o.root?"Settlement":o.monument?"Realm":o.group==="g_raw"?"Settlement":"Empire";if(o.scope===dflt&&!(D.nodes[k]||{}).scope)delete o.scope;o.innate??="";o.unlock??="-";o.group??="g_works";N[k]=o;});
+  const n=Object.keys(N).length;if(!n){$("imsg").innerHTML='<span class="err">Not imported. No Holdings found in it.</span>';return;}
+  const gone=merge?0:Object.keys(D.nodes).filter(k=>!N[k]&&!D.nodes[k].deprecated).length;
+  edit(()=>{const b0=S.base;S.nodes=merge?{...S.nodes,...N}:gone?{...clone(D.nodes),...N}:N;S.was={};if(!merge){S.pos={};S.names={...D.names};}if(r.NAME_DISPLAY)Object.entries(r.NAME_DISPLAY).forEach(([k,v])=>{if(S.nodes[k])S.names[k]=v;});delete S.sent;if(merge&&b0){const nn={...b0.names};Object.keys(N).forEach(k=>{if(S.names[k])nn[k]=S.names[k];else delete nn[k];});S.base={label:b0.label.replace(/( \+ your import)?$/," + your import"),nodes:{...b0.nodes,...clone(N)},names:nn};}else S.base=snap("your import");const rt=Object.keys(N).filter(k=>N[k].root&&live(k));sel=null;seenFor="";focus=merge&&rt.length===1&&(b=>Object.keys(N).every(k=>b.has(k)))(new Set(branch(rt[0])))?rt[0]:"";});fit();if(focus&&!errs.length&&!bad.length)$("dimp").close();
+  $("imsg").innerHTML=`Imported ${n} Holding${n===1?"":"s"}.`+(gone?` ${gone} ${gone===1?"wasn't":"weren't"} in the file and ${gone===1?"stays":"stay"} as in the current game.`:"")+(errs.length?` <span class="err">These values couldn't be read, so the old ones were kept: ${esc(errs.join("; "))}.</span>`:"")+(bad.length?` <span class="err">Skipped: ${esc(bad.join(", "))}.</span>`:"");}
+
+// ---- events ----
+const st=$("stage");let drag=null;
+st.addEventListener("pointerdown",e=>{if(e.target.closest("#zoom,#linkbar"))return;const c=e.target.closest(".card"),h=e.target.closest("path.hit"),k=c&&c.dataset.k;
+  if(h){link=[h.dataset.a,h.dataset.b];drawLinks();return;}
+  drag={x:e.clientX,y:e.clientY,k,port:!!e.target.closest(".port"),from:k?{...P[k]}:{...view},moved:false};st.setPointerCapture(e.pointerId);if(!k)st.classList.add("pan");});
+const cardAt=e=>{const el=document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest&&x.closest(".card")).find(Boolean);return el||null;};
+st.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<5)return;drag.moved=true;
+  if(drag.port){const r=st.getBoundingClientRect(),x=(e.clientX-r.left-view.x)/view.k,y=(e.clientY-r.top-view.y)/view.k;drawLinks(curve(P[drag.k],{x,y:y-69}));document.querySelectorAll(".card.drop").forEach(c=>c.classList.remove("drop"));const c=cardAt(e);if(c&&c.dataset.k!==drag.k)c.classList.add("drop");}
+  else if(drag.k){P[drag.k]={x:drag.from.x+dx/view.k,y:drag.from.y+dy/view.k};const c=[...document.querySelectorAll(".card")].find(x=>x.dataset.k===drag.k);c.style.left=P[drag.k].x+"px";c.style.top=P[drag.k].y+"px";c.style.zIndex=5;drawLinks();}
+  else{view.x=drag.from.x+dx;view.y=drag.from.y+dy;place();}});
+const endDrag=e=>{if(!drag)return;const d=drag;drag=null;st.classList.remove("pan");if(e.type==="pointercancel"){draw();return;}
+  if(d.port&&d.moved){const c=cardAt(e);drawLinks();document.querySelectorAll(".card.drop").forEach(x=>x.classList.remove("drop"));if(c)addLink(d.k,c.dataset.k);return;}
+  if(d.k&&d.moved){const p=P[d.k];edit(()=>{(S.pos[focus]??={})[d.k]=p;});return;}
+  if(!d.moved){link=null;editing=-1;sel=d.k||null;draw();}};
+st.addEventListener("pointerup",endDrag);st.addEventListener("pointercancel",endDrag);
+st.addEventListener("wheel",e=>{e.preventDefault();const r=st.getBoundingClientRect();zoom(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+$("zi").onclick=()=>zoom(1.25);$("zo").onclick=()=>zoom(.8);$("zf").onclick=fit;$("unlink").onclick=()=>rmLink(...link);
+document.addEventListener("dragstart",e=>{const f=e.target.closest&&e.target.closest("[data-fx],[data-lib]");if(!f)return;e.dataTransfer.setData("text/plain",JSON.stringify(f.dataset.lib?{t:f.dataset.lib}:{from:sel,i:+f.dataset.fx}));});
+st.addEventListener("dragover",e=>{e.preventDefault();document.querySelectorAll(".card.drop").forEach(x=>x.classList.remove("drop"));const c=e.target.closest(".card");if(c)c.classList.add("drop");});
+const moveFx=(a,i,b)=>edit(()=>{const x=clauses(S.nodes[a].innate),[c]=x.splice(i,1);setFx(a,x);setFx(b,[...clauses(S.nodes[b].innate),c]);});
+st.addEventListener("drop",e=>{e.preventDefault();const c=e.target.closest(".card");let d;try{d=JSON.parse(e.dataTransfer.getData("text/plain"));}catch(x){}document.querySelectorAll(".card.drop").forEach(x=>x.classList.remove("drop"));if(!c||!d)return;if(d.t)addFx(c.dataset.k,d.t);else if(d.from&&d.from!==c.dataset.k)moveFx(d.from,d.i,c.dataset.k);});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if("focus" in d){focus=d.focus;seenFor="";q="";link=null;if(focus)sel=focus===COMBAT?null:focus;draw();fit();}else if(d.go)go(d.go);else if(d.restore)restore(d.restore);else if(d.cutlink)rmLink(...d.cutlink.split("|"));
+  else if(d.edit){editing=+d.edit;drawRight();$("raw").focus();}else if(d.rawok){const t=undisp($("raw").value.trim()),i=+d.rawok,was=clauses(S.nodes[sel].innate)[i];editing=-1;if(t===undisp(disp(was)))drawRight();else edit(()=>{const c=clauses(S.nodes[sel].innate);if(t)c[i]=t;else c.splice(i,1);setFx(sel,c);});}
+  else if(d.up)edit(()=>{const c=clauses(S.nodes[sel].innate),i=+d.up;[c[i-1],c[i]]=[c[i],c[i-1]];setFx(sel,c);});else if(d.del)edit(()=>{const c=clauses(S.nodes[sel].innate);c.splice(+d.del,1);setFx(sel,c);});
+  else if(d.lib)addFx(sel,d.lib);else if(d.own){const t=undisp(libq.trim());libq="";addFx(sel,t);}else if("close" in d)b.closest("dialog").close();
+  else if(b.id==="cut")cutNode(sel);else if(b.id==="del"){edit(()=>{delete S.nodes[sel];Object.keys(S.nodes).forEach(k=>{if(eff(S.nodes[k]).includes(sel))setEff(k,eff(S.nodes[k]).filter(x=>x!==sel));});sel=null;});}
+  else if(b.id==="reset")edit(()=>{S.nodes[sel]=clone(D.nodes[sel]);if(D.names[sel])S.names[sel]=D.names[sel];else delete S.names[sel];});
+  else if(b.id==="dup"){const n=fresh(nm(sel)+" copy"),v=clone(S.nodes[sel]);delete v.deprecated;edit(()=>{S.nodes[n]=v;sel=n;});go(n);}});
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
+  if(d.num){const [i,n]=d.num.split(":").map(Number),val=String(Math.max(0,parseInt(t.value)||0));edit(()=>{const c=clauses(S.nodes[sel].innate);let j=0;c[i]=c[i].replace(/\d+/g,m=>j++===n?val:m);setFx(sel,c);});}
+  else if("move" in d){if(t.value)moveFx(sel,+d.move,t.value);}
+  else if(d.un){const [i,j]=d.un.split(":").map(Number);edit(()=>{const u=parseUn(S.nodes[sel].unlock);u[i]??=["","Industry"];u[i][j]=t.value;S.nodes[sel].unlock=unText(u.filter(x=>x&&x[0]));});}
+  else if(d.addlink){const k=keyOf(t.value);if(k)d.addlink==="up"?addLink(k,sel):addLink(sel,k);else if(t.value.trim())alert("No Holding is called "+t.value.trim()+".");}
+  else if(d.f)edit(()=>{S.nodes[sel][d.f]=t.value;});else if(d.c)edit(()=>{const v=S.nodes[sel];if(t.checked)v[d.c]=true;else if(d.c==="monument"||(D.nodes[sel]||{})[d.c]===false)v[d.c]=false;else delete v[d.c];});
+  else if(d.t)edit(()=>{const v=S.nodes[sel],L=(v.terrain||[]).filter(x=>x!==d.t);if(t.checked)L.push(d.t);v.terrain=L;});
+  else if(t.id==="name")rename(t.value);else if(t.id==="target"){target=Math.max(1,+t.value||5);drawLeft();}
+  else if(t.id==="preset"){const p=D.presets[+t.value];t.value="";if(!p)return;edit(()=>{S={nodes:clone(p[1]),names:{...D.names},pos:{},was:{},plain:p[3]};S.base=snap(p[0]);sel=null;seenFor="";focus=p[2]||"";link=null;});fit();}
+  else if(t.id==="drafts"){const x=(store(LS+"-drafts")||{})[t.value];if(x){edit(()=>{S=based(clone(x));sel=null;focus="";link=null;});fit();}}
+  else if(t.className==="since"){since=t.value;store(LS+"-since",since);draw();if($("dexp").open)showExport();else showCompare();}
+  else if(t.id==="xall"||t.id==="xder")showExport();else if(t.id==="ifile"&&t.files[0])t.files[0].text().then(x=>{$("itext").value=x;$("imsg").textContent="";});});
+document.addEventListener("input",e=>{if(e.target.id==="find"){q=e.target.value;const Q=q.toLowerCase();document.querySelectorAll(".card").forEach(c=>{const v=S.nodes[c.dataset.k];c.classList.toggle("miss",!!Q&&!(nm(c.dataset.k)+" "+disp(v.innate)).toLowerCase().includes(Q));});findCut();}else if(e.target.id==="libq"){libq=e.target.value;drawLib();}});
+document.addEventListener("keydown",e=>{const inField=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);if(e.key==="Enter"&&e.target.id==="find"){const Q=q.toLowerCase(),k=G.ks.find(x=>nm(x).toLowerCase().startsWith(Q))||G.ks.find(x=>(nm(x)+" "+disp(S.nodes[x].innate)).toLowerCase().includes(Q));if(k&&Q)go(k);}
+  else if(e.key==="Enter"&&e.target.id==="libq"&&libq.trim()){const t=undisp(libq.trim());libq="";addFx(sel,t);$("libq").focus();}else if(inField||document.querySelector("dialog[open]"))return;
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();e.shiftKey?step(redo,undo):step(undo,redo);}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();step(redo,undo);}
+  else if((e.key==="Delete"||e.key==="Backspace")&&link)rmLink(...link);else if(e.key==="Escape"){link=null;sel=null;draw();}});
+$("undo").onclick=()=>step(undo,redo);$("redo").onclick=()=>step(redo,undo);
+$("tidy").onclick=()=>{edit(()=>{delete S.pos[focus];});fit();};
+$("add").onclick=()=>{const n=fresh("New Holding"),par=sel&&live(sel)?[sel]:[];edit(()=>{S.nodes[n]={group:par.length?S.nodes[sel].group:"g_works",unlock:par.length?S.nodes[sel].unlock:"-",innate:"",...(par.length?{efficient:par}:{}),monument:false};});go(n);$("name").select();};
+function draftList(){const L=Object.keys(store(LS+"-drafts")||{});$("drafts").innerHTML=`<option value="">${L.length?"Open a draft…":"No saved drafts"}</option>`+L.map(n=>`<option>${esc(n)}</option>`).join("");}
+$("save").onclick=()=>{const n=(prompt("Name this draft",$("drafts").value||"Draft "+new Date().toLocaleDateString())||"").trim();if(!n)return;const d=store(LS+"-drafts")||{};d[n]=S;store(LS+"-drafts",d);if(!(store(LS+"-drafts")||{})[n])alert("This browser wouldn't save the draft. Use Export to keep it.");draftList();$("drafts").value=n;};
+$("drop").onclick=()=>{const n=$("drafts").value;if(!n){alert("Open the draft you want to delete first.");return;}if(!confirm("Delete the draft “"+n+"”? This can't be undone."))return;const d=store(LS+"-drafts")||{};delete d[n];store(LS+"-drafts",d);draftList();};
+function compare(){const need=v=>v.unlock&&v.unlock!=="-"?v.unlock:"No Standing",L=[],R=ref(),all=[...new Set([...Object.keys(R.nodes),...Object.keys(S.nodes)])];
+  all.forEach(k=>{const a=R.nodes[k],b=S.nodes[k];if(!b){L.push({k,n:R.names[k]||k,o:3,a:[clauses(a.innate).map(disp),[]],b:null,w:"Removed"});return;}const c=changed(k);if(!c.length)return;
+    const A=a?clauses(a.innate).map(disp):[],B=clauses(b.innate).map(disp),x=[],y=[],ln=v=>eff(v).map(nm).join(", ")||"nothing";
+    if(a&&c.includes("name")){x.push("Name: "+(R.names[k]||k));y.push("Name: "+nm(k));}if(a&&c.includes("unlock")){x.push("Needs "+need(a));y.push("Needs "+need(b));}
+    if(a&&c.includes("links")&&!b.deprecated){x.push("Opened by "+ln(a));y.push("Opened by "+ln(b));}if(a&&c.includes("details")){x.push("Details");y.push("Details changed");}
+    if(!a)y.push("Needs "+need(b),"Opened by "+ln(b));
+    L.push({k,n:nm(k),o:b.deprecated?0:a?1:2,a:[A,x],b:b.deprecated?null:[B,y],w:"Cut"});});
+  return L.sort((p,q)=>p.o-q.o||(p.n<q.n?-1:1));}
+function sinceList(){if(since==="sent"&&!S.sent)since="start";document.querySelectorAll(".since").forEach(e=>{e.innerHTML=[["start","Where this draft started ("+(S.base||GAME).label+")"],...(S.sent?[["sent","Your last export"]]:[]),["game","The current game"]].map(([v,t])=>`<option value="${v}"${v===since?" selected":""}>${esc(t)}</option>`).join("");});}
+function showCompare(){sinceList();const L=compare(),n=o=>L.filter(x=>x.o===o).length;$("cmsg").textContent=L.length?`${n(0)} cut, ${n(1)} changed, ${n(2)} new. Opened-by lines also change when a Holding before them is cut.`:"Nothing has changed.";$("cdone").textContent="";
+  const cell=(r,o,t)=>!r?"":[...r[0].map(c=>o&&o[0].includes(c)?esc(c):`<${t}>${esc(c)}</${t}>`),...r[1].map(c=>`<${t}>${esc(c)}</${t}>`)].join("<br>");
+  $("ctab").innerHTML=L.length?`<table><thead><tr><th>Holding</th><th>Before</th><th>This version</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.n)}</td><td>${cell(x.a,x.b||x.a,"del")}</td><td>${x.b?cell(x.b,x.a,"ins"):`<ins>${x.w}</ins>`}</td></tr>`).join("")}</tbody></table>`:"";}
+$("cmp").onclick=()=>{showCompare();$("dcmp").showModal();};
+$("ccopy").onclick=async()=>{const t=compare().map(x=>x.n+"\n  Now: "+[...x.a[0],...x.a[1]].join("; ")+"\n  New: "+(x.b?[...x.b[0],...x.b[1]].join("; "):x.w)).join("\n");try{await navigator.clipboard.writeText(t);$("cdone").textContent="Copied.";}catch(e){$("cdone").textContent="This browser blocked copying.";}};
+const sent=()=>{S.sent=snap("your last export");keep();};
+function showExport(){sinceList();$("xout").value=exportPy($("xall").checked,$("xder").checked);const n=Object.keys(S.nodes).filter(k=>$("xall").checked||changed(k).length).length;$("xmsg").textContent=n?n+" Holding"+(n===1?"":"s")+".":"No changes.";}
+$("exp").onclick=()=>{showExport();$("dexp").showModal();};$("imp").onclick=()=>{$("imsg").textContent="";$("dimp").showModal();};
+$("xcopy").onclick=async()=>{try{await navigator.clipboard.writeText($("xout").value);}catch(e){$("xout").select();document.execCommand("copy");}sent();sinceList();$("xmsg").textContent="Copied.";};
+$("xdl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([$("xout").value],{type:"text/x-python"}));a.download="holdings_draft.py";a.click();sent();sinceList();setTimeout(()=>URL.revokeObjectURL(a.href),2000);};
+$("imerge").onclick=()=>doImport(true);$("ireplace").onclick=()=>doImport(false);
+$("preset").innerHTML='<option value="">Start from…</option>'+D.presets.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join("");
+const old=store(LS);if(old&&old.nodes)S=based({names:{...D.names},pos:{},was:{},...old});else S.base=snap(D.presets[0][0]);draftList();draw();fit();new ResizeObserver(()=>{if(!sel)fit();}).observe(st);
+window.HE={get S(){return S;},changed,GAME,exportPy,pyRead,compare,clauses,status,graph:()=>G,D};
+}
+</script>
+</body>
+</html>

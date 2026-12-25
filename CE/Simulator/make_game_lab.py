@@ -140,7 +140,7 @@ md("""
 ## G4. War — declared, fought, finished
 
 The Declare War funnel reads each Envoy declaration's war gates (`decide`): Era allows it, temperament wants it, the seat
-is ready, an open rival (no NAP / Truce / Alliance), one that is a foe, one it should beat. Sieges: laid, and why they ended.
+is ready, an open rival (no Truce / Alliance), one that is a foe, one it should beat. Sieges: laid, and why they ended.
 """)
 code("""
 B, E, D = L.battles, L.events, L.decide
@@ -149,7 +149,6 @@ g4 = pd.DataFrame({
   "Sieges laid / game": per_game(L.sieges) if len(L.sieges) else np.nan,
   "Captures / game": per_game(E[E.kind == "capture"]), "player Sacks / game": per_game(E[(E.kind == "sack") & (E.by == "player")]),
   "seats at war (seat-turns)": T.assign(w=T.wars > 0).groupby(GROUP).w.mean(),
-  "NAP share of rivals": (T.naps / (T.players - 1)).groupby(by(T)).mean(),
   "Bandit Battles / game": per_game(B[B.kind == "player→bandit"]), "Bandit attacks / game": per_game(B[B.kind == "bandit→player"])})
 display(g4.round(2))
 """)

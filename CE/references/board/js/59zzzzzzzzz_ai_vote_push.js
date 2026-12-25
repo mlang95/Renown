@@ -11,11 +11,11 @@ const AI_VPUSH={on:true,minW:2,buy:true};
 function aiVoteSides(E,skip){let s=0,o=0;seated().forEach(q=>{if(skip&&sameP(q,skip))return;const v=(tCur(q).votes||{})[E.id];
   if(v&&v.a==="S")s+=+v.x||0;else if(v&&v.a==="O")o+=+v.x||0;});return {s,o};}
 function aiPushRoom(p,R){const c=tCurW(p);let room=Math.max(0,(R.pool[p.id]??inflPool(p))-(R.spent[p.id]||0))-aiTallyReserve(p,R);
-  Object.keys(c.votes||{}).forEach(id=>{const v=c.votes[id];if(v&&(v.a==="S"||v.a==="O")&&!(R.envoys||[]).some(E=>E.id===id&&E.done))room-=+v.x||0;});
+  Object.keys(c.votes||{}).forEach(id=>{const v=c.votes[id];if(v&&(v.a==="S"||v.a==="O")&&!(R.envoys||[]).some(E=>E.id===id&&voteCast(E,p)))room-=+v.x||0;});
   return room;}
 // the Edicts this seat wants to push: [{E,a,gap,press,w,why}], contested first
 function aiPushWants(p,R){const c=tCurW(p);c.votes=c.votes||{};
-  return (R.plan||[]).filter(E=>!E.council&&E.owner&&!sameP(E.owner,p)&&!E.done).map(E=>{const v=aiVoteOk(p,E,aiVoteWant(p,E));
+  return (R.plan||[]).filter(E=>!E.council&&E.owner&&!sameP(E.owner,p)&&!voteCast(E,p)).map(E=>{const v=aiVoteOk(p,E,aiVoteWant(p,E));
     if(!v||(v.a!=="S"&&v.a!=="O")||!(+v.w>=AI_VPUSH.minW))return null;
     const cur=c.votes[E.id],have=cur&&cur.a===v.a?+cur.x||0:0,cap=Math.max(1,voteCap(p,E.dom||"Prowess",E.council)),sd=aiVoteSides(E,p);
     return {E,a:v.a,have,gap:cap-have,press:v.a==="S"?sd.o-sd.s:sd.s-sd.o,w:+v.w,why:v.why};})

@@ -66,7 +66,13 @@ function shuffle(L, rnd) { L = L.slice(); for (let i = L.length - 1; i > 0; i--)
   }
   const cultDoms = JSON.parse(vm.runInContext("JSON.stringify(Object.fromEntries(Object.entries(RC.AI_PROFILES||{}).map(([k,v])=>[k,v.domains||[]])))", probe));
   let pdeck = [];
-  const dealPlans = cs => { if (!PLANS) return null; const out = [], fit = (A["plan-deal"] || "fit") === "fit";
+  // --plan-deal culture: only plans whose cultures list names the seat's culture, on --plan-share of those seats (0.5); the rest get no
+  // plan, so planned and unplanned seats of one culture compare within the run
+  const dealByCulture = cs => { const out = [], sh = A["plan-share"] != null ? +A["plan-share"] : 0.5;
+    for (const c of cs) { const L = planNames.filter(n => (PLANS[n].cultures || []).includes(c) && !out.some(o => o && o.name === n));
+      out.push(L.length && rnd() < sh ? PLANS[L[Math.floor(rnd() * L.length)]] : null); }
+    return out; };
+  const dealPlans = cs => { if (!PLANS) return null; if (A["plan-deal"] === "culture") return dealByCulture(cs); const out = [], fit = (A["plan-deal"] || "fit") === "fit";
     for (const c of cs) {
       const ok = n => { const P = PLANS[n]; if (P.unique && out.some(o => o && o.name === n)) return false;
         return !fit || !(P.fits || []).length || (P.fits || []).some(d => (cultDoms[c] || []).includes(d)); };
@@ -106,6 +112,19 @@ function shuffle(L, rnd) { L = L.slice(); for (let i = L.length - 1; i > 0; i--)
       for (let k = 0; k < base; k++) { const j = jobs[k]; j.cfg.pair = k;
         jobs.push({ id: base + k, seed: j.seed, cfg: Object.assign({}, j.cfg, { game: base + k, hard: [], pair: k, mirrorOf: j.cfg.hard }) }); } }
   }
+  // --variants file.json: seats dealt evenly from a list of {name, level, style, w} within each game (cfg.variant names each seat's), so
+  // two AIs meet at the same tables. The level / style / weights of 59zzzzzzzzzzzzz_ai_trained.js; {level:"hard"} = the Hard AI.
+  // --learn 1: every seat plays the Trained AI with its own random weights: --learn-center (JSON of weights, default all 0) + --learn-scale x
+  // the spread s in AI_TW_SPACE x a normal draw. Draws come in opposite pairs (z, -z) dealt to seats in turn. Simulator/learn.py reads the run.
+  if (A.variants) { const V = JSON.parse(fs.readFileSync(A.variants, "utf8")); let off = 0;
+    jobs.forEach(j => { const n = j.cfg.players, L = shuffle([...Array(n).keys()].map(i => V[(i + off) % V.length]), rnd); off += n;
+      j.cfg.level = L.map(v => v.level || "hard"); j.cfg.style = L.map(v => v.style || ""); j.cfg.tw = L.map(v => v.w || null); j.cfg.variant = L.map(v => v.name); }); }
+  if (A.learn === "1") {
+    const SP = JSON.parse(vm.runInContext("JSON.stringify(AI_TW_SPACE)", probe)), C = A["learn-center"] ? JSON.parse(fs.readFileSync(A["learn-center"], "utf8")) : {}, sc = +A["learn-scale"] || 1;
+    const nrm = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()), K = Object.keys(SP); let neg = null;
+    const draw = () => { let z; if (neg) { z = neg; neg = null; } else { z = K.map(() => Math.max(-2.5, Math.min(2.5, nrm()))); neg = z.map(x => -x); }
+      return Object.fromEntries(K.map((k, i) => [k, +((+C[k] || 0) + sc * SP[k].s * z[i]).toFixed(4)])); };
+    jobs.forEach(j => { const n = j.cfg.players; j.cfg.level = Array(n).fill("trained"); j.cfg.style = Array(n).fill(A["learn-style"] || ""); j.cfg.tw = shuffle(Array.from({ length: n }, draw), rnd); }); }
   if (LU) players.splice(0, players.length, ...[...new Set(jobs.map(j => j.cfg.players))].sort((x, y) => x - y));   // --lineups: the sizes actually dealt
   // --resume 1: keep the games already in games.jsonl (same --seed gives the same job list) and run only the rest
   let resumed = 0;
@@ -129,7 +148,7 @@ function shuffle(L, rnd) { L = L.slice(); for (let i = L.length - 1; i > 0; i--)
       const w = new Worker(__filename, { workerData: { board } }); w.idle = false; pool.push(w);
       w.on("message", ({ id, res }) => {
         if (res.error) { errs++; fs.appendFileSync(path.join(out, "errors.log"), JSON.stringify(res) + "\n"); }
-        else sink.write(JSON.stringify(res) + "\n");
+        else { if (A.slim === "1") delete res.rec; sink.write(JSON.stringify(res) + "\n"); }   // --slim 1: results only (learning runs: 750 KB a game otherwise)
         done++;
         if (done % Math.max(1, Math.floor(jobs.length / 20)) === 0 || done === jobs.length) {
           const el = (Date.now() - t0) / 1000, eta = el / done * (jobs.length - done);

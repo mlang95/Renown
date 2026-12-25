@@ -79,7 +79,8 @@ EQ["Gambeson"] = mid(S(TORSO, "#ddd2b4") + L("M-3.4 -7 V10 M0 -7.6 V10 M3.4 -7 V
 EQ["Leather"] = mid(S(TORSO, LE) + L("M0 -7.6 V9.6", .5, "#4a2e18") + L("M-1.2 -6 L1.2 -4.6 M1.2 -6 L-1.2 -4.6 M-1.2 -2 L1.2 -.6 M1.2 -2 L-1.2 -.6 M-1.2 2 L1.2 3.4 M1.2 2 L-1.2 3.4", .5, SK))
 EQ["Chainmail"] = mid(S(TORSO, "#a2a8ad") + "".join(L("M%s %s H%s" % (n(-5.8 if y > -4 else -4), n(y), n(5.8 if y > -4 else 4)), .9, STD).replace('stroke-linecap="round"', 'stroke-dasharray="1.1 .7"') for y in [-7.2 + 1.5 * i for i in range(12)]))
 EQ["Plate"] = mid(S(PLATE, ST) + L("M0 -9 V9.4", .6, STD) + C(-7.6, -7.4, 2.6, ST, .7) + C(7.6, -7.4, 2.6, ST, .7) + L("M-6 4 C-3 6 3 6 6 4", .5, STD) + L("M-4.6 -6 C-3 -4 -3 0 -4 3", .5, SN))
-EQ["Articulated Plate"] = mid(S(PLATE, ST) + L("M0 -9 V9.4 M-2.6 -8.6 C-2.2 -4 -2 2 -1.2 9 M2.6 -8.6 C2.2 -4 2 2 1.2 9 M-5.2 -7.6 C-4.6 -3 -4.4 1 -3.4 6.4 M5.2 -7.6 C4.6 -3 4.4 1 3.4 6.4", .5, STD) +
+EQ["Cuirass"] = mid(S(PLATE, ST) + L("M0 -9 V9.4", .6, STD) + L("M-6 4 C-3 6 3 6 6 4", .5, STD) + L("M-4.6 -6 C-3 -4 -3 0 -4 3", .5, SN))
+EQ["Full Plate"] = EQ["Articulated Plate"] = mid(S(PLATE, ST) + L("M0 -9 V9.4 M-2.6 -8.6 C-2.2 -4 -2 2 -1.2 9 M2.6 -8.6 C2.2 -4 2 2 1.2 9 M-5.2 -7.6 C-4.6 -3 -4.4 1 -3.4 6.4 M5.2 -7.6 C4.6 -3 4.4 1 3.4 6.4", .5, STD) +
                      C(-7.6, -7.4, 2.6, ST, .7) + C(7.6, -7.4, 2.6, ST, .7) + L(PLATE, .9, GO))
 
 # ---------- statuses (front view about 0,0) ----------

@@ -23,7 +23,7 @@ def _esc(t):
 SZ = "17"   # EB Garamond 8.5pt — table cells
 
 import re as _re
-USABLE_TWIPS = 10466   # A4 portrait, 0.5" margins -> 11906 - 720 - 720
+USABLE_TWIPS = 10800   # Letter portrait, 0.5" margins -> 12240 - 720 - 720
 CHAR_W   = 105         # ~twips per char, EB Garamond 8.5pt (generous, bold headers)
 CELL_PAD = 180         # left+right cell margin (90+90)
 SLACK    = 120
@@ -177,33 +177,37 @@ def _table(headers, rows, widths=None):
 def retinues():
     aura = any("aura" in x for x in rd.RETINUES.values())               # Aura column only when the data has it
     se = getattr(rd, "SEASONAL_ECONOMY", None) or {}                    # seasonal economy: Muster and Winter Supply columns; Cost = Spoils of War
-    sea = bool(se.get("muster") and se.get("supply"))
-    rows = [[n] + ([str(se["muster"].get(n, "—")), str(se["supply"].get(n, "—"))] if sea else []) + [str(x.get("cost", "")), f"{x['to_hit']}+", str(x['endurance']), f"{x['shaking']}+",
+    sea = bool(se.get("muster") and se.get("supply"))   # Dec 20 2026: with army_cost (the Era's Army cost) no price columns: the Era table has it
+    ac = bool(se.get("army_cost"))
+    rows = [[n] + ([str(se["muster"].get(n, "—")), str(se["supply"].get(n, "—"))] if sea else []) + ([] if ac else [str(x.get("cost", ""))]) + [f"{x['to_hit']}+", str(x['endurance']), f"{x['shaking']}+",
              str(x.get("speed", "—"))] + ([str(x.get("aura", "—"))] if aura else []) + [str(x.get("max_size", "—")),
              "Unbreakable" if x.get("unbreakable") else "—"] for n, x in rd.RETINUES.items()]
-    return _table(["Retinue"] + (["Muster", "Winter " + getattr(rd, "SUPPLY_TERM", "Supply"), "Spoils of War"] if sea else ["Cost"])
+    return _table(["Retinue"] + (["Muster", "Winter " + getattr(rd, "SUPPLY_TERM", "Supply"), "Spoils of War"] if sea else [] if ac else ["Cost"])
                   + ["To Strike", "Endurance", "Morale", "Speed"] + (["Aura"] if aura else []) + ["Max Size", "Keyword"], rows)
 
 def settlements():
     # 9-col form matching the authored Rules table; sourced from SETTLEMENTS.
     sea = any(v.get("sea_variant") for v in rd.SETTLEMENTS.values())      # no column when no Settlement has a sea variant (SIMPLE)
     aura = any("aura" in v for v in rd.SETTLEMENTS.values())
-    cost = lambda n, v: str(v["tax_income"]) if v.get("tax_income") else "—"   # Settle / Expand: the new tier's tax income (Hamlets aren't built)
-    rows = [[str(v["tier"]), n] + ([v["sea_variant"] or "None"] if sea else []) + [str(v["tax_income"]), cost(n, v),
-             str(v["muster_limit"]), str(v["build_time"]), str(v["wards"]),
+    mus = any(v.get("muster_limit") for v in rd.SETTLEMENTS.values())      # Dec 24 2026: no Muster Limits in the board game version (MUSTER_FULL)
+    up = any(v.get("upkeep") for v in rd.SETTLEMENTS.values())             # NEW_ECON (Dec 23 2026): a Settlement's own Upkeep, also its Settle / Expand cost
+    cost = lambda n, v: str(v.get("settle_cost", v["tax_income"])) if v.get("tax_income") else "—"   # Settle / Expand: the new tier's tax income (Hamlets aren't built)
+    rows = [[str(v["tier"]), n] + ([v["sea_variant"] or "None"] if sea else []) + [str(v["tax_income"])] + ([str(v["upkeep"])] if up else []) + [cost(n, v)] + ([str(v["muster_limit"])] if mus else []) + [str(v["build_time"]), str(v["wards"]),
              str(v["reach"])] + ([str(v.get("aura", "—"))] if aura else []) + [v["notes"] or "—"]
-            for n, v in rd.SETTLEMENTS.items()]
-    return _table(["Tier", "Settlement"] + (["Sea"] if sea else []) + ["Tax", "Cost", "Muster", "Build", "Wards", "Reach"] + (["Aura"] if aura else []) + ["Notes"], rows)
+            for n, v in rd.SETTLEMENTS.items() if n != "Hamlet"]   # Dec 19 2026 (designer): a Hamlet isn't a Settlement; it's under Your Capital
+    return _table(["Tier", "Settlement"] + (["Sea"] if sea else []) + ["Tax"] + ([rd.UPKEEP_TERM] if up else []) + ["Cost"] + (["Muster"] if mus else []) + ["Build", "Wards", "Reach"] + (["Aura"] if aura else []) + ["Notes"], rows)
 
 def eras():
     # PHASE_REFORM: Diplomacy has no Envoys, so no Diplo Authority column (the data keeps it; Dec 5 2026, designer)
     da = not getattr(rd, "PHASE_REFORM", False)
     yt = getattr(rd, "YEAR_TRACK", False)   # Dec 16 2026: the 10-year game reads Eras by Year
-    rows = [[n, str(v["year"] if yt else v["renown"]), str(v["armies"]), str(v["cities"]), str(v.get("max_settlements", "—")),
+    ac = any("army_cost" in v for v in rd.ERAS.values())   # Dec 20 2026: the Era's Army cost and what an Army stands for
+    st = getattr(rd, "SUPPLY_TERM", "Supply")
+    rows = [[n, str(v["year"] if yt else v["renown"]), str(v["armies"])] + ([v.get("formation", "—"), f"{v['army_cost']:,}"] if ac else []) + ([] if getattr(rd, "ERA_REWORK", False) else [str(v["cities"])]) + [str(v.get("max_settlements", "—")),
              f"+{v['influence_per_turn']}"] + ([str(v["innate_diplomacy_influence"])] if da else []) + [v.get("envoys", "") or "—",
              v["unlocks"] or "—"]
             for n, v in rd.ERAS.items()]
-    return _table(["Era", "Year" if yt else "Season", "Armies", "Cities", "Max Settlements", "Infl/Turn"] + (["Diplo Authority"] if da else []) + ["Envoys", "Unlocks"], rows)
+    return _table(["Era", "Year" if yt else "Season", "Armies"] + (["An Army is", "Army " + st] if ac else []) + ([] if getattr(rd, "ERA_REWORK", False) else ["Cities"]) + ["Max Settlements", "Infl/Turn"] + (["Diplo Authority"] if da else []) + ["Envoys", "Unlocks"], rows)
 
 def public_order():
     # X = the band's value in each Era (PO_BANDS / ERAS po_scale_*); bands without a number show "—"
@@ -220,7 +224,7 @@ def po_modifiers():
     rows = []
     for sign in ("faith", "doubt"):
         for src, cond in rd.PO_MODIFIERS.get(sign, {}).items():
-            rows.append([f"{sign.title()} +1", src, cond])
+            rows.append([f"{sign.title()} +{(getattr(rd, 'PO_MODIFIER_AMOUNT', {}) or {}).get(src, 1)}", src, cond])
     return _table(["Type", "Source", "Condition"], rows)
     
 
@@ -233,6 +237,8 @@ def _standing_headers():
     r = lambda t: ""   # Dec 2 2026: no "· Rank N"; each Standing's cell writes its Authority / Max Influence step
     return ["Domain", "Untested" + r("Untested")] + [f"{t} ({st[t]}){r(t)}" for t in ("Rising", "Established", "Sovereign")]
 
+_RANK_STEP = _re.compile(r"(\w+) Authority \+\d+; \1 Max Influence \+\d+\.\s*")   # DOMAIN_BOARD's _rank_step text
+
 def domain_board():
     # Full authored shape: Untested..Sovereign per domain, then the two influence rows.
     # Combat standing effects (rd.STANDING_EFFECTS) are folded into the same cell —
@@ -240,15 +246,21 @@ def domain_board():
     b = rd.DOMAIN_BOARD
     se = getattr(rd, "STANDING_EFFECTS", {})
     def cell(d, tier):
-        base = rd.leadin_wrap((b[d].get(tier, "") or "").strip())   # Standing name and timing labels bold
+        base = rd.leadin_wrap(_RANK_STEP.sub("", (b[d].get(tier, "") or "")).strip())   # Standing name and timing labels bold; the Authority / Max Influence step is the table's first row
         cmb = se.get((d, tier))
         if cmb:
             base = (base + " " if base else "") + str(cmb).strip()
         return base
     rows = [[d, cell(d, "Rising"), cell(d, "Established"), cell(d, "Sovereign")]
             for d in DOMAIN_ORDER if d in b]                        # Untested has no Standing effect: no column
+    # Dec 24 2026 (designer): what every Standing gives in its own Domain, once, as totals, above the effects
+    rk = rd.STANDING_RANK
+    rows.insert(0, ["**Every Domain**"] + [f"**Authority {rk[t]}, Max Influence {rk[t]}** on that Domain's Envoys" for t in ("Rising", "Established", "Sovereign")])
     # Influence-by-Standing rows live in the rules' own "Standing & Influence" table (not repeated here)
     return _table([h for h in _standing_headers() if not h.startswith("Untested")], rows)
+
+def court_sessions():
+    return _table(["Session", "Topic"], [[d, t] for d, t in rd.COURT_SESSIONS.items()])
 
 def envoy_outcomes():
     DOM = ([] if getattr(rd, "PHASE_REFORM", False) else ["Diplomacy"]) + DOMAIN_ORDER   # PHASE_REFORM: no Diplomacy Envoys
@@ -265,7 +277,7 @@ def net_influence():
     t = rd.ENVOY_OUTCOME_THRESHOLDS
     rows = [
         [f"{t.get('Condemned')} or less", "Condemned", "Resolve that Domain's Condemn effect"],
-        [f"{t.get('Failed')} or less",    "Failed",    "Gain Doubt 1"],
+        [f"{t.get('Failed')} or less",    "Failed",    "Doubt +1"],
         [f"{t.get('Passed')}+",           "Passed",    "Perform the action's Pass effect"],
         [f"{t.get('Endorsed')}+",         "Endorsed",  "Also perform the Endorsed effect"],
     ]
@@ -311,15 +323,26 @@ def bandits_by_era():
                   [[e, str(rd.BANDIT_GROWTH_PER_ERA.get(e, "\u2014")), rd.BANDIT_EQUIPMENT_PER_ERA.get(e, "\u2014")] for e in eras])
 
 def edicts():
-    rows = [[n, d.get("type", ""), d.get("requirement", "")] for n, d in rd.EDICTS.items()]
+    rows = [[getattr(rd, "renown_name", rd.display)(n), d.get("type", ""), d.get("requirement", "")] for n, d in rd.EDICTS.items() if not d.get("deprecated")]   # Dec 20 2026: display names (Merchant King, Emperor)
     return _table(["Achievement", "Type", "Requirement"], rows)
 
+def _named_gear(head, tbl, vals):
+    """Short gear list (rd.TIER_GEAR): what unlocks each item last, its tier or the Holding that names it."""
+    src = rd.gear_sources()
+    rows = [[rd.display(rd.WEAPON_2H_PROFILES[n]) + " (2H)" if n in rd.WEAPON_2H_PROFILES else rd.display(n)] + vals(n, x)
+            + [", ".join(rd.display(h) for h in src.get(n, [])) or ("\u2014" if n in rd.WEAPON_2H_PROFILES else "Every Army")] for n, x in tbl.items() if n]
+    return _table(head + ["Unlocked by"], rows)
+
 def weapons():
+    if getattr(rd, "TIER_GEAR", False):
+        return _named_gear(["Weapon", "AP", "Init", "Keywords"], rd.WEAPONS, lambda n, x: [str(x["ap"]), f"{x['init']:+d}", ", ".join(rd.display_tags(x["tags"])) or "\u2014"])
     rows = [[rd.display(n), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])), str(x["ap"]), f"{x['init']:+d}", ", ".join(getattr(rd, "display_tags", lambda t, ranged=False: list(t or []))(x["tags"], ranged=(n in rd.RANGED))) or "—"]
            for n, x in rd.WEAPONS.items()]
     return _table(["Weapon", "Tier", "AP", "Init", "Keywords"], rows)
 
 def armor():
+    if getattr(rd, "TIER_GEAR", False):
+        return _named_gear(["Armor", "Save", "Keywords"], rd.ARMORS, lambda n, x: [f"{x['save']}+", ", ".join(x["tags"]) or "\u2014"])
     rows = [[rd.display(n), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])), f"{x['save']}+", ", ".join(x["tags"]) or "—"]
            for n, x in rd.ARMORS.items()]
     return _table(["Armor", "Tier", "Save", "Keywords"], rows)
@@ -337,11 +360,15 @@ def ages():
     return _table(["Age", "Starting Rising", "Starting Year"], rows)
 
 def ranged():
+    if getattr(rd, "TIER_GEAR", False):
+        return _named_gear(["Ranged Weapon", "AP", "Init", "Keywords"], rd.RANGED, lambda n, x: [str(x["ap"]), f"{x['init']:+d}", ", ".join(rd.display_tags(x["tags"], ranged=True)) or "\u2014"])
     rows = [[rd.display(n), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])), str(x["ap"]), f"{x['init']:+d}", ", ".join(getattr(rd, "display_tags", lambda t, ranged=False: list(t or []))(x["tags"], ranged=(n in rd.RANGED))) or "—"]
            for n, x in rd.RANGED.items()]
     return _table(["Ranged Weapon", "Tier", "AP", "Init", "Keywords"], rows)
 
 def shields():
+    if getattr(rd, "TIER_GEAR", False):
+        return _named_gear(["Shield", "Save Bonus", "Keywords"], rd.SHIELDS, lambda n, x: [f"+{x['save_bonus']}", ", ".join(x["tags"]) or "\u2014"])
     rows = [[rd.display(n) if n else "None", (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])) or "—", f"+{x['save_bonus']}", f"{x['init']:+d}",
              ", ".join(x["tags"]) or "—"] for n, x in rd.SHIELDS.items()]
     return _table(["Shield", "Tier", "Save Bonus", "Init", "Keywords"], rows)
@@ -352,21 +379,26 @@ def infrastructure():
     rows = [[n, v.get("tier", ""), (str(tc[v.get("tier")]) if v.get("tier") in tc else "—"), str(wu.get(n, 0) if wu else v.get("upkeep", "")), str(v.get("build_time", "")),
              v.get("requirement", ""), rd.leadin_wrap(v.get("empire_bonus", ""))]
             for n, v in rd.INFRASTRUCTURE.items()]
-    return _table(["Infrastructure", "Tier", "Cost", ("Winter " if wu else "") + getattr(rd, "UPKEEP_TERM", "Upkeep"), "Build Time", "Requirement", "Empire Bonus"], rows)
+    per = " per Settlement" if getattr(rd, "INFRA_PER_SETTLEMENT", False) else ""   # Dec 24 2026 (designer): a Wonder's are paid once
+    if per:
+        for r, v in zip(rows, rd.INFRASTRUCTURE.values()):
+            if v.get("tier") == "Wondrous": r[2], r[3] = r[2] + " in all", r[3] + " in all"
+    return _table(["Infrastructure", "Tier", "Cost" + per, ("Winter " if wu else "") + getattr(rd, "UPKEEP_TERM", "Upkeep") + per, "Build Time", "Requirement", "Empire Bonus"], rows)
 
 def holding_costs():
     """Build cost and Build Timer by the Standing a Holding requires (HOLDING_BUILD_COST, HOLDING_TIER_COST)."""
     bc, tc = getattr(rd, "HOLDING_BUILD_COST", {}) or {}, getattr(rd, "HOLDING_TIER_COST", {}) or {}
     rows = [[("Untested" if k is None else k), str(bc[k]), str(tc.get(k, (None, "—"))[1])] for k in bc]
-    return _table(["Standing required", "Cost", "Build Timer"], rows)
+    return _table(["Holding", "Cost", "Build Timer"], rows)
 
 def infra_tiers():
     """Cost and Build Timer by Infrastructure tier (INFRA_TIER_COST; BUILD_TIMERS Infrastructure / Wonder)."""
     tc, bt = getattr(rd, "INFRA_TIER_COST", {}) or {}, getattr(rd, "BUILD_TIMERS", {}) or {}
-    rows = [[t, str(c), str((bt.get("Infrastructure") or {}).get(t, bt.get("Wonder", "—") if t == "Wondrous" else "—"))] for t, c in tc.items()]
-    return _table(["Tier", "Cost", "Build Timer"], rows)
+    per = getattr(rd, "INFRA_PER_SETTLEMENT", False)
+    rows = [[t, str(c) + (" in all" if per and t == "Wondrous" else ""), str((bt.get("Infrastructure") or {}).get(t, bt.get("Wonder", "—") if t == "Wondrous" else "—"))] for t, c in tc.items()]
+    return _table(["Tier", "Cost per Settlement" if per else "Cost", "Build Timer"], rows)
 
-_TAC_BASE = {"Hill": "Grassland", "Open Field": "Grassland", "Mire": "Wetlands", "Forest": "Forest",
+_TAC_BASE = {"Hill": "Grassland", "Grassland": "Grassland", "Wetlands": "Wetlands", "Forest": "Forest",
              "Tundra": "Tundra", "Mountains": "Mountains", "Water": "Water"}
 
 def terrain():
@@ -403,6 +435,7 @@ def decline():
 def build_timers():
     rows = []
     for k, v in rd.BUILD_TIMERS.items():
+        if not getattr(rd, "INFRA_ON", True) and k in ("Infrastructure", "Wonder"): continue
         if isinstance(v, dict):
             for sub, sv in v.items():
                 rows.append([f"{k} ({sub})", str(sv)])
@@ -453,6 +486,12 @@ def siege_calculus(mode="Lay Siege"):
     if spec.get("attacker_sources"):
         red = sorted(f"{name} \u2212{val}" for name, kind, val, cond in _siege_text_sources("-"))
         rows.append(["Attacker effects","\u2212 varies",", ".join(red) or "from effect text"])
+    if mode == "Lay Siege":                                         # Dec 24 2026 (designer): what changes how it counts down, beside the values
+        rows.append(["Winter", "paused", "Siege Timers don't count down"])
+        for n, v in rd.NODES.items():
+            if v.get("deprecated"): continue
+            for m in _re.finditer(r"(?:Your )?Siege Timers count down ([^;.]+)", str(v.get("innate", ""))):
+                rows.append([n, m.group(1).strip(), "Holding; the besieger's Siege Timers"])
     return _table(["Source","Timer","Note"], rows)
 
 def _heading_xml(text, level):
@@ -496,17 +535,18 @@ def holdings():
     simple = getattr(rd, "SIMPLE", False)
     chain = getattr(rd, "CHAIN_TERM", "Efficient")
     term = getattr(rd, "PURSUIT_TERM", ("Pursuit", "Pursuits"))[0]
+    infra = getattr(rd, "INFRA_ON", True)
     def row(n, v, extra=None):
         eff = v.get("efficient")
         eff_txt = (rd.display(eff) if isinstance(eff, str) else rd.display_list(eff)) if eff else "\u2014"
         mon = v.get("type") == "Monument" or v.get("monument")
         name = rd.display(n) + (" (Monument)" if mon else "") + (" (Natural)" if v.get("natural") else "") + (f" (also {extra})" if extra else "")
         if simple:
-            return [name, rd.display_text(v.get("infrastructure_req", "")) or "\u2014", eff_txt,
+            return [name] + ([rd.display_text(v.get("infrastructure_req", "")) or "\u2014"] if infra else []) + [eff_txt,
                     rd.leadin_wrap(rd.display_text(v.get("innate", "") or "")) or "\u2014"]
         return [name, rd.display_text(v.get("mastery_req", "")) or "\u2014", eff_txt,
                 rd.display_text(v.get("innate", "") or "") or "\u2014", rd.display_text(v.get("mastery", "")) or "\u2014"]
-    hdr = ([term, "Infrastructure Req", chain, "Effect"] if simple
+    hdr = ([term] + (["Infrastructure Req"] if infra else []) + [chain, "Effect"] if simple
            else [term, "Mastery Unlock", "Efficient", "Innate Effect", "Mastery Effect"])
     groups = {}
     for n, v in rd.NODES.items():
@@ -533,12 +573,14 @@ def tactic_matrix():
         v = rd.TACTIC_MATRIX.get((a, b))
         if not v: return ""
         me = v[0]; bits = []
+        if me.get("end"): return "Battle ends" + (", you gain Strained" if me.get("strain") else "")
+        if me.get("no_combat"): return "No combat"
         if me.get("I"):  bits.append(f"Initiative {me['I']:+d}")
         if me.get("TH"): bits.append(f"Strike {me['TH']:+d}")
         if me.get("TS"): bits.append(f"Save {me['TS']:+d}")
-        if me.get("no_combat"): bits.append("no combat")
+        if me.get("strain"): bits.append("Strained")
         if me.get("blunder"): bits.append(rd.BLUNDER)
-        return " ".join(bits) or "—"
+        return ", ".join(bits) or "—"
     return _table(["Your Tactic ↓  vs →"] + list(T), [[a] + [cell(a, b) for b in T] for a in T])
 
 def trade_rules():
@@ -552,7 +594,7 @@ def trade_rules():
 REGISTRY = {
     "retinues": retinues, "settlements": settlements, "eras": eras,
     "public_order": public_order, "po_modifiers": po_modifiers,
-    "domain_board": domain_board, "envoy_outcomes": envoy_outcomes,
+    "domain_board": domain_board, "envoy_outcomes": envoy_outcomes, "court_sessions": court_sessions,
     "net_influence": net_influence, "influence_gain": influence_gain,
     "treaties": treaties, "bandit_growth": bandit_growth, "edicts": edicts,
     "weapons": weapons, "armor": armor, "seasons": seasons, "ages": ages,
@@ -567,21 +609,26 @@ REGISTRY = {
 # ── {{ACTIONS:Domain}} — render every ACTIONS entry of a domain as prose ──
 # Mirrors the authored "## <Domain> Actions" layout so the action text stops
 # living in two places. Returns a run of <w:p> paragraphs (not a table).
-def _p(runs_xml, before=0, after=40, ind=0, keep_next=False):
+# each Domain's actions carry its color (title, side bar and the section's heading), so a section is found at a glance (Dec 24 2026, designer)
+ACTION_COLOR = {"Prowess": ("9E2B25", "9E2B25"), "Cunning": ("1C1C20", "1C1C20"), "Piety": ("7E5F08", "C6A024"), "Industry": ("2E5A8C", "2E5A8C"), "Diplomacy": ("4F6B3A", "6F8F52")}   # (letters, bar)
+def _bar(domain, space=6):
+    c = ACTION_COLOR.get(domain); return f'<w:pBdr><w:left w:val="single" w:sz="24" w:space="{space}" w:color="{c[1]}"/></w:pBdr>' if c else ""
+
+def _p(runs_xml, before=0, after=40, ind=0, keep_next=False, bar=""):
     pind = f'<w:ind w:left="{ind}" w:hanging="{ind}"/>' if ind else ''
     keep = ("<w:keepNext/>" if keep_next else "") + "<w:keepLines/>"
-    return (f'<w:p><w:pPr>{keep}<w:spacing w:before="{before}" w:after="{after}"/>{pind}'
+    return (f'<w:p><w:pPr>{keep}{bar}<w:spacing w:before="{before}" w:after="{after}"/>{pind}'
             f'<w:rPr>{_FONT_RPR}</w:rPr></w:pPr>{runs_xml}</w:p>')
 
-def _run(text, bold=False, ital=False):
-    style = ("<w:b/><w:bCs/>" if bold else "") + ("<w:i/><w:iCs/>" if ital else "")
+def _run(text, bold=False, ital=False, color=None):
+    style = ("<w:b/><w:bCs/>" if bold else "") + ("<w:i/><w:iCs/>" if ital else "") + (f'<w:color w:val="{color}"/>' if color else "")
     return (f'<w:r><w:rPr><w:rFonts w:ascii="{FONT}" w:hAnsi="{FONT}"/>{style}'
             f'<w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">{_esc(text)}</w:t></w:r>')
 
-def _bullet(runs_xml, after=20, keep_next=False):
+def _bullet(runs_xml, after=20, keep_next=False, bar=""):
     keep = ("<w:keepNext/>" if keep_next else "") + "<w:keepLines/>"
     return ('<w:p><w:pPr><w:pStyle w:val="ListBullet"/>'
-            f'{keep}<w:spacing w:before="0" w:after="{after}"/>'
+            f'{keep}{bar}<w:spacing w:before="0" w:after="{after}"/>'
             '<w:ind w:left="360" w:hanging="180"/>'
             f'<w:rPr>{_FONT_RPR}</w:rPr></w:pPr>{runs_xml}</w:p>')
 
@@ -598,17 +645,17 @@ def _action_block(name, a):
     meta = _run("Cost: ", bold=True) + _run(cost)
     if req:
         meta += _run("      Requires: ", bold=True) + _run(req)
-    out = []
-    out.append(_p(_run(name, bold=True), before=120, after=20, keep_next=True))
-    out.append(_p(meta, after=20, keep_next=True))
+    bar = _bar(a.get("domain")); out = []
+    out.append(_p(_run(name, bold=True, color=ACTION_COLOR.get(a.get("domain"), (None,))[0]), before=120, after=20, keep_next=True, bar=bar))
+    out.append(_p(meta, after=20, keep_next=True, bar=bar))
     last_is_effect = not end and not notes
     out.append(_p(_run("Effect: ", bold=True) + _run(a.get("effect", "")),
-                  after=20, keep_next=not last_is_effect))
+                  after=20, keep_next=not last_is_effect, bar=bar))
     if end:
         out.append(_p(_run("Endorsed: ", bold=True) + _run(end),
-                      after=20, keep_next=bool(notes)))
+                      after=20, keep_next=bool(notes), bar=bar))
     for j, note in enumerate(notes):
-        out.append(_bullet(_run(note), keep_next=(j < len(notes) - 1)))
+        out.append(_bullet(_run(note), keep_next=(j < len(notes) - 1), bar=_bar(a.get("domain"), 15)))
     return "".join(out)
 
 def actions(domain):

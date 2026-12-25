@@ -4,6 +4,7 @@
 #   python info_mockups.py  ->  info_mockups.html (next to this script)
 # Numbers marked "test game" are read from the dev test game (order-test, turn 9, Spring); the rest are labelled examples.
 import os, sys, html
+import ce_paths
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, ".."))
@@ -13,7 +14,7 @@ _spec = importlib.util.spec_from_file_location("renown_sprites", os.path.join(HE
 SPR = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(SPR)
 SP = SPR.PALETTES["scene"]
 import re
-_DATA = open(os.path.join(HERE, "..", "renown_data_d10.py"), encoding="utf8").read()
+_DATA = open(os.path.join(HERE, "..", ce_paths.DATA_FILE), encoding="utf8").read()
 STREAK = int(re.search(r"^EDICT_STREAK_TURNS\s*=\s*(\d+)", _DATA, re.M).group(1))   # Wealth / Living Saints / Imperium / Duress
 IMP_PCT = int(re.search(r"^IMPERIUM_PCT\s*=\s*(\d+)", _DATA, re.M).group(1))
 
@@ -206,7 +207,7 @@ C = hud([ROW1 + [CRAFT, hc("--craft", icon("extort"), "Extort", "0")], ROW2 + ['
 PT = [("1", "The Dread Wake", "#4800f0", "2,300", 13500, -1500, "2<span class=\"note\">/3</span>", "1", "-1", "2<span class=\"note\">/3</span>", "1<span class=\"note\">/2</span>", "0", (3, 4, 1, 6), ("st1", "st1", "st0", "st2"), '<span class="tb-b">you</span>', ""),
       ("2", "Player 2", "#ef5350", "8,500", 15000, -4000, "0<span class=\"note\">/0</span>", "1", "-10", "2<span class=\"note\">/3</span>", "2<span class=\"note\">/2</span>", "0", (3, 9, 1, 1), ("st1", "st2", "st0", "st0"), "", "war"),
       ("3", "AI psycho", "#42a5f5", "700", 7000, -6500, "0<span class=\"note\">/2</span>", "1", "-10", "1<span class=\"note\">/3</span>", "2<span class=\"note\">/2</span>", "0", (3, 4, 6, 1), ("st1", "st1", "st2", "st0"), '<span class="tb-b h">♔ Host</span>', "treaty")]
-REL = {"war": '<span class="mk-rel war" title="At War with you">⚔ War</span>', "treaty": '<span class="mk-rel tr" title="Trade Agreement · Non-Aggression Pact">⇄ Trade · NAP</span>',
+REL = {"war": '<span class="mk-rel war" title="At War with you">⚔ War</span>', "treaty": '<span class="mk-rel tr" title="Trade Agreement">⇄ Trade</span>',
        "ally": '<span class="mk-rel al" title="Military Alliance">⛨ Ally</span>', "vassal": '<span class="mk-rel va" title="Your Vassal">♛ Vassal</span>'}
 
 
@@ -342,7 +343,7 @@ def page():
              '<p class="lead">Rival yearly income is read in 57% of Cunning decisions and is only on each rival\'s Empire tab. Relations (69%) are behind the row hover card.</p>')
     S.append(f'<div class="mk-row"><div><div class="mk-tbl">{ptable()}</div><p class="mk-cap"><span class="mk-tag rec">recommended</span>'
              '<b>Yield / yr</b> and <b>Spend / yr</b> after Gold (tinted here only to show what is new). Tooltip: this Season\'s figures. '
-             'Relation chips are <b>example</b> relations, seen from your seat: War, Trade / NAP, Ally, Vassal. Yield / Spend are the test game\'s figures over the four Seasons, with the Public Order band\'s Winter Upkeep (Impoverished +4,000 for Player 2 and AI psycho) counted in Spend.</p></div></div>')
+             'Relation chips are <b>example</b> relations, seen from your seat: War, Trade, Ally, Vassal. Yield / Spend are the test game\'s figures over the four Seasons, with the Public Order band\'s Winter Upkeep (Impoverished +4,000 for Player 2 and AI psycho) counted in Spend.</p></div></div>')
     S.append('<h2>3 · Edicts in progress, on the map</h2><p class="lead">Each Edict here runs for '
              f'{STREAK} consecutive turns. The effect sits on every Settlement of the player concerned; the hover names the Timer and who is behind it. All <b>example</b> states.</p>')
     S.append('<div class="mk-row">' + map_panel("now", "As now", "") +

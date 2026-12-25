@@ -219,7 +219,7 @@ def fire():
 # Every Settlement but a Hamlet shows its owner's Infrastructure as part of its drawing; Wonders only where they stand (the capital).
 # Each spot around the Settlement shows the highest piece built that belongs to it (later tiers replace earlier ones there):
 #   road  : Dirt Roads (a dirt track) -> Stone Roads (paved)          bridge: Bridges (on the south road, over a stream)
-#   rm    : Aqueducts (arcade, east) -> The Center of Commerce (gold-domed exchange)
+#   plaza : Crossroads Market (crossroads: waystone cross, fingerpost, stall) -> Market Hall (arcaded hall); The Center of Commerce (gold-domed exchange)
 #   wall  : Wooden Walls (palisade ring) -> Stone Walls (stone curtain ring)
 #   bl    : Chapel -> Cathedral -> The Exalted Basilica (behind, west)
 #   fl    : Town Square (well + stall) -> Town Hall -> Library -> Magistrate's Hall -> The Grand Tribunal (in front, west)
@@ -346,6 +346,40 @@ def _p_exchange():
     g += _gf("M-7 -9 Q-7 -17.6 0 -18 Q7 -17.6 7 -9 Z", GOLD_) + _gf("M0 -18 Q7 -17.6 7 -9 H2.4 Q2.8 -14 0 -18 Z", GOLDS) + _ink("M-7 -9 Q-7 -17.6 0 -18 Q7 -17.6 7 -9")
     g += '<circle cx="0" cy="-19.6" r="1.6" fill="%s" stroke="%s" stroke-width=".5"/>' % (GOLD_, SI)
     return g + _flag(-9.4, -9) + _flag(9.4, -9)
+def _p_marketcross():
+    """Crossroads Market (Dec 20 2026, designer: "more about crossroads"): a cross-road over the main street, a waystone
+    cross where they meet, a fingerpost pointing both ways, a stall on the corner"""
+    g = '<path d="M-17 -1.6 H17 V2 H-17 Z" fill="#cdbf98"/><path d="M-17 -1.6 H17 M-17 2 H17" stroke="%s" stroke-width=".5" stroke-dasharray="1.4 1"/>' % STONED
+    g += '<path d="M-2.6 -6 L2.6 -6 L3.6 4 L-3.6 4 Z" fill="#cdbf98"/><path d="M-2.6 -6 L-3.6 4 M2.6 -6 L3.6 4" stroke="%s" stroke-width=".5" stroke-dasharray="1.4 1"/>' % STONED
+    g += _shadow(3.4, 1, .8)
+    for w, y0, h in ((6, -1.6, 1.6), (4, -3, 1.4)):
+        g += '<rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>' % (f(-w / 2), f(y0), f(w), f(h), STONE) + '<rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>' % (f(w / 2 - w * .3), f(y0), f(w * .3), f(h), STONED)
+        g += _ink("M%s %s V%s H%s V%s" % (f(-w / 2), f(y0 + h), f(y0), f(w / 2), f(y0 + h)), .5)
+    g += '<rect x="-.8" y="-11.4" width="1.6" height="8.4" fill="%s"/>' % STONE + '<rect x="-2.8" y="-10" width="5.6" height="1.6" fill="%s"/>' % STONE
+    g += _ink("M-.8 -3 V-8.4 H-2.8 V-10 H-.8 V-11.4 H.8 V-10 H2.8 V-8.4 H.8 V-3", .6)
+    g += _ink("M-10 -.2 V-11", .9) + '<path d="M-10 -11 V-11.6" stroke="%s" stroke-width="1"/>' % WD_
+    g += _gf("M-10.4 -10.2 H-15 L-16.4 -9.2 L-15 -8.2 H-10.4 Z", WOODL) + _ink("M-10.4 -10.2 H-15 L-16.4 -9.2 L-15 -8.2 H-10.4 Z", .5)
+    g += _gf("M-9.6 -7.6 H-5 L-3.6 -6.6 L-5 -5.6 H-9.6 Z", WOODL) + _ink("M-9.6 -7.6 H-5 L-3.6 -6.6 L-5 -5.6 H-9.6 Z", .5)
+    g += _gf("M6 -.2 V-3.4 H14 V-.2 Z", WL) + _gf("M11.4 -.2 V-3.4 H14 V-.2 Z", WS) + _ink("M6 -.2 V-3.4 H14 V-.2", .6)
+    g += _ink("M6.6 -3.4 V-7.4 M13.4 -3.4 V-7.4", .6)
+    g += _gf("M5.4 -7 H14.6 L13.6 -9.6 H6.4 Z", OWNER) + _gf("M7.8 -7 L8.2 -9.6 H9.4 L9.2 -7 Z M10.8 -7 L10.8 -9.6 H12 L12.2 -7 Z", WL) + _ink("M5.4 -7 H14.6 L13.6 -9.6 H6.4 Z", .6)
+    g += '<circle cx="8" cy="-4.2" r=".8" fill="#c0563a"/><circle cx="10" cy="-4.3" r=".8" fill="#d9a441"/><circle cx="12" cy="-4.2" r=".8" fill="#7a9a4a"/>'
+    return g
+def _p_markethall():
+    """Market Hall (Dec 20 2026): an open stone arcade under a timber-framed hall, owner's roof, a gilt bell turret"""
+    g = _shadow(12.4, 1.8)
+    g += '<rect x="-11" y="-7" width="22" height="7" fill="%s"/>' % STONE + '<rect x="6" y="-7" width="5" height="7" fill="%s"/>' % STONED
+    g += "".join('<path d="M%s 0 V-3.6 Q%s -6 %s -3.6 V0 Z" fill="%s"/>' % (f(x), f(x + 1.6), f(x + 3.2), WD_) for x in (-9.4, -4.8, -.2, 4.4))
+    g += _ink("M-11 0 V-7 H11 V0", .7)
+    g += '<rect x="-11.6" y="-13.4" width="23.2" height="6.4" fill="%s"/>' % WL + '<rect x="6" y="-13.4" width="5.6" height="6.4" fill="%s"/>' % WS
+    g += "".join('<path d="M%s -13.4 V-7" stroke="%s" stroke-width=".8"/>' % (f(x), WD_) for x in (-8.6, -4.4, 0, 4.4, 8.6))
+    g += '<path d="M-11.6 -10.2 H11.6" stroke="%s" stroke-width=".6"/>' % WD_ + "".join('<path d="M%s -12.6 h1.4 v1.8 h-1.4 Z" fill="%s"/>' % (f(x), WD_) for x in (-7, -2.6, 1.8))
+    g += _ink("M-11.6 -7 V-13.4 H11.6 V-7 Z", .7)
+    g += _gf("M-13 -13.2 L-8 -19.6 H8 L13 -13.2 Z", OWNER) + _shade("M8 -19.6 L13 -13.2 H6.4 Z", ".26") + _ink("M-13 -13.2 L-8 -19.6 H8 L13 -13.2 Z")
+    g += '<rect x="-1.6" y="-23.4" width="3.2" height="3.8" fill="%s"/>' % WL + _ink("M-1.6 -19.6 V-23.4 H1.6 V-19.6", .6) + '<circle cx="0" cy="-21.4" r=".8" fill="%s"/>' % GOLD_
+    g += _gf("M-2.4 -23.4 L0 -26.6 L2.4 -23.4 Z", GOLD_) + _ink("M-2.4 -23.4 L0 -26.6 L2.4 -23.4 Z", .5)
+    return g
+MARKET_PIECES = {"Crossroads Market": (_p_marketcross, (.7, .6, .5)), "Market Hall": (_p_markethall, (.62, .52, .46))}   # printed name -> (piece, scale solo / beside a building / beside the well)
 ICUE_PIECES = {"well": _p_well, "townhall": _p_townhall, "library": _p_library, "magistrate": _p_magistrate, "tribunal": _p_tribunal,
                "musterfield": _p_musterfield, "barracks": _p_barracks, "marchtower": _p_marchtower, "keep": _p_keep, "colossus": _p_colossus,
                "chapel": _p_chapel, "cathedral": _p_cathedral, "basilica": _p_basilica, "aqueduct": _p_aqueduct, "exchange": _p_exchange}
@@ -367,14 +401,14 @@ HKEEP = [   # footprints kept clear of houses, built or not: (x, y, rx, ry, capi
     (0, -14, 11, 4.6, False), (-17, -7.5, 8, 4.2, False), (0, 5.6, 8.4, 3.2, False), (0, 11, 12, 5.4, False),
     (16.8, 15.2, 7.8, 5.6, False), (0, 21, 3.4, 6.4, False), (-15.4, 16.2, 8.6, 4.6, True)]
 HSLOT = {   # printed name -> its place
-    "Dirt Roads": "street", "Stone Roads": "street", "Bridges": "bridge", "Aqueducts": "fountain", "The Center of Commerce": "commerce",
+    "Dirt Roads": "street", "Stone Roads": "street", "Crossroads Market": "fountain", "Market Hall": "fountain", "The Center of Commerce": "commerce",
     "Wooden Walls": "wall", "Stone Walls": "wall", "Chapel": "church", "Cathedral": "church", "The Exalted Basilica": "church",
     "Town Square": "square", "Town Hall": "square", "Library": "square", "Magistrate's Hall": "square", "The Grand Tribunal": "square",
-    "Muster Field": "muster", "Garrison": "muster", "March-Tower": "muster", "Keep": "muster", "Colossus": "muster"}
+    "Muster Field": "muster", "Barracks": "muster", "March-Tower": "muster", "Keep": "muster", "Colossus": "muster"}
 HPIECE = {   # printed name -> (piece, scale); placed at its line's spot
     "Chapel": ("chapel", .95), "Cathedral": ("cathedral", .78), "The Exalted Basilica": ("basilica", .74),
     "Town Square": ("well", .78), "Town Hall": ("townhall", .74), "Library": ("library", .86), "Magistrate's Hall": ("magistrate", .92), "The Grand Tribunal": ("tribunal", .8),
-    "Muster Field": ("musterfield", .8), "Garrison": ("barracks", .82), "March-Tower": ("marchtower", .86), "Keep": ("keep", .88), "Colossus": ("colossus", .86),
+    "Muster Field": ("musterfield", .8), "Barracks": ("barracks", .82), "March-Tower": ("marchtower", .86), "Keep": ("keep", .88), "Colossus": ("colossus", .86),
     "The Center of Commerce": ("exchange", .74)}
 HOUSES_N = {"Village": 6, "Town": 10, "City": 12, "Metropolis": 14}   # first mock-up had 10 / 17 / 19 / 23 (designer: 33-50% fewer)
 
@@ -557,8 +591,13 @@ def hex_settlement(inf, disp):
             else: piece[k] = [y, _at(svg, x, y, sc)]
     py = HSPOT["plaza"][1]
     fountain = {"solo": [py + 2, _at(_fountain(), 0, py + 2.6, .74)], "bld": [py + 2, _at(_fountain(), 0, py + 2.6, .62)], "side": [py + 2, _at(_fountain(), 6.4, py + 2.4, .58)]}
+    for k in inf:   # Dec 20 2026: the plaza's place shows the market line's piece (Crossroads Market, then Market Hall), keyed by data key
+        n = disp.get(k, k)
+        if n in MARKET_PIECES:
+            fn, (a, b, c) = MARKET_PIECES[n]; svg = fn()
+            fountain[k] = {"solo": [py + 2, _at(svg, 0, py + 2.6, a)], "bld": [py + 2, _at(svg, 0, py + 2.6, b)], "side": [py + 2, _at(svg, 6.4, py + 2.4, c)]}
     miss = sorted(set(HSLOT) - set(disp.get(k, k) for k in inf))
-    if miss: print("  WARN atlas: Settlement places name no printed Infrastructure: " + ", ".join(miss))
+    if miss and inf: print("  WARN atlas: Settlement places name no printed Infrastructure: " + ", ".join(miss))
     ground = {}
     for t in ("Village", "Town", "City", "Metropolis"):
         g = '<path d="%s" fill="%s"/>' % (_hexpath(HX - 1.2), HGROUND[t])

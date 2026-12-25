@@ -1,0 +1,48 @@
+Advanced Blast Furnace: 5 holdings, 1 track(s)
+Aristocratic Court: 5 holdings, 1 track(s)
+Ordnance Yard: 6 holdings, 2 track(s)
+Black Hold: 5 holdings, 1 track(s)
+College of Arms: 7 holdings, 3 track(s)
+Court Armoury: 5 holdings, 1 track(s)
+Merchant Armoury: 5 holdings, 1 track(s)
+Imperial Palace: 5 holdings, 1 track(s)
+Manor House: 21 holdings, 5 track(s)
+Office of Works: 5 holdings, 1 track(s)
+Polish House: 5 holdings, 1 track(s)
+Port Authority: 5 holdings, 1 track(s)
+Sacristy Redoubt: 5 holdings, 1 track(s)
+Baggage Train: 6 holdings, 2 track(s)
+Ballistarium: 5 holdings, 1 track(s)
+Marshal Tiltyard: 6 holdings, 2 track(s)
+Ministry of Military Strategy: 5 holdings, 1 track(s)
+Outrider Intercept Post: 6 holdings, 2 track(s)
+Sacred Preceptory: 6 holdings, 2 track(s)
+Royal Pavilion: 5 holdings, 1 track(s)
+Eternal Sepulchre: 5 holdings, 1 track(s)
+Inquisitorial Palace: 6 holdings, 2 track(s)
+Ossuary Crypt: 7 holdings, 3 track(s)
+Papal Palace: 6 holdings, 2 track(s)
+Senate Hall: 5 holdings, 1 track(s)
+Serfdom: 5 holdings, 1 track(s)
+Thieves' Guild: 8 holdings, 2 track(s)
+Whispering Undercroft: 5 holdings, 1 track(s)
+Studium Generale: 5 holdings, 1 track(s)
+Advanced Blast Furnace: + side track ['Court Armoury', 'Jewelry Foundry']
+Sacred Preceptory: + side track ['Hospitaller']
+ATTACH: unknown name(s) ['Tiltyard']
+PIN Outrider Intercept Post: not on chart ['Toll House']
+wrote C:\Users\Matt\AppData\Local\Temp\_layout_mon.json
+Manor House: Natural only, dropped []
+Quarry: 21 holdings
+Peat Bog: 19 holdings
+Animal Husbandry: 17 holdings
+Courtyard: 17 holdings
+Fishmongery: 17 holdings
+Inn: 17 holdings
+Furnace: 15 holdings
+Chandlery: 13 holdings
+Forestry: 13 holdings
+Salt Works: 13 holdings
+Manor House: 21 holdings (kept from Monument charts)
+left the root charts: ['Apiary', 'Arable Land', 'Arboretum', 'Bakery', 'Brewhouse', 'Cider Cellar', 'Cidery', 'Herb Garden', 'Manor House', 'Mead Hall', 'Meadery', 'Mill', 'Orchard', 'Pepper Barn', 'Plant Nursery', 'Spice Merchant', 'Tithe Barn', 'Vine Nursery', 'Vineyard', "Vintner's Hall", 'Winery']
+wrote C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/layout_roots.json

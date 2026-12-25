@@ -38,8 +38,8 @@ TYPE_COLOR = {
     "Craft": "#2E5A8C", "Power": "#9E2B25", "Civic": "#3f7d7a",
     "Secrecy": "#3a3a42", "Monument": "#B48A1E",
     # SIMPLE Holding groups
-    "Arms": "#9E2B25", "Logistics": "#c8791f", "Works": "#5b6470", "Commerce": "#2E5A8C",
-    "Devotion": "#6a4c8c", "Court": "#3f7d7a",
+    "Arms": "#9E2B25", "Logistics": "#c8791f", "Construction": "#5b6470", "Commerce": "#2E5A8C",
+    "Devotion": "#6a4c8c", "Civic": "#3f7d7a",
 }
 INK = HexColor("#26262e"); MUTE = HexColor("#6f6f77"); TAG = HexColor("#8a8072")
 LINE = HexColor("#e6e2d8"); BODY = HexColor("#2b2b32")

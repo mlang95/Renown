@@ -350,7 +350,7 @@ def build(out):
     era_rows = [
         (["Year"] + [str(e["year"]) for _, e in eras]) if getattr(rd, "YEAR_TRACK", False) else (["Season"] + [str(e["renown"]) for _, e in eras]),
         ["Armies"] + [str(e["armies"]) for _, e in eras],
-        ["Cities"] + [str(e["cities"]) for _, e in eras],
+        *([] if getattr(rd, "ERA_REWORK", False) else [["Cities"] + [str(e["cities"]) for _, e in eras]]),   # ERA_REWORK: no City cap
         ["Max Settlements"] + [str(e.get("max_settlements", "")) for _, e in eras],
         ["Influence / turn"] + [str(e["influence_per_turn"]) for _, e in eras],
     ] + ([] if getattr(rd, "PHASE_REFORM", False) else [   # PHASE_REFORM: no Diplomacy Envoys, no Diplo Authority row
@@ -365,8 +365,11 @@ def build(out):
 
     # infrastructure tracker, then Seasons strip beneath it (full width)
     import io                                               # tallest tier column decides the start: Seasons keep their room
-    low = infra_tracker(canvas.Canvas(io.BytesIO()), x, MY + 160, w)
-    infra_bot = infra_tracker(c, x, MY + 160 + max(0, (MY / 2 + 62) - low), w)
+    if getattr(rd, "INFRA_ON", True):
+        low = infra_tracker(canvas.Canvas(io.BytesIO()), x, MY + 160, w)
+        infra_bot = infra_tracker(c, x, MY + 160 + max(0, (MY / 2 + 62) - low), w)
+    else:
+        infra_bot = MY + 160
     _seasons_strip(c, x, infra_bot - 12, w)
 
     c.showPage(); c.save()

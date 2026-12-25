@@ -2,7 +2,7 @@
 // Until now an AI seat skipped every effect that waits for a player's click or pick. This file makes those choices:
 //   Empire Phase   one-shot Standing actions (Trade Secrets' endorsed Build, Grand Architect's Settle, Titan of Industry's Expand,
 //                  any "Perform … action" Standing or Holding: The Silver Tongues' "Each Empire Phase, perform a … action"),
-//                  Studium Generale's Domain, Eureka's Build Timer cut, the Empire Phase start Moves (Baggage Train, Beacon Towers),
+//                  Studium Generale's Domain, Eureka's Build Timer cut, the Empire Phase Moves (Baggage Train, Beacon Towers),
 //                  Exalted Basilica's endorsed Spread Truth, Cipher Chamber (Blocked Army or Timer +N), The Gilded Shield's tribute,
 //                  The Black Tithe's Doubt-for-Extort
 //   Intrigue       Clandestine Councilor, Courier Network, Senate Hall, Whispering Undercroft, Colossus (Support own Envoys)
@@ -12,7 +12,7 @@
 const AI_FX={on:1,
   // what a Holding / Wonder's choice effect is worth to build planning, in aiHoldNet's gold units, before the seat's fit
   val:{start_empire_move:1500,beacon_start_move:800,start_reinforce:1500,immune_state_of_alarm:600,start_empire_spread:1000,
-       cipher_block_army:600,cipher_timer_plus:600,courier_auth_minus:600,senate_intervene:600,whisper_declare:300,forge_retry:800,colossus_self:800},
+       cipher_block_army:600,cipher_timer_plus:600,courier_auth_minus:600,senate_intervene:600,whisper_declare:300,forge_retry:800,colossus_self:800,empire_build:3000},
   studium:2000,     // Studium Generale: a Sovereign effect the seat doesn't have
   scoreDiv:4000,    // a Build / Improve candidate's score is multiplied by 1 + value / scoreDiv
   shieldKeep:3,     // The Gilded Shield: pay only with this many times the tribute in the Treasury after the reserve
@@ -21,7 +21,7 @@ const AI_FX={on:1,
 };
 function aiFxCfg(){return Object.assign({},AI_FX,globalThis.AI_FX_OVERRIDE||{});}
 const AI_FX_KIND={start_empire_move:"war",beacon_start_move:"war",start_reinforce:"war",immune_state_of_alarm:"war",cipher_block_army:"war",
-  start_empire_spread:"Piety",cipher_timer_plus:"Cunning",courier_auth_minus:"Cunning",whisper_declare:"Cunning",forge_retry:"Cunning",senate_intervene:"envoy",colossus_self:"envoy"};
+  start_empire_spread:"Piety",cipher_timer_plus:"Cunning",courier_auth_minus:"Cunning",whisper_declare:"Cunning",forge_retry:"Cunning",senate_intervene:"envoy",colossus_self:"envoy",empire_build:"envoy"};
 // how much an effect of this kind suits the seat: war effects by temperament, Domain effects by the culture's Domains
 function aiFxFit(p,kind){const w=+aiTemper(p).war||0,doms=aiDoms(p);
   if(kind==="war")return w>=3?1.5:w>=1?1:0.5;
@@ -57,6 +57,8 @@ function aiFreeMove(p,province,why){const keep=aiMovable;let r="";
   if(province){const prov=provinceOf(p);aiMovable=function(q){const L=keep(q);return sameP(q,p)?L.filter(a=>prov.has(armyHex(q,a))):L;};}
   try{r=aiMove(p);}finally{aiMovable=keep;}aiNote(p,why+": "+r);return r;}
 function aiEmpireExtras(p){const b=p.board,pt=PT(p);pt.holdingActs=pt.holdingActs||{};const used=pt.holdingActs,t=tTurn();let n=0;const C=aiFxCfg();
+  if(aiMerchPay(p)&&edictBuy(p,"Wealth"))   // Merchant King (NEW_ECON): 59zzzzzzzzzzzz_ai_merchant.js
+{aiNote(p,rnName("Wealth")+": bought");n++;}
   // Studium Generale: the Sovereign effect that suits the seat best, among Domains it isn't Sovereign in
   (b.placed||[]).filter(x=>x.name==="Studium Generale"&&pActive(x)&&!x.fac).forEach(x=>{const id=String(x.id);pt.studiumEffects=pt.studiumEffects||{};if(pt.studiumEffects[id])return;
     const taken=new Set(Object.values(pt.studiumEffects)),w=+aiTemper(p).war||0,doms=aiDoms(p);
@@ -71,17 +73,18 @@ function aiEmpireExtras(p){const b=p.board,pt=PT(p);pt.holdingActs=pt.holdingAct
   // one-shot Standing actions and "Each Empire Phase, perform a … action" Holdings / Factions
   standingPhaseActions(p).forEach(z=>{if(+used[z.key]===t)return;
     if(z.action==="Move"){used[z.key]=t;delete (pt.standingPending||{})[z.key];aiFreeMove(p,false,z.source+" (Move)");n++;return;}
-    const r=aiRecFor(p,z.env);used[z.key]=t;delete (pt.standingPending||{})[z.key];if(!r){aiNote(p,z.source+": no legal "+(z.action||z.env.dom)+" action");return;}
+    const r=aiRecFor(p,z.env);used[z.key]=t;delete (pt.standingPending||{})[z.key];if(!r){aiNote(p,z.source+": no legal "+(z.action||z.env.standingAction||z.env.dom)+" action");return;}
     const res=checkinAct(()=>resolveEnvoy(z.env,{rec:r.rec},z.fin)),c=tCurW(p);c.applied=c.applied||{};
     c.applied[z.id]={out:z.fin,dom:z.source+" ("+(z.tag||"Domain Standing")+")",act:r.rec.action,fx:res.fx,flags:res.flags};
     aiNote(p,z.source+": "+z.fin+" "+r.rec.action+" ("+String(r.why||"").slice(0,80)+")");n++;});
   // Eureka: the Build Timer the cut finishes now (the longest of those), else the longest
   if(eurekaOn(p)&&+used.eureka!==t){const k=eurekaCut(),T=buildTimersOf(p).filter(x=>x.sett);
     const pick=T.filter(x=>x.n<=k).sort((a,c)=>c.n-a.n)[0]||T[0];if(pick){const r=cutBuildTimer(pick.ref,k);if(r){used.eureka=t;aiNote(p,"Eureka: "+r);n++;}}}
-  // Empire Phase start Moves
+  while(poExpLeft(p)){const r=poExpedite(p);if(!r)break;aiNote(p,"Expedite (Public Order): "+r);n++;}
+  // Empire Phase Moves
   srcMatch(b,"start_empire_move").forEach(m=>{const key="move:"+m.n;if(+used[key]===t||!aiMovable(p).length)return;used[key]=t;aiFreeMove(p,false,m.n+" (Move)");n++;});
   srcMatch(b,"beacon_start_move").forEach(m=>{const key="beacon:"+m.n;if(+used[key]===t||(m.m[1]&&curSeason()!==m.m[1]))return;const prov=provinceOf(p);if(!aiMovable(p).some(a=>prov.has(armyHex(p,a))))return;
-    used[key]=t;aiFreeMove(p,true,m.n+" (Move in Province)");n++;});
+    used[key]=t;aiFreeMove(p,true,m.n+" (Move in your Reach)");n++;});
   // Exalted Basilica: an endorsed Spread Truth (as DO.basilicaSpread)
   if(srcMatch(b,"start_empire_spread").length&&+used.exaltedSpread!==t){
     const E={id:"BASILICA:"+p.id+":"+t,owner:p,dom:"Piety",council:false,votes:[],net:3,out:"Endorsed",done:true},res=resolveEnvoy(E,{rec:{action:"Spread Truth",target:""}},"Endorsed"),c=tCurW(p);
@@ -117,11 +120,30 @@ function aiEmpireExtras(p){const b=p.board,pt=PT(p);pt.holdingActs=pt.holdingAct
 
 // ---- Intrigue Phase, Forgery retry, Whispering Undercroft declarations ----
 function aiIntrigue(p,R){const t=tTurn(),pt=PT(p),c=tCurW(p),plan=R.plan||[],riv=aiRivalEnvoys(p,plan);pt.holdingActs=pt.holdingActs||{};
+  // Dec 19 2026 (designer): Aristocratic Court — up to its uses, while the cash outlook to next Winter (its bill included) stays at or above zero: Support its own
+  // Envoys, then Oppose a foe's / an At War player's, with 1 of the Influence of the player who has the most left (not the owner)
+  {const h=srcMatch(p.board,"puppet_vote")[0];if(h&&typeof puppetAdd==="function"&&!c.puppetDone){c.puppetDone={ts:tnow()};
+    const want=[];plan.forEach(E=>{if(!E.owner||E.council||E.fixed)return;if(sameP(E.owner,p))want.push({E,a:"S",w:3});
+      else if(effPair(p.id,E.owner.id).war||aiFoe(p,E.owner))want.push({E,a:"O",w:2});else if(aiFriend(p,E.owner))want.push({E,a:"S",w:1});});
+    want.sort((x,y)=>y.w-x.w).forEach(x=>{if(puppetUses(p).length>=puppetMax(h))return;
+      const gold=+h.m[2]||0;if((+p.board.treasury||0)<gold||aiCashOutlook(p,0,gold).low<0)return;   // the cash outlook to next Winter, after this spend, stays at or above zero
+      const left=q=>Math.max(0,(R.pool[q.id]??inflPool(q))-(R.spent[q.id]||0));
+      const q=seated().filter(q=>!sameP(q,p)&&!sameP(q,x.E.owner)&&left(q)>=1&&!(x.a==="O"&&opposeBlock(q,x.E))).sort((a,b)=>left(b)-left(a))[0];
+      if(q&&puppetAdd(p,x.E.id,q,x.a))aiNote(p,h.n+": 1 of "+q.name+"'s Influence "+(x.a==="S"?"Supports ":"Opposes ")+envLabel(x.E));});}}
+  // Dec 19 2026 (designer): Clandestine Councilor first protects the seat's own Envoy: the biggest expected Oppose on it from a
+  // player with a lower value in the Domain (an AI voter's aiVoteWant, a human seat at war or holding a grudge) Abstains instead
+  {const s=standingHit(p.board,"intrigue_silence");if(s&&!c.clandestine){const dom=s.m[1],mine=(p.board.domains||{})[dom]||0;let best=null;
+    plan.filter(E=>E.owner&&sameP(E.owner,p)&&!E.council&&!E.fixed).forEach(E=>D.players.forEach(q=>{if(sameP(q,p)||!seated().includes(q)||((q.board.domains||{})[dom]||0)>=mine||opposeBlock(q,E))return;
+      const cap=Math.max(1,voteCap(q,E.dom,false));let x=0;
+      if(aiOn(q)){const v=aiVoteOk(q,E,aiVoteWant(q,E));if(v&&v.a==="O")x=Math.min(cap,Math.max(1,+v.x||0));}
+      else if(effPair(p.id,q.id).war||aiRel(p,q)<=-3)x=cap;
+      if(x&&(!best||x>best.x))best={E,q,x};}));
+    if(best){c.clandestine={envoy:best.E.id,target:String(best.q.id),src:s.src,ts:tnow()};aiNote(p,s.src+": "+best.q.name+" Abstains on "+envLabel(best.E)+" (own Envoy)");}}}
   // Clandestine Councilor: the top rival Envoy whose owner (or another supporter) has a lower value in the Domain abstains on it
   {const s=standingHit(p.board,"intrigue_silence");if(s&&!c.clandestine){const dom=s.m[1],mine=(p.board.domains||{})[dom]||0;
     const E=riv.find(E=>((E.owner.board.domains||{})[dom]||0)<mine);if(E){c.clandestine={envoy:E.id,target:String(E.owner.id),src:s.src,ts:tnow()};aiNote(p,s.src+": "+E.owner.name+" Abstains on "+envLabel(E));}}}
-  // Courier Network: Authority -1 on the top rival Envoy
-  {const h=srcMatch(p.board,"courier_auth_minus")[0];if(h&&+pt.holdingActs.courierAuth!==t&&riv.length){pt.courierTarget={turn:t,envoy:riv[0].id,src:h.n};pt.holdingActs.courierAuth=t;aiNote(p,h.n+": Authority -1 on "+envLabel(riv[0]));}}
+  // Courier Network, Star Chamber: Authority -N, the largest on the top rival Envoy, the next on the one after it
+  if(riv.length)courierSources(p).sort((x,y)=>y.n-x.n).forEach((h,i)=>{if(courierUses(p).some(x=>x.src===h.src))return;const E=riv[i]||riv[0];courierUse(p,h,E.id);aiNote(p,h.src+": Authority -"+h.n+" on "+envLabel(E));});
   // Senate Hall: Condemn an Envoy of a player at war with the seat, else Endorse an ally's
   {const h=srcMatch(p.board,"senate_intervene")[0];if(h&&+pt.holdingActs.senateHall!==t){const w=plan.find(E=>E.owner&&atWarPair(p,E.owner)),a=!w&&plan.find(E=>E.owner&&!sameP(E.owner,p)&&alliedP(p,E.owner));
     const E=w||a;if(E){pt.senateChoice={turn:t,envoy:E.id,out:w?"Condemned":"Endorsed",src:h.n};pt.holdingActs.senateHall=t;aiNote(p,h.n+": "+(w?"Condemned ":"Endorsed ")+envLabel(E));}}}

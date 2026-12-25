@@ -349,6 +349,25 @@ PIC = {
     "Outlaw Rookery": raven(),
     "Whispering Undercroft": ear(),
     "Outrider Intercept Post": watchtower(),
+    # the short-paths draft (Dec 22 2026)
+    "Tithe Barn": P("M-11 -1 L-6.5 -8.5 H6.5 L11 -1 Z") + Rc(-9, -1, 18, 10) + L("M-7.4 -3.6 H7.4 M-6 -6 H6", .8, PA) + P("M-4.6 9 V3.4 Q0 -.4 4.6 3.4 V9 Z", PA) + sheaf(0, 5.2, .42),
+    "Vintner's Hall": g(hall(), -2.4, 2, .8) + L("M1 -8 H11", 1.5) + L("M8 -8 V-5.6", 1) + grapes(8.4, -2.4, .62),
+    "Mead Hall": L("M-4.4 -12 L1.6 -5 M4.4 -12 L-1.6 -5", 1.7) + P("M-11.4 2.4 L0 -8.4 L11.4 2.4 Z") + Rc(-9, 2, 18, 7) + P("M-2 9 V5.2 Q0 3 2 5.2 V9 Z", PA) + C(-5.6, 5.6, 1.7, PA) + C(5.6, 5.6, 1.7, PA) + C(-5.6, 5.6, .7) + C(5.6, 5.6, .7) + C(0, -2.4, 1.2, PA),
+    "Cider Cellar": P("M-11 9 Q-11 -7 0 -7 Q11 -7 11 9 Z") + P("M-7.4 9 V4 Q-7.4 -3.4 0 -3.4 Q7.4 -3.4 7.4 4 V9 Z", PA) + barrel(-3.3, 5, .42) + barrel(3.5, 5, .42) + apple(0, -.6, .3) + tree(7, -8, .5),
+    "Pepper Barn": P("M-11 -3 L-3 -10.4 L5 -3 Z") + Rc(-9.4, -3, 12.8, 8) + Rc(-8.4, 6.2, 2.4, 3) + Rc(0, 6.2, 2.4, 3) + Rc(-9.6, 5, 5, 1.4) + Rc(-1.4, 5, 5, 1.4) + Rc(-5, -1, 4, 6, PA) + P("M4.6 9.4 Q3.6 4 5.6 1.6 H10.4 Q12.4 4 11.4 9.4 Z") + E(8, 1.6, 2.6, 1.2, PA) + C(7.2, 1.5, .5) + C(8.8, 1.7, .5) + C(8, 1.2, .5),
+    "Moot Hill": P("M-12 9 Q-7 0 0 0 Q7 0 12 9 Z") + tree(0, -5.4, .74) + "".join(P("M%s %s l.7 -5 h1.6 l.7 5 Z" % (n(a), n(b))) for a, b in ((-10.6, 5.4), (7.6, 5.4))) + "".join(C(a, b, 1, PA) + P("M%s %s q1.6 -2.4 3.2 0 v1.6 h-3.2 Z" % (n(a - 1.6), n(b + 2.8)), PA) for a, b in ((-3.8, 3.4), (0, 2.8), (3.8, 3.4))),
+    "Great Hall": P("M-11.4 -1 L-8 -7 H8 L11.4 -1 Z") + Rc(-8.4, -10.4, 2, 5) + Rc(6.4, -10.4, 2, 5) + Rc(-10, -1, 20, 10) + "".join(P("M%s 7 V2.4 q1.1 -1.8 2.2 0 V7 Z" % n(a), PA) for a in (-8.6, -5.4, 3.2, 6.4)) + P("M-2 9 V3.6 Q0 1.2 2 3.6 V9 Z", PA) + P("M-3.6 -1.4 L0 -5 L3.6 -1.4 Z", PA),
+    "War Hall": Rc(-9, -4, 18, 13) + "".join(Rc(a, -7, 2.8, 3.4) for a in (-9, -4.8, -1.4, 2.4, 6.2)) + P("M-2 9 V4.6 Q0 2.4 2 4.6 V9 Z", PA) + L("M-7 4 L7 -3 M7 4 L-7 -3", 1.3, PA) + P("M7 -3 l-2.4 -.4 l1 2 Z M-7 -3 l2.4 -.4 l-1 2 Z", PA) + Rc(-.7, -13, 1.4, 7) + P("M.7 -13 H6.4 L4.8 -11 L6.4 -9 H.7 Z"),
+    "Bishop's Mint": mitre(-3.6, -2.4, .82) + coins(6, 4, .56) + coin(-3.4, 7.6, .62),
+    "Prince-Bishopric": g(crozier(0, 0, 1.1), 0, 1, 1, 38) + sword(0, 1, -38, .95) + g(P("M-7.4 -5 H7.4 V2 Q7.4 9 0 12 Q-7.4 9 -7.4 2 Z", PA) + P("M-6.4 -4 H6.4 V2 Q6.4 8 0 10.8 Q-6.4 8 -6.4 2 Z"), 0, 1.2, .9) + cross(0, 3.6, .5).replace(INK, PA) + mitre(0, -7.4, .56),
+    "Paymaster's Hall": Rc(-11, 3, 22, 2.4) + Rc(-9, 5, 2, 5) + Rc(7, 5, 2, 5) + coins(-6, -1, .5) + coins(-.4, -1, .5) + helm(6.6, -3.2, .62),
+    "Condotta House": g(Rc(-7, -8, 14, 17) + L("M-4.4 -4.6 H4.4 M-4.4 -1.4 H4.4 M-4.4 1.8 H1", 1, PA), -2.6, 0, .95) + C(-5.6, 6, 2.6, "#9e2b25") + sword(6, 0, 18, .82),
+    "Assize Court": P("M-11 -3.4 L0 -11 L11 -3.4 Z") + Rc(-10.4, 7, 20.8, 2.4) + Rc(-9.4, -2.4, 2.6, 9) + Rc(6.8, -2.4, 2.6, 9) + g(scales(), 0, 2.2, .52) + C(0, -6.4, 1.4, PA),
+    "Star Chamber": P("M-10.4 -1 Q-10.4 -10.6 0 -10.6 Q10.4 -10.6 10.4 -1 Z") + Rc(-10.4, -.2, 20.8, 1.8) + Rc(-9, 2, 18, 7.4) + "".join(P("M0 -2 L.55 -.55 L2 0 L.55 .55 L0 2 L-.55 .55 L-2 0 L-.55 -.55 Z", PA).replace("<path", '<path transform="translate(%s %s) scale(%s)"' % (n(a), n(b), n(k))) for a, b, k in ((0, -7, 1.1), (-5.6, -4, .9), (5.6, -4, .9), (0, -3, .7))) + P("M-3 9.4 V5.6 Q0 2.6 3 5.6 V9.4 Z", PA) + L("M0 4.4 V9.4", .9),
+    "Shire Hall": Rc(-2.4, -10, 4.8, 6) + P("M-3.4 -10 L0 -14 L3.4 -10 Z") + C(0, -7.4, 1.3, PA) + P("M-11.4 -1.4 L-8.4 -5.4 H8.4 L11.4 -1.4 Z") + Rc(-10, -1.4, 20, 10.6) + "".join(Rc(a, .2, 2, 2, PA) for a in (-8, -4.5, -1, 2.5, 6)) + "".join(P("M%s 9.2 V6 q2 -2.6 4 0 V9.2 Z" % n(a), PA) for a in (-8.2, -2, 4.2)),
+    "Vehmic Court": dagger(-4.6, 2, 0, 1.05) + L("M4.8 -12 V-3.4", 1.5) + '<ellipse cx="4.8" cy="3" rx="4" ry="5" fill="none" stroke="%s" stroke-width="1.7"></ellipse>' % INK + Rc(3.2, -5.6, 3.2, 3.8, INK, .8) + L("M3.2 -4.4 H6.4 M3.2 -3 H6.4", .6, PA),
+    "Relic Market": P("M-11 -5 L-8 -10.6 H8 L11 -5 Z") + L("M-8 -5 V-10 M-3.8 -5 V-10 M0 -5 V-10 M3.8 -5 V-10 M8 -5 V-10", .8, PA) + Rc(-9.6, -5, 1.6, 14.4) + Rc(8, -5, 1.6, 14.4) + Rc(-10.6, 4.6, 21.2, 2.4) + skull(-3.4, .4, .46) + cross(3.8, .2, .46),
+    "Pardoner's Hall": g(Rc(-6.6, -8.4, 13.2, 14.8) + E(0, -8.4, 7.6, 1.8) + L("M-4 -4.4 H4 M-4 -1.6 H4 M-4 1.2 H1", 1, PA), -2.4, -1, .92) + L("M-5.6 4 V9.4 M-2.6 4 V9.4", 1.1) + C(-4, 5, 2.6, "#9e2b25") + purse(6, 4.6, .56),
 }
 # frames: Domain shape + colour; Monuments larger, gold trim, a star
 def frame(dom, mon=False):
@@ -381,3 +400,7 @@ def roundel(name, dom, mon=False, x=0, y=0, s=1.0):
     oy = -1.2 if dom == "Prowess" else 0
     return '<g transform="translate(%s %s) scale(%s)"><g opacity=".22" transform="translate(0 1.6)">%s</g>%s<g transform="translate(0 %s) scale(.9)">%s</g></g>' % (
         n(x), n(y), n(k), frame(dom, mon).replace(PA, "#000").replace(GOLD, "#000"), frame(dom, mon), n(oy), pic)
+
+# Dec 24 2026 (designer): the pictures follow the new printed names
+for _o, _n in {'Festival & Games': 'Fairground', 'Merchant Armoury': 'Merchant Armory', 'Court Armoury': 'Court Armory', 'Caravanery': 'Caravanserai', 'Spice Merchant': 'Spice Market', 'Court Artists': 'Atelier', 'Hospitaller': 'Great Hospital', 'Grand Tournament': 'Tourney Grounds', 'Animal Husbandry': 'Pasture', 'Polish House': 'Lapidary House', 'Battery Park': 'Siege Battery', 'Serfdom': 'Serf Demesne', 'Port Authority': 'Customs House', 'March-Tower': 'March Tower', 'Colossus': 'The Colossus', 'Garrison': 'Barracks'}.items():
+    if _o in PIC: PIC[_n] = PIC[_o]

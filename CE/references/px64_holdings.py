@@ -822,3 +822,171 @@ def _(c):                                   # the plank barn, a cow and a sheep 
     fence(c, 0, 26, 41, 7)
     cow(c, 1, 47)
     chicken(c, 22, 47)
+
+
+# ================================================================ the short-paths draft's Holdings (Dec 22 2026)
+from pixel_art64 import sheaf as _sheaf, anvil as _anvil
+
+@h("Tithe Barn")
+def _(c):                                   # a long buttressed stone barn under a great thatch, its cart doors open on the sheaves
+    wall(c, 1, 38, 28, 47, "t")
+    shed_roof(c, -1, 40, 28, 17, "i")
+    for x in (1, 28, 36): part(c, m_poly([(x, 48), (x, 33), (x + 3, 30), (x + 4, 48)]), "t", sw=1, bottom=False)
+    part(c, m_rect(9, 31, 23, 47), "d", sw=0, bottom=False)
+    for x in (9, 21): part(c, m_rect(x - 2, 32, x + 3, 47), "b", sw=1, bottom=False)
+    hl(c, 7, 25, 30, "b"); hl(c, 7, 25, 29, "k")
+    for x in (13, 17): part(c, m_ell(x + 1.5, 45, 3, 3), "y", sw=1, bottom=False)
+    part(c, m_ell(16.5, 41, 3, 3), "y", sw=1, bottom=False)
+    _sheaf(c, 38, 47)
+@h("Vintner's Hall")
+def _(c):                                   # the vintners' guildhall: a stone wine shop, a jettied chamber over it, the grape sign
+    wall(c, 3, 27, 36, 47, "t")
+    wall(c, 1, 29, 22, 36, "w"); timber(c, 1, 29, 22, 36, [8, 15, 22], beam_y=33)
+    for x in (4, 11, 18, 24): window(c, x, 25, w=2, h=4)
+    gable(c, 15, 22, 16, "a")
+    door(c, 12, 47, w=5, h=8, ch="b")
+    for x in (5, 21): window(c, x, 39, w=2, h=3)
+    hl(c, 30, 40, 24, "k"); hl(c, 30, 40, 25, "b"); hl(c, 30, 40, 26, "k")
+    for x in (34, 38): px(c, x, 27, "k")
+    for (a, b) in ((33, 28), (36, 28), (39, 28), (34, 31), (38, 31), (36, 34)): part(c, m_ell(a + .5, b + 1, 2, 2), "a", sw=1)
+    barrel(c, 33, 47, 8, 9); barrel(c, 42, 47, 8, 9)
+@h("Mead Hall")
+def _(c):                                   # a jarl's feasting hall: steep thatch, crossed beam ends, shields, torches at the door
+    wall(c, 4, 40, 33, 47, "b")
+    line(c, 13, 3, 24, 14, "k"); line(c, 14, 3, 25, 14, "b"); line(c, 15, 3, 26, 14, "k")
+    line(c, 31, 3, 20, 14, "k"); line(c, 30, 3, 19, 14, "b"); line(c, 29, 3, 18, 14, "k")
+    gable(c, 22, 33, 23, "i")
+    for (a, b) in ((22, 20), (22, 26)): window(c, a - 2, b - 1, w=2, h=2)
+    door(c, 18, 47, w=7, h=12, ch="b")
+    for x, ch in ((6, "c"), (12, "a"), (28, "y"), (34, "c")):
+        part(c, m_ell(x + 2.5, 40, 3, 3), ch, sw=1); px(c, x + 2, 40, "m")
+    barrel(c, 45, 47, 7, 8)
+    for x in (43,): put(c, [".kkk.", "kyyyk", "kbbbk", "kbbbk", "kkkkk"], x + 3, 36)
+@h("Cider Cellar")
+def _(c):                                   # an earth-covered vault: the stone arch, casks in the dark, an apple tree over it
+    tree(c, 39, 26, 25, 8)
+    for (a, b) in ((34, 8), (40, 6), (44, 11), (37, 14), (43, 15), (32, 13)): px(c, a, b, "c"); px(c, a + 1, b, "c"); px(c, a, b + 1, "C"); px(c, a + 1, b + 1, "C")
+    hill = m_poly([(0, 48), (2, 36), (9, 26), (20, 21), (34, 22), (45, 28), (51, 38), (52, 48)])
+    part(c, hill, "l", sw=4, bottom=False)
+    for (x, y) in hill:
+        if get(c, x, y) == "l" and (x * 3 + y * 5) % 17 == 0: px(c, x, y, "L")
+    arch = m_ell(20, 38, 15, 13) & m_rect(0, 0, 51, 47) | m_rect(5, 38, 34, 47)
+    part(c, arch, "t", sw=2, bottom=False)
+    for i in range(5, 35, 5): vl(c, i, 40, 43, "T")
+    inn = m_ell(20, 38, 11, 9.5) | m_rect(9, 38, 30, 47)
+    part(c, inn, "d", sw=0, bottom=False)
+    for x, base in ((10, 47), (17, 47), (24, 47), (13, 39), (20, 39)): barrel(c, x, base, 7, 8)
+    part(c, m_rect(37, 41, 48, 47), "b", sw=1, bottom=False)
+    for x in (38, 41, 44): put(c, [".kk.", "kcCk", "kCCk"], x, 38)
+@h("Pepper Barn")
+def _(c):                                   # a boarded store up on staddle stones, its loft hoist, open sacks of black pepper
+    for x in (3, 13, 24): part(c, m_poly([(x, 48), (x + 1, 43), (x + 4, 43), (x + 5, 48)]), "t", sw=1, bottom=False); hl(c, x - 1, x + 6, 42, "k"); hl(c, x, x + 5, 41, "T")
+    wall(c, 1, 31, 22, 40, "b")
+    gable(c, 16, 22, 17, "r")
+    part(c, m_rect(12, 28, 20, 39), "d", sw=0); hl(c, 11, 21, 27, "k")
+    part(c, m_rect(13, 13, 19, 19), "d", sw=0)
+    hl(c, 16, 38, 10, "k"); hl(c, 16, 38, 9, "b"); hl(c, 16, 38, 8, "k"); vl(c, 36, 11, 22, "k")
+    sack(c, 33, 29, "i")
+    for a in range(41, 48, 2): hl(c, 14, 18, a, "b")
+    for x, base in ((33, 47), (43, 47)):
+        part(c, m_poly([(x - 1, base + 1), (x, base - 7), (x + 7, base - 7), (x + 8, base + 1)]), "i", sw=2, bottom=False)
+        part(c, m_ell(x + 3.5, base - 7, 3.6, 2.2), "u", sw=1)
+        for d in (1, 3, 5): px(c, x + d, base - 8, "k")
+@h("Moot Hill")
+def _(c):                                   # the assembly mound: a ring of standing stones, the old oak, the freemen gathered
+    part(c, m_poly([(21, 30), (24, 24), (24, 14), (29, 14), (29, 24), (32, 30)]), "b", sw=1, bottom=False)
+    oak = m_ell(26.5, 10, 12, 8.5) | m_ell(17, 13, 6.5, 5) | m_ell(36, 13, 6.5, 5)
+    part(c, oak, "l", sw=3)
+    for (x, y) in oak:
+        if get(c, x, y) == "l" and (x * 7 + y * 3) % 11 == 0: px(c, x, y, "L")
+    hill = m_poly([(0, 48), (3, 41), (11, 32), (20, 27), (33, 27), (42, 32), (49, 41), (52, 48)])
+    part(c, hill, "l", sw=4, bottom=False)
+    for (x, y) in hill:
+        if get(c, x, y) == "l" and (x * 3 + y * 7) % 19 == 0: px(c, x, y, "L")
+    for x, base, h_ in ((8, 40, 9), (39, 40, 9), (15, 33, 7), (33, 33, 7)):
+        part(c, m_poly([(x, base + 1), (x + .5, base - h_ + 1), (x + 3, base - h_), (x + 5, base + 1)]), "t", sw=1, bottom=False)
+    for x, k in ((16, "worker"), (30, "merchant"), (23, "noble")): folk(c, x, 33 if k != "noble" else 28, k, arm="staff" if k == "noble" else None)
+@h("Great Hall")
+def _(c):                                   # the lord's hall: tall lit windows, a gabled porch, banners in the owner's colours
+    for x in (8, 41): chimney(c, x, 10, 20)
+    wall(c, 2, 49, 26, 47, "w"); timber(c, 2, 49, 26, 47, [10, 41], beam_y=43)
+    shed_roof(c, 0, 51, 26, 11, "r")
+    for x in (4, 12, 34, 42): window(c, x, 30, w=4, h=9)
+    wall(c, 18, 32, 27, 47, "t"); gable(c, 25, 27, 9, "r")
+    door(c, 22, 47, w=6, h=11, ch="b")
+    put(c, ["kkkkk", "kpppk", "kpyPk", ".kPk.", "..k.."], 23, 29)
+@h("War Hall")
+def _(c):                                   # a battlemented stone hall, crossed spears over the door, the shield row, a sentry
+    wall(c, 1, 38, 22, 47, "t")
+    for i in range(0, 40, 5): part(c, m_rect(i, 17, i + 2, 21), "t", sw=0, bottom=False)
+    hl(c, 0, 39, 22, "k"); hl(c, 0, 39, 21, "k")
+    for d, ch in ((-1, "k"), (1, "k"), (0, "b")): line(c, 11, 33 + d, 28, 24 + d, ch); line(c, 28, 33 + d, 11, 24 + d, ch)
+    for x in (10, 28): put(c, [".k", "km"] if x == 10 else ["k.", "mk"], x, 22)
+    door(c, 16, 47, w=6, h=11, ch="b")
+    for x, ch in ((3, "p"), (9, "s"), (26, "s"), (32, "p")): put(c, ["kkkkk", "k" + ch * 3 + "k", "k" + ch + "m" + ch + "k", "k" + ch * 3 + "k", ".k" + ch + "k.", "..k.."], x, 37)
+    for x in (4, 32): put(c, ["kkk", "kyk", "kyk", "kkk"], x + 1, 27)
+    flagpole(c, 19, 3, 21, "p")
+    folk(c, 42, 32, "guard"); vl(c, 49, 22, 46, "b"); put(c, [".k.", "kmk", "kMk"], 48, 19)
+@h("Bishop's Mint")
+def _(c):                                   # the bishop's coin house: the mitre on its gable, the minter at the die, struck coin
+    house(c, 1, 27, 20, mat="t", roof="a", wins=[(4, 33), (20, 33)], door_at=12, door_ch="b", chim=21)
+    put(c, ["...k...", "..kyk..", ".kyYyk.", "kyyYyyk", "kyyyyyk", "kkkkkkk"], 11, 18)
+    _anvil(c, 29, 47)
+    put(c, [".kkk.", "kyyYk", ".kkk."], 32, 34)
+    folk(c, 39, 32, "worker", arm="hammer")
+    coins(c, 28, 33, 0)
+    for x, n in ((46, 5), (49, 3)):
+        for j in range(n): put(c, ["kkkk", "kyYk"], x - 1, 46 - 2 * j)
+@h("Paymaster's Hall")
+def _(c):                                   # the pay table outside the hall: the paymaster, the coin, soldiers waiting in line
+    house(c, 1, 21, 18, wins=[(4, 34)], door_at=13, roof="u")
+    put(c, [".kkk.", "kyyYk", "kykYk", "kyyYk", ".kkk."], 9, 24)
+    folk(c, 24, 28, "merchant")
+    beam(c, 22, 34, 38)
+    for a in (23, 31): pole(c, a, 41, 47)
+    for x in (24, 28): put(c, [".kkk.", "kyyYk", "kyyYk"], x, 35)
+    for x in (36, 44): folk(c, x, 32, "guard")
+    for x in (43, 51): vl(c, x, 24, 46, "b"); put(c, ["k", "m"], x, 22)
+@h("Assize Court")
+def _(c):                                   # the county court: pediment and pillars, the scales in gold, the steps
+    part(c, m_poly([(2, 24), (26, 7), (50, 24)]), "s", sw=2, bottom=False); hl(c, 1, 50, 24, "k")
+    vl(c, 26, 12, 21, "y"); hl(c, 19, 33, 14, "y"); px(c, 26, 11, "Y"); hl(c, 23, 29, 22, "Y")
+    for x in (19, 33):
+        px(c, x, 15, "Y"); hl(c, x - 2, x + 2, 17, "k"); hl(c, x - 1, x + 1, 18, "y"); px(c, x - 1, 16, "Y"); px(c, x + 1, 16, "Y")
+    wall(c, 5, 46, 25, 43, "t")
+    for x in (4, 13, 35, 44): column(c, x, 25, 42, "s")
+    for x in (9, 40): window(c, x - 1, 30, w=2, h=6)
+    door(c, 21, 43, w=8, h=13, ch="b"); vl(c, 25, 32, 43, "k")
+    for y, (a, b) in ((44, (2, 49)), (46, (0, 51))): part(c, m_rect(a, y, b, y + 1), "t", sw=0, bottom=False); hl(c, a, b, y, "k"); hl(c, a + 1, b - 1, y + 1, "t")
+@h("Star Chamber")
+def _(c):                                   # the king's secret court: dark walls, a night-blue vault set with gold stars, shut doors
+    dome(c, 26, 23, 17, "a")
+    for (a, b) in ((18, 12), (26, 9), (33, 13), (22, 17), (30, 19), (14, 19), (37, 19)):
+        px(c, a, b, "y"); px(c, a - 1, b, "Y"); px(c, a + 1, b, "Y"); px(c, a, b - 1, "Y"); px(c, a, b + 1, "Y")
+    vl(c, 26, 1, 5, "k"); put(c, [".y.", "yyy", ".y."], 25, 0)
+    wall(c, 4, 47, 24, 47, "u"); hl(c, 2, 49, 23, "k"); hl(c, 2, 49, 24, "k")
+    for x in (8, 14, 33, 39): window(c, x, 29, w=2, h=9)
+    door(c, 20, 47, w=10, h=16, ch="d")
+    vl(c, 26, 33, 47, "k"); put(c, [".y.", "yyy", ".y."], 22, 35); put(c, [".y.", "yyy", ".y."], 28, 35)
+@h("Shire Hall")
+def _(c):                                   # the shire's hall on its open arches: timbered chamber above, the clock turret and bell
+    tower(c, 20, 11, 20, 13, "w", top="cone", roof="r"); clock(c, 23, 12)
+    wall(c, 3, 48, 25, 37, "w"); timber(c, 3, 48, 25, 37, [10, 17, 25, 33, 40], beam_y=35)
+    for x in (5, 12, 20, 28, 35, 42): window(c, x, 28, w=2, h=4)
+    shed_roof(c, 1, 50, 25, 7, "r")
+    wall(c, 3, 48, 37, 47, "t")
+    for x in (6, 17, 28, 39):
+        part(c, m_ell(x + 3.5, 42, 4, 3.5) | m_rect(x, 42, x + 6, 47), "d", sw=0, bottom=False)
+    folk(c, 28, 33 + 1, "noble")
+@h("Relic Market")
+def _(c):                                   # a friar's stall of relics: gilt crosses, a skull, a casket; pilgrims buying
+    stall(c, 1, 47, 27, "a", "s", ("y",))
+    cross(c, 6, 36); cross(c, 22, 36)
+    put(c, [".kkkkk.", "ksssssk", "kskskZk", "ksssssk", ".kZsZk.", "..kkk.."], 11, 35)
+    folk(c, 30, 32, "monk"); folk(c, 38, 33, "pilgrim", arm="staff")
+    part(c, m_rect(45, 41, 51, 47), "y", sw=1, bottom=False); hl(c, 45, 51, 43, "k"); px(c, 48, 44, "k")
+
+# Dec 24 2026 (designer): the pictures follow the new printed names
+for _o, _n in {'Festival & Games': 'Fairground', 'Merchant Armoury': 'Merchant Armory', 'Court Armoury': 'Court Armory', 'Caravanery': 'Caravanserai', 'Spice Merchant': 'Spice Market', 'Court Artists': 'Atelier', 'Hospitaller': 'Great Hospital', 'Grand Tournament': 'Tourney Grounds', 'Animal Husbandry': 'Pasture', 'Polish House': 'Lapidary House', 'Battery Park': 'Siege Battery', 'Serfdom': 'Serf Demesne', 'Port Authority': 'Customs House', 'March-Tower': 'March Tower', 'Colossus': 'The Colossus', 'Garrison': 'Barracks'}.items():
+    for _p in ("holding:", "monument:"):
+        if _p + _o in H: H[_p + _n] = H[_p + _o]

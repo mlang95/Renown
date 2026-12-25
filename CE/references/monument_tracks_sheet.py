@@ -7,6 +7,7 @@
 # allows: starting with a Holding that may start a Hamlet, Natural after that. Grouped by the Monument's unlock Domain (the board's colour rule).
 # Usage:  python monument_tracks_sheet.py [out.pdf] [--data ../renown_data_d10.py]
 import os, sys
+import ce_paths
 import holding_tree_sheet as H          # fonts, palette, wrap, domain_of, the data loading
 from holding_tree_sheet import _D
 from reportlab.pdfgen import canvas
@@ -163,7 +164,7 @@ def build(out, data):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    data = os.path.join(H.HERE, "..", "renown_data_d10.py")
+    data = os.path.join(H.HERE, "..", ce_paths.DATA_FILE)
     if "--data" in args:
         i = args.index("--data"); data = args[i + 1]; del args[i:i + 2]
     out = args[0] if args else os.path.join("cards", "monument_tracks.pdf")

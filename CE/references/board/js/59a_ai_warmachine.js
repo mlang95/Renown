@@ -48,6 +48,7 @@ function aiWM(p){const now=tTurn()+"|"+tPhase()+"|"+((p.board.placed||[]).length
 // when they like. dom3 vs dom3g (84 paired games, gate 0 vs 1): warlike win share .172 vs .175, first war Drakteni T12 -> T25,
 // Vorghith T8 -> T20; troops no sooner. Same wins either way, so the gate follows the design: later-war cultures build up first.
 {const _wr=aiWarReady;aiWarReady=function(p,T){if(!_wr(p,T))return false;const G=aiWMCfg().gate;if(!aiWMOn(p)||!G)return true;
+  if(typeof aiEarlyWar==="function"&&aiEarlyWar(p,T))return true;   // early war (58_ai_temper.js): no hold-back in the first Years
   if(G==="late"&&AI_WM_EARLY.has(aiTemper(p).pace))return true;return aiWM(p).machine;};}
 // stage 0 / 2: what it builds and raises
 {const _c=aiCandidates;aiCandidates=function(p){const L=_c(p);if(!aiTOn()||!L.length)return L;const C=aiWMCfg(),b=p.board,doms=aiDoms(p);
@@ -69,7 +70,7 @@ function aiWM(p){const now=tTurn()+"|"+tPhase()+"|"+((p.board.placed||[]).length
       if(W.ready&&/Siege Timer\s*-|count down twice|ignore Wooden/i.test(txt))mul(c,C.siegeLift,"war machine: siege");
       return;}
     if(C.parts==="troops"&&!(c.act==="Settle"||c.act==="Expand"))return;
-    if(c.act==="Improve"&&sub.startsWith("i:")){const n=sub.slice(2);if(n==="Muster Field")mul(c,C.fieldLift,"war machine: Muster Limit");if(n==="Garrison")mul(c,C.garrisonLift,"war machine: Muster Limit, Garrisons");return;}
+    if(c.act==="Improve"&&sub.startsWith("i:")){const n=sub.slice(2);if(n==="Muster Field")mul(c,C.fieldLift,"war machine: Muster Limit");if(n==="Barracks")mul(c,C.garrisonLift,"war machine: Muster Limit, Garrisons");return;}
     // no Ward left for the troops' chain (a starting Town's two Wards are often full on turn 1): Settle a Village first (1 Ward,
     // Build Timer 2); Expanding the Town (Build Timer 4+) helps less
     if(c.act==="Settle"&&W.hold&&!W.placed&&W.freeW<=0&&!W.chainHasWard){if(c.score<top*C.troopLift)c.score=top*C.troopLift;c.why=(c.why||"")+" · war machine: a Ward for "+W.hold+"'s chain";return;}

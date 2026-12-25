@@ -20,7 +20,7 @@
 //      Winter Supply after the reductions it has, never below 0), one more while it wants another: score x (1 + saved /
 //      AI_WAR_EFFORT.supplyPer), at most AI_WAR_EFFORT.supplyMax.
 // Knobs: AI_WAR_EFFORT (env AI_WAR_EFFORT as JSON; AI_WAR_HOME is read too). The values are AI weights, not rules numbers.
-const AI_WAR_EFFORT=Object.assign({on:1,home:1,counter:0.5,cash:1,rebuild:1,rebuildWin:0.45,po:-4,muster:1,armies:2,raiseLift:1.05,
+const AI_WAR_EFFORT=Object.assign({on:1,home:1,huntFirst:1,siegeHold:1,siegeIncome:1,counter:0.5,cash:1,rebuild:1,rebuildWin:0.45,po:-4,muster:1,armies:2,raiseLift:1.05,
   supply:1,supplyPer:1000,supplyMax:2.5},globalThis.AI_WAR_HOME_OVERRIDE||{},globalThis.AI_WAR_EFFORT_OVERRIDE||{});
 const aiWE=k=>!!AI_WAR_EFFORT.on&&!!AI_WAR_EFFORT[k];
 const aiAtWarAny=p=>D.players.some(q=>!sameP(q,p)&&effPair(p.id,q.id).war);
@@ -29,8 +29,27 @@ const aiLiveArmies=b=>(b.armies||[]).filter(a=>(+a.count||0)>0).sort((x,y)=>(+y.
 function aiWarHome(p,q){
   const mine=aiLiveArmies(p.board),field=mine[0],theirs=aiLiveArmies(q.board)[0],home=mine.slice(1).concat(garrisonsOf(p));
   const counter=!theirs?0:!home.length?1:Math.min(...home.map(d=>aiWinChance(theirs,d)));
-  const low=aiCashOutlook(p).low,need=field?Math.round(raiseCost(p.board,field.retinue||"Levy")*AI_WAR_EFFORT.cash):0;
-  return {counter,low,need,ok:counter<AI_WAR_EFFORT.counter&&low>=need};}
+  const need=field?Math.round(raiseCost(p.board,field.retinue||"Levy")*AI_WAR_EFFORT.cash):0;
+  // Dec 20 2026 (designer): Siege income counts toward the war chest: q's richest Settlement's Holding income x its Siege Timer
+  // (the count-downs a Siege of it collects), when siegeIncome is on
+  const low=aiCashOutlook(p).low+(AI_WAR_EFFORT.siegeIncome?aiSiegeGain(p,q):0);
+  // Dec 20 2026 (designer: "why don't they go kill that army if they're scared of it"): home also holds when the field Army
+  // should beat their best Army (aiWinChance >= AI_WAR_EDGE): the war opens by fighting it. AI_WAR_EFFORT.huntFirst: 0 = off.
+  const hunt=!!AI_WAR_EFFORT.huntFirst&&!!field&&!!theirs&&counter>=AI_WAR_EFFORT.counter&&aiWinChance(field,theirs)>=(typeof AI_WAR_EDGE==="number"?AI_WAR_EDGE:0.6);
+  // and when every Settlement of p's would hold under Siege (its Siege Timer, Garrison counted) for as long as the field Army
+  // takes to March back from q's nearest Settlement (2x Speed a turn): time to come home and Intercept. siegeHold: 0 = off.
+  const sieg=!hunt&&!!AI_WAR_EFFORT.siegeHold&&!!field&&counter>=AI_WAR_EFFORT.counter&&aiSiegeHolds(p,q,field);
+  return {counter,low,need,hunt,sieg,ok:(counter<AI_WAR_EFFORT.counter||hunt||sieg)&&low>=need};}
+function aiSiegeGain(p,q){let best=0;(q.board.settlements||[]).forEach(s=>{const amt=Math.max(0,Math.floor((settEcon(q,s)||{}).pillageBase||0));
+  if(amt>0)best=Math.max(best,amt*aiSiegeTimeOn(q,s,p));});return best;}
+function aiSiegeTimeOn(p,s,by){let t=1;const sg=siegeState(),keep=Object.assign({},sg);
+  Object.assign(sg,{mode:"Lay Siege",tp:String(p.id),sid:s.id,by:String(by.id),army:!!garrisonOf(p,s.id)});
+  try{t=Math.max(1,+siegeCalc().total||1);}catch(e){}Object.keys(sg).forEach(x=>delete sg[x]);Object.assign(sg,keep);return t;}
+function aiSiegeHolds(p,q,field){const sp=+((EQ.retinues[field.retinue]||{}).speed)||0;if(!sp)return false;
+  const qk=(q.board.settlements||[]).map(s=>settHex(q,s)).filter(Boolean);if(!qk.length)return false;
+  return (p.board.settlements||[]).every(s=>{const k=settHex(p,s);if(!k)return true;
+    const d=Math.min(...qk.map(x=>hexDist(hk(x),hk(k)))),back=Math.ceil(d/(2*sp));
+    return aiSiegeTimeOn(p,s,q)>=back;});}
 function aiWarHomeOk(p,q){return !aiWE("home")||aiWarHome(p,q).ok;}
 // 2. rebuild: the Army p can raise now against q's best (null: none it can afford, no slot, no Muster place, or it would lose)
 function aiWarRebuild(p,q){const b=p.board;if((+b.po||0)<=AI_WAR_EFFORT.po||!canMuster(b))return null;
@@ -58,3 +77,27 @@ function aiSupplySaved(p,x){const b=p.board,cut=+(boardMetrics(b)||{}).reduce||0
     const home=c=>c.act==="Move"&&(c.shelter||/^defend/.test(c.why||"")),top=Math.max(0,...L.filter(c=>!home(c)).map(c=>+c.score||0));
     L.forEach(c=>{if(c.act==="Muster"&&String(c.sub||"").startsWith("n:")&&(+c.score||0)<top*AI_WAR_EFFORT.raiseLift){c.score=top*AI_WAR_EFFORT.raiseLift+0.01;c.why=(c.why||"")+" · at war: raise an Army";}});}
   return L.sort((x,y)=>y.score-x.score);};}
+// 5. footing (Dec 21 2026, designer: at war there should be "mustering, maybe some holdings pivots that increase siege timer,
+// infrastructure for garrison, or combat holdings depending on the culture"). batch_dec20d: 78% of war targets had no Army when
+// war was declared, 12% added Retinues within 8 turns, none built Walls, a Keep or a Garrison. While a war enemy's biggest Army
+// would likely beat p's best (aiWinChance AI_WAR_EDGE+, or p has none), what answers it is lifted to the top offer x lift
+// (AI_TEMPERAMENT fights): "defend" / "siege" / "proxy" seats a Build or Improve with Siege Timer +X or Garrisons; "battle" /
+// "raid" seats Arms (gear) Holdings and Garrisons; every seat raising or Reinforcing an Army. Knob: AI_WAR_FOOTING (env as JSON).
+const AI_WAR_FOOTING=Object.assign({on:1,lift:1.05},globalThis.AI_WAR_FOOTING_OVERRIDE||{});
+function aiOutmatched(p){const mine=aiLiveArmies(p.board)[0];
+  return D.players.some(q=>{if(sameP(q,p)||!effPair(p.id,q.id).war)return false;const o=aiLiveArmies(q.board)[0];if(!o)return false;
+    return !mine||aiWinChance(o,mine)>=(typeof AI_WAR_EDGE==="number"?AI_WAR_EDGE:0.6);});}
+{const _cand=aiCandidates;aiCandidates=function(p){const L=_cand(p);if(!AI_WAR_FOOTING.on||!L.length||!aiOutmatched(p))return L;
+  const fights=(typeof aiTemper==="function"?aiTemper(p).fights:"")||"battle",walls=/defend|siege|proxy/.test(fights);
+  const home=c=>c.act==="Move"&&(c.shelter||/^defend/.test(c.why||"")),top=Math.max(0,...L.filter(c=>!home(c)).map(c=>+c.score||0));
+  const txt=c=>{const v=String(c.sub||"");if(c.act==="Build"&&v.startsWith("b:"))return String((R[v.slice(2)]||{}).innate_raw||(R[v.slice(2)]||{}).innate||"");
+    if(c.act==="Improve"&&v.startsWith("i:"))return String((INFRA[v.slice(2)]||{}).effect_raw||"");return null;};
+  L.forEach(c=>{let why="";
+    if(c.act==="Muster")why="raise or Reinforce";
+    else{const t=txt(c);if(t==null)return;
+      if(/Garrison/i.test(t))why="Garrisons";
+      else if(walls&&/Siege Timer\s*\+/i.test(t))why="Siege Timer";
+      else if(!walls&&c.gear)why="arms";}
+    if(why&&(+c.score||0)<top*AI_WAR_FOOTING.lift){c.score=top*AI_WAR_FOOTING.lift+0.01;c.why=(c.why||"")+" · outmatched at war: "+why;}});
+  return L.sort((x,y)=>y.score-x.score);};}
+

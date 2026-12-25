@@ -1,0 +1,271 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="866" height="606" viewBox="0 0 866 606" font-family="Georgia, serif">
+<rect width="866" height="606" fill="#f4efe4"/>
+<defs><marker id="arw-2E5A8C" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#2E5A8C"/></marker><marker id="arw-9E2B25" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#9E2B25"/></marker><marker id="arw-1c9c8c" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#1c9c8c"/></marker><marker id="arw-C6A024" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#C6A024"/></marker><marker id="arw-6A3D8F" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#6A3D8F"/></marker><marker id="arw-CC6A1A" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#CC6A1A"/></marker><marker id="arw-3a7d3a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#3a7d3a"/></marker><marker id="arw-b5347a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#b5347a"/></marker><marker id="arw-2b6f9e" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#2b6f9e"/></marker><marker id="arw-8a6d1a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#8a6d1a"/></marker><marker id="arw-5f5647" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#5f5647"/></marker><marker id="arw-7a2ea0" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#7a2ea0"/></marker><marker id="arw-0f8a7e" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#0f8a7e"/></marker><marker id="arw-a83232" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#a83232"/></marker><marker id="arw-8f8672" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#8f8672"/></marker></defs>
+<text x="30" y="34" font-size="20" font-weight="bold" fill="#2b2620">Holding Paths</text>
+<path d="M148,112 L172,112" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M148,112 L172,112" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95"/>
+<path d="M172,112 L172,148" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M172,112 L172,148" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95"/>
+<path d="M172,112 L196,112" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M172,112 L196,112" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M172,148 L196,148" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M172,148 L196,148" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M320,112 L367,112" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M320,112 L367,112" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M320,148 L367,148" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M320,148 L367,148" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M492,112 L516,112" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M492,112 L516,112" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95"/>
+<path d="M516,76 L516,112" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M516,76 L516,112" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95"/>
+<path d="M516,76 L540,76" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M516,76 L540,76" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M516,112 L540,112" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M516,112 L540,112" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M492,148 L539,148" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M492,148 L539,148" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M664,112 L711,112" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M664,112 L711,112" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M664,148 L711,148" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M664,148 L711,148" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M664,76 L711,76" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M664,76 L711,76" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<rect x="30" y="100" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="30" y="100" width="5" height="24" fill="#6a6a72"/>
+<text x="39" y="115" font-size="8.2" fill="#2b2620">Furnace</text>
+<rect x="202" y="100" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="202" y="100" width="5" height="24" fill="#2E5A8C"/>
+<text x="211" y="115" font-size="8.2" fill="#2b2620">Blacksmith</text>
+<rect x="202" y="136" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
+<rect x="202" y="136" width="5" height="24" fill="#9E2B25"/>
+<text x="211" y="151" font-size="8.2" fill="#2b2620">Siege Camp</text>
+<rect x="374" y="100" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="374" y="100" width="5" height="24" fill="#2E5A8C"/>
+<text x="383" y="115" font-size="8.2" fill="#2b2620">Forge</text>
+<rect x="374" y="136" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
+<rect x="374" y="136" width="5" height="24" fill="#9E2B25"/>
+<text x="383" y="151" font-size="8.2" fill="#2b2620">Siege Works</text>
+<rect x="546" y="100" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="546" y="100" width="5" height="24" fill="#2E5A8C"/>
+<text x="555" y="115" font-size="8.2" fill="#2b2620">Master Workshop</text>
+<rect x="546" y="136" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
+<rect x="546" y="136" width="5" height="24" fill="#9E2B25"/>
+<text x="555" y="151" font-size="8.2" fill="#2b2620">Siege Battery</text>
+<rect x="546" y="64" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="546" y="64" width="5" height="24" fill="#2E5A8C"/>
+<text x="555" y="79" font-size="8.2" fill="#2b2620">Jewelry Foundry</text>
+<rect x="718" y="100" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#2E5A8C" stroke-width="2.2"/>
+<rect x="718" y="100" width="5" height="24" fill="#2E5A8C"/>
+<text x="727" y="115" font-size="8.2" fill="#2b2620">Advanced Blast Furnace</text>
+<polygon points="828.0,108.4 831.6,112.0 828.0,115.6 824.4,112.0" fill="#8a6d1a"/>
+<rect x="718" y="136" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#2E5A8C" stroke-width="2.2"/>
+<rect x="718" y="136" width="5" height="24" fill="#2E5A8C"/>
+<text x="727" y="151" font-size="8.2" fill="#2b2620">Ordnance Yard</text>
+<polygon points="828.0,144.4 831.6,148.0 828.0,151.6 824.4,148.0" fill="#8a6d1a"/>
+<rect x="718" y="64" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#2E5A8C" stroke-width="2.2"/>
+<rect x="718" y="64" width="5" height="24" fill="#2E5A8C"/>
+<text x="727" y="79" font-size="8.2" fill="#2b2620">Lapidary House</text>
+<polygon points="828.0,72.4 831.6,76.0 828.0,79.6 824.4,76.0" fill="#8a6d1a"/>
+<path d="M148,210 L172,210" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M148,210 L172,210" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95"/>
+<path d="M172,210 L172,246" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M172,210 L172,246" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95"/>
+<path d="M172,246 L196,246" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M172,246 L196,246" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M172,210 L196,210" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M172,210 L196,210" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M320,210 L367,210" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M320,210 L367,210" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M320,246 L367,246" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M320,246 L367,246" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M492,210 L539,210" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M492,210 L539,210" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M492,246 L539,246" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M492,246 L539,246" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M664,210 L711,210" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M664,210 L711,210" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M664,246 L711,246" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M664,246 L711,246" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<rect x="30" y="198" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="30" y="198" width="5" height="24" fill="#6a6a72"/>
+<text x="39" y="213" font-size="8.2" fill="#2b2620">Carpentry</text>
+<rect x="202" y="198" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
+<rect x="202" y="198" width="5" height="24" fill="#9E2B25"/>
+<text x="211" y="213" font-size="8.2" fill="#2b2620">Siege Camp</text>
+<rect x="202" y="234" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
+<rect x="202" y="234" width="5" height="24" fill="#9E2B25"/>
+<text x="211" y="249" font-size="8.2" fill="#2b2620">Fletchery</text>
+<rect x="374" y="198" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
+<rect x="374" y="198" width="5" height="24" fill="#9E2B25"/>
+<text x="383" y="213" font-size="8.2" fill="#2b2620">Siege Works</text>
+<rect x="374" y="234" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
+<rect x="374" y="234" width="5" height="24" fill="#9E2B25"/>
+<text x="383" y="249" font-size="8.2" fill="#2b2620">Training Grounds</text>
+<rect x="546" y="198" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
+<rect x="546" y="198" width="5" height="24" fill="#9E2B25"/>
+<text x="555" y="213" font-size="8.2" fill="#2b2620">Siege Battery</text>
+<rect x="546" y="234" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
+<rect x="546" y="234" width="5" height="24" fill="#9E2B25"/>
+<text x="555" y="249" font-size="8.2" fill="#2b2620">Skirmish Field</text>
+<rect x="718" y="198" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#2E5A8C" stroke-width="2.2"/>
+<rect x="718" y="198" width="5" height="24" fill="#2E5A8C"/>
+<text x="727" y="213" font-size="8.2" fill="#2b2620">Ordnance Yard</text>
+<polygon points="828.0,206.4 831.6,210.0 828.0,213.6 824.4,210.0" fill="#8a6d1a"/>
+<rect x="718" y="234" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#9E2B25" stroke-width="2.2"/>
+<rect x="718" y="234" width="5" height="24" fill="#9E2B25"/>
+<text x="727" y="249" font-size="8.2" fill="#2b2620">Ballistarium</text>
+<polygon points="828.0,242.4 831.6,246.0 828.0,249.6 824.4,246.0" fill="#8a6d1a"/>
+<path d="M148,308 L172,308" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M148,308 L172,308" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95"/>
+<path d="M172,308 L172,344" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M172,308 L172,344" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95"/>
+<path d="M172,308 L196,308" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M172,308 L196,308" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M172,344 L196,344" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M172,344 L196,344" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M320,308 L367,308" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M320,308 L367,308" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M320,344 L367,344" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M320,344 L367,344" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M492,308 L539,308" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M492,308 L539,308" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M492,344 L539,344" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M492,344 L539,344" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M664,308 L711,308" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M664,308 L711,308" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M664,344 L711,344" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M664,344 L711,344" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<rect x="30" y="296" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="30" y="296" width="5" height="24" fill="#6a6a72"/>
+<text x="39" y="311" font-size="8.2" fill="#2b2620">Salt Works</text>
+<rect x="202" y="296" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="202" y="296" width="5" height="24" fill="#6a6a72"/>
+<text x="211" y="311" font-size="8.2" fill="#2b2620">Butchery</text>
+<rect x="202" y="332" width="118" height="24" rx="4" fill="#ffffff" stroke="#1c1c20" stroke-width="1.4"/>
+<rect x="202" y="332" width="5" height="24" fill="#1c1c20"/>
+<text x="211" y="347" font-size="8.2" fill="#2b2620">Workyard</text>
+<rect x="374" y="296" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
+<rect x="374" y="296" width="5" height="24" fill="#9E2B25"/>
+<text x="383" y="311" font-size="8.2" fill="#2b2620">Smokehouse</text>
+<rect x="374" y="332" width="118" height="24" rx="4" fill="#ffffff" stroke="#1c1c20" stroke-width="1.4"/>
+<rect x="374" y="332" width="5" height="24" fill="#1c1c20"/>
+<text x="383" y="347" font-size="8.2" fill="#2b2620">Tally House</text>
+<rect x="546" y="296" width="118" height="24" rx="4" fill="#ffffff" stroke="#9E2B25" stroke-width="1.4"/>
+<rect x="546" y="296" width="5" height="24" fill="#9E2B25"/>
+<text x="555" y="311" font-size="8.2" fill="#2b2620">Levy Hall</text>
+<rect x="546" y="332" width="118" height="24" rx="4" fill="#ffffff" stroke="#1c1c20" stroke-width="1.4"/>
+<rect x="546" y="332" width="5" height="24" fill="#1c1c20"/>
+<text x="555" y="347" font-size="8.2" fill="#2b2620">Labor Fief</text>
+<rect x="718" y="296" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#9E2B25" stroke-width="2.2"/>
+<rect x="718" y="296" width="5" height="24" fill="#9E2B25"/>
+<text x="727" y="311" font-size="8.2" fill="#2b2620">Baggage Train</text>
+<polygon points="828.0,304.4 831.6,308.0 828.0,311.6 824.4,308.0" fill="#8a6d1a"/>
+<rect x="718" y="332" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#1c1c20" stroke-width="2.2"/>
+<rect x="718" y="332" width="5" height="24" fill="#1c1c20"/>
+<text x="727" y="347" font-size="8.2" fill="#2b2620">Serf Demesne</text>
+<polygon points="828.0,340.4 831.6,344.0 828.0,347.6 824.4,344.0" fill="#8a6d1a"/>
+<path d="M148,406 L195,406" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M148,406 L195,406" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M320,406 L367,406" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M320,406 L367,406" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M492,406 L539,406" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M492,406 L539,406" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M664,406 L679,406 Q688,406 688,415 L688,469 Q688,478 697,478 L711,478" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M664,406 L679,406 Q688,406 688,415 L688,469 Q688,478 697,478 L711,478" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M148,442 L195,442" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M148,442 L195,442" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M320,442 L367,442" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M320,442 L367,442" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M492,442 L539,442" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M492,442 L539,442" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M664,442 L679,442 Q688,442 688,451 L688,469 Q688,478 697,478 L711,478" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M664,442 L679,442 Q688,442 688,451 L688,469 Q688,478 697,478 L711,478" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M148,478 L195,478" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M148,478 L195,478" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M320,478 L367,478" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M320,478 L367,478" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M492,478 L539,478" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M492,478 L539,478" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M664,478 L711,478" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M664,478 L711,478" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M148,514 L195,514" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M148,514 L195,514" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M320,514 L367,514" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M320,514 L367,514" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M492,514 L539,514" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M492,514 L539,514" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M664,514 L679,514 Q688,514 688,505 L688,487 Q688,478 697,478 L711,478" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M664,514 L679,514 Q688,514 688,505 L688,487 Q688,478 697,478 L711,478" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M148,550 L195,550" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M148,550 L195,550" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M320,550 L367,550" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M320,550 L367,550" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M492,550 L539,550" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M492,550 L539,550" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<path d="M664,550 L679,550 Q688,550 688,541 L688,487 Q688,478 697,478 L711,478" fill="none" stroke="#f4efe4" stroke-width="4.6" opacity="1"/>
+<path d="M664,550 L679,550 Q688,550 688,541 L688,487 Q688,478 697,478 L711,478" fill="none" stroke="#8f8672" stroke-width="1.6" opacity="0.95" marker-end="url(#arw-8f8672)"/>
+<rect x="30" y="394" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="30" y="394" width="5" height="24" fill="#6a6a72"/>
+<text x="39" y="409" font-size="8.2" fill="#2b2620">Apiary</text>
+<rect x="202" y="394" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="202" y="394" width="5" height="24" fill="#6a6a72"/>
+<text x="211" y="409" font-size="8.2" fill="#2b2620">Brewhouse</text>
+<rect x="374" y="394" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="374" y="394" width="5" height="24" fill="#2E5A8C"/>
+<text x="383" y="409" font-size="8.2" fill="#2b2620">Meadery</text>
+<rect x="546" y="394" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="546" y="394" width="5" height="24" fill="#2E5A8C"/>
+<text x="555" y="409" font-size="8.2" fill="#2b2620">Mead Hall</text>
+<rect x="30" y="430" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="30" y="430" width="5" height="24" fill="#6a6a72"/>
+<text x="39" y="445" font-size="8.2" fill="#2b2620">Arable Land</text>
+<rect x="202" y="430" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="202" y="430" width="5" height="24" fill="#6a6a72"/>
+<text x="211" y="445" font-size="8.2" fill="#2b2620">Bakery</text>
+<rect x="374" y="430" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="374" y="430" width="5" height="24" fill="#2E5A8C"/>
+<text x="383" y="445" font-size="8.2" fill="#2b2620">Mill</text>
+<rect x="546" y="430" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="546" y="430" width="5" height="24" fill="#2E5A8C"/>
+<text x="555" y="445" font-size="8.2" fill="#2b2620">Tithe Barn</text>
+<rect x="30" y="466" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="30" y="466" width="5" height="24" fill="#6a6a72"/>
+<text x="39" y="481" font-size="8.2" fill="#2b2620">Arboretum</text>
+<rect x="202" y="466" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="202" y="466" width="5" height="24" fill="#6a6a72"/>
+<text x="211" y="481" font-size="8.2" fill="#2b2620">Orchard</text>
+<rect x="374" y="466" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="374" y="466" width="5" height="24" fill="#2E5A8C"/>
+<text x="383" y="481" font-size="8.2" fill="#2b2620">Cidery</text>
+<rect x="546" y="466" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="546" y="466" width="5" height="24" fill="#2E5A8C"/>
+<text x="555" y="481" font-size="8.2" fill="#2b2620">Cider Cellar</text>
+<rect x="30" y="502" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="30" y="502" width="5" height="24" fill="#6a6a72"/>
+<text x="39" y="517" font-size="8.2" fill="#2b2620">Plant Nursery</text>
+<rect x="202" y="502" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="202" y="502" width="5" height="24" fill="#6a6a72"/>
+<text x="211" y="517" font-size="8.2" fill="#2b2620">Herb Garden</text>
+<rect x="374" y="502" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="374" y="502" width="5" height="24" fill="#2E5A8C"/>
+<text x="383" y="517" font-size="8.2" fill="#2b2620">Spice Market</text>
+<rect x="546" y="502" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="546" y="502" width="5" height="24" fill="#2E5A8C"/>
+<text x="555" y="517" font-size="8.2" fill="#2b2620">Pepper Barn</text>
+<rect x="30" y="538" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="30" y="538" width="5" height="24" fill="#6a6a72"/>
+<text x="39" y="553" font-size="8.2" fill="#2b2620">Vine Nursery</text>
+<rect x="202" y="538" width="118" height="24" rx="4" fill="#ffffff" stroke="#6a6a72" stroke-width="1.4"/>
+<rect x="202" y="538" width="5" height="24" fill="#6a6a72"/>
+<text x="211" y="553" font-size="8.2" fill="#2b2620">Vineyard</text>
+<rect x="374" y="538" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="374" y="538" width="5" height="24" fill="#2E5A8C"/>
+<text x="383" y="553" font-size="8.2" fill="#2b2620">Winery</text>
+<rect x="546" y="538" width="118" height="24" rx="4" fill="#ffffff" stroke="#2E5A8C" stroke-width="1.4"/>
+<rect x="546" y="538" width="5" height="24" fill="#2E5A8C"/>
+<text x="555" y="553" font-size="8.2" fill="#2b2620">Vintner's Hall</text>
+<rect x="718" y="466" width="118" height="24" rx="4" fill="#fdf3d0" stroke="#2E5A8C" stroke-width="2.2"/>
+<rect x="718" y="466" width="5" height="24" fill="#2E5A8C"/>
+<text x="727" y="481" font-size="8.2" fill="#2b2620">Manor House</text>
+<polygon points="828.0,474.4 831.6,478.0 828.0,481.6 824.4,478.0" fill="#8a6d1a"/>
+</svg>

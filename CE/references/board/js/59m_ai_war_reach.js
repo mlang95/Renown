@@ -28,7 +28,7 @@ function aiWarStage(p){if(!AI_WAR_REACH.on||!AI_WAR_REACH.stage||!aiTOn()||!p||!
   const key=tTurn()+"|"+tPhase()+"|"+(p.board.armies||[]).map(a=>a.id+":"+(armyHex(p,a)||"")).join(","),c=AI_WSTG_C[p.id];if(c&&c.key===key)return c.v;
   let v=null;const T=aiTemper(p);
   if(T.war>=AI_WAR_REACH.stageWar&&aiEraAllows("Declare War")&&!seated().some(q=>!sameP(q,p)&&effPair(p.id,q.id).war)&&aiWarReady(p,T)){
-    const W=seated().filter(q=>{if(sameP(q,p))return false;const x=effPair(p.id,q.id);return !alliedP(p,q)&&!x.nap&&!(+x.truce>0)&&!actRestrict(p,"Declare War",q).length&&aiFoe(p,q)&&aiWarEdge(p,q)>=AI_WAR_EDGE&&aiWarHomeOk0(p,q);})
+    const W=seated().filter(q=>{if(sameP(q,p))return false;const x=effPair(p.id,q.id);return !alliedP(p,q)&&!(+x.truce>0)&&!actRestrict(p,"Declare War",q).length&&aiWarFoe(p,q,T)&&aiWarEdge(p,q)>=AI_WAR_EDGE&&aiWarHomeOk0(p,q);})
       .map(q=>({q,r:aiWarReach(p,q),e:aiWarEdge(p,q)}));
     if(W.length&&!W.some(x=>x.r.ok)){const w=W.sort((x,y)=>x.r.d-y.r.d||y.e-x.e)[0],mine=(p.board.armies||[]).filter(a=>(+a.count||0)>0).sort((x,y)=>(+y.count||0)-(+x.count||0))[0],h=mine&&armyHex(p,mine);
       let k=null,d=Infinity;if(h)(w.q.board.settlements||[]).forEach(s=>{const sk=settHex(w.q,s);if(sk){const x=hexDist(hk(h),hk(sk));if(x<d){d=x;k=sk;}}});
@@ -38,7 +38,7 @@ function aiWarStage(p){if(!AI_WAR_REACH.on||!AI_WAR_REACH.stage||!aiTOn()||!p||!
 // the Move that stages scores as a share of the war it leads to (58_ai_temper.js's Declare War serves)
 {const _cand=aiCandidates;aiCandidates=function(p){const L=_cand(p),g=aiWarStage(p);if(!g)return L;const T=aiTemper(p),surv=aiSurvival(p).ok;
   const serves={diplomacy:AI_WAR_REACH.stageW*0.9*T.war/5},pc=aiPassChance(p,"Prowess")||{c:1,net:0},sc=aiScore(serves,surv)*pc.c;
-  const ok=aiMovable(p).some(a=>(aiFull(a)||((aiProfile(p)||{}).prowess_coded&&(+a.count||0)>=15))&&aiCanGo(p,a));if(!ok)return L;
+  const ok=aiMovable(p).some(a=>aiWarFit(p,a)&&aiCanGo(p,a));if(!ok)return L;
   const m=L.find(c=>c.act==="Move");
   if(m){if(m.score<sc){m.score=sc;m.serves=Object.assign({},m.serves,serves);m.why=(m.why||"")+" · "+g.why;}}
   else L.push({dom:"Prowess",act:"Move",cost:0,doubt:0,war:0,serves,score:sc,prio:aiTop(serves,surv),net:pc.net,arch:1,why:g.why});
