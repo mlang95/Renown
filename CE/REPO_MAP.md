@@ -1,6 +1,6 @@
 # REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`)
 
-Generated 2026-12-26 · data VERSION `0.5.1.0` · HEAD `be3028ff 2026-12-26`
+Generated 2026-12-26 · data VERSION `0.5.1.1` · HEAD `3fab1db0 2026-12-26`
 
 Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to the repo root.
 
@@ -59,7 +59,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
       5 Video game/  (1 files)
     ask-the-bot/  (3 files)
     built/  (0 files)
-    lab_out/  (4482 files, generated/assets — not indexed)
+    lab_out/  (4483 files, generated/assets — not indexed)
     mapgen/  (21 files)
       maps/  (20 files)
     references/  (102 files)
@@ -145,7 +145,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\MONUMENT_PATHS_DEC21.md` | 495 | Monument paths — worksheet for cutting one step (Dec 21 2026) |
 | `CE\PLAYSTYLE_REVIEW.md` | 105 | Playstyle reference — fit review (SIMPLE build, 2026-10-30) |
 | `CE\PRONOUN_WORDING_AUDIT.md` | 85 | "You / this player / the target" wording audit |
-| `CE\REPO_MAP.md` | 2355 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
+| `CE\REPO_MAP.md` | 2359 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
 | `CE\RULES_AUDIT.md` | 130 | Rules audit — RULES_push_simple.md (Nov 18) |
 | `CE\RULES_push.md` | 649 | Renown |
 | `CE\RULES_push_simple.md` | 857 | Renown |
@@ -641,7 +641,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\a_boardgame_d10\5 Video game\Renown.html` | — | generated HTML (5642 KB) |
 | `CE\ask-the-bot\equipment_table.csv` | 42 | columns: Item,Type,Tier,AP_or_Save,Init,Keywords |
 | `CE\ask-the-bot\factions_table.csv` | 60 | columns: Faction,Difficulty,Strength,Mechanic |
-| `CE\ask-the-bot\renown_faq.txt` | 525 |  |
+| `CE\ask-the-bot\renown_faq.txt` | 540 |  |
 | `CE\mapgen\app_shell.html` | 784 | Renown — Map Generator |
 | `CE\mapgen\build_board.py` | 523 | build_board.py - print-and-tape Renown board from a procedural map. |
 | `CE\mapgen\build_mapapp.py` | 245 | build_mapapp.py - assemble renown-maps.html from its sources. |
@@ -705,7 +705,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\layout.json` | 1421 |  |
 | `CE\references\layout_roots.json` | 1886 |  |
 | `CE\references\layout_roots_short.json` | 1582 |  |
-| `CE\references\layout_simple.json` | 1932 |  |
+| `CE\references\layout_simple.json` | 2134 |  |
 | `CE\references\lobby.html` | 138 | Renown |
 | `CE\references\md_to_docx.py` | 352 | md_to_docx.py — render a prose Markdown rules doc to a styled .docx, injecting |
 | `CE\references\monument_tracks_sheet.py` | 174 | monument_tracks_sheet.py - "Monument tracks at a glance": two pages, every Monument with the objective its track plays |
@@ -830,7 +830,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\board\js\90_app.js` | 408 | ===================== UNDO / REDO ===================== |
 | `CE\references\board\js\92_guide.js` | 158 | ===================== GUIDED FIRST GAME (Dec 24 2026, designer) ===================== |
 | `CE\references\holding_editor\editor.html` | 358 | Holding editor |
-| `CE\worldbuilding\book.json` | 2070 |  |
+| `CE\worldbuilding\book.json` | 2071 |  |
 | `CE\worldbuilding\build_docx.js` | 149 | map image: RENOWN_MAP (set by build_all_CE.bat), else map7.png beside this |
 | `CE\worldbuilding\draft.txt` | 220 |  |
 | `CE\worldbuilding\gen_book_json.py` | 220 | gen_book_json.py |
@@ -1119,7 +1119,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `RenownWiki\rules-treasury-upkeep.html` | 50 | Treasury &amp; Upkeep — Renown |
 | `RenownWiki\search.js` | 7 |  |
 | `RenownWiki\seasons-ref.html` | 21 | Seasons — Renown |
-| `RenownWiki\settlement_board.html` | — | generated HTML (7739 KB) |
+| `RenownWiki\settlement_board.html` | — | generated HTML (7789 KB) |
 | `RenownWiki\settlements-ref.html` | 21 | Settlements — Renown |
 | `RenownWiki\standing-established.html` | 1 | Moved |
 | `RenownWiki\standing-rising.html` | 1 | Moved |
@@ -1209,7 +1209,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `RenownWiki\boardgame\rules-treasury-upkeep.html` | 48 | Treasury &amp; Upkeep — Renown |
 | `RenownWiki\boardgame\search.js` | 7 |  |
 | `RenownWiki\boardgame\seasons-ref.html` | 22 | Seasons — Renown |
-| `RenownWiki\boardgame\settlement_board.html` | — | generated HTML (5652 KB) |
+| `RenownWiki\boardgame\settlement_board.html` | — | generated HTML (5653 KB) |
 | `RenownWiki\boardgame\settlements-ref.html` | 22 | Settlements — Renown |
 | `RenownWiki\boardgame\standing-established.html` | 1 | Moved |
 | `RenownWiki\boardgame\standing-rising.html` | 1 | Moved |
@@ -1261,7 +1261,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `END_AFTER_ZENITH` | 56 | bool | False |
 | `DECLINE` | 57 | bool | True |
 | `ERA_REWORK` | 62 | bool | False |
-| `VERSION` | 65 | str | '0.5.1.0' |
+| `VERSION` | 65 | str | '0.5.1.1' |
 | `DRAFT_NOTE` | 68 | str | 'Alpha draft: work in progress, subject  |
 | `BLUNDER_THR` | 101 | int | 10 |
 | `DICE_PROVENANCE` | 102 | str | 'd10 / Focused 10+ / Parry 8+ / Recover  |
@@ -1770,7 +1770,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `DECLINE_FROM_COLLAPSE` | 59 | bool | True |
 | `END_AFTER_ZENITH` | 62 | bool | True |
 | `DECLINE` | 63 | bool | False |
-| `VERSION` | 66 | str | '0.5.1.0' |
+| `VERSION` | 66 | str | '0.5.1.1' |
 | `DRAFT_NOTE` | 69 | str | 'Alpha draft: work in progress, subject  |
 | `BLUNDER_THR` | 102 | int | 10 |
 | `DICE_PROVENANCE` | 103 | str | 'd10 / Focused 10+ / Parry 8+ / Recover  |
