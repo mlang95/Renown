@@ -34,8 +34,8 @@ PILLAGE_SUMMER = _os.environ.get("RENOWN_PILLAGE_SUMMER", "1") == "1"
 HOLDINGS_DEC25 = _os.environ.get("RENOWN_HOLDINGS_DEC25", "1") == "1"
 PAPAL_LINE = HOLDINGS_DEC25 or _os.environ.get("RENOWN_PAPAL_LINE", "0") == "1"
 PAPAL_WALLS = PAPAL_LINE or _os.environ.get("RENOWN_PAPAL_WALLS", "0") == "1"
-# Dec 25 2026 (designer), trial, stays off (Dec 26 2026, designer: "feels more like a reverse engineered solution"). RENOWN_PIETY_INDUSTRY=1: Supreme Hierophant's Public Order floor of 0 -> an extra Industry action whenever a Piety Envoy you send is Endorsed.
-PIETY_INDUSTRY = _os.environ.get("RENOWN_PIETY_INDUSTRY", "0") == "1"
+# Dec 25 2026 (designer); off for v0.5.0.12, back on for v0.5.0.13 (Dec 26 2026, designer: "revert back to the prior" clause; Sovereign Piety wins 0.78 with it, 0.68 without, two other rules differing). RENOWN_PIETY_INDUSTRY=0 = the floor. Supreme Hierophant's Public Order floor of 0 -> an extra Industry action whenever a Piety Envoy you send is Endorsed.
+PIETY_INDUSTRY = _os.environ.get("RENOWN_PIETY_INDUSTRY", "1") == "1"
 # Dec 25 2026 (designer). RENOWN_ARCHLAVRA=1: a new Monument, Concordant Archlavra (Sovereign Piety + Rising Cunning, built onto Execution Dock; the Order of Lorenthal, on the Shassolin's list).
 ARCHLAVRA = _os.environ.get("RENOWN_ARCHLAVRA", "1") == "1"
 # Dec 25 2026 (designer). RENOWN_SEMINARY=1: a new Monument, Absolving Seminary (Sovereign Piety, built onto Monastery; on the Lenavorites' list). The designer swapped the two hosts the same day.
@@ -61,7 +61,7 @@ END_AFTER_ZENITH = (_os.environ.get("RENOWN_END_ERA") or "Zenith") == "Zenith"
 DECLINE = _os.environ.get("RENOWN_DECLINE", "1") != "0" and not END_AFTER_ZENITH
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.0.12"
+VERSION = f"0.5.0.13"
 # Dec 26 2026 (designer): "some sort of footer note that makes it clear it's an alpha product & a work in progress ... extended to all the outputs". Printed at the foot of the rulebook,
 # every sheet, the wiki, the board and the map maker; "" takes it out everywhere. The lobby page (references/lobby.html) has its own copy of the line.
 DRAFT_NOTE = "Alpha draft: work in progress, subject to change"

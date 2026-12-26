@@ -998,3 +998,9 @@ Three rules differ at once: Metropolis Renown (every player) for 3 Cities, the H
 - The Trained AI's `wPro` 0.3 (r4) is now in both data files: the release board plays the same game with its own weights as the tested board did with `variants_trained_r4.json`.
 - Built with the switches of build_all_CE.bat. wire_test 129 and 59, metrotest2 20, holdtest 7, wavetest 5, edtest 9, no failures; parity 43,395 and 43,283, 0 differences; check-rules 0 both. The new server opens a copy of the public server's saved games and adds the game column.
 - `rel_rpg`: 42 full RPG games (3 and 5 players, 40 turns) on the new Standing prices, 0 errors, none stuck. Sovereign wins Prowess 1.42 (94 seats), Cunning 1.24 (97), Industry 0.60 (69), Piety 0.53 (76); too few games to act on, but Industry and Piety look low in the RPG.
+
+### Dec 26, v0.5.0.13: Supreme Hierophant's Industry action back on (designer: "revert back to the prior hierophant clause tbh and push that variant too")
+- Board Game only: `RENOWN_PIETY_INDUSTRY` is 1 by default ("Whenever a Piety Edict you send is Endorsed, you may also perform an Industry action") and the Public Order floor of 0 is gone. The RPG keeps the floor.
+- Checks: wire_test 129 and 59, hiertest 17, metrotest2 20, holdtest 7, semtest3 swap 37, rooktest 32, archtest 33, wavetest 5, edtest 9, no failures; parity 43,395 and 43,283, 0 differences; check-rules 0 both.
+- `rel13_bg`: 42 full games (2 and 4 players), 0 errors, none stuck. Too few for balance. Not yet replayed on the 420 games with the Metropolis Renown and the Rookery line.
+- Discord bot (~/Github/discordBot-2.0, not committed): `!renown [game] [target]` posts the RPG to its three threads, the Board Game's print folder to its own channel, and Tactic cards + world book to a shared one. The two new channel ids are still to be filled in.
