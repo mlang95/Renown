@@ -426,6 +426,380 @@
   ]
  },
  {
+  "title": "Quarry",
+  "anchor": "Quarry",
+  "mode": "root",
+  "nodes": {
+   "Quarry": [
+    0,
+    2
+   ],
+   "Masonry": [
+    1,
+    2
+   ],
+   "Priory": [
+    2,
+    2
+   ],
+   "Supply Depot": [
+    2,
+    5
+   ],
+   "Trade Guild": [
+    2,
+    0
+   ],
+   "Toxicarium": [
+    2,
+    1
+   ],
+   "Abbey": [
+    3,
+    2
+   ],
+   "Citadel": [
+    3,
+    5
+   ],
+   "College of Engineering": [
+    3,
+    0
+   ],
+   "Charnel House": [
+    3,
+    1
+   ],
+   "Monastery": [
+    4,
+    2
+   ],
+   "Tenebrous Oubliette": [
+    4,
+    5
+   ],
+   "Castle Hall": [
+    4,
+    4
+   ],
+   "Masons' Guild": [
+    4,
+    0
+   ],
+   "Plague Pit": [
+    4,
+    1
+   ],
+   "Fortified Church": [
+    4,
+    6
+   ],
+   "Absolving Seminary": [
+    5,
+    2
+   ],
+   "Black Hold": [
+    5,
+    5
+   ],
+   "Imperial Palace": [
+    5,
+    4
+   ],
+   "Office of Works": [
+    5,
+    0
+   ],
+   "Ossuary Crypt": [
+    5,
+    1
+   ],
+   "Papal Palace": [
+    5,
+    3
+   ],
+   "Sacristy Redoubt": [
+    5,
+    6
+   ]
+  },
+  "edges": [
+   [
+    "Priory",
+    "Abbey"
+   ],
+   [
+    "Monastery",
+    "Absolving Seminary"
+   ],
+   [
+    "Tenebrous Oubliette",
+    "Black Hold"
+   ],
+   [
+    "Citadel",
+    "Castle Hall"
+   ],
+   [
+    "Toxicarium",
+    "Charnel House"
+   ],
+   [
+    "Supply Depot",
+    "Citadel"
+   ],
+   [
+    "Trade Guild",
+    "College of Engineering"
+   ],
+   [
+    "Citadel",
+    "Fortified Church"
+   ],
+   [
+    "Castle Hall",
+    "Imperial Palace"
+   ],
+   [
+    "Quarry",
+    "Masonry"
+   ],
+   [
+    "College of Engineering",
+    "Masons' Guild"
+   ],
+   [
+    "Abbey",
+    "Monastery"
+   ],
+   [
+    "Masons' Guild",
+    "Office of Works"
+   ],
+   [
+    "Plague Pit",
+    "Ossuary Crypt"
+   ],
+   [
+    "Monastery",
+    "Papal Palace"
+   ],
+   [
+    "Charnel House",
+    "Plague Pit"
+   ],
+   [
+    "Masonry",
+    "Priory"
+   ],
+   [
+    "Fortified Church",
+    "Sacristy Redoubt"
+   ],
+   [
+    "Masonry",
+    "Supply Depot"
+   ],
+   [
+    "Citadel",
+    "Tenebrous Oubliette"
+   ],
+   [
+    "Masonry",
+    "Toxicarium"
+   ],
+   [
+    "Masonry",
+    "Trade Guild"
+   ]
+  ]
+ },
+ {
+  "title": "Courtyard",
+  "anchor": "Courtyard",
+  "mode": "root",
+  "nodes": {
+   "Courtyard": [
+    0,
+    2
+   ],
+   "Market Square": [
+    1,
+    2
+   ],
+   "Conditioning Field": [
+    1,
+    0
+   ],
+   "Merchant Quarter": [
+    2,
+    2
+   ],
+   "Episcopal Court": [
+    2,
+    4
+   ],
+   "Coliseum": [
+    2,
+    0
+   ],
+   "Jester's Court": [
+    2,
+    1
+   ],
+   "Artisan Workshop": [
+    3,
+    2
+   ],
+   "Money Lending": [
+    3,
+    3
+   ],
+   "Interrogation Chambers": [
+    3,
+    4
+   ],
+   "Grand Tournament": [
+    3,
+    0
+   ],
+   "Bell Tower": [
+    3,
+    1
+   ],
+   "Court Artists": [
+    4,
+    2
+   ],
+   "Esteemed Bank": [
+    4,
+    3
+   ],
+   "Execution Dock": [
+    4,
+    4
+   ],
+   "List Yard": [
+    4,
+    0
+   ],
+   "Embassy": [
+    4,
+    1
+   ],
+   "Aristocratic Court": [
+    5,
+    2
+   ],
+   "Concordant Archlavra": [
+    5,
+    4
+   ],
+   "Inquisitorial Palace": [
+    5,
+    5
+   ],
+   "Royal Pavilion": [
+    5,
+    0
+   ],
+   "Senate Hall": [
+    5,
+    1
+   ]
+  },
+  "edges": [
+   [
+    "Court Artists",
+    "Aristocratic Court"
+   ],
+   [
+    "Esteemed Bank",
+    "Aristocratic Court"
+   ],
+   [
+    "Merchant Quarter",
+    "Artisan Workshop"
+   ],
+   [
+    "Jester's Court",
+    "Bell Tower"
+   ],
+   [
+    "Conditioning Field",
+    "Coliseum"
+   ],
+   [
+    "Execution Dock",
+    "Concordant Archlavra"
+   ],
+   [
+    "Courtyard",
+    "Conditioning Field"
+   ],
+   [
+    "Artisan Workshop",
+    "Court Artists"
+   ],
+   [
+    "Bell Tower",
+    "Embassy"
+   ],
+   [
+    "Market Square",
+    "Episcopal Court"
+   ],
+   [
+    "Money Lending",
+    "Esteemed Bank"
+   ],
+   [
+    "Interrogation Chambers",
+    "Execution Dock"
+   ],
+   [
+    "Coliseum",
+    "Grand Tournament"
+   ],
+   [
+    "Execution Dock",
+    "Inquisitorial Palace"
+   ],
+   [
+    "Episcopal Court",
+    "Interrogation Chambers"
+   ],
+   [
+    "Market Square",
+    "Jester's Court"
+   ],
+   [
+    "Grand Tournament",
+    "List Yard"
+   ],
+   [
+    "Courtyard",
+    "Market Square"
+   ],
+   [
+    "Market Square",
+    "Merchant Quarter"
+   ],
+   [
+    "Merchant Quarter",
+    "Money Lending"
+   ],
+   [
+    "List Yard",
+    "Royal Pavilion"
+   ],
+   [
+    "Embassy",
+    "Senate Hall"
+   ]
+  ]
+ },
+ {
   "title": "Furnace",
   "anchor": "Furnace",
   "mode": "root",
@@ -607,364 +981,6 @@
   ]
  },
  {
-  "title": "Quarry",
-  "anchor": "Quarry",
-  "mode": "root",
-  "nodes": {
-   "Quarry": [
-    0,
-    2
-   ],
-   "Masonry": [
-    1,
-    2
-   ],
-   "Supply Depot": [
-    2,
-    2
-   ],
-   "Trade Guild": [
-    2,
-    4
-   ],
-   "Toxicarium": [
-    2,
-    5
-   ],
-   "Priory": [
-    2,
-    0
-   ],
-   "Citadel": [
-    3,
-    2
-   ],
-   "College of Engineering": [
-    3,
-    4
-   ],
-   "Charnel House": [
-    3,
-    5
-   ],
-   "Abbey": [
-    3,
-    0
-   ],
-   "Tenebrous Oubliette": [
-    4,
-    2
-   ],
-   "Castle Hall": [
-    4,
-    3
-   ],
-   "Masons' Guild": [
-    4,
-    4
-   ],
-   "Plague Pit": [
-    4,
-    5
-   ],
-   "Monastery": [
-    4,
-    0
-   ],
-   "Fortified Church": [
-    4,
-    1
-   ],
-   "Black Hold": [
-    5,
-    2
-   ],
-   "Imperial Palace": [
-    5,
-    3
-   ],
-   "Office of Works": [
-    5,
-    4
-   ],
-   "Ossuary Crypt": [
-    5,
-    5
-   ],
-   "Papal Palace": [
-    5,
-    0
-   ],
-   "Sacristy Redoubt": [
-    5,
-    1
-   ]
-  },
-  "edges": [
-   [
-    "Priory",
-    "Abbey"
-   ],
-   [
-    "Tenebrous Oubliette",
-    "Black Hold"
-   ],
-   [
-    "Citadel",
-    "Castle Hall"
-   ],
-   [
-    "Toxicarium",
-    "Charnel House"
-   ],
-   [
-    "Supply Depot",
-    "Citadel"
-   ],
-   [
-    "Trade Guild",
-    "College of Engineering"
-   ],
-   [
-    "Citadel",
-    "Fortified Church"
-   ],
-   [
-    "Castle Hall",
-    "Imperial Palace"
-   ],
-   [
-    "Quarry",
-    "Masonry"
-   ],
-   [
-    "College of Engineering",
-    "Masons' Guild"
-   ],
-   [
-    "Abbey",
-    "Monastery"
-   ],
-   [
-    "Masons' Guild",
-    "Office of Works"
-   ],
-   [
-    "Plague Pit",
-    "Ossuary Crypt"
-   ],
-   [
-    "Monastery",
-    "Papal Palace"
-   ],
-   [
-    "Charnel House",
-    "Plague Pit"
-   ],
-   [
-    "Masonry",
-    "Priory"
-   ],
-   [
-    "Fortified Church",
-    "Sacristy Redoubt"
-   ],
-   [
-    "Masonry",
-    "Supply Depot"
-   ],
-   [
-    "Citadel",
-    "Tenebrous Oubliette"
-   ],
-   [
-    "Masonry",
-    "Toxicarium"
-   ],
-   [
-    "Masonry",
-    "Trade Guild"
-   ]
-  ]
- },
- {
-  "title": "Courtyard",
-  "anchor": "Courtyard",
-  "mode": "root",
-  "nodes": {
-   "Courtyard": [
-    0,
-    2
-   ],
-   "Market Square": [
-    1,
-    2
-   ],
-   "Conditioning Field": [
-    1,
-    0
-   ],
-   "Merchant Quarter": [
-    2,
-    2
-   ],
-   "Episcopal Court": [
-    2,
-    4
-   ],
-   "Coliseum": [
-    2,
-    0
-   ],
-   "Jester's Court": [
-    2,
-    1
-   ],
-   "Artisan Workshop": [
-    3,
-    2
-   ],
-   "Money Lending": [
-    3,
-    3
-   ],
-   "Interrogation Chambers": [
-    3,
-    4
-   ],
-   "Grand Tournament": [
-    3,
-    0
-   ],
-   "Bell Tower": [
-    3,
-    1
-   ],
-   "Court Artists": [
-    4,
-    2
-   ],
-   "Esteemed Bank": [
-    4,
-    3
-   ],
-   "Execution Dock": [
-    4,
-    4
-   ],
-   "List Yard": [
-    4,
-    0
-   ],
-   "Embassy": [
-    4,
-    1
-   ],
-   "Aristocratic Court": [
-    5,
-    2
-   ],
-   "Inquisitorial Palace": [
-    5,
-    4
-   ],
-   "Royal Pavilion": [
-    5,
-    0
-   ],
-   "Senate Hall": [
-    5,
-    1
-   ]
-  },
-  "edges": [
-   [
-    "Court Artists",
-    "Aristocratic Court"
-   ],
-   [
-    "Esteemed Bank",
-    "Aristocratic Court"
-   ],
-   [
-    "Merchant Quarter",
-    "Artisan Workshop"
-   ],
-   [
-    "Jester's Court",
-    "Bell Tower"
-   ],
-   [
-    "Conditioning Field",
-    "Coliseum"
-   ],
-   [
-    "Courtyard",
-    "Conditioning Field"
-   ],
-   [
-    "Artisan Workshop",
-    "Court Artists"
-   ],
-   [
-    "Bell Tower",
-    "Embassy"
-   ],
-   [
-    "Market Square",
-    "Episcopal Court"
-   ],
-   [
-    "Money Lending",
-    "Esteemed Bank"
-   ],
-   [
-    "Interrogation Chambers",
-    "Execution Dock"
-   ],
-   [
-    "Coliseum",
-    "Grand Tournament"
-   ],
-   [
-    "Execution Dock",
-    "Inquisitorial Palace"
-   ],
-   [
-    "Episcopal Court",
-    "Interrogation Chambers"
-   ],
-   [
-    "Market Square",
-    "Jester's Court"
-   ],
-   [
-    "Grand Tournament",
-    "List Yard"
-   ],
-   [
-    "Courtyard",
-    "Market Square"
-   ],
-   [
-    "Market Square",
-    "Merchant Quarter"
-   ],
-   [
-    "Merchant Quarter",
-    "Money Lending"
-   ],
-   [
-    "List Yard",
-    "Royal Pavilion"
-   ],
-   [
-    "Embassy",
-    "Senate Hall"
-   ]
-  ]
- },
- {
   "title": "Pasture",
   "anchor": "Animal Husbandry",
   "mode": "root",
@@ -1126,6 +1142,171 @@
    [
     "Caravanery",
     "Toll House"
+   ]
+  ]
+ },
+ {
+  "title": "Fishmongery",
+  "anchor": "Fishmongery",
+  "mode": "root",
+  "nodes": {
+   "Fishmongery": [
+    0,
+    1
+   ],
+   "Stew Pond": [
+    1,
+    1
+   ],
+   "Harbor": [
+    1,
+    2
+   ],
+   "Priory": [
+    2,
+    1
+   ],
+   "Shipyard": [
+    2,
+    2
+   ],
+   "Fish Weir": [
+    2,
+    4
+   ],
+   "False Lights": [
+    2,
+    3
+   ],
+   "Abbey": [
+    3,
+    1
+   ],
+   "Ropewalk": [
+    3,
+    2
+   ],
+   "Cooperage": [
+    3,
+    4
+   ],
+   "Corsair Haven": [
+    3,
+    3
+   ],
+   "Monastery": [
+    4,
+    1
+   ],
+   "Sail Loft": [
+    4,
+    2
+   ],
+   "Emporium": [
+    4,
+    4
+   ],
+   "Black Market": [
+    4,
+    3
+   ],
+   "Absolving Seminary": [
+    5,
+    1
+   ],
+   "Fleet Anchorage": [
+    5,
+    2
+   ],
+   "Papal Palace": [
+    5,
+    0
+   ],
+   "Port Authority": [
+    5,
+    4
+   ],
+   "Thieves' Guild": [
+    5,
+    3
+   ]
+  },
+  "edges": [
+   [
+    "Priory",
+    "Abbey"
+   ],
+   [
+    "Monastery",
+    "Absolving Seminary"
+   ],
+   [
+    "Corsair Haven",
+    "Black Market"
+   ],
+   [
+    "Fish Weir",
+    "Cooperage"
+   ],
+   [
+    "False Lights",
+    "Corsair Haven"
+   ],
+   [
+    "Cooperage",
+    "Emporium"
+   ],
+   [
+    "Harbor",
+    "False Lights"
+   ],
+   [
+    "Harbor",
+    "Fish Weir"
+   ],
+   [
+    "Sail Loft",
+    "Fleet Anchorage"
+   ],
+   [
+    "Fishmongery",
+    "Harbor"
+   ],
+   [
+    "Abbey",
+    "Monastery"
+   ],
+   [
+    "Monastery",
+    "Papal Palace"
+   ],
+   [
+    "Emporium",
+    "Port Authority"
+   ],
+   [
+    "Stew Pond",
+    "Priory"
+   ],
+   [
+    "Shipyard",
+    "Ropewalk"
+   ],
+   [
+    "Ropewalk",
+    "Sail Loft"
+   ],
+   [
+    "Harbor",
+    "Shipyard"
+   ],
+   [
+    "Fishmongery",
+    "Stew Pond"
+   ],
+   [
+    "Black Market",
+    "Thieves' Guild"
    ]
   ]
  },
@@ -1460,159 +1641,111 @@
   ]
  },
  {
-  "title": "Fishmongery",
-  "anchor": "Fishmongery",
+  "title": "Moot Hill",
+  "anchor": "Moot Hill",
   "mode": "root",
   "nodes": {
-   "Fishmongery": [
+   "Moot Hill": [
     0,
     1
    ],
-   "Harbor": [
+   "Great Hall": [
     1,
     1
    ],
-   "Stew Pond": [
+   "Assize Court": [
     1,
     2
    ],
-   "Shipyard": [
+   "War Hall": [
     2,
     1
    ],
-   "Priory": [
+   "Star Chamber": [
     2,
     2
    ],
-   "Fish Weir": [
-    2,
-    3
-   ],
-   "False Lights": [
-    2,
-    0
-   ],
-   "Ropewalk": [
+   "Paymaster's Hall": [
     3,
     1
    ],
-   "Abbey": [
+   "Relic Market": [
     3,
     2
    ],
-   "Cooperage": [
-    3,
-    3
-   ],
-   "Corsair Haven": [
+   "Bishop's Mint": [
     3,
     0
    ],
-   "Sail Loft": [
+   "Shire Hall": [
+    3,
+    3
+   ],
+   "Condotta House": [
     4,
     1
    ],
-   "Monastery": [
+   "Pardoner's Hall": [
     4,
     2
    ],
-   "Emporium": [
-    4,
-    3
-   ],
-   "Black Market": [
+   "Prince-Bishopric": [
     4,
     0
    ],
-   "Fleet Anchorage": [
-    5,
-    1
-   ],
-   "Papal Palace": [
-    5,
-    2
-   ],
-   "Port Authority": [
-    5,
+   "Vehmic Court": [
+    4,
     3
-   ],
-   "Thieves' Guild": [
-    5,
-    0
    ]
   },
   "edges": [
    [
-    "Priory",
-    "Abbey"
+    "Moot Hill",
+    "Assize Court"
    ],
    [
-    "Corsair Haven",
-    "Black Market"
+    "War Hall",
+    "Bishop's Mint"
    ],
    [
-    "Fish Weir",
-    "Cooperage"
+    "Paymaster's Hall",
+    "Condotta House"
    ],
    [
-    "False Lights",
-    "Corsair Haven"
+    "Moot Hill",
+    "Great Hall"
    ],
    [
-    "Cooperage",
-    "Emporium"
+    "Relic Market",
+    "Pardoner's Hall"
    ],
    [
-    "Harbor",
-    "False Lights"
+    "War Hall",
+    "Paymaster's Hall"
    ],
    [
-    "Harbor",
-    "Fish Weir"
+    "Bishop's Mint",
+    "Prince-Bishopric"
    ],
    [
-    "Sail Loft",
-    "Fleet Anchorage"
+    "Star Chamber",
+    "Relic Market"
    ],
    [
-    "Fishmongery",
-    "Harbor"
+    "Star Chamber",
+    "Shire Hall"
    ],
    [
-    "Abbey",
-    "Monastery"
+    "Assize Court",
+    "Star Chamber"
    ],
    [
-    "Monastery",
-    "Papal Palace"
+    "Shire Hall",
+    "Vehmic Court"
    ],
    [
-    "Emporium",
-    "Port Authority"
-   ],
-   [
-    "Stew Pond",
-    "Priory"
-   ],
-   [
-    "Shipyard",
-    "Ropewalk"
-   ],
-   [
-    "Ropewalk",
-    "Sail Loft"
-   ],
-   [
-    "Harbor",
-    "Shipyard"
-   ],
-   [
-    "Fishmongery",
-    "Stew Pond"
-   ],
-   [
-    "Black Market",
-    "Thieves' Guild"
+    "Great Hall",
+    "War Hall"
    ]
   ]
  },

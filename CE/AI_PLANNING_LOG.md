@@ -1004,3 +1004,21 @@ Three rules differ at once: Metropolis Renown (every player) for 3 Cities, the H
 - Checks: wire_test 129 and 59, hiertest 17, metrotest2 20, holdtest 7, semtest3 swap 37, rooktest 32, archtest 33, wavetest 5, edtest 9, no failures; parity 43,395 and 43,283, 0 differences; check-rules 0 both.
 - `rel13_bg`: 42 full games (2 and 4 players), 0 errors, none stuck. Too few for balance. Not yet replayed on the 420 games with the Metropolis Renown and the Rookery line.
 - Discord bot (~/Github/discordBot-2.0, not committed): `!renown [game] [target]` posts the RPG to its three threads, the Board Game's print folder to its own channel, and Tactic cards + world book to a shared one. The two new channel ids are still to be filled in.
+
+## Dec 26 2026: a Siege Extorts in Summer only (Board Game)
+
+Designer: "This should likely now only trigger during Summer like a Pillage." Lay Siege in the Board Game now reads "Each time its Siege Timer counts down in Summer, Extort that Settlement's Holding income (as Pillage)." The RPG keeps every count-down, because its Pillage still pays every Season. Siege Battery's two count-downs in a Summer still collect twice.
+
+- Switch `RENOWN_SIEGE_SUMMER` (Board Game data file), on by default; 0 = the rule before, and the page then plays the same game as before (code 1195807823).
+- Board: `siegePays` (20_state.js) reads SEASONAL_ECONOMY `siege_income_seasons`. AI: the gold it expects from a Siege before declaring war counts only the Summer count-downs (`aiSiegePaid`, 59g).
+- In `big_metro_bg` (420 games, the rule before) Sieges Extorted about 27,000 gold a game, 5,200 of it in Summer.
+
+## Dec 26 2026: the Board Game's six new Monuments join the RPG (0.5.1.0)
+
+Designer: "bring them all to alpha and 0.5.1.0". The Moot Hill tree (13 Holdings: Prince-Bishopric, Condotta House, Vehmic Court, Pardoner's Hall and the nine under them), Concordant Archlavra (on Execution Dock) and Absolving Seminary (on Monastery) are in `renown_data_d10.py`, each effect word for word as in the Board Game, and on the same culture's list. The RPG goes from 30 Monuments to 36 and from 152 Holdings to 167. `RENOWN_NEW_MONUMENTS=0` takes them out again.
+
+What differs in the RPG because its own rules differ:
+- The four Moot Hill Monuments take 5 Builds. Most RPG Monuments take 6 (Court Armory 5, Manor House 4).
+- Supreme Hierophant still keeps Public Order at 0 or more, so an Absolving Seminary owner at Sovereign Piety pays no lasting Doubt for its answers below 0.
+- RPG Holdings with Prepared 1 (Execution Dock, Abbey for Piety Edicts) block the Seminary's answer and the Archlavra's Convert, which act at Net Authority 1.
+- Syndicate Hub and Outlaw Rookery keep their Bandit versions in the RPG; the Siege still Extorts on every count-down there.

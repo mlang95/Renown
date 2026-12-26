@@ -62,7 +62,7 @@ DECLINE = _os.environ.get("RENOWN_DECLINE", "1") != "0" and not END_AFTER_ZENITH
 ERA_REWORK = _os.environ.get("RENOWN_ERA_REWORK", "0") == "1"
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.0.13"
+VERSION = f"0.5.1.0"
 # Dec 26 2026 (designer): "some sort of footer note that makes it clear it's an alpha product & a work in progress ... extended to all the outputs". Printed at the foot of the rulebook,
 # every sheet, the wiki, the board and the map maker; "" takes it out everywhere. The lobby page (references/lobby.html) has its own copy of the line.
 DRAFT_NOTE = "Alpha draft: work in progress, subject to change"
@@ -381,6 +381,9 @@ ENDURANCE_REGAIN    = 1    # Dec 10 2026 (designer): was 2 (Muster now restores 
 # "Chainmail (Save 6)", "Save +1", "Shielded 1"). Its changes are SHORT_PATH_CUTS / SHORT_PATH_NODES / SHORT_PATH_MONUMENTS,
 # laid over NODES and CULTURES below. It runs on the simple equipment engine (no Equip step), so SIMPLE_GEAR is turned on
 # after NODES; the Holding texts written for RENOWN_SIMPLE_GEAR aren't used. Bandits are off with it (BANDIT_OPTIONS).
+# Dec 26 2026 (designer): the Board Game's six new Monuments are in this game too (the Moot Hill tree, Concordant Archlavra, Absolving Seminary). RENOWN_NEW_MONUMENTS=0 = without them.
+NEW_MONUMENTS = _os.environ.get("RENOWN_NEW_MONUMENTS", "1") == "1"
+NEW_MONUMENT_NODES = ("Moot Hill", "Great Hall", "War Hall", "Bishop's Mint", "Prince-Bishopric", "Paymaster's Hall", "Condotta House", "Assize Court", "Star Chamber", "Shire Hall", "Vehmic Court", "Relic Market", "Pardoner's Hall", "Concordant Archlavra", "Absolving Seminary")
 SHORT_PATHS = _os.environ.get("RENOWN_SHORT_PATHS", "0") == "1"
 SIMPLE_GEAR = _os.environ.get("RENOWN_SIMPLE_GEAR", "0") == "1" and not SHORT_PATHS
 # New economy (Dec 23 2026, designer; build env RENOWN_NEW_ECON=1, default off; needs RENOWN_SHORT_PATHS=1; Settlement Upkeep
@@ -875,6 +878,11 @@ TIER_GEAR_MONUMENTS = {   # Dec 23 2026, designer: College of Arms is retired; V
     "Trusteki":        ["Office of Works", "Manor House"],
     "Voldrastel":      ["Port Authority", "Court Armoury"],
 }
+# The new Monuments' cultures, as in the Board Game
+NEW_MONUMENT_CULTURES = {"Lenavorites": "Absolving Seminary", "Shassolin": "Concordant Archlavra", "Cailendroffs": "Vehmic Court",
+                         "Sarkopekt": "Condotta House", "Ossensteins": "Pardoner's Hall", "Voldrastel": "Prince-Bishopric"}
+if NEW_MONUMENTS:
+    for _c, _m in NEW_MONUMENT_CULTURES.items(): CULTURES[_c]["monuments"].append(_m)
 if SHORT_PATHS:
     if TIER_GEAR: SHORT_PATH_MONUMENTS.update(TIER_GEAR_MONUMENTS)
     for _c, _m in SHORT_PATH_MONUMENTS.items(): CULTURES[_c]["monuments"] = list(_m)
@@ -1968,8 +1976,104 @@ NODES = {
         "unlock": "Sovereign Prowess + Rising Industry",
         "innate": ("Unlocks Forged Equipment; Corsair Fleet" if not SIMPLE_GEAR else "AP -4; Initiative 3; Save 5; Corsair Fleet"),#If your Army begins a Move adjacent to a Water Territory, it may end that Move adjacent to any Water Territory connected to it; If your Army wins a Battle, it Reinforces 10 Retinues of its current type at once (no cost or Muster Timer, up to the Army's Retinue cap)
         "efficient": ["Sail Loft"],
-        "monument": True}
+        "monument": True},
+    # ── Moot Hill, Concordant Archlavra and Absolving Seminary: from the Board Game, Dec 26 2026 (designer: "bring them all"). Off with RENOWN_NEW_MONUMENTS=0.
+    #   Moot Hill > Great Hall > War Hall > Bishop's Mint > Prince-Bishopric        Moot Hill > Assize Court > Star Chamber > Shire Hall > Vehmic Court
+    #                                     > Paymaster's Hall > Condotta House                                               > Relic Market > Pardoner's Hall
+    "Moot Hill": {
+        "group": "g_court",
+        "root": True,
+        "terrain": [],
+        "unlock": "-",
+        "innate": "Influence +1; Reach +1",
+        "monument": False},
+    "Great Hall": {
+        "group": "g_commerce",
+        "unlock": "Rising Industry",
+        "innate": "Gold +2000; Craft +5",
+        "efficient": ["Moot Hill"],
+        "monument": False},
+    "War Hall": {
+        "group": "g_commerce",
+        "unlock": "Established Prowess",
+        "innate": "Faith +2 while at War; Unlocks Cast Equipment",
+        "efficient": ["Great Hall"],
+        "monument": False},
+    "Bishop's Mint": {
+        "group": "g_devotion",
+        "unlock": "Established Piety + Established Industry",
+        "innate": "Faith +1; Gold +2000",
+        "efficient": ["War Hall"],
+        "monument": False},
+    "Prince-Bishopric": {
+        "group": "g_devotion",
+        "unlock": "Established Piety + Established Prowess + Established Industry",
+        "innate": "Whenever you gain Faith, Gold +100 per Faith; Unlocks Sergeant for Muster",
+        "efficient": ["Bishop's Mint"],
+        "monument": True},
+    "Paymaster's Hall": {
+        "group": "g_logistics",
+        "unlock": "Established Prowess + Established Industry",
+        "innate": "Upkeep -4000; Supply -2000",
+        "efficient": ["War Hall"],
+        "monument": False},
+    "Condotta House": {
+        "group": "g_logistics",
+        "unlock": "Established Prowess + Established Cunning + Established Industry",
+        "innate": "Siege Timer -2; Unlocks Marines for Muster; Whenever you Extort 1000 or more, Gold +1000",
+        "efficient": ["Paymaster's Hall"],
+        "monument": True},
+    "Assize Court": {
+        "group": "g_secrecy",
+        "unlock": "Rising Piety",
+        "innate": "Influence +1; Faith +2",
+        "efficient": ["Moot Hill"],
+        "monument": False},
+    "Star Chamber": {
+        "group": "g_secrecy",
+        "unlock": "Established Cunning",
+        "innate": "Reach +1; Intrigue Phase: Authority -2 on one Envoy",
+        "efficient": ["Assize Court"],
+        "monument": False},
+    "Shire Hall": {
+        "group": "g_secrecy",
+        "unlock": "Established Cunning + Established Piety",
+        "innate": "Whenever a bordering player Supports, reduce that Support by 1; Players whose actions targeting you would cause Doubt (before modifiers) gain Doubt +1",
+        "efficient": ["Star Chamber"],
+        "monument": False},
+    "Vehmic Court": {
+        "group": "g_secrecy",
+        "unlock": "Established Cunning + Established Prowess + Established Piety",
+        "innate": "Each Empire Phase: each non-allied player with a lower Prowess value gains Doubt +2; Doubt from actions targeting you is reduced by 1",
+        "efficient": ["Shire Hall"],
+        "monument": True},
+    "Relic Market": {
+        "group": "g_commerce",
+        "unlock": "Established Industry + Established Cunning",
+        "innate": "In Spring: Extort 5000; Doubt +2; Craft +10",
+        "efficient": ["Star Chamber"],
+        "monument": False},
+    "Pardoner's Hall": {
+        "group": "g_commerce",
+        "unlock": "Established Industry + Established Piety + Established Cunning",
+        "innate": "In Spring: you may perform Tithe; Whenever another player gains Doubt +1 or more, Gold +200",
+        "efficient": ["Relic Market"],
+        "monument": True},
+    "Concordant Archlavra": {
+        "group": "g_devotion",
+        "unlock": "Sovereign Piety + Rising Cunning",
+        "innate": "Whenever another player's Public Order falls to -10, you may choose one: Extort 10000 from them and they gain Faith +5, or perform Convert targeting them; You don't gain Doubt from Converting a Settlement",
+        "efficient": ["Execution Dock"],
+        "monument": True},
+    "Absolving Seminary": {
+        "group": "g_devotion",
+        "unlock": "Sovereign Piety",
+        "innate": "Each Empire Phase: While Eureka, you may perform a Build action; Whenever a non-allied player's action causes Doubt, reduce it by 1, then perform Send Missionaries targeting them",
+        "efficient": ["Monastery"],
+        "monument": True},
 }
+if not NEW_MONUMENTS:
+    for _n in NEW_MONUMENT_NODES: del NODES[_n]
 # Short Monument paths (SHORT_PATHS, Dec 22 2026, designer): only what differs from NODES above; None removes a field.
 # Numbers: weapons are (AP, Initiative), AP written as the amount it improves; armour is its Save.
 SHORT_PATH_CUTS = ("Avenery", "Alchemy", "Masonry", "Buckler School", "Finery", "Harbor", "Merchant Quarter", "Money Lending", "Stew Pond", "Conditioning Field", "Artisan Workshop", "Toll House", "Syndicate Hub", "Rogue Network", "Forgotten Catacombs", "Charcoal Burner", "Burgages", "Abatis Field", "Archery Butts", "Outlaw Rookery")
@@ -2266,7 +2370,15 @@ MONUMENT_SUMMARY = {
     "Fleet Anchorage":                    "Armies Sail Between Waters, Reinforce on Victory",
     "Polish House":                       "Massive Income... and Attention",
     "Marshal Tiltyard":                   "Shock Cavalry",
+    "Absolving Seminary":                "Extra Builds While Eureka, Softens Rivals' Doubt and Answers It with Send Missionaries",
+    "Concordant Archlavra":              "Extorts or Converts the Rebellious",
+    "Prince-Bishopric":                  "Gold from Faith, Unlocks Sergeants",
+    "Condotta House":                    "Faster Sieges, Unlocks Marines, Gold from Extorts",
+    "Vehmic Court":                      "Weaker Rivals Gain Doubt, Less Doubt from Rivals",
+    "Pardoner's Hall":                   "Gold from Others' Doubt, Free Tithe",
 }
+if not NEW_MONUMENTS:
+    for _m in NEW_MONUMENT_CULTURES.values(): MONUMENT_SUMMARY.pop(_m)
 
 if SHORT_PATHS:   # the lines the draft's Monument texts no longer match
     MONUMENT_SUMMARY.update({
@@ -2322,7 +2434,15 @@ MONUMENT_TRACK_OBJECTIVE = {
     "Studium Generale":                   "Found a university of every discipline: influence from breadth, not from one Domain.",
     "Thieves' Guild":                     "Run smugglers and pirates: every coin anyone takes passes through your hands.",
     "Whispering Undercroft":              "Spy and forge: force rivals to reveal their intentions before the vote.",
+    "Absolving Seminary":                "School an army of disciples: keep your people inspired, and answer the doubt of the world at your own cost.",
+    "Concordant Archlavra":              "Send missions to troubled realms: buy their peace, or bring their Settlements into the fold.",
+    "Prince-Bishopric":                  "Join mitre and sword: a lordly church whose Faith pays its men-at-arms.",
+    "Condotta House":                    "Run a company of sellswords for hire: quick sieges, cheap armies and a cut of every Extort.",
+    "Vehmic Court":                      "Hold a secret court over the realm: rivals weaker in arms live in Doubt.",
+    "Pardoner's Hall":                   "Sell pardons to a troubled realm: every rival's Doubt puts coin in your purse.",
 }
+if not NEW_MONUMENTS:
+    for _m in NEW_MONUMENT_CULTURES.values(): MONUMENT_TRACK_OBJECTIVE.pop(_m)
 if NEW_ECON:
     MONUMENT_SUMMARY["Manor House"] = "Fall Gold Collected Twice"
     MONUMENT_TRACK_OBJECTIVE["Manor House"] = "Build a rich estate of orchards, vineyards and mills whose harvest pays twice."

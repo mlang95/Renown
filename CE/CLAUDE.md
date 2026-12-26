@@ -26,7 +26,7 @@ settlement-board web app are all generated from one Python data file.
 | File | Role |
 |---|---|
 | `renown_data_d10.py` | **edit this.** Build copies it to `renown_data.py` (DIE=d10). `renown_data_d8.py` / `renown_data_CE.py` / `Combatv4/renown_data.py` are other variants / stale copies |
-| `renown_data_boardgame.py` | **edit this for the board game version** (5-Holding Monument paths, tier gear, Moot Hill Holdings, no Bandits / Infrastructure / Hamlets; printed into `a_boardgame_d10/`). `RENOWN_GAME=boardgame` makes every script's `import renown_data` read it. A change meant for both versions is made in both files. The old switches in d10 (`RENOWN_SHORT_PATHS`, `RENOWN_NEW_ECON`, `RENOWN_TIER_GEAR`) are the draft it was merged from (Dec 23 2026) |
+| `renown_data_boardgame.py` | **edit this for the board game version** (5-Holding Monument paths, tier gear, no Bandits / Infrastructure / Hamlets; printed into `a_boardgame_d10/`). `RENOWN_GAME=boardgame` makes every script's `import renown_data` read it. A change meant for both versions is made in both files. The old switches in d10 (`RENOWN_SHORT_PATHS`, `RENOWN_NEW_ECON`, `RENOWN_TIER_GEAR`) are the draft it was merged from (Dec 23 2026) |
 | `RULES_push_simple.md` | rules prose (SIMPLE=1). Numbers/tables come from data via markers — never type a number the data holds |
 | `renown_data.py` | build output copy; same content as d10 after a build |
 | `worldbuilding/renown_worldlore.py` | lore source (CE keeps its own lore copy; drift from Combatv3 is intended) |

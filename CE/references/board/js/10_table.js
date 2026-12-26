@@ -726,8 +726,7 @@ function pfHardFlags(E,a,target){if(!gameStarted()||ADMIN)return [];const o=E.ow
   qs.forEach(q=>{out.push(...actRestrict(o,a,q));if(sp.elig){const why=sp.elig(o,q);if(why)out.push(why);}
     // Prepared <Action> X: only from an Envoy whose Net Authority is higher than X; the Envoy's outcome is untouched (an Envoy-less action has no net: not checked).
     // A Domain in place of the action ("Prepared Cunning 1", Chandlery) covers every action of that Domain
-    if(typeof E.net==="number")fxOf(q,"prepared").filter(f=>{const w=String(f.action).toLowerCase();return (!w||w===String(a).toLowerCase()||w===String(actDom(a,E)).toLowerCase())&&!(E.net>f.val);})   // "" = every action (Black Hold)
-      .forEach(f=>out.push(q.name+" ("+f.src+"): Prepared "+(f.action?f.action+" ":"")+f.val+" (Net Authority "+E.net+" isn't higher than "+f.val+")"));
+    out.push(...preparedWhy(q,a,E));
     if(actDom(a,E)==="Diplomacy"&&(isVassal(o.id)||isVassal(q.id)))out.push("Vassal: no Diplomacy actions");
     if(actDom(a,E)==="Cunning"){const gv=grandVizier(q),mine_=(o.board.domains||{}).Cunning||0;
       if(gv&&gv.val>mine_)out.push("Grand Vizier ("+gv.src+"): "+q.name+"'s "+gv.what+" "+gv.val+" > your Cunning "+mine_);}});

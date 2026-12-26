@@ -41,7 +41,10 @@ function aiWarHome(p,q){
   const sieg=!hunt&&!!AI_WAR_EFFORT.siegeHold&&!!field&&counter>=AI_WAR_EFFORT.counter&&aiSiegeHolds(p,q,field);
   return {counter,low,need,hunt,sieg,ok:(counter<AI_WAR_EFFORT.counter||hunt||sieg)&&low>=need};}
 function aiSiegeGain(p,q){let best=0;(q.board.settlements||[]).forEach(s=>{const amt=Math.max(0,Math.floor((settEcon(q,s)||{}).pillageBase||0));
-  if(amt>0)best=Math.max(best,amt*aiSiegeTimeOn(q,s,p));});return best;}
+  if(amt>0)best=Math.max(best,amt*aiSiegePaid(p,aiSiegeTimeOn(q,s,p)));});return best;}
+// how many of the next n count-downs pay (siegePays): all of them, or with siege_income_seasons those that fall in its Seasons, the first one next turn
+function aiSiegePaid(p,n){if(!(seasonEcon()||{}).siege_income_seasons)return n;const by=p.id,two=siegeDoubleOK({by})?2:1,w=siegeWinterOK({by});let got=0,i=SEAS_ORDER.indexOf(curSeason());
+  for(let g=0;n>0&&g<60;g++){i=(i+1)%SEAS_ORDER.length;const sea=SEAS_ORDER[i];if(sea==="Winter"&&!w)continue;const k=Math.min(n,two);n-=k;if(siegePays(sea))got+=k;}return got;}
 function aiSiegeTimeOn(p,s,by){let t=1;const sg=siegeState(),keep=Object.assign({},sg);
   Object.assign(sg,{mode:"Lay Siege",tp:String(p.id),sid:s.id,by:String(by.id),army:!!garrisonOf(p,s.id)});
   try{t=Math.max(1,+siegeCalc().total||1);}catch(e){}Object.keys(sg).forEach(x=>delete sg[x]);Object.assign(sg,keep);return t;}
