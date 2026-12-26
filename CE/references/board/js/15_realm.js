@@ -749,6 +749,7 @@ function edictProgress(name,p){const e=EDICTS[name]||{},b=p.board,f=(v,n,lab)=>(
   if(name==="Wealth"&&+RC.WEALTH_EDICT_GOLD>0){const g=+b.treasury||0,n=+RC.WEALTH_EDICT_GOLD;return f(g,n,g.toLocaleString()+" / "+n.toLocaleString()+" gold");}
   if(name==="Living Saints")return f(+b.po||0,PO_MAX,"Public Order "+(+b.po||0)+" / "+PO_MAX);
   if(+e.cities>0){const n=foundedCities(p).length;return f(n,+e.cities,n+" / "+e.cities+" Cities you Settled");}
+  if(e.capital_tier){const s=(b.settlements||[]).find(s=>s.capital);return s?f(TIER_CHAIN.indexOf(s.tier)+1,TIER_CHAIN.indexOf(e.capital_tier)+1,"capital: "+(s.up?s.tier+" → "+s.up.to:s.tier)):f(0,1,"no capital");}
   if(name==="Agent of Chaos"){const need=chaosNeed(p),h=need.filter(x=>(b.chaosOn||{})[x.id]).length;return f(h,need.length,h+" / "+need.length+" players (Endorsed Cunning action)");}
   if(name==="Political Mastermind"&&+e.tokens>0)return f(+b.kingTok||0,+e.tokens,(+b.kingTok||0)+" / "+e.tokens+" Mastermind tokens");
   if(e.side_pct!=null){const g=mapState().grid;if(!g)return null;const need=Math.floor((+e.side_pct)*realmLand()/100)+1,s=sideUncontested(p);

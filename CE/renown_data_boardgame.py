@@ -23,26 +23,27 @@ PHASE_REFORM = _os.environ.get("RENOWN_PHASES", "1") == "1"
 # build_all_CE.bat: RENOWN_CLAIMS=1|0. The rules prose that differs sits in {{IF:CLAIM_TERMS}} blocks.
 # Dec 7 2026 (designer): the score players win by prints as Renown (data keys, EDICTS and the code still say Edict), and the
 # shared progress track that sets the Era is the Season count (+1 each Rest Phase, with the Season; keys still say renown).
-# Dec 25 2026 (designer), two trials, off by default. RENOWN_GOLD_CUTS=1: Customs House Gold +500 -> +200 per Craft, Inquisitorial Palace Gold +400 each
+# LIVE since Dec 26 2026 (designer: "1 3-6 8-10 on"): GOLD_CUTS, PILLAGE_SUMMER, HOLDINGS_DEC25 (with PAPAL_LINE and PAPAL_WALLS), ARCHLAVRA, SEMINARY, ROOKERY and TRADE_BORDER; set the switch to 0 for the rule before.
+# Dec 25 2026 (designer). RENOWN_GOLD_CUTS=1: Customs House Gold +500 -> +200 per Craft, Inquisitorial Palace Gold +400 each
 # time another player gains Doubt -> only when an action or effect of yours gives it (about 50 times a game for its owner, 20,000 gold; it was 82,000). RENOWN_PILLAGE_SUMMER=1: a Pillage Extorts in Summer only (was every Season) and its Army pays no Supply.
-GOLD_CUTS = _os.environ.get("RENOWN_GOLD_CUTS", "0") == "1"
-PILLAGE_SUMMER = _os.environ.get("RENOWN_PILLAGE_SUMMER", "0") == "1"
-# Dec 25 2026 (designer), trial, off by default. RENOWN_PAPAL_WALLS=1: Papal Palace's free Piety Envoys -> Siege Timer +4 against a besieger with lower Piety (first draft: +2 while its owner's Public Order is 4+).
+GOLD_CUTS = _os.environ.get("RENOWN_GOLD_CUTS", "1") == "1"
+PILLAGE_SUMMER = _os.environ.get("RENOWN_PILLAGE_SUMMER", "1") == "1"
+# Dec 25 2026 (designer). RENOWN_PAPAL_WALLS=1: Papal Palace's free Piety Envoys -> Siege Timer +4 against a besieger with lower Piety (first draft: +2 while its owner's Public Order is 4+).
 # RENOWN_PAPAL_LINE=1 (designer's editor draft, Dec 25 2026: the next step if Papal Palace still underperforms): new texts for Priory, Abbey and Monastery, and Papal Palace's Tithe on every other player; includes PAPAL_WALLS.
 # RENOWN_HOLDINGS_DEC25=1 (designer's editor export, Dec 25 2026, for the next run): PAPAL_LINE and new texts for Jester's Court, Forgery Workshop and Ordnance Yard.
-HOLDINGS_DEC25 = _os.environ.get("RENOWN_HOLDINGS_DEC25", "0") == "1"
+HOLDINGS_DEC25 = _os.environ.get("RENOWN_HOLDINGS_DEC25", "1") == "1"
 PAPAL_LINE = HOLDINGS_DEC25 or _os.environ.get("RENOWN_PAPAL_LINE", "0") == "1"
 PAPAL_WALLS = PAPAL_LINE or _os.environ.get("RENOWN_PAPAL_WALLS", "0") == "1"
-# Dec 25 2026 (designer), trial, off by default. RENOWN_PIETY_INDUSTRY=1: Supreme Hierophant's Public Order floor of 0 -> an extra Industry action whenever a Piety Envoy you send is Endorsed.
+# Dec 25 2026 (designer), trial, stays off (Dec 26 2026, designer: "feels more like a reverse engineered solution"). RENOWN_PIETY_INDUSTRY=1: Supreme Hierophant's Public Order floor of 0 -> an extra Industry action whenever a Piety Envoy you send is Endorsed.
 PIETY_INDUSTRY = _os.environ.get("RENOWN_PIETY_INDUSTRY", "0") == "1"
-# Dec 25 2026 (designer), trial, off by default. RENOWN_ARCHLAVRA=1: a new Monument, Concordant Archlavra (Sovereign Piety + Rising Cunning, built onto Execution Dock; the Order of Lorenthal, on the Shassolin's list).
-ARCHLAVRA = _os.environ.get("RENOWN_ARCHLAVRA", "0") == "1"
-# Dec 25 2026 (designer), trial, off by default. RENOWN_SEMINARY=1: a new Monument, Absolving Seminary (Sovereign Piety, built onto Monastery; on the Lenavorites' list). The designer swapped the two hosts the same day.
+# Dec 25 2026 (designer). RENOWN_ARCHLAVRA=1: a new Monument, Concordant Archlavra (Sovereign Piety + Rising Cunning, built onto Execution Dock; the Order of Lorenthal, on the Shassolin's list).
+ARCHLAVRA = _os.environ.get("RENOWN_ARCHLAVRA", "1") == "1"
+# Dec 25 2026 (designer). RENOWN_SEMINARY=1: a new Monument, Absolving Seminary (Sovereign Piety, built onto Monastery; on the Lenavorites' list). The designer swapped the two hosts the same day.
 # Dec 26 2026 (designer): new text. A Build each Empire Phase while Inspired; a non-allied player's Doubt is 1 less and answered with Send Missionaries on that player, not Endorsed (it costs Doubt +1: "compelled to stop the doubt in the world even though it costs them"). The first text (big_both_bg, big_even_bg): "All other players' actions that cause Doubt are decreased by 1; Whenever another player's action causes Doubt, you may perform Endorsed Send Missionaries".
-SEMINARY = _os.environ.get("RENOWN_SEMINARY", "0") == "1"
-# Dec 26 2026 (designer), trial, off by default. RENOWN_ROOKERY=1: Syndicate Hub and Outlaw Rookery back with the designer's Bandit-free texts (Dec 23 2026 draft, HOLDINGS_ROOKERY_DEC23.py), built from Smuggler's Nook, where the line
+SEMINARY = _os.environ.get("RENOWN_SEMINARY", "1") == "1"
+# Dec 26 2026 (designer). RENOWN_ROOKERY=1: Syndicate Hub and Outlaw Rookery back with the designer's Bandit-free texts (Dec 23 2026 draft, HOLDINGS_ROOKERY_DEC23.py), built from Smuggler's Nook, where the line
 # splits: Black Market > Thieves' Guild, or Syndicate Hub > Outlaw Rookery. The Rookery's second clause is the Dec 26 one (was: "Whenever a Cunning Envoy of yours passes, it's Endorsed instead"). On the Ithiss' and Vorghith's lists.
-ROOKERY = _os.environ.get("RENOWN_ROOKERY", "0") == "1"
+ROOKERY = _os.environ.get("RENOWN_ROOKERY", "1") == "1"
 CLAIM_TERMS = _os.environ.get("RENOWN_CLAIMS", "1") == "1"
 # Toggle (Dec 16 2026, designer): players read "Force" for Army (was "Company" until Dec 20 2026: Force is the umbrella for
 # every size; the Era table's Retinue / Company / Battalion / Army ladder names the size and prints as written).
@@ -58,11 +59,12 @@ DECLINE_FROM_COLLAPSE = SHORT_GAME_YEARS   # Decline turn 1 = the turn the Colla
 # (Year 8, turn 32). RENOWN_DECLINE=0: no Decline in the 10-Year game.
 END_AFTER_ZENITH = (_os.environ.get("RENOWN_END_ERA") or "Zenith") == "Zenith"
 DECLINE = _os.environ.get("RENOWN_DECLINE", "1") != "0" and not END_AFTER_ZENITH
-# Dec 26 2026 (designer), trial. RENOWN_ZENITH_YEARS=4: Zenith lasts 4 Years, so the game is 10 Years (turn 40), with no Collapse Era and no Decline. Unset: 2 (Years 7 and 8, turn 32). Read only when the game ends after Zenith.
-ZENITH_YEARS = int(_os.environ.get("RENOWN_ZENITH_YEARS") or 2)
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.0.11"
+VERSION = f"0.5.0.12"
+# Dec 26 2026 (designer): "some sort of footer note that makes it clear it's an alpha product & a work in progress ... extended to all the outputs". Printed at the foot of the rulebook,
+# every sheet, the wiki, the board and the map maker; "" takes it out everywhere. The lobby page (references/lobby.html) has its own copy of the line.
+DRAFT_NOTE = "Alpha draft: work in progress, subject to change"
 
 
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -1867,7 +1869,7 @@ TIER_GEAR_WORTH = {   # AI only: "weapon|Shield|Ranged Weapon" -> % of Battles w
     "Cavalry Spear|Heater Shield|": 41, "War Hammer||": 39, "Cavalry Spear|Kite Shield|": 33, "Spears||": 28,
     "Arming Sword||": 24, "Cavalry Spear||": 15, "Farm Tools||": 3,
 }
-if ARCHLAVRA:   # Dec 25 2026 (designer), trial
+if ARCHLAVRA:   # Dec 25 2026 (designer)
     NODES["Concordant Archlavra"] = {
         "group": "g_devotion",
         "unlock": "Sovereign Piety + Rising Cunning",
@@ -1875,7 +1877,7 @@ if ARCHLAVRA:   # Dec 25 2026 (designer), trial
         "efficient": ["Execution Dock"],
         "monument": True}
     CULTURES["Shassolin"]["monuments"].append("Concordant Archlavra")
-if SEMINARY:   # Dec 25 2026 (designer), trial
+if SEMINARY:   # Dec 25 2026 (designer)
     NODES["Absolving Seminary"] = {
         "group": "g_devotion",
         "unlock": "Sovereign Piety",
@@ -1883,7 +1885,7 @@ if SEMINARY:   # Dec 25 2026 (designer), trial
         "efficient": ["Monastery"],
         "monument": True}
     CULTURES["Lenavorites"]["monuments"].append("Absolving Seminary")
-if ROOKERY:   # Dec 26 2026 (designer), trial; without it both stay deprecated, with their Bandit texts
+if ROOKERY:   # Dec 26 2026 (designer); without it both stay deprecated, with their Bandit texts
     NODES["Syndicate Hub"] = {
         "group": "g_secrecy",
         "unlock": "Established Cunning",
@@ -2246,7 +2248,7 @@ if not DECLINE:
 ARMY_COST_PER_ERA = 2500   # the step in army_cost above
 _LAST_TURN = 40
 if END_AFTER_ZENITH:
-    _LAST_TURN = ERAS["Zenith"]["renown"] - 1 + SEASONS_PER_YEAR * ZENITH_YEARS   # turn 32 with 2 Years
+    _LAST_TURN = ERAS["Collapse"]["renown"] - 1   # turn 32
     del ERAS["Collapse"]
 for _e in ERAS.values():
     # Diplomacy has no Standing: its Envoys use the Era's rank (start Authority, and the cap per Diplomacy vote)
@@ -2338,13 +2340,13 @@ if REACH_WARDS:
     # designer, Dec 25 2026: "Moot Hill can give Reach +1 I think & 1 less influence"
     assert NODES["Moot Hill"]["innate"] == "Influence +2"
     NODES["Moot Hill"]["innate"] = "Influence +1; Reach +1"
-if PAPAL_LINE:   # Dec 25 2026 (designer), trial
+if PAPAL_LINE:   # Dec 25 2026 (designer)
     NODES["Priory"]["innate"] = "Faith +1; Upkeep -2000; First Oppose on your Piety Envoy each Envoy Phase: reduce by 1"
     NODES["Abbey"]["innate"] = "Upkeep -2000; If your Piety Envoy would be Condemned, it Fails instead; Faith +1"
     NODES["Monastery"]["innate"] = "Faith +1; Influence +2; Reach +2"
     assert NODES["Papal Palace"]["innate"].count("each other player with lower Piety;") == 1
     NODES["Papal Palace"]["innate"] = NODES["Papal Palace"]["innate"].replace("each other player with lower Piety;", "each other player;")
-if HOLDINGS_DEC25:   # Dec 25 2026 (designer), trial
+if HOLDINGS_DEC25:   # Dec 25 2026 (designer)
     NODES["Jester's Court"]["innate"] = "First and Second Oppose on your Envoy each Envoy Phase: reduce by 1"
     for _n, _a, _b in (("Forgery Workshop", "Extort 1000 from them", "Extort 2000 from them"), ("Artillery Park", "Siege Timer -2;", "Siege Timer -1;")):
         assert NODES[_n]["innate"].count(_a) == 1, _n
@@ -2419,9 +2421,9 @@ SEASONS = {
 
 # Trade & income constants (Rules: Trade & Income Rules).
 # Trade Agreements need Can Trade on both players (Dirt Roads, Harbor, …); bordering is not required.
-# TRIAL (designer, Dec 25 2026): two players can trade only while they border each other or share a Trade Partner. Checked when an Agreement is signed
+# LIVE since Dec 26 2026 (designer; trial from Dec 25): two players can trade only while they border each other or share a Trade Partner. Checked when an Agreement is signed
 # and when it pays; without a route it stays signed but pays nothing ("a war could cut off a trade route")
-TRADE_BORDER = _os.environ.get("RENOWN_TRADE_BORDER", "0") == "1"
+TRADE_BORDER = _os.environ.get("RENOWN_TRADE_BORDER", "1") == "1"
 TRADE_RULES = {
     "income_per_craft": 100,                # Trade Income each Spring = 100 x (your Craft + your Trade Partner's Craft), per active agreement
     "requirements": "A signed Trade Agreement" + (", and you border the player or share a Trade Partner with them" if TRADE_BORDER else ""),
@@ -3520,6 +3522,18 @@ if CITY_RENOWN:
     EDICTS["City Founder"] = {"type": "Build", "unique": True, "cities": CITY_RENOWN_CITIES,
                               "requirement": f"Control {CITY_RENOWN_CITIES} Cities you Settled. Your capital doesn't count. Only the first player to complete it scores it."}
     EDICTS["Last Alliance Standing"] = _last
+# Designer, Dec 26 2026: "building a metropolis could replace the cities instead to help industry out especially if they lose sovereign race", then "Anyone can
+# build a metropolis & gain renown default on". It takes Titan of Industry, from 10 Industry or as Studium Generale's free Sovereign effect.
+# RENOWN_METROPOLIS=0 takes it out
+METRO_RENOWN = _os.environ.get("RENOWN_METROPOLIS", "1") == "1"
+if METRO_RENOWN:
+    _last = EDICTS.pop("Last Alliance Standing")
+    EDICTS["Metropolis"] = {"type": "Build", "capital_tier": "Metropolis",
+                            "requirement": "Expand your capital to a Metropolis. Each player may score it once."}
+    EDICTS["Last Alliance Standing"] = _last
+# the ones every player can score, named in the rule: without this it said each of them scores for the first player only
+EDICT_UNIQUE_RULE = EDICT_UNIQUE_RULE.replace("Every other achievement", " and ".join(map(renown_name, ["Wealth"] + ["Metropolis"] * METRO_RENOWN))
+                                              + (" each score" if METRO_RENOWN else " scores") + " once for every player who completes " + ("them" if METRO_RENOWN else "it") + ", even in the same turn. Every other achievement")
 
 # ── ACTION / EMPIRE GOLD COSTS ───────────────────────────────────────────────
 # The flat costs the rules attach to actions and siege outcomes.
@@ -5951,7 +5965,7 @@ HOLDING_SIM = {
 
 # Per-culture profile, read straight from CULTURES (no new numbers): Domains, archetype, signature actions,
 # Monuments and Wonders to build toward, and the radar ratings as weights.
-# Dec 25 2026 (designer: "Set AI to trained", "make all these changes live"): the learned weights a "Trained AI" seat plays with (round r3, learned from
+# Dec 25 2026 (designer: "Set AI to trained", "make all these changes live"): the learned weights a "Trained AI" seat plays with (round r3 + wPro 0.3 = r4, learned from
 # 1,008 simulated games, Simulator/learn.py; what each one scales: AI_TW_SPACE in board/js/59zzzzzzzzzzzzz_ai_trained.js). No rules in it; without it Trained = Hard.
 AI_TRAINED = {"w": {
     "pStep": -0.5667, "pKeep": -0.1525, "pStick": 0.632, "pSov": 0.6789, "pStand": 0.0689, "pRace": -0.0436, "pChains": 1.1987, "pDecay": -0.0497,
@@ -5961,7 +5975,7 @@ AI_TRAINED = {"w": {
     "aWar": 0.0532, "aPillage": 0.7647, "aCun": -0.7347, "aCunT": -0.6321, "aPiety": -0.5114, "aTrade": 1.2029, "aAlly": 0.396, "aGear": -0.7223,
     "aGearT": 0.387, "aTroop": -0.5463, "aDestab": -0.091, "aRaze": -0.5075, "gKeep": -0.5034, "gKing": -0.1311, "nFight": -0.4505, "nWar": -0.0424,
     "vPush": -0.2498, "rHitLead": -0.1741, "rHitMon": -0.4011, "rWarWeak": 0.2939, "rArm": -0.5678, "rPactArm": -0.7338, "rTradeLead": 2.2318, "rBehind": 0.0833,
-    "rVoteLead": -1.2981, "rVoteMon": 2.1243,
+    "rVoteLead": -1.2981, "rVoteMon": 2.1243, "wPro": 0.3,
 }}
 
 AI_PROFILES = {c: {"domains": v["domains"], "archetype": v["archetype"], "actions": v.get("actions", []),

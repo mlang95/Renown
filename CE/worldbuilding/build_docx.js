@@ -6,7 +6,7 @@ const MAP = process.env.RENOWN_MAP || path.join(__dirname, 'map7.png');
 const hasMap = MAP && fs.existsSync(MAP) && fs.statSync(MAP).size > 1024;
 const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType,
         Table, TableRow, TableCell, WidthType, BorderStyle, ShadingType,
-        PageBreak, ImageRun, PageOrientation } = require('docx');
+        PageBreak, ImageRun, PageOrientation, Footer } = require('docx');
 
 const B = JSON.parse(fs.readFileSync('book.json', 'utf8'));
 const INK='1C1C20', MUTE='6B6B73', RULE='C9C6BF', BAND='EFECE5';
@@ -141,6 +141,8 @@ if (B.darkness && (B.darkness.blocks||[]).length){
 }
 
 const doc = new Document({ sections:[{ properties:{ page:{ margin:{top:1080,right:1080,bottom:1080,left:1080} } },
+                                       footers: B.note ? { default: new Footer({ children:[ new Paragraph({ alignment:AlignmentType.CENTER,
+                                         children:[ new TextRun({ text:B.note, italics:true, size:15, color:MUTE }) ] }) ] }) } : undefined,
                                        children:sect }] });
 Packer.toBuffer(doc).then(b=>{ fs.writeFileSync('renown_world.docx', b);
   console.log('renown_world.docx —', (b.length/1024).toFixed(0)+'KB'); });

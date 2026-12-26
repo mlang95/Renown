@@ -37,6 +37,7 @@
   .gname{font-size:19px;font-weight:600}.meta{color:var(--dim);font-size:13px}
   .acts{display:flex;gap:6px;align-items:center}
   .muted{color:var(--dim)}.err{color:var(--warn);min-height:1.4em;margin-top:8px}
+  footer.draft{margin-top:36px;text-align:center;color:var(--dim);font-size:12.5px}   /* DRAFT_NOTE in renown_data: change both */
   .tools{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:28px;flex-wrap:wrap}
   .tools label{color:var(--dim);font-size:13px;display:flex;gap:6px;align-items:center}
   #token{width:260px}
@@ -74,6 +75,7 @@
     <label><input type="checkbox" id="showArch"> archived</label>
     <label>Access token <input id="token" type="password" placeholder="only if the server requires one" autocomplete="off"></label>
   </div>
+  <footer class="draft">Alpha draft: work in progress, subject to change</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);

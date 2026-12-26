@@ -68,7 +68,7 @@ def run(job):
 if __name__ == "__main__":
     os.makedirs(A.out, exist_ok=True)
     with ThreadPoolExecutor(A.jobs) as ex: errs = list(ex.map(run, JOBS))
-    L = [f"Renown v{rd.VERSION}, {N} players", "Print at actual size (100%), not \"fit to page\".", ""]; folder = ""
+    L = [f"Renown v{rd.VERSION}, {N} players"] + ([rd.DRAFT_NOTE] if getattr(rd, "DRAFT_NOTE", "") else []) + ["Print at actual size (100%), not \"fit to page\".", ""]; folder = ""
     for (_, _, files), e in zip(JOBS, errs):
         for _, dst, how in files:
             f, name = dst.split("/")

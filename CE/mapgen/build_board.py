@@ -14,6 +14,8 @@ Or import generate_board(...).
 """
 import io, math, re, argparse, os, tempfile
 from reportlab.pdfgen import canvas as rl_canvas
+import sys; sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "references"))
+import display_pdf; display_pdf.install_note(6)   # the alpha note under each page's trim line
 from reportlab.lib.utils import ImageReader
 from reportlab.lib.units import mm
 from svglib.svglib import svg2rlg

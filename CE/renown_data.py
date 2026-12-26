@@ -62,7 +62,10 @@ DECLINE = _os.environ.get("RENOWN_DECLINE", "1") != "0" and not END_AFTER_ZENITH
 ERA_REWORK = _os.environ.get("RENOWN_ERA_REWORK", "0") == "1"
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.0.11"
+VERSION = f"0.5.0.12"
+# Dec 26 2026 (designer): "some sort of footer note that makes it clear it's an alpha product & a work in progress ... extended to all the outputs". Printed at the foot of the rulebook,
+# every sheet, the wiki, the board and the map maker; "" takes it out everywhere. The lobby page (references/lobby.html) has its own copy of the line.
+DRAFT_NOTE = "Alpha draft: work in progress, subject to change"
 
 
 # ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -6525,7 +6528,7 @@ HOLDING_SIM = {
 
 # Per-culture profile, read straight from CULTURES (no new numbers): Domains, archetype, signature actions,
 # Monuments and Wonders to build toward, and the radar ratings as weights.
-# Dec 25 2026 (designer: "Set AI to trained", "make all these changes live"): the learned weights a "Trained AI" seat plays with (round r3, learned from
+# Dec 25 2026 (designer: "Set AI to trained", "make all these changes live"): the learned weights a "Trained AI" seat plays with (round r3 + wPro 0.3 = r4, learned from
 # 1,008 simulated games, Simulator/learn.py; what each one scales: AI_TW_SPACE in board/js/59zzzzzzzzzzzzz_ai_trained.js). No rules in it; without it Trained = Hard.
 AI_TRAINED = {"w": {
     "pStep": -0.5667, "pKeep": -0.1525, "pStick": 0.632, "pSov": 0.6789, "pStand": 0.0689, "pRace": -0.0436, "pChains": 1.1987, "pDecay": -0.0497,
@@ -6535,7 +6538,7 @@ AI_TRAINED = {"w": {
     "aWar": 0.0532, "aPillage": 0.7647, "aCun": -0.7347, "aCunT": -0.6321, "aPiety": -0.5114, "aTrade": 1.2029, "aAlly": 0.396, "aGear": -0.7223,
     "aGearT": 0.387, "aTroop": -0.5463, "aDestab": -0.091, "aRaze": -0.5075, "gKeep": -0.5034, "gKing": -0.1311, "nFight": -0.4505, "nWar": -0.0424,
     "vPush": -0.2498, "rHitLead": -0.1741, "rHitMon": -0.4011, "rWarWeak": 0.2939, "rArm": -0.5678, "rPactArm": -0.7338, "rTradeLead": 2.2318, "rBehind": 0.0833,
-    "rVoteLead": -1.2981, "rVoteMon": 2.1243,
+    "rVoteLead": -1.2981, "rVoteMon": 2.1243, "wPro": 0.3,
 }}
 
 AI_PROFILES = {c: {"domains": v["domains"], "archetype": v["archetype"], "actions": v.get("actions", []),

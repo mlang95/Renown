@@ -33,7 +33,7 @@ const AI_HARD_DEF={strat:1,horizon:40,stepTurns:1.5,decay:0.8,raceLose:0.25,race
 // ---- agenda (the culture's play): its own Domains, its listed Monuments and the Edicts of its style — Industry: Wealth and
 // Wonders; Prowess: Vassalize (Capture a capital) and Imperium; Piety: Living Saints; Cunning: Duress.
 // Edicts off the agenda are still taken when they come cheap.
-const AI_HARD_AGENDA={Industry:["Wealth","Wonder","City Founder"],Prowess:["Vassalize","Imperium"],Piety:["Living Saints"],Cunning:["Agent of Chaos"]};   // Dec 20 2026: Duress deprecated
+const AI_HARD_AGENDA={Industry:["Wealth","Wonder","City Founder","Metropolis"],Prowess:["Vassalize","Imperium"],Piety:["Living Saints"],Cunning:["Agent of Chaos"]};   // Dec 20 2026: Duress deprecated
 const aiHardFitEdict=(p,e)=>aiDoms(p).some(d=>(AI_HARD_AGENDA[d]||[]).includes(e));
 // how well Monument t fits the culture: listed in its profile, else unlocked by one of its Domains, else off its play
 function aiHardFit(p,t){const C=aiHardCfg();if(!C.agenda)return 1;if(((aiProfile(p)||{}).monuments||[]).includes(t))return C.fitMon;

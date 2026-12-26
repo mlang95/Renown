@@ -714,7 +714,7 @@ function drawTerrainRef() {
   h += '</table>';
   if (TERRAIN_REF.tactical_global && TERRAIN_REF.tactical_global.length)
     h += `<p class="gl">${TERRAIN_REF.tactical_global.join(' ')}</p>`;
-  h += `<p class="gl">Renown v${TERRAIN_REF.version}</p>`;
+  h += `<p class="gl">Renown v${TERRAIN_REF.version}${TERRAIN_REF.note ? " · " + TERRAIN_REF.note : ""}</p>`;
   $('terrainBody').innerHTML = h;
 }
 

@@ -202,6 +202,12 @@ def build(path="book.json"):
     d["darkness"] = {"name": og.get("deep_name", "The Age of Darkness \u2014 In Depth"),
                      "dating": og.get("dating", ""), "blocks": blocks}
 
+    try:                                          # the alpha note (renown_data.DRAFT_NOTE), for the Word book's footer
+        import os, sys
+        sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import renown_data as _rd; d["note"] = getattr(_rd, "DRAFT_NOTE", "")
+    except ImportError:
+        pass
     json.dump(d, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"{path} — hook {len(d['hook'])}p, premise {len(d['premise'])}p, "
           f"overview {sum(len(o['entries']) for o in d['overview'])} entries, "

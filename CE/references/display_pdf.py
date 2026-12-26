@@ -52,11 +52,43 @@ def _hook(text):
     return D(text)
 
 
+NOTE_Y = 13          # height of the alpha note above the page's foot, in points; a sheet with less room sets its own
+
+
+def install_note(y=None):
+    """The alpha note (renown_data.DRAFT_NOTE), centred at the foot of every page a Canvas finishes. install() calls it; a sheet that
+    draws its own names calls it by itself. y: the height above the foot."""
+    global NOTE_Y
+    if y is not None:
+        NOTE_Y = y
+    from reportlab.pdfgen import canvas as _cv
+    from reportlab.pdfbase import pdfmetrics as _pm
+    C = _cv.Canvas
+    if hasattr(C.showPage, "__wrapped__"):
+        return
+    _show = C.showPage
+
+    def showPage(self, *a, **k):
+        try:
+            import renown_data as rd
+            note = getattr(rd, "DRAFT_NOTE", "")
+        except Exception:
+            note = ""
+        if note:
+            font = next((f for f in ("EBG-I", "EBGaramond-Italic") if f in _pm.getRegisteredFontNames()), "Helvetica-Oblique")
+            self.saveState(); self.setFillColorRGB(0.42, 0.42, 0.42); self.setFont(font, 7)
+            self.drawCentredString(self._pagesize[0] / 2.0, NOTE_Y, note); self.restoreState()
+        return _show(self, *a, **k)
+    showPage.__wrapped__ = _show
+    C.showPage = showPage
+
+
 _INSTALLED = False
 
 
 def install():
     global _INSTALLED
+    install_note()
     if _INSTALLED:
         return
     _INSTALLED = True

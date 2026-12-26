@@ -13,7 +13,7 @@
 # Every step and paragraph is read from RULES_push_simple.md (rules_extract), every number and table from
 # renown_data; nothing is typed here that the rules or the data hold.
 # Usage:  python table_aids.py [out.pdf]     (default: cards/table_aids.pdf)
-import os, sys, math
+import io, os, sys, math
 import display_pdf; display_pdf.install()   # NAME_DISPLAY on every drawn/measured string (before reportlab imports)
 from display_pdf import D as _D
 from reportlab.pdfgen import canvas
@@ -163,7 +163,15 @@ def nonempty(lines):
 def page_turn(c):
     pw, ph = letter
     top = header(c, pw, ph, "Turn Aid", "one per player · the Host goes first in every clockwise order")
-    w = pw - 2 * M
+    # shrunk just enough to end above the footer (Dec 26 2026: with the Season phases written out the last rows ran off the page)
+    k = 1.0
+    while k > 0.7 and top - (top - _turn_body(canvas.Canvas(io.BytesIO(), pagesize=letter), top, (pw - 2 * M) / k)) * k < M + 2: k -= 0.01
+    c.saveState(); c.translate(M * (1 - k), top * (1 - k)); c.scale(k, k); _turn_body(c, top, (pw - 2 * M) / k); c.restoreState()
+    footer(c, pw, "Turn Aid")
+    c.showPage()
+
+def _turn_body(c, top, w):
+    """The page's boxes from top down, w wide; returns where the lowest one ends."""
 
     def turn(c, x, y, w):
         for i, (n, b) in enumerate(RX.steps("The Turn"), 1):
@@ -236,11 +244,10 @@ def page_turn(c):
         rows = [[s, SEASON_FX.get(s, rd.SEASONS[s].get("effect", ""))] for s in order]
         return table(c, x, y, w, ["Season", "Season effect"], rows, size=6.9, weights=[0.42, 2.6])
     if yl > yr:
-        box(c, M, yl, cw, "The Year · a Season per turn, the Rest Phase advances it", year)
+        yl = box(c, M, yl, cw, "The Year · a Season per turn, the Rest Phase advances it", year)
     else:
-        box(c, xr, yr, cw, "The Year · a Season per turn, the Rest Phase advances it", year)
-    footer(c, pw, "Turn Aid")
-    c.showPage()
+        yr = box(c, xr, yr, cw, "The Year · a Season per turn, the Rest Phase advances it", year)
+    return min(yl, yr)
 
 
 # ---------------- 2. Envoy Flow ----------------

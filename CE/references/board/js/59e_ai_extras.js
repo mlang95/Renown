@@ -62,7 +62,7 @@ function aiEmpireExtras(p){const b=p.board,pt=PT(p);pt.holdingActs=pt.holdingAct
   // Studium Generale: the Sovereign effect that suits the seat best, among Domains it isn't Sovereign in
   (b.placed||[]).filter(x=>x.name==="Studium Generale"&&pActive(x)&&!x.fac).forEach(x=>{const id=String(x.id);pt.studiumEffects=pt.studiumEffects||{};if(pt.studiumEffects[id])return;
     const taken=new Set(Object.values(pt.studiumEffects)),w=+aiTemper(p).war||0,doms=aiDoms(p);
-    const sc=d=>d==="Prowess"?(w>=3?2:1)+((b.armies||[]).length?0.5:0):d==="Piety"?((+b.po||0)<=2?2:0.8):d==="Cunning"?(doms.includes("Cunning")?1.5:0.7):1.2+(doms.includes("Industry")?0.3:0);
+    const sc=d=>d==="Prowess"?(w>=3?2:1)+((b.armies||[]).length?0.5:0):d==="Piety"?((+b.po||0)<=2?2:0.8):d==="Cunning"?(doms.includes("Cunning")?1.5:0.7):1.2+(doms.includes("Industry")?0.3:0)+(aiMetroOpen(p,1)?1.5:0);   // Titan of Industry: the way to the Metropolis Renown
     const L=DOMAINS.filter(d=>aiDv(p,d)<SOV&&!taken.has(d)&&(DBOARD[d]||{}).Sovereign).sort((a,c)=>sc(c)-sc(a));if(!L.length)return;const d=L[0];
     pt.studiumEffects[id]=d;if(STANDING_ACT_RE.test(String(DBOARD[d].Sovereign))){pt.standingPending=pt.standingPending||{};pt.standingPending[standingKey({free:true,id})]={due:t};}
     aiNote(p,"Studium Generale → Sovereign "+d);n++;});

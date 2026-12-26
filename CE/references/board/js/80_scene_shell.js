@@ -219,6 +219,7 @@ document.getElementById("hideCombat").onchange=render;
 document.getElementById("search").oninput=renderList;
 
 document.getElementById("ver").textContent=DATA.version;
+if(DATA.draftNote)document.getElementById("draftNote").textContent="Renown v"+DATA.version+" · "+DATA.draftNote;   // Dec 26 2026 (designer): the alpha note
 if(DATA.warnings&&DATA.warnings.length)document.getElementById("assump").innerHTML="<span class='warn'>"+DATA.warnings.join("<br>")+"</span>";
 else document.getElementById("assump").closest("details").remove();
 

@@ -36,7 +36,7 @@ def raw_nodes():
 
 
 BOARD_GAME = os.environ.get("RENOWN_GAME") == "boardgame"
-BG_TRIALS = dict(RENOWN_GOLD_CUTS="1", RENOWN_PAPAL_WALLS="1", RENOWN_PILLAGE_SUMMER="1", RENOWN_PIETY_INDUSTRY="1", RENOWN_CITY_RENOWN="1", RENOWN_TRADE_BORDER="1")   # Dec 25 2026: off by default, being played
+BG_BEFORE = dict(RENOWN_GOLD_CUTS="0", RENOWN_PILLAGE_SUMMER="0", RENOWN_TRADE_BORDER="0", RENOWN_HOLDINGS_DEC25="0", RENOWN_ARCHLAVRA="0", RENOWN_SEMINARY="0", RENOWN_ROOKERY="0")   # the Board Game before Dec 26 2026, when these went live
 CONSTS = {}   # the constants any version's NODES use
 
 
@@ -150,8 +150,7 @@ def main():
     lib, unread, gear_keys = library(R, nodes, gear)
     alias = {k: v for k, v in R.ALIASES.items() if k != v}
     if BOARD_GAME:
-        presets = [["Board Game, as built", nodes], ["Board Game + the trials being played", variant(**BG_TRIALS)],
-                   ["Board Game + the trials + your changes (next run)", variant(**BG_TRIALS, RENOWN_HOLDINGS_DEC25="1", RENOWN_ARCHLAVRA="1", RENOWN_SEMINARY="1")]]
+        presets = [["Board Game, as built", nodes], ["Board Game before Dec 26", variant(**BG_BEFORE)]]
     else:
         short, tier = variant(RENOWN_SHORT_PATHS="1"), variant(RENOWN_GAME="boardgame")
     data = {

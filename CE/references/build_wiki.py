@@ -19,7 +19,7 @@ import renown_data as rd
 INFRA_ON = getattr(rd,"INFRA_ON",True)
 BANDITS_ON = getattr(rd,"BANDIT_OPTIONS",{}).get("bandits",True)
 import wiki_markers as wm
-_VERSION = str(getattr(rd, "VERSION", ""))
+_VERSION = str(getattr(rd, "VERSION", "")); _DRAFT_NOTE = str(getattr(rd, "DRAFT_NOTE", ""))
 
 # ── world lore source: the hand-maintained world.txt book ─────────────────────
 # The Lore section renders whatever is currently in world.txt (parsed by
@@ -589,6 +589,7 @@ def _page_raw(title,body,current=""):
 <button id="theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
 </div>
 <div class="wrap"><nav>{nav(current)}</nav><main>{crumbs(current)}{body}</main></div>
+{f'<footer class="draftnote">{html.escape(_DRAFT_NOTE)}</footer>' if _DRAFT_NOTE else ''}
 <script src="search.js"></script><script src="ui.js"></script>
 <div class="versionstamp">Renown v{_VERSION}</div></body></html>"""
 
@@ -1318,6 +1319,7 @@ code{background:var(--rowline);padding:1px 5px;border-radius:4px;font-size:.9em}
 .pn{padding:8px 14px;border:1px solid var(--line);border-radius:7px;text-decoration:none;color:var(--ink);max-width:46%;border-bottom:1px solid var(--line)!important}
 .pn:hover{border-color:var(--accent);background:var(--hover)}
 .pn.next{margin-left:auto;text-align:right}
+.draftnote{padding:18px 16px 34px;text-align:center;font-family:sans-serif;font-size:12.5px;color:var(--mut)}
 .versionstamp{position:fixed;bottom:8px;right:12px;font-family:sans-serif;font-size:11px;color:var(--mut);opacity:.6;pointer-events:none}
 /* lore (world.txt) */
 h2.wl-group{margin-top:1.6em;text-transform:uppercase;letter-spacing:1px;font-size:15px;color:var(--accent);border-top:1px solid var(--line);padding-top:.8em}

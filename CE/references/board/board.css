@@ -1307,3 +1307,8 @@ body.setup-on #phPill{display:none!important}
 .gd-on{outline:3px solid #f3d38a!important;outline-offset:1px;animation:gdOn 1.4s ease-in-out infinite}@keyframes gdOn{50%{outline-color:#f3d38a55}}
 @media (prefers-reduced-motion:reduce){.gd-on{animation:none}}
 @media(max-width:700px){.guidebox button{min-height:34px;padding:4px 12px;font-size:13px}}
+/* the alpha note (DRAFT_NOTE): the foot of every view, under the panels */
+#draftNote{position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:19;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--panel) 72%,transparent);color:var(--ink);font-size:10.5px;line-height:1.5;white-space:nowrap;pointer-events:none}
+#draftNote:empty{display:none}
+@media(max-width:760px){#draftNote{position:static;transform:none;white-space:normal;text-align:center;padding:10px 12px 110px}}
+@media print{#draftNote{display:none}}

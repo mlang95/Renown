@@ -1312,7 +1312,7 @@ def main():
                       "radar": dict(v.get("radar", {}))} for k, v in ns.get("CULTURES", {}).items()},
         monSummary=dict(ns.get("MONUMENT_SUMMARY", {}) or {}), wonSummary=dict(ns.get("WONDER_SUMMARY", {}) or {}),
         cultureSelf=ns.get("CULTURE_SELF_MADE", "Self-made"), placeNames=pn_payload,
-        warnings=b_warn, version=ns.get("VERSION", "?"), sprites=_spr, efx=efx, atlas=_atlas, showcase=showcase_payload(ns),
+        warnings=b_warn, version=ns.get("VERSION", "?"), draftNote=ns.get("DRAFT_NOTE", ""), sprites=_spr, efx=efx, atlas=_atlas, showcase=showcase_payload(ns),
         kwRules=dict(ns.get("HOLDING_KEYWORDS") or {}),
     )
     if a.other:

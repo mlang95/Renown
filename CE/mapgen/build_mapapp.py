@@ -182,7 +182,7 @@ def terrain_ref(data_dir):
         "tactical": shown(rd.TACTICAL_TERRAIN),
         "tactical_global": shown(list(getattr(rd, "TACTICAL_GLOBAL", []))),
         "movement": getattr(rd, "MOVEMENT_MODIFIERS", {}),
-        "version": str(getattr(rd, "VERSION", "?")),
+        "version": str(getattr(rd, "VERSION", "?")), "note": str(getattr(rd, "DRAFT_NOTE", "")),
         "source": os.path.basename(os.path.abspath(data_dir)),
     }
 

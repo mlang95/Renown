@@ -8,91 +8,99 @@
     0,
     2
    ],
-   "Supply Depot": [
+   "Priory": [
     1,
     2
+   ],
+   "Supply Depot": [
+    1,
+    5
    ],
    "Trade Guild": [
     1,
-    4
+    0
    ],
    "Toxicarium": [
     1,
-    5
-   ],
-   "Priory": [
-    1,
-    0
-   ],
-   "Citadel": [
-    2,
-    2
-   ],
-   "College of Engineering": [
-    2,
-    4
-   ],
-   "Charnel House": [
-    2,
-    5
+    1
    ],
    "Abbey": [
     2,
-    0
-   ],
-   "Tenebrous Oubliette": [
-    3,
     2
    ],
-   "Castle Hall": [
-    3,
-    3
-   ],
-   "Masons' Guild": [
-    3,
-    4
-   ],
-   "Plague Pit": [
-    3,
+   "Citadel": [
+    2,
     5
+   ],
+   "College of Engineering": [
+    2,
+    0
+   ],
+   "Charnel House": [
+    2,
+    1
    ],
    "Monastery": [
     3,
+    2
+   ],
+   "Tenebrous Oubliette": [
+    3,
+    5
+   ],
+   "Castle Hall": [
+    3,
+    4
+   ],
+   "Masons' Guild": [
+    3,
     0
    ],
-   "Fortified Church": [
+   "Plague Pit": [
     3,
     1
    ],
-   "Black Hold": [
+   "Fortified Church": [
+    3,
+    6
+   ],
+   "Absolving Seminary": [
     4,
     2
    ],
-   "Imperial Palace": [
-    4,
-    3
-   ],
-   "Office of Works": [
-    4,
-    4
-   ],
-   "Ossuary Crypt": [
+   "Black Hold": [
     4,
     5
    ],
-   "Papal Palace": [
+   "Imperial Palace": [
+    4,
+    4
+   ],
+   "Office of Works": [
     4,
     0
    ],
-   "Sacristy Redoubt": [
+   "Ossuary Crypt": [
     4,
     1
+   ],
+   "Papal Palace": [
+    4,
+    3
+   ],
+   "Sacristy Redoubt": [
+    4,
+    6
    ]
   },
   "edges": [
    [
     "Priory",
     "Abbey"
+   ],
+   [
+    "Monastery",
+    "Absolving Seminary"
    ],
    [
     "Tenebrous Oubliette",
@@ -169,6 +177,163 @@
    [
     "Quarry",
     "Trade Guild"
+   ]
+  ]
+ },
+ {
+  "title": "Inn",
+  "anchor": "Inn",
+  "mode": "root",
+  "nodes": {
+   "Inn": [
+    0,
+    1
+   ],
+   "Stable": [
+    1,
+    1
+   ],
+   "Toxicarium": [
+    1,
+    2
+   ],
+   "Secret Cellar": [
+    1,
+    3
+   ],
+   "Courier Network": [
+    1,
+    0
+   ],
+   "Saddlery": [
+    2,
+    1
+   ],
+   "Charnel House": [
+    2,
+    2
+   ],
+   "Smuggler's Nook": [
+    2,
+    3
+   ],
+   "Caravanery": [
+    2,
+    0
+   ],
+   "Farriery": [
+    3,
+    1
+   ],
+   "Plague Pit": [
+    3,
+    2
+   ],
+   "Syndicate Hub": [
+    3,
+    3
+   ],
+   "Beacon Towers": [
+    3,
+    0
+   ],
+   "Black Market": [
+    3,
+    4
+   ],
+   "Marshal Tiltyard": [
+    4,
+    1
+   ],
+   "Ossuary Crypt": [
+    4,
+    2
+   ],
+   "Outlaw Rookery": [
+    4,
+    3
+   ],
+   "Outrider Intercept Post": [
+    4,
+    0
+   ],
+   "Thieves' Guild": [
+    4,
+    4
+   ]
+  },
+  "edges": [
+   [
+    "Caravanery",
+    "Beacon Towers"
+   ],
+   [
+    "Smuggler's Nook",
+    "Black Market"
+   ],
+   [
+    "Courier Network",
+    "Caravanery"
+   ],
+   [
+    "Toxicarium",
+    "Charnel House"
+   ],
+   [
+    "Inn",
+    "Courier Network"
+   ],
+   [
+    "Saddlery",
+    "Farriery"
+   ],
+   [
+    "Farriery",
+    "Marshal Tiltyard"
+   ],
+   [
+    "Plague Pit",
+    "Ossuary Crypt"
+   ],
+   [
+    "Syndicate Hub",
+    "Outlaw Rookery"
+   ],
+   [
+    "Beacon Towers",
+    "Outrider Intercept Post"
+   ],
+   [
+    "Charnel House",
+    "Plague Pit"
+   ],
+   [
+    "Stable",
+    "Saddlery"
+   ],
+   [
+    "Inn",
+    "Secret Cellar"
+   ],
+   [
+    "Secret Cellar",
+    "Smuggler's Nook"
+   ],
+   [
+    "Inn",
+    "Stable"
+   ],
+   [
+    "Smuggler's Nook",
+    "Syndicate Hub"
+   ],
+   [
+    "Black Market",
+    "Thieves' Guild"
+   ],
+   [
+    "Inn",
+    "Toxicarium"
    ]
   ]
  },
@@ -330,6 +495,304 @@
   ]
  },
  {
+  "title": "Courtyard",
+  "anchor": "Courtyard",
+  "mode": "root",
+  "nodes": {
+   "Courtyard": [
+    0,
+    2
+   ],
+   "Market Square": [
+    1,
+    2
+   ],
+   "Episcopal Court": [
+    1,
+    3
+   ],
+   "Coliseum": [
+    1,
+    0
+   ],
+   "Jester's Court": [
+    1,
+    1
+   ],
+   "Court Artists": [
+    2,
+    2
+   ],
+   "Interrogation Chambers": [
+    2,
+    3
+   ],
+   "Grand Tournament": [
+    2,
+    0
+   ],
+   "Bell Tower": [
+    2,
+    1
+   ],
+   "Esteemed Bank": [
+    3,
+    2
+   ],
+   "Execution Dock": [
+    3,
+    3
+   ],
+   "List Yard": [
+    3,
+    0
+   ],
+   "Embassy": [
+    3,
+    1
+   ],
+   "Aristocratic Court": [
+    4,
+    2
+   ],
+   "Concordant Archlavra": [
+    4,
+    3
+   ],
+   "Inquisitorial Palace": [
+    4,
+    4
+   ],
+   "Royal Pavilion": [
+    4,
+    0
+   ],
+   "Senate Hall": [
+    4,
+    1
+   ]
+  },
+  "edges": [
+   [
+    "Esteemed Bank",
+    "Aristocratic Court"
+   ],
+   [
+    "Jester's Court",
+    "Bell Tower"
+   ],
+   [
+    "Courtyard",
+    "Coliseum"
+   ],
+   [
+    "Execution Dock",
+    "Concordant Archlavra"
+   ],
+   [
+    "Market Square",
+    "Court Artists"
+   ],
+   [
+    "Bell Tower",
+    "Embassy"
+   ],
+   [
+    "Courtyard",
+    "Episcopal Court"
+   ],
+   [
+    "Court Artists",
+    "Esteemed Bank"
+   ],
+   [
+    "Interrogation Chambers",
+    "Execution Dock"
+   ],
+   [
+    "Coliseum",
+    "Grand Tournament"
+   ],
+   [
+    "Execution Dock",
+    "Inquisitorial Palace"
+   ],
+   [
+    "Episcopal Court",
+    "Interrogation Chambers"
+   ],
+   [
+    "Courtyard",
+    "Jester's Court"
+   ],
+   [
+    "Grand Tournament",
+    "List Yard"
+   ],
+   [
+    "Courtyard",
+    "Market Square"
+   ],
+   [
+    "List Yard",
+    "Royal Pavilion"
+   ],
+   [
+    "Embassy",
+    "Senate Hall"
+   ]
+  ]
+ },
+ {
+  "title": "Fishmongery",
+  "anchor": "Fishmongery",
+  "mode": "root",
+  "nodes": {
+   "Fishmongery": [
+    0,
+    2
+   ],
+   "Priory": [
+    1,
+    2
+   ],
+   "Shipyard": [
+    1,
+    3
+   ],
+   "Fish Weir": [
+    1,
+    0
+   ],
+   "False Lights": [
+    1,
+    1
+   ],
+   "Abbey": [
+    2,
+    2
+   ],
+   "Ropewalk": [
+    2,
+    3
+   ],
+   "Cooperage": [
+    2,
+    0
+   ],
+   "Corsair Haven": [
+    2,
+    1
+   ],
+   "Monastery": [
+    3,
+    2
+   ],
+   "Sail Loft": [
+    3,
+    3
+   ],
+   "Emporium": [
+    3,
+    0
+   ],
+   "Black Market": [
+    3,
+    1
+   ],
+   "Absolving Seminary": [
+    4,
+    2
+   ],
+   "Fleet Anchorage": [
+    4,
+    3
+   ],
+   "Papal Palace": [
+    4,
+    4
+   ],
+   "Port Authority": [
+    4,
+    0
+   ],
+   "Thieves' Guild": [
+    4,
+    1
+   ]
+  },
+  "edges": [
+   [
+    "Priory",
+    "Abbey"
+   ],
+   [
+    "Monastery",
+    "Absolving Seminary"
+   ],
+   [
+    "Corsair Haven",
+    "Black Market"
+   ],
+   [
+    "Fish Weir",
+    "Cooperage"
+   ],
+   [
+    "False Lights",
+    "Corsair Haven"
+   ],
+   [
+    "Cooperage",
+    "Emporium"
+   ],
+   [
+    "Fishmongery",
+    "False Lights"
+   ],
+   [
+    "Fishmongery",
+    "Fish Weir"
+   ],
+   [
+    "Sail Loft",
+    "Fleet Anchorage"
+   ],
+   [
+    "Abbey",
+    "Monastery"
+   ],
+   [
+    "Monastery",
+    "Papal Palace"
+   ],
+   [
+    "Emporium",
+    "Port Authority"
+   ],
+   [
+    "Fishmongery",
+    "Priory"
+   ],
+   [
+    "Shipyard",
+    "Ropewalk"
+   ],
+   [
+    "Ropewalk",
+    "Sail Loft"
+   ],
+   [
+    "Fishmongery",
+    "Shipyard"
+   ],
+   [
+    "Black Market",
+    "Thieves' Guild"
+   ]
+  ]
+ },
+ {
   "title": "Pasture",
   "anchor": "Animal Husbandry",
   "mode": "root",
@@ -471,429 +934,6 @@
   ]
  },
  {
-  "title": "Courtyard",
-  "anchor": "Courtyard",
-  "mode": "root",
-  "nodes": {
-   "Courtyard": [
-    0,
-    1
-   ],
-   "Market Square": [
-    1,
-    1
-   ],
-   "Episcopal Court": [
-    1,
-    2
-   ],
-   "Coliseum": [
-    1,
-    3
-   ],
-   "Jester's Court": [
-    1,
-    0
-   ],
-   "Court Artists": [
-    2,
-    1
-   ],
-   "Interrogation Chambers": [
-    2,
-    2
-   ],
-   "Grand Tournament": [
-    2,
-    3
-   ],
-   "Bell Tower": [
-    2,
-    0
-   ],
-   "Esteemed Bank": [
-    3,
-    1
-   ],
-   "Execution Dock": [
-    3,
-    2
-   ],
-   "List Yard": [
-    3,
-    3
-   ],
-   "Embassy": [
-    3,
-    0
-   ],
-   "Aristocratic Court": [
-    4,
-    1
-   ],
-   "Inquisitorial Palace": [
-    4,
-    2
-   ],
-   "Royal Pavilion": [
-    4,
-    3
-   ],
-   "Senate Hall": [
-    4,
-    0
-   ]
-  },
-  "edges": [
-   [
-    "Esteemed Bank",
-    "Aristocratic Court"
-   ],
-   [
-    "Jester's Court",
-    "Bell Tower"
-   ],
-   [
-    "Courtyard",
-    "Coliseum"
-   ],
-   [
-    "Market Square",
-    "Court Artists"
-   ],
-   [
-    "Bell Tower",
-    "Embassy"
-   ],
-   [
-    "Courtyard",
-    "Episcopal Court"
-   ],
-   [
-    "Court Artists",
-    "Esteemed Bank"
-   ],
-   [
-    "Interrogation Chambers",
-    "Execution Dock"
-   ],
-   [
-    "Coliseum",
-    "Grand Tournament"
-   ],
-   [
-    "Execution Dock",
-    "Inquisitorial Palace"
-   ],
-   [
-    "Episcopal Court",
-    "Interrogation Chambers"
-   ],
-   [
-    "Courtyard",
-    "Jester's Court"
-   ],
-   [
-    "Grand Tournament",
-    "List Yard"
-   ],
-   [
-    "Courtyard",
-    "Market Square"
-   ],
-   [
-    "List Yard",
-    "Royal Pavilion"
-   ],
-   [
-    "Embassy",
-    "Senate Hall"
-   ]
-  ]
- },
- {
-  "title": "Fishmongery",
-  "anchor": "Fishmongery",
-  "mode": "root",
-  "nodes": {
-   "Fishmongery": [
-    0,
-    1
-   ],
-   "Shipyard": [
-    1,
-    1
-   ],
-   "Priory": [
-    1,
-    2
-   ],
-   "Fish Weir": [
-    1,
-    3
-   ],
-   "False Lights": [
-    1,
-    0
-   ],
-   "Ropewalk": [
-    2,
-    1
-   ],
-   "Abbey": [
-    2,
-    2
-   ],
-   "Cooperage": [
-    2,
-    3
-   ],
-   "Corsair Haven": [
-    2,
-    0
-   ],
-   "Sail Loft": [
-    3,
-    1
-   ],
-   "Monastery": [
-    3,
-    2
-   ],
-   "Emporium": [
-    3,
-    3
-   ],
-   "Black Market": [
-    3,
-    0
-   ],
-   "Fleet Anchorage": [
-    4,
-    1
-   ],
-   "Papal Palace": [
-    4,
-    2
-   ],
-   "Port Authority": [
-    4,
-    3
-   ],
-   "Thieves' Guild": [
-    4,
-    0
-   ]
-  },
-  "edges": [
-   [
-    "Priory",
-    "Abbey"
-   ],
-   [
-    "Corsair Haven",
-    "Black Market"
-   ],
-   [
-    "Fish Weir",
-    "Cooperage"
-   ],
-   [
-    "False Lights",
-    "Corsair Haven"
-   ],
-   [
-    "Cooperage",
-    "Emporium"
-   ],
-   [
-    "Fishmongery",
-    "False Lights"
-   ],
-   [
-    "Fishmongery",
-    "Fish Weir"
-   ],
-   [
-    "Sail Loft",
-    "Fleet Anchorage"
-   ],
-   [
-    "Abbey",
-    "Monastery"
-   ],
-   [
-    "Monastery",
-    "Papal Palace"
-   ],
-   [
-    "Emporium",
-    "Port Authority"
-   ],
-   [
-    "Fishmongery",
-    "Priory"
-   ],
-   [
-    "Shipyard",
-    "Ropewalk"
-   ],
-   [
-    "Ropewalk",
-    "Sail Loft"
-   ],
-   [
-    "Fishmongery",
-    "Shipyard"
-   ],
-   [
-    "Black Market",
-    "Thieves' Guild"
-   ]
-  ]
- },
- {
-  "title": "Inn",
-  "anchor": "Inn",
-  "mode": "root",
-  "nodes": {
-   "Inn": [
-    0,
-    1
-   ],
-   "Stable": [
-    1,
-    1
-   ],
-   "Toxicarium": [
-    1,
-    2
-   ],
-   "Courier Network": [
-    1,
-    3
-   ],
-   "Secret Cellar": [
-    1,
-    0
-   ],
-   "Saddlery": [
-    2,
-    1
-   ],
-   "Charnel House": [
-    2,
-    2
-   ],
-   "Caravanery": [
-    2,
-    3
-   ],
-   "Smuggler's Nook": [
-    2,
-    0
-   ],
-   "Farriery": [
-    3,
-    1
-   ],
-   "Plague Pit": [
-    3,
-    2
-   ],
-   "Beacon Towers": [
-    3,
-    3
-   ],
-   "Black Market": [
-    3,
-    0
-   ],
-   "Marshal Tiltyard": [
-    4,
-    1
-   ],
-   "Ossuary Crypt": [
-    4,
-    2
-   ],
-   "Outrider Intercept Post": [
-    4,
-    3
-   ],
-   "Thieves' Guild": [
-    4,
-    0
-   ]
-  },
-  "edges": [
-   [
-    "Caravanery",
-    "Beacon Towers"
-   ],
-   [
-    "Smuggler's Nook",
-    "Black Market"
-   ],
-   [
-    "Courier Network",
-    "Caravanery"
-   ],
-   [
-    "Toxicarium",
-    "Charnel House"
-   ],
-   [
-    "Inn",
-    "Courier Network"
-   ],
-   [
-    "Saddlery",
-    "Farriery"
-   ],
-   [
-    "Farriery",
-    "Marshal Tiltyard"
-   ],
-   [
-    "Plague Pit",
-    "Ossuary Crypt"
-   ],
-   [
-    "Beacon Towers",
-    "Outrider Intercept Post"
-   ],
-   [
-    "Charnel House",
-    "Plague Pit"
-   ],
-   [
-    "Stable",
-    "Saddlery"
-   ],
-   [
-    "Inn",
-    "Secret Cellar"
-   ],
-   [
-    "Secret Cellar",
-    "Smuggler's Nook"
-   ],
-   [
-    "Inn",
-    "Stable"
-   ],
-   [
-    "Black Market",
-    "Thieves' Guild"
-   ],
-   [
-    "Inn",
-    "Toxicarium"
-   ]
-  ]
- },
- {
   "title": "Chandlery",
   "anchor": "Chandlery",
   "mode": "root",
@@ -902,11 +942,11 @@
     0,
     1
    ],
-   "Reliquary": [
+   "Episcopal Court": [
     1,
     1
    ],
-   "Episcopal Court": [
+   "Reliquary": [
     1,
     2
    ],
@@ -914,11 +954,11 @@
     1,
     0
    ],
-   "Pilgrimage Site": [
+   "Interrogation Chambers": [
     2,
     1
    ],
-   "Interrogation Chambers": [
+   "Pilgrimage Site": [
     2,
     2
    ],
@@ -926,11 +966,11 @@
     2,
     0
    ],
-   "Unforgotten Shrine": [
+   "Execution Dock": [
     3,
     1
    ],
-   "Execution Dock": [
+   "Unforgotten Shrine": [
     3,
     2
    ],
@@ -938,13 +978,17 @@
     3,
     0
    ],
-   "Exalted Basilica": [
+   "Concordant Archlavra": [
     4,
     1
    ],
-   "Inquisitorial Palace": [
+   "Exalted Basilica": [
     4,
     2
+   ],
+   "Inquisitorial Palace": [
+    4,
+    3
    ],
    "Preceptory of the Knight's Templar": [
     4,
@@ -955,6 +999,10 @@
    [
     "Chandlery",
     "Apothecary"
+   ],
+   [
+    "Execution Dock",
+    "Concordant Archlavra"
    ],
    [
     "Chandlery",

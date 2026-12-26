@@ -951,3 +951,50 @@ Designer pasted an editor export: "Copy these changes in to the next run, also".
 - AI (Claude's weights, `59zzzz…_ai_rookery.js`, only for a seat holding either): picks what to Raze (a Monument about to finish or standing at the end, any Monument, an enemy's arms, income; the leader first). On Ithiss' and Vorghith's Monument lists.
 - Checks on `sb_rook1`: rooktest 32, semtest3 37, archtest 33, holdtest 7, wavetest 5, wire_test 129 and 59, no failures; parity 43,283 and 43,395, 0 differences; check-rules 0 both; trials off = 553682814 and 388523938.
 - Next, once `big_sem3_bg` is done: a short game check, then the same 420 games.
+
+### Dec 26, the designer's toggle decisions (dev only, not published)
+- On in the Board Game, now the defaults in `renown_data_boardgame.py` (set the switch to 0 for the old rule): Trade route, gold cuts, Summer Pillage, the seven Holding texts, Papal Palace Siege Timer +4, Concordant Archlavra, Absolving Seminary, Syndicate Hub / Outlaw Rookery. 35 Monuments.
+- Supreme Hierophant's Industry action stays off ("feels more like a reverse engineered solution"), so its Public Order floor of 0 is back. Longer Zenith: "def no"; its switch and run are removed.
+- 3 Cities Renown replaced by a **Metropolis Renown**, trial `RENOWN_METROPOLIS=1`, off by default: "Expand your capital to a Metropolis. Only the first player to complete it scores it." First-only is Claude's choice, as with the 3 Cities.
+- Recorded games, with the AI not aiming for it: a Metropolis in 56-57% of games, median turn 26, two or more in 18-20%. Of players who reach Sovereign Industry but not first, 50-56% built one and 24-28% were first in the game to. Rescoring `big_even_bg` / `big_sem3_bg`: Sovereign Industry wins 0.92 to 1.02 / 0.95 to 1.06 (3 Cities gave 0.95 / 0.96), Cunning 1.01 to 0.96 / 0.95; winners change in about 50 of 420 games. Studium Generale's borrowed Titan of Industry also gets there: 61 of 125 owners built one, 16 of them without 10 Industry of their own.
+- AI (Claude's weights, `AI_METRO`): prices the capital's Expand, Titan of Industry and the Studium's Titan effect while the Renown is still open.
+- Checks on `sb_met1`: old switches give the same games as before in both (-925279410, -1679047284); parity 43,395 and 43,283, 0 differences; check-rules 0 both; wire_test, metrotest 19, holdtest 7, wavetest 5 pass; semtest3 37, rooktest 32, archtest 33 pass on `sb_met1pi` (those three need the floor off).
+
+### Dec 26, `big_sem3_bg`: Absolving Seminary's final text (420 games, 0 errors) against `big_even_bg`
+- Built in 193 games, turn 18.4. Same seats with and without it: wins 0.80 / 0.80 (+-0.20), Renown 5.88 / 5.87, Monuments 4.54 / 4.61. Against like seats -0.33 (-0.48 to -0.18), the weakest Monument.
+- It does what it says: Doubt from actions on others after turn 16 fell 63.7 to 55.4 a game; owners took 21.2 / 20.3 and hold slightly lower Public Order (4.5 / 4.2). 9.2 Send Disciples an owner (2.3 at 2 players, 11.9 at 6); 21% of owners never triggered it.
+- The rest of the table: Renown 5.99 / 6.00, Monuments 4.43 / 4.46. Sovereign wins Industry 0.96, Prowess 1.22, Cunning 0.98, Piety 0.84 to 0.78 (-0.11 to +0.01). Archlavra 202 games, -0.11 (-0.28 to +0.06).
+- **Started: `big_dec26_bg`**, the same 420 games on the new defaults with the Metropolis Renown on. Three things differ from `big_sem3_bg` at once: Rookery line, Hierophant's floor back, Metropolis in place of 3 Cities.
+
+### Dec 26, alpha note on every output
+- `DRAFT_NOTE` in both data files; printed by md_to_docx (rulebook footer), display_pdf (`install_note`, every PDF), build_wiki, the board, the map maker, the world book (PDF and Word), CONTENTS.txt. `lobby.html` has its own copy.
+- Turn Aid page fixed: The Year box ran off the bottom in both games; the page now shrinks its text until it fits.
+
+### Dec 26, Metropolis Renown open to everyone, War Weariness in How to Win (designer; dev only, not published)
+- Designer: "Anyone can build a metropolis & gain renown default on". `EDICTS["Metropolis"]`: "Expand your capital to a Metropolis. Each player may score it once." `RENOWN_METROPOLIS` is 1 by default. It stays with its builder if the capital is Captured, and the captor scores nothing.
+- The rulebook said every other achievement is for the first player only, which was already wrong for Merchant King; it now names Merchant King and Metropolis as scoring for every player.
+- `edictWatch` (50_battle.js) no longer lets `EDICT_UNIQUE=1` (set by build_all_CE.bat) close a repeatable held Renown after its first scorer. Only Metropolis was affected: Paragon, Monumentalist and Wonderworker have their own rule, Merchant King and Overlord score by another path (edtest.js, 9 checks with EDICT_UNIQUE on).
+- AI (Claude's weights): no more racing (`behind` removed), `sov` 0.4 to 0.6 (648 of 1,360 Sovereign Industry seats built one without aiming for it).
+- How to Win: "Each player with War Weariness has Renown -1", both games (designer: "yes to war weariness").
+- Checks on `sb_met2`: metrotest2 20 (also with EDICT_UNIQUE on), wire_test 129 and 59, holdtest 7, wavetest 5, semtest3 swap 37, rooktest 32, archtest 33 (these three on `sb_met2pi`), no failures; parity 43,395 and 43,283, 0 differences; check-rules 0 both; old switches give the same games as `sb_metoff1` in both.
+- `big_dec26_bg` (first-only) stopped at 228 games by Claude; not a result. **Started: `big_metro_bg`**, the same 420 games as `big_sem3_bg`.
+
+### Dec 26, idea, not built: Rebellious also costs Renown -1 until next Spring (designer: "I'm wondering if")
+- Rescored `big_even_bg` / `big_sem3_bg`, the AI not reacting. At -10 some time in the last Year: 30% / 28% of players, winners change in 44 / 48 of 420, a winner is hit in 80 / 82. Sovereign wins: Piety 0.86 to 0.93 / 0.80 to 0.86, Prowess 1.14 to 1.12 / 1.18 to 1.15, Cunning 1.01 to 0.99 both, Industry level.
+- Only while at -10 (as War Weariness works): 20% / 18% of players, winners change in 25 / 30, Piety +0.02.
+- A penalty that ends in Spring reaches the final score only from the last Year. About 40% of those at -10 at the end also have War Weariness, so they'd lose 2.
+### Dec 26, `big_metro_bg`: the new Board Game defaults (420 games, 0 errors) against `big_sem3_bg`, same seeds
+Three rules differ at once: Metropolis Renown (every player) for 3 Cities, the Hub / Rookery line, Supreme Hierophant's floor for its Industry action. The AI also aims for a Metropolis.
+- Metropolis Renown scored by 809 of 1,680 players (48%), median turn 23 (quartiles 18 and 26); at least one in 89% of games, two or more in 60%. By 801 of 1,024 Sovereign Industry players (78%), 469 of them not the first there; 9 by Studium Generale owners without it.
+- Sovereign wins: Industry 0.96 to 1.17 (+0.09 to +0.33), Prowess 1.22 to 1.16, Cunning 0.98 to 0.93, Piety 0.78 to 0.68 (-0.23 to +0.01). Players reaching Sovereign Industry 41% to 61%, Prowess 58 to 47, Cunning 57 to 46, Piety 43 to 45. Renown a player 6.00 to 6.57, Monuments 4.46 to 4.47.
+- Same games rescored without it: Industry 1.02, Prowess 1.17, Cunning 1.07, Piety 0.71 (with it 1.15 / 1.15 / 0.97 / 0.66); winners differ in 67 games.
+- Cultures the AI never takes into Industry (Belvareth, Cailendroffs, Shassolin, Vorghith): 0.89 to 0.65 (-0.41 to -0.07). Cultures that moved into it: 1.03 to 1.17 (+0.03 to +0.26). Already in it: 1.07 to 1.05.
+- Rookery line: Syndicate Hub 174 seats, Outlaw Rookery 123, level with like seats (-0.01, -0.27 to +0.29). Razes 29 to 725 in all, 358 from the Rookery's Winter Raze.
+- Absolving Seminary, both runs together: -0.21 (-0.35 to -0.06). Vehmic Court -0.29, Advanced Blast Furnace -0.31.
+- Rebellious idea rescored here: at -10 in the last Year 16% of players (was 28-30%), winners change in 28-30 of 420, Piety +0.04, the others -0.01. The earlier figures came from games with the Hierophant's Industry action on.
+- Cities are win-more, not a route: 4 or more Cities (Metropolis included) at the end 329 players (20%), median turn 29, already +2.27 Renown on their rivals the turn before; those behind when they get there win 0.31 (anyone behind at turn 28: 0.23). 3 Cities: +1.65, behind 0.48. Metropolis scorers are level with their rivals the turn before (+0.09), and those behind win 0.86. Overlord +3.22 and Merchant King +1.22 also go to players already ahead.
+
+### Dec 26, v0.5.0.12: everything since v0.5.0.11 to alpha (designer: "commit this all to alpha")
+- The Trained AI's `wPro` 0.3 (r4) is now in both data files: the release board plays the same game with its own weights as the tested board did with `variants_trained_r4.json`.
+- Built with the switches of build_all_CE.bat. wire_test 129 and 59, metrotest2 20, holdtest 7, wavetest 5, edtest 9, no failures; parity 43,395 and 43,283, 0 differences; check-rules 0 both. The new server opens a copy of the public server's saved games and adds the game column.
+- `rel_rpg`: 42 full RPG games (3 and 5 players, 40 turns) on the new Standing prices, 0 errors, none stuck. Sovereign wins Prowess 1.42 (94 seats), Cunning 1.24 (97), Industry 0.60 (69), Piety 0.53 (76); too few games to act on, but Industry and Piety look low in the RPG.

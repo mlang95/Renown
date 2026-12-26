@@ -28,9 +28,9 @@ import docx_tables as dt
 import rule_numbers as rn
 try:
     import renown_data as _rd
-    VERSION = str(getattr(_rd, "VERSION", ""))
+    VERSION = str(getattr(_rd, "VERSION", "")); DRAFT_NOTE = str(getattr(_rd, "DRAFT_NOTE", ""))
 except Exception:
-    VERSION = ""
+    VERSION = ""; DRAFT_NOTE = ""
 
 FONT = "EB Garamond"
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -166,7 +166,7 @@ def _footers(doc):
         p = section.footer.paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         xml = (f'<w:r><w:rPr><w:rFonts w:ascii="{FONT}" w:hAnsi="{FONT}"/><w:sz w:val="16"/></w:rPr>'
-               f'<w:t xml:space="preserve">Renown v{VERSION}   \u00b7   Page </w:t></w:r>')
+               f'<w:t xml:space="preserve">Renown v{VERSION}   \u00b7   {DRAFT_NOTE + "   " + chr(0xb7) + "   " if DRAFT_NOTE else ""}Page </w:t></w:r>')
         def fld(instr):
             rpr = f'<w:rPr><w:rFonts w:ascii="{FONT}" w:hAnsi="{FONT}"/><w:sz w:val="16"/></w:rPr>'
             return (f'<w:r>{rpr}<w:fldChar w:fldCharType="begin"/></w:r><w:r>{rpr}<w:instrText xml:space="preserve"> {instr} </w:instrText></w:r>'

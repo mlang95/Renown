@@ -26,7 +26,8 @@ function aiStandClause(p,X,t,dom,tier){const S=aiStandCfg(),C=aiHardCfg(),B=aiBW
   if(/^Perform endorsed (Build|Settle|Expand)$/i.test(t))return {r:+C[{b:"stdIndR",s:"stdIndEa",e:"stdIndS"}[t.slice(17,18).toLowerCase()]]||0};
   if(/^Max Settlements \+\d+$/i.test(t))return {r:+C.stdIndE||0};
   if(/^Max Armies \+\d+$/i.test(t))return {r:+C.stdProE||0};
-  if(/^Your capital may Expand to a Metropolis$|^In addition, may use the Sacred War action$|^A player gains this Doubt from only one /i.test(t))return {};
+  if(/^Your capital may Expand to a Metropolis$/i.test(t))return {r:aiMetroOpen(p)?+AI_METRO.sov:0};   // the Renown for a Metropolis, while it can still be had
+  if(/^In addition, may use the Sacred War action$|^A player gains this Doubt from only one /i.test(t))return {};
   if((m=/^Intrigue Phase: Authority \+(\d+) on one of your Prowess Envoys$/i.exec(t)))return {r:(+C.stdProR||0)*wf};
   if(/^Intrigue Phase: target an Envoy and a player with a lower Cunning value/i.test(t))return {r:(+C.stdCunCC||0)*cf};
   if(/^Players may not Oppose your Industry Envoys if your Prowess value is higher$/i.test(t))return {g:B.wEnvoyPower*low("Prowess").length/Math.max(1,X.rivals.length)};

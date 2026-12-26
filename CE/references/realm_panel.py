@@ -8,7 +8,7 @@
 # Names, numbers and texts come from renown_data; the steps from RULES_push_simple.md (rules_extract).
 # Usage:  python realm_panel.py [out-stem]      (default: cards/realm_panel)
 import os, re, sys
-import display_pdf; display_pdf.install()
+import display_pdf; display_pdf.install(); display_pdf.install_note(11)
 from display_pdf import D as _D
 from reportlab.pdfgen import canvas
 from reportlab.lib.colors import HexColor, Color

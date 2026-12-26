@@ -1396,6 +1396,7 @@ function foundedCities(p){return (p.board.settlements||[]).filter(s=>s.stl!=null
 function edictHeld(name,b){const e=EDICTS[name]||{};
   if(e.type==="Standing")return DOMAINS.filter(d=>((b.domains||{})[d]||0)>=SOV);
   if(+e.cities>0){const p=playerOfBoard(b);return p&&foundedCities(p).length>=+e.cities?[""]:null;}   // City Founder (trial, Dec 25 2026)
+  if(e.capital_tier){const s=(b.settlements||[]).find(s=>s.capital);return s&&s.tier===e.capital_tier?[""]:null;}   // Metropolis (Dec 26 2026, designer): your own capital, finished; every player may score it once
   if(/monument/i.test(name))return withBoard(b,()=>[...new Set(S.placed.filter(q=>!q.fac&&pActive(q)&&R[q.name]&&R[q.name].monument).map(q=>q.name))]);   // completed by you (a Heritage's starting piece isn't)
   if(/wonder/i.test(name))return Object.keys(b.wonders||{}).filter(n=>b.wonders[n]&&!((b.itimer||{})[n]>0)&&!(b.facInfra||[]).includes(n));
   return null;}
@@ -1454,14 +1455,13 @@ function poModBy(p,k){if(!p)return null;const pid=String(p.id);
   if(k==="Mounting Panic")return realmTimers().filter(t=>t.kind==="siege"&&String(t.tp)===pid&&t.by!=null).map(t=>({pid:String(t.by),kind:"war"}));
   if(k==="State of Alarm"||k==="War Weariness")return D.players.filter(q=>!sameP(q,p)&&effPair(pid,q.id).war).map(q=>({pid:String(q.id),kind:"war"}));
   return null;}
-// held Edicts (every save): the first held Domain / Monument / Wonder goes pending; with EDICT_UNIQUE (build_all_CE.bat
-// toggle) one another player already completed this Edict with is skipped
+// held Edicts (every save): a held Domain / Monument / Wonder / Metropolis goes pending; who may still score it: "per", else "unique" (edictClosed)
 function edictTaken(b,name,l){return ((b.edictLog||{})[name]||[]).includes(l)||edictIsPending(b,name,l);}
 function edictWatch(){const P=D.players||[];P.forEach(p=>{const b=p.board;if(!b)return;
   EDICT_NAMES.forEach(name=>{if(edictClosed(b,name))return;const held=edictHeld(name,b);if(!held)return;
     const per=edictPer(name);
     if(per){held.forEach(l=>{if(edictTaken(b,name,l)||edictSpent(name,l))return;if(per==="first"&&P.some(q=>q.board&&q.board!==b&&((q.board.edictLog||{})[name]||[]).includes(l)))return;edictPend(b,name,l);});return;}
-    const l=held.find(l=>!(RC.EDICT_UNIQUE&&!(EDICTS[name]||{}).unique&&P.some(q=>q.board&&edictTaken(q.board,name,l))));if(l!=null)edictPend(b,name,l);});});}
+    if(held.length)edictPend(b,name,held[0]);});});}   // Dec 26 2026: a held one that isn't "unique" (Metropolis) scores for every player, whatever EDICT_UNIQUE says
 // Rest Phase: pending Edicts are added, Renown +1 each (EDICT_RENOWN), and announced
 function checkEdicts(){edictWatch();const news=[];
   // a race (unique, or a "first" Domain / Wonder) two or more players complete this turn: no one scores it, and it's spent

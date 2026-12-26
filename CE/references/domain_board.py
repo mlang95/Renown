@@ -6,6 +6,7 @@
 # Data-driven from renown_data. Usage: python domain_board.py [out.pdf]
 import sys, os
 import display_pdf; display_pdf.install()   # NAME_DISPLAY on every drawn/measured string (before reportlab imports)
+display_pdf.install_note(4)
 from display_pdf import D as _D
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import letter, landscape
