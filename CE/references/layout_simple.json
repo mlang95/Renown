@@ -381,6 +381,51 @@
   ]
  },
  {
+  "title": "Condotta House",
+  "anchor": "Condotta House",
+  "mode": "chain",
+  "nodes": {
+   "Moot Hill": [
+    0,
+    0
+   ],
+   "Great Hall": [
+    1,
+    0
+   ],
+   "War Hall": [
+    2,
+    0
+   ],
+   "Paymaster's Hall": [
+    3,
+    0
+   ],
+   "Condotta House": [
+    4,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "Paymaster's Hall",
+    "Condotta House"
+   ],
+   [
+    "Moot Hill",
+    "Great Hall"
+   ],
+   [
+    "War Hall",
+    "Paymaster's Hall"
+   ],
+   [
+    "Great Hall",
+    "War Hall"
+   ]
+  ]
+ },
+ {
   "title": "Court Armory",
   "anchor": "Court Armoury",
   "mode": "chain",
@@ -750,6 +795,51 @@
   ]
  },
  {
+  "title": "Pardoner's Hall",
+  "anchor": "Pardoner's Hall",
+  "mode": "chain",
+  "nodes": {
+   "Moot Hill": [
+    0,
+    0
+   ],
+   "Assize Court": [
+    1,
+    0
+   ],
+   "Star Chamber": [
+    2,
+    0
+   ],
+   "Relic Market": [
+    3,
+    0
+   ],
+   "Pardoner's Hall": [
+    4,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "Moot Hill",
+    "Assize Court"
+   ],
+   [
+    "Relic Market",
+    "Pardoner's Hall"
+   ],
+   [
+    "Star Chamber",
+    "Relic Market"
+   ],
+   [
+    "Assize Court",
+    "Star Chamber"
+   ]
+  ]
+ },
+ {
   "title": "Lapidary House",
   "anchor": "Polish House",
   "mode": "chain",
@@ -852,6 +942,51 @@
    [
     "Emporium",
     "Port Authority"
+   ]
+  ]
+ },
+ {
+  "title": "Prince-Bishopric",
+  "anchor": "Prince-Bishopric",
+  "mode": "chain",
+  "nodes": {
+   "Moot Hill": [
+    0,
+    0
+   ],
+   "Great Hall": [
+    1,
+    0
+   ],
+   "War Hall": [
+    2,
+    0
+   ],
+   "Bishop's Mint": [
+    3,
+    0
+   ],
+   "Prince-Bishopric": [
+    4,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "War Hall",
+    "Bishop's Mint"
+   ],
+   [
+    "Moot Hill",
+    "Great Hall"
+   ],
+   [
+    "Bishop's Mint",
+    "Prince-Bishopric"
+   ],
+   [
+    "Great Hall",
+    "War Hall"
    ]
   ]
  },
@@ -1320,6 +1455,195 @@
   ]
  },
  {
+  "title": "Vehmic Court",
+  "anchor": "Vehmic Court",
+  "mode": "chain",
+  "nodes": {
+   "Moot Hill": [
+    0,
+    0
+   ],
+   "Assize Court": [
+    1,
+    0
+   ],
+   "Star Chamber": [
+    2,
+    0
+   ],
+   "Shire Hall": [
+    3,
+    0
+   ],
+   "Vehmic Court": [
+    4,
+    0
+   ]
+  },
+  "edges": [
+   [
+    "Moot Hill",
+    "Assize Court"
+   ],
+   [
+    "Star Chamber",
+    "Shire Hall"
+   ],
+   [
+    "Assize Court",
+    "Star Chamber"
+   ],
+   [
+    "Shire Hall",
+    "Vehmic Court"
+   ]
+  ]
+ },
+ {
+  "title": "Absolving Seminary × Papal Palace",
+  "anchor": [
+   "Absolving Seminary",
+   "Papal Palace"
+  ],
+  "mode": "chain",
+  "nodes": {
+   "Quarry": [
+    0,
+    0
+   ],
+   "Fishmongery": [
+    0,
+    1
+   ],
+   "Masonry": [
+    1,
+    0
+   ],
+   "Stew Pond": [
+    1,
+    1
+   ],
+   "Priory": [
+    2,
+    0
+   ],
+   "Abbey": [
+    3,
+    0
+   ],
+   "Monastery": [
+    4,
+    0
+   ],
+   "Absolving Seminary": [
+    5,
+    0
+   ],
+   "Papal Palace": [
+    5,
+    2
+   ]
+  },
+  "edges": [
+   [
+    "Priory",
+    "Abbey"
+   ],
+   [
+    "Monastery",
+    "Absolving Seminary"
+   ],
+   [
+    "Quarry",
+    "Masonry"
+   ],
+   [
+    "Abbey",
+    "Monastery"
+   ],
+   [
+    "Monastery",
+    "Papal Palace"
+   ],
+   [
+    "Masonry",
+    "Priory"
+   ],
+   [
+    "Stew Pond",
+    "Priory"
+   ],
+   [
+    "Fishmongery",
+    "Stew Pond"
+   ]
+  ]
+ },
+ {
+  "title": "Concordant Archlavra × Inquisitorial Palace",
+  "anchor": [
+   "Concordant Archlavra",
+   "Inquisitorial Palace"
+  ],
+  "mode": "chain",
+  "nodes": {
+   "Courtyard": [
+    0,
+    0
+   ],
+   "Market Square": [
+    1,
+    0
+   ],
+   "Episcopal Court": [
+    2,
+    0
+   ],
+   "Interrogation Chambers": [
+    3,
+    0
+   ],
+   "Execution Dock": [
+    4,
+    0
+   ],
+   "Concordant Archlavra": [
+    5,
+    0
+   ],
+   "Inquisitorial Palace": [
+    5,
+    1
+   ]
+  },
+  "edges": [
+   [
+    "Execution Dock",
+    "Concordant Archlavra"
+   ],
+   [
+    "Market Square",
+    "Episcopal Court"
+   ],
+   [
+    "Interrogation Chambers",
+    "Execution Dock"
+   ],
+   [
+    "Execution Dock",
+    "Inquisitorial Palace"
+   ],
+   [
+    "Episcopal Court",
+    "Interrogation Chambers"
+   ],
+   [
+    "Courtyard",
+    "Market Square"
+   ]
+  ]
+ },
+ {
   "title": "Eternal Sepulchre",
   "anchor": "Exalted Basilica",
   "mode": "chain",
@@ -1369,59 +1693,6 @@
    [
     "Pilgrimage Site",
     "Unforgotten Shrine"
-   ]
-  ]
- },
- {
-  "title": "Inquisitorial Palace",
-  "anchor": "Inquisitorial Palace",
-  "mode": "chain",
-  "nodes": {
-   "Courtyard": [
-    0,
-    0
-   ],
-   "Market Square": [
-    1,
-    0
-   ],
-   "Episcopal Court": [
-    2,
-    0
-   ],
-   "Interrogation Chambers": [
-    3,
-    0
-   ],
-   "Execution Dock": [
-    4,
-    0
-   ],
-   "Inquisitorial Palace": [
-    5,
-    0
-   ]
-  },
-  "edges": [
-   [
-    "Market Square",
-    "Episcopal Court"
-   ],
-   [
-    "Interrogation Chambers",
-    "Execution Dock"
-   ],
-   [
-    "Execution Dock",
-    "Inquisitorial Palace"
-   ],
-   [
-    "Episcopal Court",
-    "Interrogation Chambers"
-   ],
-   [
-    "Courtyard",
-    "Market Square"
    ]
   ]
  },
@@ -1507,75 +1778,6 @@
    [
     "Masonry",
     "Toxicarium"
-   ]
-  ]
- },
- {
-  "title": "Papal Palace",
-  "anchor": "Papal Palace",
-  "mode": "chain",
-  "nodes": {
-   "Quarry": [
-    0,
-    0
-   ],
-   "Fishmongery": [
-    0,
-    1
-   ],
-   "Masonry": [
-    1,
-    0
-   ],
-   "Stew Pond": [
-    1,
-    1
-   ],
-   "Priory": [
-    2,
-    0
-   ],
-   "Abbey": [
-    3,
-    0
-   ],
-   "Monastery": [
-    4,
-    0
-   ],
-   "Papal Palace": [
-    5,
-    0
-   ]
-  },
-  "edges": [
-   [
-    "Priory",
-    "Abbey"
-   ],
-   [
-    "Quarry",
-    "Masonry"
-   ],
-   [
-    "Abbey",
-    "Monastery"
-   ],
-   [
-    "Monastery",
-    "Papal Palace"
-   ],
-   [
-    "Masonry",
-    "Priory"
-   ],
-   [
-    "Stew Pond",
-    "Priory"
-   ],
-   [
-    "Fishmongery",
-    "Stew Pond"
    ]
   ]
  },

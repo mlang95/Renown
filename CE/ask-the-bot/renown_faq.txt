@@ -5,6 +5,7 @@
 [Domain] Max Influence +X | [[Domain] Max Influence +X](https://mlang95.github.io/RenownWiki/glossary.html#domain-max-influence-x): Your Max Influence on that Domain's Edicts is X higher.
 Abatis Field | [Abatis Field](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Logistics). Effect: Settlements you Siege can't Sally Forth
 Abbey | [Abbey](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Devotion). Effect: Gold +1000; Prepared Piety 1
+Absolving Seminary | [Absolving Seminary](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Monument). Effect: Each Empire Phase: While Inspired, you may perform a Build action; Whenever a non-allied player's action causes Doubt, reduce it by 1, then perform Send Disciples targeting them
 Abstain | [Abstain](https://mlang95.github.io/RenownWiki/glossary.html#abstain): Decline to spend Influence on a Vote.
 Academy | [Academy](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Civic). Effect: Influence +2; Gold +3000
 actions | [Actions](https://mlang95.github.io/RenownWiki/actions-ref.html): every Edict action by Domain. Prowess (Battle/Lay Siege/Muster/Pillage/March/Declare War), Cunning (Intercept Caravan/Foster Rebellion/Raze/Destabilize/Sabotage), Piety (Hold Rites/Spread Truth/Send Disciples/Tithe/Convert/Sacred War), Industry (Improve/Repair/Expedite/Build/Settle/Expand), Diplomacy (Sign Treaty/Negotiate/End Treaty).
@@ -33,6 +34,7 @@ Articulated | [Articulated](https://mlang95.github.io/RenownWiki/glossary.html#a
 Ordnance Yard | [Ordnance Yard](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Monument). Effect: Siege Timer −2; Unlocks Arquebus
 Artisan Workshop | [Artisan Workshop](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Commerce). Effect: Gold +3000; Faith +1
 Ascension | [Ascension](https://mlang95.github.io/RenownWiki/eras-ref.html) Era. Season 5, forces 3, cities 1, influence/turn 2, envoys: 1 Build or Repair action + 1 Edict (1 action) per turn; +1 Industry action in Summer, +1 Muster action in Fall. Unlocks: Gain an Edict each Empire Phase; the Court Phase and the Diplomacy Phase begin; Bandit Camps begin to Spawn; May Declare War and Expand
+Assize Court | [Assize Court](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Secrecy). Effect: Influence +1; Faith +2
 At War | [At War](https://mlang95.github.io/RenownWiki/glossary.html#at-war): Two players At War can't trade, and may Battle, Lay Siege on and Pillage each other. While At War with any player, Influence −4.
 Attacker / Defender | [Attacker / Defender](https://mlang95.github.io/RenownWiki/glossary.html#attacker-defender): The Attacker performed the Battle or Lay Siege action; the other side is the Defender.
 Authority X | [Authority X](https://mlang95.github.io/RenownWiki/glossary.html#authority-x): An automatic change to an Edict's Authority from a Holding or Infrastructure, applied while it's issued and resolved (once the action and target are chosen, if it depends on them).
@@ -50,6 +52,7 @@ Beachhead Assault | [Beachhead Assault](https://mlang95.github.io/RenownWiki/glo
 Beacon Towers | [Beacon Towers](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Secrecy). Effect: Supply −2000; Whenever an at-War player performs a March action, you may perform a Prowess action
 Bell Tower | [Bell Tower](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Civic). Effect: Faith +1; Influence +1; Gold +1000
 Bill Hook | [Bill Hook](https://mlang95.github.io/RenownWiki/equipment-ref.html) Melee weapon (Cast). AP −1, Init +2. Keywords: 2H, Hook 1.
+Bishop's Mint | [Bishop's Mint](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Devotion). Effect: Faith +1; Gold +2000
 Black Hold | [Black Hold](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Monument). Effect: Reach +2; In Winter, Destabilize each bordering player's closest Settlement; Whenever a bordering player issues an Edict, it gains Authority −1
 Black Market | [Black Market](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Secrecy). Effect: Whenever another player Extorts or Recoups Gold, Extort 500 from that player; Extorts from a Black Market don't trigger Black Market
 Blacksmith | [Blacksmith](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Arms). Effect: Craft +5; Unlocks Wrought Weapons
@@ -99,8 +102,10 @@ College of Engineering | [College of Engineering](https://mlang95.github.io/Reno
 Collegium Archives | [Collegium Archives](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Civic). Effect: Influence +1 per Established Standing; Authority +1 on every Edict
 The Colossus | [The Colossus](https://mlang95.github.io/RenownWiki/infrastructure-ref.html) Infrastructure (Wondrous). Upkeep 2500 (per Wonder), build 10. Speed +2; Siege Timer −2; Gain Immune Panic; Intrigue Step: you may support your own Prowess Edicts before other players vote
 combat | See 'how to attack'.
+Concordant Archlavra | [Concordant Archlavra](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Monument). Effect: Whenever another player's Public Order falls to −10, you may choose one: Extort 10000 from them and they gain Faith +5, or perform Convert targeting them; You don't gain Doubt from Converting a Settlement
 Condemned | [Condemned](https://mlang95.github.io/RenownWiki/glossary.html#condemned): Net Authority −4 or less.
 Conditioning Field | [Conditioning Field](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Logistics). Effect: Forces gain Nimble; Immune Unwieldy
+Condotta House | [Condotta House](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Monument). Effect: Siege Timer −2; Unlocks Sellswords for Muster; Whenever you Extort 1000 or more, Gold +1000
 Confident | [Confident](https://mlang95.github.io/RenownWiki/glossary.html#confident): Public Order band (+2 or higher): Influence +1.
 Contested | [Contested](https://mlang95.github.io/RenownWiki/glossary.html#contested): In more than one player's Reach. Uncontested: in only one player's.
 Convert | [Convert](https://mlang95.github.io/RenownWiki/actions-ref.html): Piety action. Cost: Doubt +1. Requires: Sovereign Piety. Choose another player's Settlement closest to your Reach that isn't their capital, isn't besieged and has no Convert Timer on it; their Public Order must be −10 or lower. Set a Convert Timer 4. When it reaches 0, if their Public Order is still −10 or lower, the Settlement joins your empire (see Capture) and you both gain Doubt +5; otherwise the Convert fails. Endorsed: Recoup Doubt.
@@ -206,6 +211,7 @@ Gilded Foundry | [Gilded Foundry](https://mlang95.github.io/RenownWiki/pursuits.
 Articulated Plate | [Articulated Plate](https://mlang95.github.io/RenownWiki/equipment-ref.html) Armor (Tempered). Save 4+. Keywords: Articulated.
 Tourney Grounds | [Tourney Grounds](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Logistics). Effect: Reach +1; Forces gain Riposte
 Grassland | [Grassland](https://mlang95.github.io/RenownWiki/reference-tables.html) Terrain. Movement: Where Settlements can be chartered and their Wards placed (a Hill counts).. Raw Materials: none.
+Great Hall | [Great Hall](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Commerce). Effect: Gold +2000; Craft +5
 Guige Strap | [Guige Strap](https://mlang95.github.io/RenownWiki/glossary.html#guige-strap): Your Forces may carry a 2H Melee Weapon as well as a 1H Melee Weapon and Shield, and choose each Skirmish which to Equip: the 1H Weapon and Shield, or the 2H Weapon. With Florentine, that second set may instead be two of the same 1H Melee Weapon, Dual Wielded (it counts as the 2H Weapon). A Force carrying both may not carry a Ranged Weapon.
 Gunpowder | [Gunpowder](https://mlang95.github.io/RenownWiki/glossary.html#gunpowder): Gunpowder equipment: Arquebus.
 Gusseted | [Gusseted](https://mlang95.github.io/RenownWiki/keywords-ref.html#gusseted): A Focused Save succeeds, regardless of AP.
@@ -289,6 +295,7 @@ Modified roll | [Modified roll](https://mlang95.github.io/RenownWiki/glossary.ht
 Monastery | [Monastery](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Devotion). Effect: Faith +2; Influence +2; Reach +1
 Money Lending | [Money Lending](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Commerce). Effect: In Spring: you may loan money to another player at 100 per 1000/turn interest (minimum 100); on Default: you may Declare War on them at once (ignoring Truce Timers); Extort 1000
 Monument | [Monument](https://mlang95.github.io/RenownWiki/glossary.html#monument): A Domain's capstone Holding. Each Monument is unique: one per game, no duplicates. Its Renown counts for the player who controls its Settlement, while it isn't Damaged.
+Moot Hill | [Moot Hill](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Civic). Effect: Influence +1; Reach +1
 Morale | [Morale](https://mlang95.github.io/RenownWiki/glossary.html#morale): How steady a Retinue is when tested (lower is steadier; see the Retinue table). Break and Panic checks roll it: a D10 per Retinue in the Field, up to 5 dice, each must meet its modified value; failures are Casualties. If the modified value is ever 11+, the Force Routs.
 Morningstar | [Morningstar](https://mlang95.github.io/RenownWiki/equipment-ref.html) Melee weapon (Forged). AP −3, Init +1. Keywords: Cleave.
 Motivated | [Motivated](https://mlang95.github.io/RenownWiki/glossary.html#motivated): Public Order band (+4 or higher): Speed +1.
@@ -315,9 +322,11 @@ Outlaw Rookery | [Outlaw Rookery](https://mlang95.github.io/RenownWiki/pursuits.
 Outrider Intercept Post | [Outrider Intercept Post](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Monument). Effect: Every Skirmish, you may choose your Tactic after seeing your opponent's; You may Fall Back in the first Skirmish; Immune War Weariness
 Panic check | [Panic check](https://mlang95.github.io/RenownWiki/glossary.html#panic-check): The Morale check a side takes, at most once per Skirmish, once it has suffered 5 or more Casualties in that Skirmish. Immune Panic auto-passes.
 Papal Palace | [Papal Palace](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Monument). Effect: In Spring: you may perform Tithe on each other player with lower Piety; You no longer pay cost for Piety Edicts
+Pardoner's Hall | [Pardoner's Hall](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Monument). Effect: In Spring: you may perform Tithe; Whenever another player gains Doubt +1 or more, Gold +200
 Parry | [Parry](https://mlang95.github.io/RenownWiki/keywords-ref.html#parry): If your Force has gained Parry, roll a D10 to attempt to Parry a Strike before an Armor Save. On an 8+ (better with Parry +1), the Strike is Parried and has no further effect. A Parry that would need more than 10+ can't be made. Parry +X: your Parry rolls succeed X lower; each source adds up.
 Passed | [Passed](https://mlang95.github.io/RenownWiki/glossary.html#passed): Net Authority 1 to 3.
 Pavisiers' Yard | [Pavisiers' Yard](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Arms). Effect: Craft +5; Unlocks Tower Shield & Leather; Immune Cleave in Defensive Formation with a Shield Equipped
+Paymaster's Hall | [Paymaster's Hall](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Logistics). Effect: Upkeep −4000; Supply −2000
 Peace Treaty | [Peace Treaty](https://mlang95.github.io/RenownWiki/treaties-ref.html) Treaty. Ends war between the two players and every Siege between them (see Breaking off a Siege); sets Truce Timer 4.
 Peat Bog | [Peat Bog](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Raw Materials). Effect: Gold +2000; Craft +1
 Perform | [Perform](https://mlang95.github.io/RenownWiki/glossary.html#perform): When you Perform an action, immediately do the description of the action. Pay the action's normal Cost.
@@ -349,6 +358,7 @@ Customs House | [Customs House](https://mlang95.github.io/RenownWiki/pursuits.ht
 Sacred Preceptory | [Sacred Preceptory](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Monument). Effect: Faith +3 while a Sacred War is active; While a Sacred War is active, gain Fear; Unlocks White Princes for Muster; Unlocks Wrought Equipment
 Prepared [Action] X | [Prepared [Action] X](https://mlang95.github.io/RenownWiki/glossary.html#prepared-action-x): Another player's Edict can perform that action targeting you only if its Net Authority is higher than X. Its outcome doesn't change. A Domain in place of the action covers every action of that Domain; Prepared X with no action named covers every action.
 Presence | [Presence](https://mlang95.github.io/RenownWiki/glossary.html#presence): Territory within Range 1 of a non-allied Force (Bandit Forces included, Bandit Camps not), or of a Settlement while its owner has a Garrison. Presence +N raises the Range of its owner's Settlement Presence by N.
+Prince-Bishopric | [Prince-Bishopric](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Monument). Effect: Whenever you gain Faith, Gold +100 per Faith; Unlocks Men-at-Arms for Muster
 Priory | [Priory](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Devotion). Effect: Faith +1; If your Piety Edict would be Condemned, it Fails instead
 Prosperous | [Prosperous](https://mlang95.github.io/RenownWiki/glossary.html#prosperous): Public Order band (+6 or higher): Upkeep −2000.
 Prowess | [Prowess](https://mlang95.github.io/RenownWiki/domain-board-ref.html) Domain standing. Rising: Indomitable Warmonger: Prowess Authority +1; Prowess Max Influence +1. Influence +2 while at War. Intrigue Step: Authority +2 on one of your Prowess Edicts.; Established: Magister Militum: Prowess Authority +1; Prowess Max Influence +1. Players may not Oppose your Industry Edicts if your Prowess value is higher. Immune State of Alarm. No longer lose Influence while at War.; Sovereign: Lord High Constable: Prowess Authority +1; Prowess Max Influence +1. Supply −2000. Max Forces +1.
@@ -367,6 +377,7 @@ Rebellious | [Rebellious](https://mlang95.github.io/RenownWiki/glossary.html#reb
 Recoup X | [Recoup X](https://mlang95.github.io/RenownWiki/glossary.html#recoup-x): Undo up to X of the cost you paid (refund gold, or remove Doubt gained).
 Heal | [Heal](https://mlang95.github.io/RenownWiki/keywords-ref.html#recover): If your Force has gained Heal and a to-Save roll fails, roll a D10 & compare it to your Heal value: a result greater than or equal to your Heal value recovers the Retinue. Healed Strikes still count toward the Panic check threshold.
 Reinforce 5 | [Reinforce 5](https://mlang95.github.io/RenownWiki/glossary.html#reinforce-5): When your Force collects Spoils of War, it Reinforces 5 Retinues.
+Relic Market | [Relic Market](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Commerce). Effect: In Spring: Extort 5000; Doubt +2; Craft +10
 Reliquary Sanctum | [Reliquary Sanctum](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Devotion). Effect: Faith +1; First two Doubt gained each turn reduced by 1
 renown | [Renown](https://mlang95.github.io/RenownWiki/edicts-ref.html): the score. Earned from Sovereign Standing, Monument, Wonder, Wealth, Vassalize, Devout, Imperium, Duress, Political Mastermind, Agent of Chaos, Last Alliance Standing; the side with the most Renown wins.
 renown Devout | [Devout](https://mlang95.github.io/RenownWiki/edicts-ref.html) (scores Renown; Piety). Sustain Public Order 10 (Devout) for five consecutive turns (Pious Timer). Only the first player to complete it scores it.
@@ -415,6 +426,7 @@ Shield Initiative | [Shield Initiative](https://mlang95.github.io/RenownWiki/glo
 Shielded | [Shielded](https://mlang95.github.io/RenownWiki/keywords-ref.html#shielded): A cumulative −1 penalty to the Strike roll. Shielded X is −X. Hook X ignores up to X of it.
 Shieldwright | [Shieldwright](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Arms). Effect: Craft +3; Shield Initiative penalty reduced by 1; Unlocks Targe Shield
 Shipyard | [Shipyard](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Commerce). Effect: Craft +5; Unlocks Cast Equipment; Sea Lanes
+Shire Hall | [Shire Hall](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Secrecy). Effect: Whenever a bordering player Supports, reduce that Support by 1; Players whose actions targeting you would cause Doubt (before modifiers) gain Doubt +1
 Short Sword | [Short Sword](https://mlang95.github.io/RenownWiki/equipment-ref.html) Melee weapon (Cast). AP −1, Init +2. Keywords: Steady.
 Siege | [Siege](https://mlang95.github.io/RenownWiki/glossary.html#siege): A Force holding Adjacent to an at-war Settlement or one of its Wards while a Siege Timer counts down to Capture or Sack it.
 Siege Camp | [Siege Camp](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Logistics). Effect: Siege Timer −1; Forces do not pay Supply while laying Siege; Forces gain Immune Strained during Lay Siege
@@ -434,6 +446,7 @@ Spread Truth | [Spread Truth](https://mlang95.github.io/RenownWiki/actions-ref.h
 Spring | [Spring](https://mlang95.github.io/RenownWiki/seasons-ref.html) Season (Planning). Diplomacy Phase. Trade Income collected.
 Stable | [Stable](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Arms). Effect: Speed +2; Unlocks Cavalry Spear with Blacksmith
 Standing | [Standing](https://mlang95.github.io/RenownWiki/glossary.html#standing): How far you've risen in a Domain, set by its value: Untested, Rising (3+), Established (6+), Sovereign (10+). Each Standing past Untested adds Authority and Max Influence on that Domain's Edicts, and has its own Domain effects.
+Star Chamber | [Star Chamber](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Secrecy). Effect: Reach +1; Intrigue Step: Authority −2 on one Edict
 State of Alarm | [State of Alarm](https://mlang95.github.io/RenownWiki/glossary.html#state-of-alarm): Doubt 1 each Empire Phase: if at War.
 Steady | [Steady](https://mlang95.github.io/RenownWiki/keywords-ref.html#steady): Initiative cannot be reduced by Tactics.
 Stew Pond | [Stew Pond](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Devotion). Effect: Upkeep −3000
@@ -496,12 +509,14 @@ Unwieldy | [Unwieldy](https://mlang95.github.io/RenownWiki/keywords-ref.html#unw
 upkeep | [Upkeep](https://mlang95.github.io/RenownWiki/economy-ref.html): three separate tracks — Holding (fixed by type), Force (retinue count x cost - reductions), and Infrastructure (per-settlement). See 'pursuit upkeep', 'force upkeep', 'infrastructure upkeep'.
 Vassal | [Vassal](https://mlang95.github.io/RenownWiki/glossary.html#vassal): A player subordinated via Vassalization: their chartered Settlements return to them, they mirror the Suzerain's Treaties, count as allied to the Suzerain, and cannot Perform or be targeted by Diplomacy actions.
 Vassalize | [Vassalize](https://mlang95.github.io/RenownWiki/edicts-ref.html) (scores Renown; Conquest). Vassalize a rival player (control their capital). 1 Renown for each player Vassalized for the first time.
+Vehmic Court | [Vehmic Court](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Monument). Effect: Each Empire Phase: each non-allied player with a lower Prowess value gains Doubt +2; Doubt from actions targeting you is reduced by 1
 victory | See 'how to win' / 'renown'.
 Village | [Village](https://mlang95.github.io/RenownWiki/settlements-ref.html) Settlement (tier 1). Tax 4000, Upkeep 2000, muster 5, build 2, wards 1, reach 1. 
 Vine Nursery | [Vine Nursery](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Husbandry). Effect: In Fall: Gold +2000
 Vineyard | [Vineyard](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Husbandry). Effect: In Fall: Gold +3000
 Vote | [Vote](https://mlang95.github.io/RenownWiki/glossary.html#vote): On each Edict, every player except the player issuing it must Support, Oppose, or Abstain. In each Court session, the player with the highest value in its Domain votes on every Edict of that session, then the next highest, and so on (ties clockwise from the Host). No talking during a vote.
 War College | [War College](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Logistics). Effect: Faith +1; Influence +2 while At War; Unlocks Men-at-Arms for Muster
+War Hall | [War Hall](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Commerce). Effect: Faith +2 while at War; Unlocks Cast Equipment
 War Hammer | [War Hammer](https://mlang95.github.io/RenownWiki/equipment-ref.html) Melee weapon (Forged). AP −10, Init +1. Keywords: 2H, Steady, Unstoppable, Hook 3.
 War Weariness | [War Weariness](https://mlang95.github.io/RenownWiki/glossary.html#war-weariness): While At War, Doubt +1 each Empire Phase per consecutive Battle you've lost to another player, and Renown −1. You lose a Battle if your Force is wiped out, Routs or Falls Back. A Settlement lost to a Siege, or a besieging Force that Routs, also counts. A Battle against Bandits neither adds to it nor ends it.
 Water | [Water](https://mlang95.github.io/RenownWiki/reference-tables.html) Terrain. Movement: Must end move after moving over 1 Water Territory (must end on land). Raw Materials: Fishmongery.

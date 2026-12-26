@@ -1,6 +1,6 @@
 # REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`)
 
-Generated 2026-12-26 · data VERSION `0.5.1.0` · HEAD `be3028ff 2026-12-26`
+Generated 2026-12-26 · data VERSION `0.5.1.0` · HEAD `2b6343ba 2026-12-26`
 
 Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to the repo root.
 
@@ -26,11 +26,10 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
       4 Each player/  (2 files)
       5 Video game/  (1 files)
     ask-the-bot/  (3 files)
-    built/  (0 files)
-    lab_out/  (4482 files, generated/assets — not indexed)
+    lab_out/  (1164 files, generated/assets — not indexed)
     mapgen/  (21 files)
       maps/  (20 files)
-    references/  (102 files)
+    references/  (101 files)
       board/  (4 files)
         js/  (82 files)
       cards/  (3 files)
@@ -104,7 +103,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\MONUMENT_PATHS_DEC21.md` | 495 | Monument paths — worksheet for cutting one step (Dec 21 2026) |
 | `CE\PLAYSTYLE_REVIEW.md` | 105 | Playstyle reference — fit review (SIMPLE build, 2026-10-30) |
 | `CE\PRONOUN_WORDING_AUDIT.md` | 85 | "You / this player / the target" wording audit |
-| `CE\REPO_MAP.md` | 2355 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
+| `CE\REPO_MAP.md` | 1696 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
 | `CE\RULES_AUDIT.md` | 130 | Rules audit — RULES_push_simple.md (Nov 18) |
 | `CE\RULES_push.md` | 649 | Renown |
 | `CE\RULES_push_simple.md` | 857 | Renown |
@@ -243,7 +242,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\a_boardgame_d10\5 Video game\Renown.html` | — | generated HTML (5642 KB) |
 | `CE\ask-the-bot\equipment_table.csv` | 42 | columns: Item,Type,Tier,AP_or_Save,Init,Keywords |
 | `CE\ask-the-bot\factions_table.csv` | 60 | columns: Faction,Difficulty,Strength,Mechanic |
-| `CE\ask-the-bot\renown_faq.txt` | 525 |  |
+| `CE\ask-the-bot\renown_faq.txt` | 540 |  |
 | `CE\mapgen\app_shell.html` | 784 | Renown — Map Generator |
 | `CE\mapgen\build_board.py` | 523 | build_board.py - print-and-tape Renown board from a procedural map. |
 | `CE\mapgen\build_mapapp.py` | 245 | build_mapapp.py - assemble renown-maps.html from its sources. |
@@ -307,7 +306,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\layout.json` | 1421 |  |
 | `CE\references\layout_roots.json` | 1886 |  |
 | `CE\references\layout_roots_short.json` | 1582 |  |
-| `CE\references\layout_simple.json` | 1932 |  |
+| `CE\references\layout_simple.json` | 2134 |  |
 | `CE\references\lobby.html` | 138 | Renown |
 | `CE\references\md_to_docx.py` | 352 | md_to_docx.py — render a prose Markdown rules doc to a styled .docx, injecting |
 | `CE\references\monument_tracks_sheet.py` | 174 | monument_tracks_sheet.py - "Monument tracks at a glance": two pages, every Monument with the objective its track plays |
@@ -333,8 +332,8 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\rule_numbers.py` | 284 | rule_numbers.py — MTG-style rule numbers for the rules markdown, computed at render time. |
 | `CE\references\rules_extract.py` | 109 | rules_extract.py — read step lists and paragraphs out of RULES_push_simple.md for the printed aids |
 | `CE\references\server.py` | 730 | Renown settlement-board server  —  stdlib only, no pip installs. |
-| `CE\references\settlement_board.html` | — | generated HTML (6153 KB) |
-| `CE\references\settlement_board_boardgame.html` | — | generated HTML (5642 KB) |
+| `CE\references\settlement_board.html` | — | generated HTML (7789 KB) |
+| `CE\references\settlement_board_boardgame.html` | — | generated HTML (5653 KB) |
 | `CE\references\settlement_mats.py` | 303 | settlement_mats.py - modular ward mats. One Settlement mat (Village -> City, 3 |
 | `CE\references\spec_tree_sheet.py` | 1184 | Renown — Specialization Tree renderer. |
 | `CE\references\stack_cards.py` | 211 | stack_cards.py - MOCK-UP (Dec 22 2026): one poker-size card (63 x 88 mm) per Holding, made to be stacked in a Ward: each new |
