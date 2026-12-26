@@ -171,7 +171,7 @@ function aiCouncilPick(p){const b=p.board,pr=aiProfile(p),dv=d=>+((b.domains||{}
 // ---- shared reads ----
 const aiDv=(p,d)=>+(((p.board||{}).domains||{})[d])||0;
 const aiMil=p=>(p.board.armies||[]).reduce((t,a)=>t+(+a.count||0),0);
-const aiLike=(p,q)=>{const a=aiProfile(p),b=aiProfile(q);return !!(a&&b&&a.domains.some(d=>b.domains.includes(d)));};
+let aiLike=(p,q)=>{const a=aiProfile(p),b=aiProfile(q);return !!(a&&b&&a.domains.some(d=>b.domains.includes(d)));};
 const aiDoms=p=>(aiProfile(p)||{}).domains||[];
 function aiEraAllows(txt){const ce=ERAS[currentEra()]||{};return Object.keys(ERAS).some(e=>(ERAS[e].renown||0)<=(ce.renown||0)&&new RegExp(txt,"i").test(ERAS[e].unlocks||""));}
 // a rival worth hurting: at war, outpacing this bot on Edicts, or remembered as hostile
@@ -209,10 +209,11 @@ function aiImprovePick(p){const L=improveOpts(p).filter(o=>o.v!=="hand");if(!L.l
 function aiTreatyType(p,q){const x=effPair(p.id,q.id),pp=aiProfile(p)||{};
   if(x.sacredWar)return null;   // Sacred War: no Treaty between them, Peace included
   if(x.war)return aiWarGoing(p,q)?null:"Peace Treaty";   // a war still going its way isn't given up at the first Diplomacy Phase
-  if(!x.trade&&hasRoad(p.id)&&hasRoad(q.id)&&aiTend(p).trade>=0.5)return "Trade Agreement";   // a high-Craft seat wants trade first
+  const trOK=!x.trade&&!tradeNo(p,q);
+  if(trOK&&aiTend(p).trade>=0.5)return "Trade Agreement";   // a high-Craft seat wants trade first
   if(pp.prowess_coded&&(aiProfile(q)||{}).prowess_coded&&!alliedP(p,q)){
     if(allianceOK("Military")&&!allyWhyNot(p,q,"Military"))return "Military Alliance";}   // Dec 24 2026: needs their Trade Agreement first, so that is what it offers next
-  if(!x.trade&&hasRoad(p.id)&&hasRoad(q.id))return "Trade Agreement";   // Trade Agreement: both need Can Trade
+  if(trOK)return "Trade Agreement";   // Trade Agreement: both need Can Trade (and, with TRADE_BORDER, a Border or a shared Trade Partner)
   if(!alliedP(p,q)&&allianceOK("Defensive")&&!allyWhyNot(p,q,"Defensive"))return "Defensive Alliance";
   return null;}
 // a war worth keeping: clearly the stronger side (Retinues), the Treasury holds, and Public Order isn't sliding into the bands that hurt
@@ -240,14 +241,14 @@ function aiNegOffer(p,q,t){const g=+p.board.treasury||0,x=effPair(p.id,q.id),nee
     :t==="Trade Agreement"?(!aiCashOutlook(p).ok?0.1:0):0;
   if(!need)return null;const price=aiNegPrice(q,p,t);return price<=g*need?price:null;}
 function aiNegAccept(q,p,terms){const t=terms.treaty,b=aiTreatyAccept(q,p,t);if(b.ok)return b;
-  if(/hostile|distrusts|already in an Alliance|needs Can Trade|keeps to itself/.test(b.why||""))return b;
+  if(/hostile|distrusts|already in an Alliance|needs Can Trade|needs a Border|keeps to itself/.test(b.why||""))return b;
   const pr=aiNegPrice(q,p,t);return (+terms.gold||0)>=pr?{ok:true,why:"paid "+(+terms.gold).toLocaleString()+" for it"}:{ok:false,why:"wants "+pr.toLocaleString()+" for a "+t};}
 function aiWarGoing(p,q){return aiMil(p)>=aiMil(q)*(1.3-0.3*aiTend(p).Prowess)&&aiCashOutlook(p).ok&&(+p.board.po||0)>-4&&aiBanditThreat(p)<0.6;}
 // would AI q accept `type` from p? Reasons: desire for war, income from trade, like-minded cultures, memory
 function aiTreatyAccept(q,p,type){const dq=aiDoms(q),rel=aiRel(q,p),like=aiLike(q,p),wantsWar=(aiProfile(q)||{}).prowess_coded&&aiMil(q)>aiMil(p);
   if(rel<=-3)return {ok:false,why:"remembers "+p.name+" as hostile ("+rel+")"};
   if(type==="Peace Treaty")return wantsWar?{ok:false,why:"winning the war"}:{ok:true,why:aiCashOutlook(q).ok?"war isn't paying":"economy"};
-  if(type==="Trade Agreement"){if(!hasRoad(p.id)||!hasRoad(q.id))return {ok:false,why:"needs Can Trade"};if(dq.some(d=>d==="Industry"||d==="Piety"))return {ok:true,why:"trade income"};
+  if(type==="Trade Agreement"){const no=tradeNo(p,q);if(no)return {ok:false,why:no};if(dq.some(d=>d==="Industry"||d==="Piety"))return {ok:true,why:"trade income"};
     if(!aiCashOutlook(q).ok)return {ok:true,why:"needs income"};if(dq.includes("Cunning"))return edictTotal(p)>edictTotal(q)?{ok:false,why:p.name+" is ahead"}:{ok:true,why:"useful for now"};
     return {ok:true,why:like?"like-minded":"trade income and Influence"};}   // trade pays both sides (gold, Influence per Trade Partner)
   if(type==="Military Alliance"||type==="Defensive Alliance"){if(!allyPlan(p,q,type))return {ok:false,why:"already in an Alliance"};
@@ -364,7 +365,13 @@ const aiFull=a=>(+a.count||0)>=(+EQ.army_max||25);
 // (aiWinChance AI_WAR_FIT.win+). batch_dec20d: "no Army can reach a target" 1,234 times in wars, mostly an Army beside its target
 // short of 25 (15) after a Bandit fight on the way, with no Muster in the field. Knob: AI_WAR_FIT (env as JSON; {"on":0} = off).
 const AI_WAR_FIT=Object.assign({on:1,win:0.5},globalThis.AI_WAR_FIT_OVERRIDE||{});
-function aiWarFit(p,a,t){if(aiFull(a)||((aiProfile(p)||{}).prowess_coded&&(+a.count||0)>=15))return true;
+// SIEGE_BOTH (Dec 25 2026): the chance that Army a beats every defender inside q's Settlement, one Battle after the other. Each Battle won
+// is taken to cost it 0.3 Retinues per Retinue it faced (batch pln4: 22 against 25 leaves 16, 24 against 12 leaves 19)
+const AI_SIEGE_BOTH={loss:0.3,win:0.4};
+function aiSiegeWin(p,a,q,st,t){const L=siegeDefenders(q,st,t);let w=1,n=+a.count||0;for(const B of RC.SIEGE_BOTH?L:L.slice(0,1)){const o=sideArmy(B).a;if(!o)continue;
+  w*=aiWithSelf(p,()=>aiWinChance(n===(+a.count||0)?a:Object.assign({},a,{count:n}),o));n=Math.max(1,Math.round(n-AI_SIEGE_BOTH.loss*(+o.count||0)));}return w;}
+function aiWarFit(p,a,t){if(RC.SIEGE_BOTH&&t&&t.tp!=null){const q=pById(t.tp),st=q&&settById(q,t.sid);if(st&&siegeDefenders(q,st).length>1&&aiSiegeWin(p,a,q,st)<AI_SIEGE_BOTH.win)return false;}   // no Siege it would likely lose to the two of them
+  if(aiFull(a)||((aiProfile(p)||{}).prowess_coded&&(+a.count||0)>=15))return true;
   if(!AI_WAR_FIT.on||(+a.count||0)<aiSpine(p).huntMin)return false;
   const foes=D.players.filter(q=>!sameP(q,p)&&effPair(p.id,q.id).war);if(!foes.length)return false;
   const O=foes.map(q=>(q.board.armies||[]).filter(x=>(+x.count||0)>0).sort((x,y)=>(+y.count||0)-(+x.count||0))[0]).filter(Boolean);
@@ -580,7 +587,7 @@ function aiSallies(log){const M=mapState();tOrder().filter(aiOn).forEach(q=>real
   let att=null;if(t.bandit){const ck=Object.keys(M.camps||{}).find(k=>M.camps[k].uid===t.bandit);att=ck?{kind:"bandit",camp:ck}:null;}
   else if(t.by!=null&&t.aid!=null){const bp=pById(t.by);if(!bp||srcHas(bp.board,"no_sally_forth"))return;att={pid:String(t.by),aid:String(t.aid)};}
   const o=att&&sideArmy(att).a;if(!o||!(+o.count>0))return;
-  if(aiWinChance(def.a,o)<AI_SALLY_WIN)return;
+  if(aiWinChance(def.a,o)<AI_SALLY_WIN&&sallyDue(t)!==def.a)return;   // at even odds or worse it waits for its last Rest Phase, when it must
   bqAdd({kind:"sally",A:{pid:String(q.id),aid:String(def.a.id)},B:att,seize:"",src:"Sally Forth"});
   const msg=q.name+": Sally Forth from "+(st.name||st.tier)+" vs "+(t.bandit?"Bandits":pById(t.by).name);if(log)log.push(msg);aiNote(q,msg);}));}
 // a fallback Muster: Reinforce (or hurry) an under-strength Army within a Settlement's Muster range — never one out of range,
@@ -603,7 +610,8 @@ function aiSurvival(p){const b=p.board,why=[];if(!aiCashOutlook(p).ok)why.push("
   return {ok:!why.length,why};}
 // chance an Envoy of `dom` passes: the bot's innate Influence plus how each other player is expected to vote on it
 // (AI seats: their actual vote rule; others: this bot's memory of them)
-function aiPassChance(p,dom){let net=innateInf(p,dom,false),canOpp=0;const E0={owner:p,dom,council:false};
+function aiAuthPlus(p,dom){const h=authPlusOf(p);return h&&h.dom===dom?h.n:0;}   // Indomitable Warmonger's Authority +N on one Envoy of its Domain
+function aiPassChance(p,dom){let net=innateInf(p,dom,false)+aiAuthPlus(p,dom),canOpp=0;const E0={owner:p,dom,council:false};
   D.players.forEach(q=>{if(sameP(q,p)||!seated().includes(q))return;const cap=Math.max(1,voteCap(q,dom,false)),blk=opposeBlock(q,E0);if(!blk)canOpp++;
     if(aiOn(q)){const v=aiVoteOk(q,E0,aiVoteWant(q,E0));net+=v.a==="S"?v.x:v.a==="O"?-v.x:0;return;}
     if(!blk&&(effPair(p.id,q.id).war||aiRel(p,q)<=-3))net-=cap;else if(aiFriend(p,q))net+=1;});
@@ -710,6 +718,12 @@ function aiSit(p){const b=p.board,others=D.players.filter(q=>!sameP(q,p)&&seated
     wardFull:(()=>{const L=buildOpts(p).filter(o=>o.v.startsWith("b:"));return L.length?L.filter(o=>/no free Ward/.test(o.label)).length/L.length:0;})(),
     tn:aiTend(p),threat:aiWarThreat(p),stable:aiStable(p)};}
 // candidates: {dom, act, tgt, sub, treaty, serves:{priority:value}, cost, doubt, why}
+// a Pillage's gold over the next Year against one that pays every Season (1): only in its Seasons (pillage_seasons_player), plus the
+// Supply its Army doesn't pay in Winter (pillage_no_supply). keep = the chance it's still running a Season later (614 played Pillages)
+const AI_PILLAGE={keep:0.65};
+function aiPillageWorth(p,a,amt){const E=seasonEcon();if(!E||!(amt>0))return 1;const on=E.pillage_seasons_player||[E.pillage_season];if(on.length>3&&!E.pillage_no_supply)return 1;
+  let k=1,got=0,all=0,i=SEAS_ORDER.indexOf(curSeason());for(let n=0;n<4;n++){i=(i+1)%SEAS_ORDER.length;const sea=SEAS_ORDER[i];all+=k*amt;if(on.includes(sea))got+=k*amt;if(E.pillage_no_supply&&sea===E.bill_season)got+=k*(+armyUpkeep(a||{},p.board)||0);k*=AI_PILLAGE.keep;}
+  return Math.min(1,got/all);}
 function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Object.assign({dom,act,cost:0,doubt:0},o));
   const like=d=>Math.max(s.doms.includes(d)?1:0.6,s.stable?0.6+0.6*(s.tn[d]||0):0),foe=s.foes[0],foeQ=foe&&foe.q,fp=foe?(effPair(p.id,foeQ.id).war?"diplomacy":edictTotal(foeQ)>edictTotal(p)?"edicts":"diplomacy"):"";   // like: the culture, or what the seat has grown into
   // Industry
@@ -795,7 +809,7 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
     const rc=a=>+((EQ.retinues[a.retinue]||{}).cost)||0,bestR=aiKit(p).retinue,weakA=live.slice().sort((x,y)=>rc(x)-rc(y))[0],
       upg=+aiSpine(p).retire&&weakA&&(+((EQ.retinues[bestR]||{}).cost)||0)>rc(weakA)&&!live.some(a=>a.retinue===bestR);
     const rz=aiPicked(p).raise;
-    if(((!live.length&&(s.camps||s.war.length||s.pr.prowess_coded||s.threat>=0.6))||wantMore||upg)&&mf&&(capA==null||arms.length+rz.length<capA)){
+    if(((!live.length&&(s.camps||s.war.length||s.pr.prowess_coded||s.threat>=0.6||aiHomeForce(p)))||wantMore||upg)&&mf&&(capA==null||arms.length+rz.length<capA)){
       const rets=oneRet(b)?[oneRet(b)]:Object.keys(EQ.retinues).filter(n=>withBoard(b,()=>armyUnlocks(computeEarned(new Set(Object.keys(PC))).earned).retinues.has(n)))
         .sort((x,y)=>aiRetStrength(p,y)-aiRetStrength(p,x)||aiTroopRank(p,x)-aiTroopRank(p,y)),afford=rets.find(n=>raiseCost(b,n)<=(+b.treasury||0)&&aiCashOutlook(p,0,raiseCost(b,n)).low>=0);   // raising pays its cost once, up front: the Treasury must stay above 0 to Winter after it
       const mo=afford?musterOpts(p).find(o=>o.v.startsWith("n:")&&o.v.endsWith(":"+afford)&&!o.dis&&!/· occupied/.test(o.label)&&!rz.includes(o.v.split(":")[1])):null;   // one Army per Settlement (besides its Garrison)
@@ -828,7 +842,8 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
     // Holding income every Season, so it is worth more the richer the target (AI weight, not a rules number: 1 at 10,000 a Season)
     if(s.war.length&&mv.length){const kept=aiDefKeep(p),free=mv.filter(a=>!kept.has(a)&&!armySieging(p,a));let best=null;
       if(free.length)s.war.forEach(q=>{const o=pillageOpts(p,q,free)[0];if(o&&o.amt>0&&(!best||o.amt>best.o.amt))best={q,o};});
-      if(best)add("Prowess","Pillage",{tgt:String(best.q.id),sub:best.o.v,serves:{economy:s.econ*Math.min(1.2,0.5+best.o.amt/10000),diplomacy:0.4},why:"Pillage "+best.q.name+": "+best.o.label+" · "+best.o.amt.toLocaleString()+" a Season"});}
+      if(best){const a=(p.board.armies||[]).find(x=>String(x.id)===best.o.v.split("|")[0]),w=aiPillageWorth(p,a,best.o.amt);
+        add("Prowess","Pillage",{tgt:String(best.q.id),sub:best.o.v,serves:{economy:s.econ*w*Math.min(1.2,0.5+best.o.amt/10000),diplomacy:0.4*w},why:"Pillage "+best.q.name+": "+best.o.label+" · "+best.o.amt.toLocaleString()+(w<1?" each Summer":" a Season")});}}
     if(s.stable&&(s.doms.includes("Prowess")||s.tn.Prowess>=0.5)&&aiEraAllows("Declare War")){   // Prowess culture, or a seat grown into Prowess (Nov 27 2026: no Rising Prowess needed; declared in the Diplomacy Phase)
       const weak=s.others.filter(q=>{const x=effPair(p.id,q.id);return !alliedP(p,q)&&!x.war&&!(+x.truce>0)&&!actRestrict(p,"Declare War",q).length&&aiMil(q)<aiMil(p);}).sort((x,y)=>aiMil(x)-aiMil(y))[0];   // a Truce or restriction: no war to declare
       if(weak)add("Prowess","Declare War",{tgt:String(weak.id),serves:{diplomacy:0.9*(0.6+0.6*s.tn.Prowess),edicts:0.6},why:"war on weaker "+weak.name+" ("+aiMil(weak)+" vs "+aiMil(p)+" Retinues)",war:1});}
@@ -1096,8 +1111,9 @@ function aiDeploy(p){const M=mapState(),g=M.grid;if(!g)return false;const V=deco
     if(!autoDeploy(p)&&!bad()){aiNote(p,"Setup: Town @ "+c.k);return true;}undo(c.k);}
   const c=cand[0];if(!c)return false;M.cells[c.k]={type:"Town",player:p.id};pinNewCell(p,c.k);syncMapTiers();autoDeploy(p);   // nothing clean: best spot, flags shown
   aiNote(p,"Setup: Town @ "+c.k+" (flagged)");return true;}
+function aiSetupValue(p,n){return aiHoldValue(n);}   // a starting Holding's worth to seat p (the planner adds what its Monuments grow from)
 function aiSetupHoldings(p){let ch=false;withBoard(p.board,()=>{const cap=capitalSett(),ham=S.settlements.find(s=>s.tier==="Hamlet");
-    const best=L=>L.sort((a,b)=>aiHoldValue(b)-aiHoldValue(a)||Math.random()-0.5)[0];
+    const best=L=>L.sort((a,b)=>aiSetupValue(p,b)-aiSetupValue(p,a)||Math.random()-0.5)[0];
     const fill=(s,n,opts)=>{if(!s)return;for(let got=S.placed.filter(q=>q.setup&&q.sid===s.id).length;got<n;got++){const x=best(opts().filter(o=>canPlace(o,s.id).ok&&!S.placed.some(q=>q.setup&&q.sid===s.id&&q.name===o)));if(!x)break;placeHolding(x,null,s.id);ch=true;}};
     fill(cap,+RC.SETUP_CAPITAL_PICKS||0,()=>NAMES.filter(n=>setupRawOK(n,cap.id)));
     fill(ham,+RC.SETUP_HAMLET_PICKS||0,()=>setupHamletOpts(ham));});

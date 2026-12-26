@@ -316,6 +316,8 @@ PIC = {
     "Fortified Church": church() + Rc(-9, -4.6, 2, 2) + Rc(-6, -4.6, 2, 2) + Rc(-3, -4.6, 2, 2),
     "Sacristy Redoubt": wall(0, 4, .9) + chalice(0, -5, .55),
     "Senate Hall": temple(),
+    "Absolving Seminary": temple() + book(0, -13, .5),   # trial, Dec 25 2026: a school of the church
+    "Concordant Archlavra": hall() + staff(-6, -6, -24, .7) + staff(6, -6, 24, .7) + cross(0, -10, .32),   # trial, Dec 25 2026: Lorenthal's staves over a monastery hall
     "Papal Palace": tiara(0, 0, .85) + key(-6, 7, .42, 40) + key(6, 7, .42, 140),
     "Inquisitorial Palace": stake() + cross(0, -12, .26),
     "Sacred Preceptory": heater(0, 0, .8) + cross(0, -.6, .45).replace(INK, "#9e2b25"),

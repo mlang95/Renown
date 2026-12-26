@@ -113,16 +113,26 @@ function envActions(E){return E.forum?Math.max(1,+RC.FORUM_ACTIONS||1):eraAction
 // slot after the Envoy's own actions, in the order they were performed (was: the first action's only)
 function envSlots(E){if(E.slot||!(E.out==="Passed"||E.out==="Endorsed"))return [];const n=envActions(E);
   const L=Array.from({length:n-1},(_,i)=>Object.assign({},E,{id:E.id+"#"+(i+2),slot:i+2,slots:n,base:E}));
-  let k=n;[E].concat(L).map(endorsedBonus).filter(Boolean).forEach(b=>{k++;L.push(Object.assign({},E,{id:E.id+"#"+k,slot:k,slots:n,base:E,bonus:b,out:"Passed"}));});
+  let k=n;endorseMore(E).forEach(f=>{k++;L.push(Object.assign({},E,{id:E.id+"#"+k,slot:k,slots:n,base:E,extra:f.src}));});
+  [E].concat(L).map(endorsedBonus).filter(Boolean).forEach(b=>{k++;L.push(Object.assign({},E,{id:E.id+"#"+k,slot:k,slots:n,base:E,bonus:b,out:"Passed"}));});
+  endorseActs(E).forEach(b=>{k++;L.push(Object.assign({},E,{id:E.id+"#"+k,slot:k,slots:n,base:E,dom:b.dom,bonus:b,out:"Passed"}));});
   return L;}
+// "Whenever a Piety Envoy you send is Endorsed, you may also perform an Industry action" (Supreme Hierophant): once per Envoy, by the outcome its
+// first action resolved with. The extra action is of that Domain, paid as usual, Passed; Works / Rites and Standing actions aren't Envoys
+function endorseActs(E){if(!E||!E.owner||E.council||E.forum||E.standingAction)return [];const L=fxOf(E.owner,"endorseAct").filter(f=>f.from===E.dom);if(!L.length)return [];
+  const pe=performEval(E);return pe&&pe.out==="Endorsed"&&!pe.accepted?L.map(f=>({dom:f.to,src:f.src,from:E.dom})):[];}
+// "Endorsed Cunning Envoys may perform an additional Cunning action" (Outlaw Rookery, trial RENOWN_ROOKERY, Dec 26 2026): one more action of the Envoy's
+// own, after them, so Endorsed applies to it too; once per Envoy, by the outcome its first action resolved with
+function endorseMore(E){if(!E||!E.owner||E.council||E.forum||E.standingAction)return [];const L=fxOf(E.owner,"endorseMore").filter(f=>f.dom===E.dom);if(!L.length)return [];
+  const pe=performEval(E);return pe&&pe.out==="Endorsed"&&!pe.accepted?L:[];}
 // Endorsed "Perform a <Domain|action> action" (ENVOY_OUTCOMES / the action's own endorsed text): one more action after the Envoy's own,
 // offered as the next slot once those are performed. It is Passed, never Endorsed again. → {dom} or {act}, or null
 function endorsedBonus(E){const pe=performEval(E);if(!pe||pe.out!=="Endorsed")return null;const A=(DATA.actions||{})[pe.rec.action]||{};
   const m=/Perform (?:another|an?) (\w+) action/i.exec(String(A.endorsed||((EOUT[E.dom]||{}).endorsed)||""));if(!m)return null;
   const w=m[1].toLowerCase(),dom=["Prowess","Cunning","Piety","Industry","Diplomacy"].find(d=>d.toLowerCase()===w);
   if(dom)return {dom};const act=Object.keys(DATA.actions||{}).find(a=>a.toLowerCase()===w);return act?{act}:null;}
-function slotLabel(E){return E.bonus?" · Endorsed: "+(E.bonus.dom?"a "+E.bonus.dom:E.bonus.act)+" action":E.slot?" · action "+E.slot+"/"+E.slots:"";}
-function slotOpen(X){const r=((tCur(X.owner).perform)||{})[X.slot>2?X.base.id+"#"+(X.slot-1):X.base.id];return !!r&&(!!r.action||!!r.failAccept)&&!r.edit;}
+function slotLabel(E){return E.extra?" · additional action ("+E.extra+")":E.bonus&&E.bonus.src?" · extra action ("+E.bonus.src+")":E.bonus?" · Endorsed: "+(E.bonus.dom?"a "+E.bonus.dom:E.bonus.act)+" action":E.slot?" · action "+E.slot+"/"+E.slots:"";}
+function slotOpen(X){const r=((tCur(X.owner).perform)||{})[X.slot>2?X.base.id+"#"+(X.slot-1):X.base.id];return !!r&&(!!r.action||!!r.failAccept||!!(r.skip&&(X.extra||X.bonus&&X.bonus.src)))&&!r.edit;}   // an extra action from a Standing doesn't need the Envoy's own to be performed
 function withSlots(L){return L.flatMap(E=>[E].concat(envSlots(E).filter(slotOpen)));}
 // ---- Pursuit / Infrastructure effects on Envoys (parsed server-side into innate_fx / mastery_fx / fx) ----
 // Standing rank steps written on the domain board ("rank": <Domain> Authority / Max Influence +1) are already in
@@ -161,7 +171,7 @@ function fxLabel(f){const v=f.val*(f.q||1);
   if(f.k==="defend")return sgn(v)+" Influence to "+(f.dom?f.dom+" actions":f.action)+" targeting you (on Perform)";
   if(f.k==="pool")return sgn(v)+" Influence/turn "+({Rising:"per Rising+ Domain",Established:"per Established+ Domain",others:"per other player",war:"while At War"}[f.per]||"");
   if(f.k==="jester")return (f.n===1?"First":"Second")+" Oppose on your "+(f.dom?f.dom+" ":"")+"Envoys: −"+f.val;
-  if(f.k==="oppUp")return "Your first Oppose each Envoy Phase: +"+v;
+  if(f.k==="oppUp")return "Your first Oppose "+(f.dom?"on "+(f.dom==="Industry"?"an ":"a ")+f.dom+" Envoy ":"")+"each Envoy Phase: +"+v;
   if(f.k==="noOppose")return "No Oppose on your "+f.dom+" Envoys"+(f.lower?" from players with lower "+f.lower:"");
   if(f.k==="failPass")return "Your Failed "+(f.dom?f.dom+" ":"")+"Envoys pass instead (not Condemned)";
   if(f.k==="condFail")return "Your Condemned "+(f.dom?f.dom+" ":"")+"Envoys Fail instead";
@@ -170,6 +180,8 @@ function fxLabel(f){const v=f.val*(f.q||1);
   if(f.k==="capAs")return "Your "+f.dom+" Standing rank sets your Max Influence on "+f.for+" Envoys";
   if(f.k==="domAs")return "Your "+f.dom+" Standing sets the innate "+SCORE+" of your "+((f.for||"All")==="All"?"Domain":f.for)+" Envoys";
   if(f.k==="instead")return (f.notFrom?"non-"+f.from:f.from)+" Envoy "+f.outs.join(" / ")+(f.every?": may replace any of its actions with "+f.to+" actions":": may perform a "+f.to+" action instead")+(f.once?" (once per "+(f.once==="turn"?"turn":T_PHL[f.once]||f.once)+")":"");
+  if(f.k==="endorseAct")return f.from+" Envoy Endorsed: may also perform "+(/^[AEIOU]/.test(f.to)?"an ":"a ")+f.to+" action";
+  if(f.k==="endorseMore")return f.dom+" Envoy Endorsed: one more "+f.dom+" action";
   if(f.k==="noAlliance")return "Can't be in an Alliance";
   if(f.k==="provSupport")return "Supports by "+(f.border?"bordering players":"players in your Reach")+": −"+v;
   if(f.k==="provEnvoy")return SCORE+" "+sgn(v)+" on Envoys sent by "+(f.border?"bordering players":"players in your Reach");
@@ -264,7 +276,7 @@ function tSim(){
       const room=Math.max(0,R.pool[v.id]-R.spent[v.id]);
       x=Math.max(0,Math.min(+r.rec.x||0,voteCap(v,E.dom,E.council),room));a=x>0?r.rec.a:"A";
       if(a==="O"&&opposeBlock(v,E)){a="A";x=0;}}
-    let eff=x;if(a==="S")eff=supCut(E,v,x);if(a==="O"){E.oppN++;const j=E.jest[E.oppN]||0,up=oppUpNow(R,v);R.oppUsed[v.id]=1;
+    let eff=x;if(a==="S")eff=supCut(E,v,x);if(a==="O"){E.oppN++;const j=E.jest[E.oppN]||0,up=oppUpNow(R,v,E.dom);R.oppUsed[v.id]=1;R.oppUsed[v.id+":"+E.dom]=1;
       if(up.n){eff=x+up.n;(E.notes=E.notes||[]).push(up.src+": "+v.name+"'s Oppose "+x+" counts "+eff);}
       eff=Math.max(0,eff-j);if(j&&x>0){const js=fxOf(E.owner,"jester").find(f=>f.n===E.oppN&&(!f.dom||f.dom===E.dom));(E.notes=E.notes||[]).push((js?js.src:"Jester's Court")+": "+v.name+"'s Oppose "+(x+up.n)+" counts "+eff);}}
     const vc=fxOf(E.owner,"voteCost").reduce((m,f)=>Math.max(m,f.val),1);   // Hermit Crown: N Influence moves the Envoy by 1
@@ -303,6 +315,7 @@ function tSim(){
   function envoyOpen(E){
     E.innate=innateInf(E.owner,E.dom,E.council);E.votes=[];E.sup=0;E.opp=0;E.oppN=0;R.envoys.push(E);
     const iv=inviteOf(E);if(iv){E.innate+=iv.val;(E.notes=E.notes||[]).push(iv.src+" ("+iv.q.name+"): Authority +"+iv.val+"; its action must target "+iv.q.name);}
+    {const h=ph==="envoy"&&authPlusOf(E.owner);if(h&&authPlusEnvoy(E.owner,R.plan)===E){E.innate+=h.n;(E.notes=E.notes||[]).push(h.src+": Authority +"+h.n);}}
     D.players.forEach(p=>courierUses(p).filter(x=>x.envoy===E.id).forEach(x=>{E.innate-=x.n;(E.notes=E.notes||[]).push(x.src+" ("+p.name+"): Authority −"+x.n);}));
     provFx(E.owner,"provEnvoy").filter(f=>scopeOk(f,E.council)).forEach(f=>{const v=f.val*(f.q||1);E.innate+=v;(E.notes=E.notes||[]).push(f.src+" ("+f.owner.name+"): Authority "+sgn(v));});   // Black Hold
     const senate=ph==="envoy"&&!E.council&&D.players.map(p=>({p,x:PT(p).senateChoice})).find(o=>o.x&&o.x.turn===tTurn()&&o.x.envoy===E.id);
@@ -450,9 +463,11 @@ function allyGroup(gid){const d=diplo();return D.players.filter(q=>d.member[topS
 function topPair(a,b){return pairOf(topSuz(a.id),topSuz(b.id));}
 const SM=(b,re)=>srcMatch(b,re);
 // Doubt an action causes to one player, with the rules-text riders that change it
-function actDoubt(o,dom,q,base,isTarget,notes){let n=base;if(n<=0)return 0;
+function actDoubt(o,dom,q,base,isTarget,notes,raw){let n=base;if(n<=0)return 0;
   D.players.forEach(h=>SM(h.board,"doubt_all_plus").forEach(x=>{n+=+x.m[1];notes.push(h.name+" · "+x.n+": +"+x.m[1]+" Doubt to "+q.name);}));
   if(isTarget)SM(q.board,"doubt_target_minus").forEach(x=>{if(!x.m[1]||x.m[1].toLowerCase()===dom.toLowerCase()){n=Math.max(0,n-(+x.m[2]));notes.push(q.name+" · "+x.n+": −"+x.m[2]+" Doubt");}});
+  if(raw)raw.n=n;   // before Absolving Seminary (trial): Doubt it takes to 0 was still caused
+  if(n>0)D.players.forEach(h=>{if(!alliedP(h,o))SM(h.board,"doubt_absolve").forEach(x=>{const k=Math.min(n,+x.m[1]);if(k){n-=k;notes.push(h.name+" · "+x.n+": −"+k+" Doubt to "+q.name);}});});
   return n;}
 // Baggage Train (follow_move): once per turn, when one of your Armies performs a Prowess action, that Army may
 // perform another Prowess action (the same Army) — flagged for the player (the AI takes it in aiPerform)
@@ -498,8 +513,8 @@ const AA={
       if(k==="b"){const n=razeTimerPlus(),[t,id]=[c.sub[1],c.sub.slice(3)];
         if(t==="h"){const x=(b.placed||[]).find(y=>String(y.id)===id);if(x){x.bt+=n;c.log(c.o.name+" razes "+c.q.name+"'s "+x.name+" build · "+settName(c.q,x.sid)+" (Build Timer +"+n+" → "+x.bt+")");}}
         else if((b.itimer||{})[id]>0){b.itimer[id]+=n;c.log(c.o.name+" razes "+c.q.name+"'s "+id+" build (Build Timer +"+n+" → "+b.itimer[id]+")");}}
-      else if(k==="h"){const x=(b.placed||[]).find(y=>String(y.id)===v);if(x){x.dmg=REPAIR_T;delete x.rep;x.dmgBy=dmgMark({by:c.o.name,pid:String(c.o.id)});c.log(c.o.name+" razes "+c.q.name+"'s "+x.name+" · "+settName(c.q,x.sid)+" (Damaged: inactive until Repaired)");}}
-      else{b.idmg=b.idmg||{};b.idmg[v]=REPAIR_T;if(b.irep)delete b.irep[v];b.idmgBy=b.idmgBy||{};b.idmgBy[v]=dmgMark({by:c.o.name,pid:String(c.o.id)});c.log(c.o.name+" razes "+c.q.name+"'s "+v+" (Damaged: inactive until Repaired)");}
+      else if(k==="h"){const x=(b.placed||[]).find(y=>String(y.id)===v);if(x){x.dmg=razeTime(c.o);delete x.rep;x.dmgBy=dmgMark(Object.assign({by:c.o.name,pid:String(c.o.id)},razeMark(c.o)));c.log(c.o.name+" razes "+c.q.name+"'s "+x.name+" · "+settName(c.q,x.sid)+" (Damaged: inactive until Repaired)");}}
+      else{b.idmg=b.idmg||{};b.idmg[v]=razeTime(c.o);if(b.irep)delete b.irep[v];b.idmgBy=b.idmgBy||{};b.idmgBy[v]=dmgMark(Object.assign({by:c.o.name,pid:String(c.o.id)},razeMark(c.o)));c.log(c.o.name+" razes "+c.q.name+"'s "+v+" (Damaged: inactive until Repaired)");}
       const rx=facHit(b,"raze_extort");if(rx){const t=extortGold({b:c.o.board},{b},+rx[1],c.q.board.faction);c.log(c.q.name+" ("+c.q.board.faction+") extorts "+t.toLocaleString()+" from "+c.o.name);}}},
   // Dec 17 2026 (designer): a Settlement may be Destabilized more than once; in Winter the highest Cunning collects it, a tie the first (destPick)
   "Destabilize":{tgt:"player",sub:(o,q)=>(q.board.settlements||[]).map(st=>{const x=BST().dest[q.id+":"+st.id],w=x&&destPick(x);
@@ -543,14 +558,15 @@ const AA={
 };
 // Muster (Prowess): Raise a new Army in a Settlement you Control, or Reinforce one; the Muster Timer then runs on the Army card
 function musterOpts(o){const b=o.board,L=[],mx=EQ.army_max||25,cap=withBoard(b,()=>eraCap("armies")),n=(b.armies||[]).length;
-  (b.armies||[]).forEach(a=>{const room=Math.max(0,mx-(a.count||0)),nm=a.label||("Army "+a.id),m=a.muster;if(!(room>0)||(musterFull()&&m&&m.n>0))return;
+  const shut=x=>!!x&&!!RC.SIEGE_NO_MUSTER&&!srcHas(b,"muster_besieged"),ai=aiOn(o);   // Dec 25 2026: no Muster inside a Settlement under Siege (an AI seat isn't offered it)
+  (b.armies||[]).forEach(a=>{if(ai&&shut(armyHeld(o,a)))return;const room=Math.max(0,mx-(a.count||0)),nm=a.label||("Army "+a.id),m=a.muster;if(!(room>0)||(musterFull()&&m&&m.n>0))return;
     if(m&&m.n>0){const lim=musterLimit(o,a).lim;L.push({v:"r:"+a.id,label:"Reinforce "+nm+" — hurry its Muster (+"+Math.min(lim,m.n,room)+" now · Muster Timer "+m.t+" → "+Math.max(0,m.t-1)+")"});}
     else L.push({v:"r:"+a.id,label:"Reinforce "+nm+" (+"+Math.min(room,MUSTER_DEFAULT)+")"});});
   // Raise: one option per Settlement × Retinue type unlocked; it pays that Retinue's Supply (+ every "Supply +X") up front
   const one=oneRet(b),rets=one?[one]:withBoard(b,()=>[...armyUnlocks(computeEarned(new Set(Object.keys(PC))).earned).retinues]).filter(r=>EQ.retinues[r]),tr=+b.treasury||0;
-  (b.settlements||[]).filter(s=>!settUnbuilt(s)).forEach(s=>{const occ=armiesInside(o,s).length;
+  (b.settlements||[]).filter(s=>!settUnbuilt(s)).forEach(s=>{const occ=armiesInside(o,s).length,bs=shut(settBesieged(o,s.id));if(ai&&bs)return;
     rets.forEach(r=>{const g=raiseCost(b,r);
-      L.push({v:"n:"+s.id+":"+r,dis:g>tr,label:"Raise "+r+" in "+(s.name||s.tier)+" · pay "+g.toLocaleString()+(g>tr?" (can't pay)":"")+(occ?" · occupied":"")+(cap!=null&&n>=cap?" · ⚑ "+n+"/"+cap+" Armies":"")});});});
+      L.push({v:"n:"+s.id+":"+r,dis:g>tr,label:"Raise "+r+" in "+(s.name||s.tier)+" · pay "+g.toLocaleString()+(g>tr?" (can't pay)":"")+(occ?" · occupied":"")+(bs?" · ⚑ under Siege":"")+(cap!=null&&n>=cap?" · ⚑ "+n+"/"+cap+" Armies":"")});});});
   return L;}
 function runMuster(c){const o=c.o,b=o.board,k=c.sub.slice(0,1),v=c.sub.slice(2),mx=EQ.army_max||25;let a=null;b.armies=b.armies||[];
   if(k==="n"){const [sid,rq]=v.split(":"),rn=rq&&EQ.retinues[rq]?rq:"Levy",L=EQ.retinues[rn]||{},s=settById(o,sid),id=b.armies.reduce((m,x)=>Math.max(m,+x.id||0),0)+1;
@@ -636,7 +652,7 @@ function runImprove(c){const o=c.o,b=o.board,k=c.sub.slice(0,1),v=c.sub.slice(2)
   c.log(o.name+" builds "+v+(t>0?" · Build Timer "+t:""));
   endorsedBT(c,"Improve",t>0?{kind:"infra",pid:String(o.id),name:v}:null);
   D.players.forEach(q=>{const h=facHit(q.board,"build_edict");if(h&&h[1]===v&&!sameP(q,o))c.flag(q.name+" ("+q.board.faction+"): must "+h[2]+" "+o.name+"'s "+v+" as an Edict");});}
-function runSettle(c){const o=c.o,b=o.board;b.settlements=b.settlements||[];const s={id:nextId(b.settlements),tier:"Village"};nameSett(o,s);
+function runSettle(c){const o=c.o,b=o.board;b.settlements=b.settlements||[];const s={id:nextId(b.settlements),tier:"Village",stl:String(o.id)};nameSett(o,s);   // stl: who Settled it, kept through every capture
   const t=withBoard(b,()=>gameStarted()?settBuildTime("Village"):0);if(t>0)s.bt=t;b.settlements.push(s);
   c.log(o.name+" settles a new Village"+(s.name?" — "+s.name:"")+(t>0?" · Build Timer "+t:""));endorsedBT(c,"Settle",t>0?{kind:"settlement",pid:String(o.id),id:String(s.id)}:null);c.flag("Place the Village on the map (Map ▸ 📍 place "+(s.name||"Village")+")");
   const cap=withBoard(b,()=>eraCap("max_settlements")),n=settCount(b);if(cap!=null&&n>cap)c.flag("Settlements "+n+" / "+cap+" allowed in "+currentEra());}
@@ -652,8 +668,10 @@ function expediteWhy(o){if(!buildTimersOf(o).length)return "no active Build Time
 function repairOpts(o){const b=o.board,L=[];
   (b.placed||[]).filter(q=>q.dmg>0&&!q.rep).forEach(q=>L.push({v:"h:"+q.id,label:q.name+" · "+settName(o,q.sid)}));
   Object.keys(b.idmg||{}).filter(n=>b.idmg[n]>0&&!(b.irep||{})[n]).forEach(n=>L.push({v:"i:"+n,label:n+" (Infrastructure)"}));return L;}
-function runRepair(c){const b=c.o.board,k=c.sub.slice(0,1),v=c.sub.slice(2),rt=repairTime(b),
-    note=rt.t>0?": Repair Timer "+rt.t:": Restored (Repair Timer 0)",why=rt.mod?" ("+REPAIR_T+" "+rt.src.join(", ")+")":"";
+function runRepair(c){const b=c.o.board,k=c.sub.slice(0,1),v=c.sub.slice(2),
+    by=(k==="h"?((b.placed||[]).find(x=>String(x.id)===v)||{}).dmgBy:(b.idmgBy||{})[v])||{},base=+by.rt||REPAIR_T,rt=repairTime(b,base),   // Razed by a Syndicate Hub's owner: its Repair Timer
+   
+    note=rt.t>0?": Repair Timer "+rt.t:": Restored (Repair Timer 0)",why=rt.mod||by.rt?" ("+base+(by.rt?" "+by.rtSrc:"")+(rt.mod?" "+rt.src.join(", "):"")+")":"";
   if(k==="h"){const q=(b.placed||[]).find(x=>String(x.id)===v);if(!q){c.flag("Repair: Holding not found");return;}
     if(rt.t>0){q.dmg=rt.t;q.rep=1;}else{delete q.dmg;delete q.rep;delete q.dmgBy;}c.log(q.name+note+why);}
   else{b.idmg=b.idmg||{};b.irep=b.irep||{};if(rt.t>0){b.idmg[v]=rt.t;b.irep[v]=1;}else{delete b.idmg[v];delete b.irep[v];if(b.idmgBy)delete b.idmgBy[v];}c.log(v+note+why);}
@@ -888,10 +906,14 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
     const markActionTarget=p=>{if(p&&p.id!=null)actionTargets.set(String(p.id),p);};
     const ctx={o,q,al,sub:pe.rec.sub||"",place:pe.rec.place||"",E,out:fin,log:x=>fx.push(x),flag:x=>flags.push(x),
       pend:msg=>{const b=o.board;b.pending=b.pending||[];b.pending.push({id:E.id,turn:tTurn(),act,msg,snap:boardCounts(b)});},faith:(p,n,src)=>{markActionTarget(p);addFaith(p.board,n);faithTo[p.id]=(faithTo[p.id]||0)+(+n||0);fx.push(p.name+": Faith +"+n+" ("+act+(src?" · "+src:"")+")");},
-      doubt:(p,n,isT,src)=>{markActionTarget(p);const k=actDoubt(o,AD,p,n,isT,notes),g=k?gainDoubt(p.board,k,undefined,[{pid:String(o.id),kind:AD==="Cunning"?"cunning":"action"}]):0;doubtTo[p.id]=(doubtTo[p.id]||0)+k;rawTo[p.id]=(rawTo[p.id]||0)+(+n||0);if(k)fx.push(p.name+": Doubt +"+k+" ("+act+(src?" · "+src:"")+")"+(g<k?" — "+(k-g)+" reduced (first Doubt)":""));}};
+      doubt:(p,n,isT,src,more)=>{markActionTarget(p);n=+n||0;const h=hits.get(String(p.id))||{p,n:0,isT:false,src:[]};h.n+=n;if(isT&&!more)h.isT=true;if(src)h.src.push(src+" +"+n);hits.set(String(p.id),h);rawTo[p.id]=(rawTo[p.id]||0)+n;}};
+    // Dec 25 2026: an action's Doubt lands on each player as one hit. The "+N more" of Charnel House, Unforgotten Shrine … used to land apart, each
+    // raised again by "All player actions that cause Doubt are increased by 1" and each paying "Whenever another player gains Doubt"
+    const hits=new Map(),landDoubt=()=>{let hurt=false;hits.forEach(({p,n,isT,src})=>{const raw={},k=actDoubt(o,AD,p,n,isT,notes,raw),g=k?gainDoubt(p.board,k,undefined,[{pid:String(o.id),kind:AD==="Cunning"?"cunning":"action"}]):0;doubtTo[p.id]=(doubtTo[p.id]||0)+k;
+      if(k)fx.push(p.name+": Doubt +"+k+" ("+act+(src.length?" · "+src.join(", "):"")+")"+(g<k?" — "+(k-g)+" reduced (first Doubt)":""));if((g>0||(!k&&raw.n>0&&!srcHas(p.board,"immune_doubt")))&&!sameP(p,o))hurt=true;});hits.clear();if(hurt)res.hurt=true;};
     if((sp.tgt==="player"&&!sp.opt&&!q)||(sp.sub&&!sp.subOpt&&!ctx.sub))flags.push(act+": no target recorded — resolve by hand");
     else if(sp.run)sp.run(ctx);
-    if(AD==="Cunning"&&fin==="Endorsed"&&q&&!E.slot&&!E.bonus)chaosMark(o,q,fx);   // Agent of Chaos: a Cunning Edict Endorsed by the vote
+    if(AD==="Cunning"&&fin==="Endorsed"&&q&&!E.slot&&!E.bonus&&!E.standingAction)chaosMark(o,q,fx);   // Agent of Chaos: a Cunning Edict Endorsed by the vote
     if(AD==="Cunning"){if(q&&+RC.CUNNING_DOUBT)ctx.doubt(q,+RC.CUNNING_DOUBT,true,fin);   // Passed or Endorsed: the target gains Doubt
       if(q)SM(o.board,"cunning_extra_doubt").forEach(x=>{if(x.m[1]&&fin!=="Endorsed")return;ctx.doubt(q,+x.m[2],true,x.n);});
       D.players.forEach(h=>{if(!sameP(h,o))SM(h.board,"recoup_on_cunning").forEach(x=>{const hc=tCurW(h);hc.cunningRecoups=hc.cunningRecoups||[];const key=E.id+"|"+o.id+"|"+x.n;
@@ -901,7 +923,7 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
       // Piety actions can affect a selected player, an Alliance, or several players (e.g. Spread Truth).
       // Charnel House: "+N more" only to the players the action itself gave Doubt (allies gaining Faith from Spread Truth get none)
       const gaveDoubt=D.players.filter(p=>rawTo[p.id]>0);
-      D.players.forEach(h=>SM(h.board,"piety_extra_doubt").forEach(x=>gaveDoubt.forEach(p=>ctx.doubt(p,+x.m[1],true,x.n+" · "+h.name))));
+      D.players.forEach(h=>SM(h.board,"piety_extra_doubt").forEach(x=>gaveDoubt.forEach(p=>ctx.doubt(p,+x.m[1],true,x.n+" · "+h.name,true))));
     }
     // Heritage riders: Influence next Empire Phase for a Piety action; "may give you N gold instead" of Doubt (Missionaries / Spread Truth)
     if(AD==="Cunning")SM(o.board,"cunning_act_faith").forEach(x=>{addFaith(o.board,+x.m[1]);fx.push(o.name+": Faith +"+x.m[1]+" ("+act+" · "+x.n+")");});   // Smuggler's Nook
@@ -911,7 +933,8 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
     // "…give their target Faith, it gains Faith +N more; …give Doubt, it gains Doubt +N more": only what the action itself gave, per player it gave it to
     SM(o.board,"basilica_amp").forEach(x=>{if(x.m[1].toLowerCase()!==AD.toLowerCase())return;const gf=Object.assign({},faithTo),gd=Object.assign({},rawTo);
       D.players.forEach(p=>{if(gf[p.id]>0)ctx.faith(p,+x.m[2],x.n);
-        if(gd[p.id]>0)ctx.doubt(p,+x.m[3],sameP(p,q),x.n);});});
+        if(gd[p.id]>0)ctx.doubt(p,+x.m[3],sameP(p,q),x.n,true);});});
+    landDoubt();
     if(q)SM(q.board,"doubt_backlash").forEach(x=>{if(!((x.m[1]?rawTo:doubtTo)[q.id]>0))return;x.m[1]=x.m[2];const g=gainDoubt(o.board,+x.m[1],undefined,[{pid:String(q.id),kind:srcKind(x.n)}]);fx.push(o.name+": Doubt +"+x.m[1]+" ("+q.name+" · "+x.n+")");});
     if(fin==="Endorsed"){const m=/Extort (\d+)/i.exec(end),n=m?+m[1]+(AD==="Cunning"?cunningExtortMore():0):0;   // Rogue Network: Cunning actions Extort more
       if(m&&q){const t=extortGold({b:q.board},{b:o.board},n,"Endorsed "+E.dom);fx.push("Endorsed: extort "+t.toLocaleString()+" from "+q.name);}
@@ -923,6 +946,7 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
       else if(campTgt(pe))fx.push("Passed: extort "+campExtort(campTgt(pe),o,n,"Passed "+AD).toLocaleString()+" from the Bandit Army @ "+campTgt(pe));
       else flags.push("Passed: Extort "+n+" — no player target");}
     notes.forEach(x=>fx.push(x));}
+  if(res.hurt)absolveAll(o,E,fx);
   return res;}
 // a Cunning action aimed at a Bandit Army (sub "b:<camp hex>"): its hex, and Extort out of its camp's treasury (an Army away keeps its gold at home; no more than it holds)
 function campTgt(pe){const s=String((pe&&pe.rec&&pe.rec.sub)||"");return s.startsWith("b:")&&mapState().camps[s.slice(2)]?s.slice(2):"";}
@@ -1054,10 +1078,11 @@ function tSig(R){return [tPhase(),tTurn(),R.waiting||"",R.cur?R.cur.key:"",R.log
   JSON.stringify(R.spent)].join("|");}
 function tName(p){return pTok(p,14)+esc(p.name);}
 function tVoteTxt(v){return v.a==="S"?'<span class="pos">+'+v.x+'</span>':v.a==="O"?'<span class="neg">−'+(v.eff!==undefined&&v.eff!==v.x?v.eff+'</span><span class="note"> (paid '+v.x+')</span>':v.x+'</span>'):'<span class="note">'+(v.timeout?"abstain (vote timer ran out)":v.forced?"abstain (skipped by the Host)":v.broke?"abstain (no Influence)":v.nocap?"abstain (Max Influence 0)":v.silenced?"abstain ("+v.silenced+")":v.twoPlayer?"abstain (two players: no votes)":v.noVote?"abstain (can't vote)":v.auto?"abstain (auto-abstain is on)":"abstain")+'</span>';}
-// Execution Dock (short paths): v's first Oppose of the Envoy Phase counts {n} more; 0 once it has Opposed (R.oppUsed)
-function oppUpNow(R,v){R.oppUsed=R.oppUsed||{};const L=R.oppUsed[v.id]?[]:fxOf(v,"oppUp");return {n:L.reduce((a,f)=>a+f.val*(f.q||1),0),src:L.map(f=>f.src).join(" + ")};}
+// Execution Dock (short paths): v's first Oppose of the Envoy Phase counts {n} more; 0 once it has Opposed (R.oppUsed). With a Domain
+// (Chandlery, Dec 25 2026): v's first Oppose on an Envoy of that Domain
+function oppUpNow(R,v,dom){R.oppUsed=R.oppUsed||{};const L=fxOf(v,"oppUp").filter(f=>f.dom?f.dom===dom&&!R.oppUsed[v.id+":"+dom]:!R.oppUsed[v.id]);return {n:L.reduce((a,f)=>a+f.val*(f.q||1),0),src:L.map(f=>f.src).join(" + ")};}
 function envBadges(E,R,v){const b=[];
-  if(R&&v){const up=oppUpNow(R,v);if(up.n&&!opposeBlock(v,E))b.push(esc(up.src)+": your Oppose +"+up.n);}
+  if(R&&v){const up=oppUpNow(R,v,E.dom);if(up.n&&!opposeBlock(v,E))b.push(esc(up.src)+": your Oppose +"+up.n);}
   if(E.dom==="Industry")b.push(esc(RC.INDUSTRY_OF_PEACE||"Industry of Peace")+": Oppose only if at war with "+esc(E.owner.name));
   fxOf(E.owner,"noOppose").filter(f=>f.dom===E.dom).forEach(f=>b.push(esc(f.src)+": no Oppose"+(f.lower?" (lower "+esc(f.lower)+")":"")));
   fxOf(E.owner,"jester").filter(f=>!f.dom||f.dom===E.dom).forEach(f=>b.push(esc(f.src)+": "+(f.n===1?"1st":"2nd")+" Oppose −"+f.val));

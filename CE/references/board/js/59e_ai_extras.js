@@ -12,7 +12,7 @@
 const AI_FX={on:1,
   // what a Holding / Wonder's choice effect is worth to build planning, in aiHoldNet's gold units, before the seat's fit
   val:{start_empire_move:1500,beacon_start_move:800,start_reinforce:1500,immune_state_of_alarm:600,start_empire_spread:1000,
-       cipher_block_army:600,cipher_timer_plus:600,courier_auth_minus:600,senate_intervene:600,whisper_declare:300,forge_retry:800,colossus_self:800,empire_build:3000},
+       cipher_block_army:600,cipher_timer_plus:600,courier_auth_minus:600,senate_intervene:600,whisper_declare:300,forge_retry:800,colossus_self:800,empire_build:3000,empire_build_band:1200},   // the band's: Absolving Seminary owners were at 8+ in 43% of turns (big_even_bg)
   studium:2000,     // Studium Generale: a Sovereign effect the seat doesn't have
   scoreDiv:4000,    // a Build / Improve candidate's score is multiplied by 1 + value / scoreDiv
   shieldKeep:3,     // The Gilded Shield: pay only with this many times the tribute in the Treasury after the reserve
@@ -21,7 +21,7 @@ const AI_FX={on:1,
 };
 function aiFxCfg(){return Object.assign({},AI_FX,globalThis.AI_FX_OVERRIDE||{});}
 const AI_FX_KIND={start_empire_move:"war",beacon_start_move:"war",start_reinforce:"war",immune_state_of_alarm:"war",cipher_block_army:"war",
-  start_empire_spread:"Piety",cipher_timer_plus:"Cunning",courier_auth_minus:"Cunning",whisper_declare:"Cunning",forge_retry:"Cunning",senate_intervene:"envoy",colossus_self:"envoy",empire_build:"envoy"};
+  start_empire_spread:"Piety",cipher_timer_plus:"Cunning",courier_auth_minus:"Cunning",whisper_declare:"Cunning",forge_retry:"Cunning",senate_intervene:"envoy",colossus_self:"envoy",empire_build:"envoy",empire_build_band:"envoy"};
 // how much an effect of this kind suits the seat: war effects by temperament, Domain effects by the culture's Domains
 function aiFxFit(p,kind){const w=+aiTemper(p).war||0,doms=aiDoms(p);
   if(kind==="war")return w>=3?1.5:w>=1?1:0.5;
@@ -139,9 +139,15 @@ function aiIntrigue(p,R){const t=tTurn(),pt=PT(p),c=tCurW(p),plan=R.plan||[],riv
       else if(effPair(p.id,q.id).war||aiRel(p,q)<=-3)x=cap;
       if(x&&(!best||x>best.x))best={E,q,x};}));
     if(best){c.clandestine={envoy:best.E.id,target:String(best.q.id),src:s.src,ts:tnow()};aiNote(p,s.src+": "+best.q.name+" Abstains on "+envLabel(best.E)+" (own Envoy)");}}}
-  // Clandestine Councilor: the top rival Envoy whose owner (or another supporter) has a lower value in the Domain abstains on it
-  {const s=standingHit(p.board,"intrigue_silence");if(s&&!c.clandestine){const dom=s.m[1],mine=(p.board.domains||{})[dom]||0;
-    const E=riv.find(E=>((E.owner.board.domains||{})[dom]||0)<mine);if(E){c.clandestine={envoy:E.id,target:String(E.owner.id),src:s.src,ts:tnow()};aiNote(p,s.src+": "+E.owner.name+" Abstains on "+envLabel(E));}}}
+  // Clandestine Councilor: else the biggest expected Support on a rival's Envoy, from a player with a lower value in the Domain (Dec 25
+  // 2026: was the Envoy's own owner, who can't vote on it); no one would Support one: not used
+  {const s=standingHit(p.board,"intrigue_silence");if(s&&!c.clandestine){const dom=s.m[1],mine=(p.board.domains||{})[dom]||0;let best=null;
+    riv.forEach(E=>D.players.forEach(q=>{if(sameP(q,p)||sameP(q,E.owner)||!seated().includes(q)||((q.board.domains||{})[dom]||0)>=mine)return;
+      let x=0;if(aiOn(q)){const v=aiVoteOk(q,E,aiVoteWant(q,E));if(v&&v.a==="S")x=Math.min(Math.max(1,voteCap(q,E.dom,false)),Math.max(1,+v.x||0));}else if(alliedP(q,E.owner))x=1;
+      if(x&&(!best||x>best.x))best={E,q,x};}));
+    if(best){c.clandestine={envoy:best.E.id,target:String(best.q.id),src:s.src,ts:tnow()};aiNote(p,s.src+": "+best.q.name+" Abstains on "+envLabel(best.E));}}}
+  // Indomitable Warmonger, with two or more Envoys of its Domain: the first one planned (the seat's top pick)
+  {const own=authPlusOwn(p,R.plan),h=authPlusOf(p);if(own.length>1&&!c.authPlus){c.authPlus=own[0].id;aiNote(p,h.src+": Authority +"+h.n+" on "+envLabel(own[0]));}}
   // Courier Network, Star Chamber: Authority -N, the largest on the top rival Envoy, the next on the one after it
   if(riv.length)courierSources(p).sort((x,y)=>y.n-x.n).forEach((h,i)=>{if(courierUses(p).some(x=>x.src===h.src))return;const E=riv[i]||riv[0];courierUse(p,h,E.id);aiNote(p,h.src+": Authority -"+h.n+" on "+envLabel(E));});
   // Senate Hall: Condemn an Envoy of a player at war with the seat, else Endorse an ally's
@@ -159,7 +165,7 @@ function aiIntrigue(p,R){const t=tTurn(),pt=PT(p),c=tCurW(p),plan=R.plan||[],riv
 // deadline): an AI seat records its Intrigue choices once the Envoys are declared, its Tally Support / Endorse once the votes are in,
 // and a Forgery retry once its Cunning Envoy has Failed. On a live board (no PT.auto) the R.waiting branches below answer the slot.
 function aiEnvoyPre(p,R){const c=tCurW(p),st=R.stage||"",ok=["intrigue","vote","tally","resolve"].includes(st);let ch=false;if(R.ph!=="envoy"||!ok)return false;
-  if(!c.intrigue&&intrigueKinds(p).length){try{aiIntrigue(p,R);}catch(e){console.warn("ai intrigue",e);}c.intrigue={ts:tnow()};ch=true;}
+  if(!c.intrigue&&intrigueKinds(p,R.plan).length){try{aiIntrigue(p,R);}catch(e){console.warn("ai intrigue",e);}c.intrigue={ts:tnow()};ch=true;}
   if(st==="tally"||st==="resolve"){const main=(R.plan||[]).filter(E=>!E.retry);
     {const o=tallySupportOf(p);if(o&&!c.tallySup){const own=main.filter(E=>sameP(E.owner,p)&&!E.council&&!E.fixed&&E.dom.toLowerCase()===o.dom.toLowerCase());
       const room=Math.max(0,(R.pool[p.id]||0)-(R.spent[p.id]||0));let best=null;

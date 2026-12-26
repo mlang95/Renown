@@ -34,13 +34,15 @@ function holdingEpActions(p){const b=p&&p.board;if(!b||tPhase()!=="empire")retur
     .concat(srcMatch(b,"season_action").filter(x=>x.m[1]===curSeason()&&(DATA.actions||{})[x.m[3]]).map(x=>{const a=x.m[3],fin=x.m[2]?x.m[2][0].toUpperCase()+x.m[2].slice(1).toLowerCase():"Passed",dom=DATA.actions[a].domain,key="sa:"+x.n,id="SEASACT:"+p.id+":"+x.n+":"+tTurn();
       return +done[key]===tTurn()?null:{action:a,fin,source:x.n,tag:"Holding",label:x.n+" · "+fin+" "+a+" ("+x.m[1]+")",key,id,env:{id,owner:p,dom,council:false,votes:[],net:fin==="Endorsed"?3:1,out:fin,done:true,standingAction:a,standingSource:x.n}};}).filter(Boolean))
     // "Each Empire Phase: you may perform a Build action" (Serfdom, Dec 24 2026): beside the Era's, one per Holding that says it
-    .concat(srcMatch(b,"empire_build").filter(x=>(DATA.actions||{})[x.m[1]]).map(x=>{const a=x.m[1],key="eb:"+x.n,id="EMPBUILD:"+p.id+":"+x.n+":"+tTurn();
+    // "Each Empire Phase: While Eureka, you may perform a Build action" (Absolving Seminary, trial, Dec 26 2026): only while that Public Order band is active
+    .concat(srcMatch(b,"empire_build").map(x=>({n:x.n,a:x.m[1]})).concat(srcMatch(b,"empire_build_band").filter(x=>poBandOn(p,x.m[1])).map(x=>({n:x.n,a:x.m[2]}))).filter(x=>(DATA.actions||{})[x.a]).map(x=>{const a=x.a,key="eb:"+x.n,id="EMPBUILD:"+p.id+":"+x.n+":"+tTurn();
       return +done[key]===tTurn()?null:{action:a,fin:"Passed",source:x.n,tag:"Holding",label:x.n+" · "+a+" (Empire Phase)",key,id,env:{id,owner:p,dom:DATA.actions[a].domain,council:false,votes:[],net:1,out:"Passed",done:true,standingAction:a,standingSource:x.n}};}).filter(Boolean))
     // the Era's "Each Empire Phase: you may perform a Build or Repair action" (ERAS empire_action; "A or B" = one of them, Dec 23 2026): once each Empire Phase
     .concat((()=>{const era=currentEra(),L=String((ERAS[era]||{}).empire_action||"").split(" or ").filter(x=>(DATA.actions||{})[x]);if(!L.length)return [];const a=L.join(" or "),dom=DATA.actions[L[0]].domain,key="era:"+a,id="ERAACT:"+p.id+":"+tTurn();
       return +done[key]===tTurn()?[]:[{action:L.length>1?null:a,fin:"Passed",source:era,tag:"Era",label:era+" · "+a+" action (Empire Phase)",key,id,env:{id,owner:p,dom,council:false,votes:[],net:1,out:"Passed",done:true,standingAction:a,standingSource:era}}];})());}
 // Public Order "Eureka" band ("Select an active Build Timer within a Settlement under your control, reduce that Timer by N"):
 // once each Empire Phase while the band is active (Empire Phase effect stack row)
+function poBandOn(p,name){const b=p&&p.board;return !!b&&poActiveKeys(+b.po||0,b).some(k=>POB(k)[0]===name);}   // is this Public Order band one of p's active ones
 function eurekaKey(){const k=Object.keys(PO).map(Number).find(k=>k>0&&/^Eureka$/i.test(String((POB(k)||[])[0]||"")));return k==null?null:k;}
 function eurekaCut(){const k=eurekaKey(),m=k==null?null:/reduce that Timer by (\d+)/i.exec(String((POB(k)||[])[1]||""));return m?+m[1]:0;}
 function eurekaOn(p){const k=eurekaKey(),b=p&&p.board;return k!=null&&!!b&&eurekaCut()>0&&poActiveKeys(+b.po||0,b).includes(k);}
@@ -121,6 +123,10 @@ function whisperGateHTML(R){
   if(R.waiting==="whisper-declare"){const E=R.whisperEnvoy;if(!E)return "";const p=E.owner;if(!canAct(p))return dockCard("Whispering Undercroft",'<div class="note">Waiting for '+esc(p.name)+' to declare '+esc(E.dom)+' action and target.</div>');
     return dockCard("Whispering Undercroft — declaration required",'<div class="note">'+esc(R.whisperBy&&R.whisperBy.name||"A player")+' selected '+esc(p.name)+"'s "+esc(E.dom)+" Envoy. Declare the specific action, target, and sub-action now. If it passes or is endorsed, this choice will be locked in."+'</div>'+pfForm(E,null,"whisper"),"now");}
   return "";}
+function fallHTML(p){const L=canAct(p)?fallOffers(p).filter(o=>o.gold||!o.convNot):[];if(!L.length)return "";const b=(o,how,t)=>'<button data-do="fallTake" data-who="'+p.id+'" data-pid="'+esc(o.q.id)+'" data-how="'+how+'">'+t+'</button>';
+  return dockCard(esc(L[0].x.n)+" — "+esc(p.name),L.map(o=>'<div class="tb-row"><span style="flex:1">'+esc(o.q.name)+"'s Public Order fell to "+esc(o.x.m[1])+'</span>'+(o.gold?b(o,"extort","Extort "+o.gold.toLocaleString()+", they gain Faith +"+o.x.m[3]):'<span class="note">Nothing to Extort</span>')+
+    (o.convNot?'<span class="note">Convert: '+esc(o.convNot)+'</span>':b(o,"convert","Convert"))+b(o,"none","Neither")+'</div>').join(""),"now");}
+DO.fallTake=el=>{const p=pOf(el);if(!p||!canAct(p))return;const r=fallTake(p,el.dataset.pid,el.dataset.how);if(!r)return;noteAdd(p,r.msg);save();render();};
 function forgeRetryHTML(R,p){if(!p||R.waiting!=="tally-retry"||!sameP(p,R.tallyWho))return "";if(!canAct(p))return dockCard("Tally Phase — retry",'<div class="note">Waiting for '+esc(p.name)+' to decide on a Forgery Workshop retry.</div>');
   const src=srcMatch(p.board,"forge_retry")[0].n;return dockCard("Tally Phase — "+esc(src)+" · "+esc(p.name),'<div class="note">A Cunning Envoy you sent Failed. Send another Cunning Envoy? It is voted on now.</div>'+
     R.retryFailed.map(E=>'<div class="tb-row"><span style="flex:1">'+esc(E.dom)+" Envoy · net "+E.net+' · Failed</span><button data-do="forgeRetry" data-who="'+p.id+'" data-env="'+esc(E.id)+'">send another Cunning Envoy</button></div>').join("")+
@@ -471,6 +477,7 @@ function dockHTML(R){
   h+=tallyHTML(R);
   h+=courierDeferHTML(R,qp);
   h+=forgeRetryHTML(R,qp);
+  h+=fallHTML(qp);
   {const RCP=(tCur(qp).cunningRecoups||[]).filter(x=>x.turn===tTurn()&&!x.claimed);if(RCP.length)h+=dockCard("Thieves' Guild — Recoup",RCP.map(x=>'<div class="tb-row"><span style="flex:1">'+esc(x.src)+': after '+esc(pById(x.from)?.name||"another player")+"'s "+esc(x.act)+' Cunning action</span><button data-do="cunningRecoup" data-who="'+qp.id+'" data-key="'+esc(x.key)+'">recoup '+(+x.amount).toLocaleString()+'</button></div>').join(""));}
   // 1. Council vote
   if(ph==="council"&&t.phaseTs&&!R.councilDom&&R.waiting!=="tie"){const who=(cw&&canAct(cw)&&R.cur.key.startsWith("CV:"))?cw:me;
@@ -525,7 +532,7 @@ function dockHTML(R){
   {const B=battle(),Q=(B.id&&!bq().some(o=>o.id===B.qid)?[{kind:"battle",A:B.A,B:B.B}]:[]).concat(bq()),sg=realmTimers().filter(x=>x.kind==="siege"&&(Q.length||[x.tp,x.by].some(i=>String(i)===String(qp.id)))),mine=Q.some(o=>[o.A,o.B].some(x=>x&&x.kind!=="bandit"&&String(x.pid)===String(qp.id)));
    if(Q.length||sg.length)h+=dockCard("Battles & Sieges",(Q.length?Q.map(o=>'<div class="tb-row">'+stIcon(o.kind==="sally"?"besieged":o.kind==="siege"?"sieging":"battle",14)+' <span style="flex:1">'+esc(bqSideName(o.A))+' <span class="note">vs</span> '+esc(bqSideName(o.B))+'</span>'+
         (mods().battle?'<button data-do="battleopen" data-q="'+(o.id||"")+'">open ▸</button>':'')+'</div>').join(""):'')+
-      sg.map(x=>'<div class="tb-row">'+stIcon("sieging",14)+' <span style="flex:1">'+esc(x.label||"Siege")+'</span><span class="note">Siege Timer '+x.n+'</span></div>').join("")+
+      sg.map(x=>'<div class="tb-row">'+stIcon("sieging",14)+' <span style="flex:1">'+esc(x.label||"Siege")+'</span><span class="note">Siege Timer '+x.n+(sallyDue(x)?' · Sally Forth due':'')+'</span></div>').join("")+
       (mods().battle||!Q.length?'':'<div class="note">Battle module is off (⋯ ▸ modules).</div>'),mine&&mods().battle?"now":"");}
   // 10. Rest Phase: Domain Points
   if(ph==="rest"){{const N=TB().edictNews;if(N&&N.turn===tTurn()&&N.list.length)
@@ -741,6 +748,7 @@ function turnDeltaHTML(me,ph){if(!me||!D.started||setupOn())return "";const b=me
 function edictProgress(name,p){const e=EDICTS[name]||{},b=p.board,f=(v,n,lab)=>({pct:Math.max(0,Math.min(0.99,n?v/n:0)),txt:lab});
   if(name==="Wealth"&&+RC.WEALTH_EDICT_GOLD>0){const g=+b.treasury||0,n=+RC.WEALTH_EDICT_GOLD;return f(g,n,g.toLocaleString()+" / "+n.toLocaleString()+" gold");}
   if(name==="Living Saints")return f(+b.po||0,PO_MAX,"Public Order "+(+b.po||0)+" / "+PO_MAX);
+  if(+e.cities>0){const n=foundedCities(p).length;return f(n,+e.cities,n+" / "+e.cities+" Cities you Settled");}
   if(name==="Agent of Chaos"){const need=chaosNeed(p),h=need.filter(x=>(b.chaosOn||{})[x.id]).length;return f(h,need.length,h+" / "+need.length+" players (Endorsed Cunning action)");}
   if(name==="Political Mastermind"&&+e.tokens>0)return f(+b.kingTok||0,+e.tokens,(+b.kingTok||0)+" / "+e.tokens+" Mastermind tokens");
   if(e.side_pct!=null){const g=mapState().grid;if(!g)return null;const need=Math.floor((+e.side_pct)*realmLand()/100)+1,s=sideUncontested(p);
@@ -758,7 +766,7 @@ function edictTrackHTML(me){if(!me||!D.started||setupOn()||typeof EDICT_NAMES===
 // the hover card's line about you: War / Truce / Treaties / Alliance / Vassal / mercenary, and what they did to you lately
 function mcRelHTML(p){const me=meP();if(!me||sameP(me,p))return "";const x=effPair(me.id,p.id),L=[];
   if(x.household)L.push(isVassal(p.id)?"your Vassal":"your Suzerain");
-  if(x.war)L.push('<b class="neg">At War</b>');if(+x.truce>0)L.push("Truce "+x.truce);if(x.trade)L.push("Trade Agreement");
+  if(x.war)L.push('<b class="neg">At War</b>');if(+x.truce>0)L.push("Truce "+x.truce);if(x.trade)L.push(tradeOpen(x.ra,x.rb)?"Trade Agreement":"Trade Agreement (no route)");
   if(sameAlliance(String(me.id),String(p.id)))L.push("same Alliance");
   if(typeof hbPatron==="function"){if(sameP(hbPatron(p),me))L.push("your mercenary");if(sameP(hbPatron(me),p))L.push("your patron");}
   const hits=actsAt(me,[tTurn()-1,tTurn()]).filter(a=>a.pid===String(p.id)).slice(-3);

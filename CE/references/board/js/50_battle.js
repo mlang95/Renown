@@ -1209,7 +1209,7 @@ function endBattle(win){
     // War Weariness (consecutive Battles lost) and Triumph (consecutive Battles won) count only Battles against another
     // player: a Battle with Bandits changes neither. Both give Faith / Doubt only while At War (poModRows)
     const pvp=!!(W&&W.b&&L&&L.b);
-    if(pvp){W.b.lossStreak=0;W.b.lastBattle="won";W.b.winStreak=(+W.b.winStreak||0)+1;L.b.lossStreak=(+L.b.lossStreak||0)+1;L.b.lastBattle="lost";L.b.winStreak=0;
+    if(pvp){W.b.lossStreak=0;W.b.lastBattle="won";W.b.winStreak=(+W.b.winStreak||0)+1;L.b.lossStreak=(+L.b.lossStreak||0)+1;L.b.lossT=tTurn();L.b.lastBattle="lost";L.b.winStreak=0;
       const wp=RC.WAR_WEARINESS_SIEGES&&playerOfBoard(W.b);if(wp)L.b.lostTo={t:tTurn(),by:String(wp.id)};}   // winStreak: Triumph; lostTo: siegeLost
     if(W&&W.b&&L&&L.b)chron("battle",{winner:W.name,loser:L.name});
     const wc=sideCalc(win);if(L&&L.b&&W&&wc&&srcHas(L.b,"spoils_always")){
@@ -1222,7 +1222,7 @@ function endBattle(win){
       srcMatch(sd.b,"faith_battle_loss").forEach(x=>{if(lost>=+x.m[2]){addFaith(sd.b,+x.m[1]);blog(sd.name+" · "+x.n+": Faith +"+x.m[1]);}});});}
   else{blog("Battle ended with no winner");
     // trial (RC.WAR_WEARINESS_SIEGES): both sides were wiped out, Routed or Fell Back, so both lost
-    const L2=["A","B"].map(side);if(RC.WAR_WEARINESS_SIEGES&&L2.every(x=>x&&x.b))L2.forEach((x,i)=>{const o=playerOfBoard(L2[1-i].b);Object.assign(x.b,{lossStreak:(+x.b.lossStreak||0)+1,lastBattle:"lost",winStreak:0,lostTo:{t:tTurn(),by:o?String(o.id):""}});});}
+    const L2=["A","B"].map(side);if(RC.WAR_WEARINESS_SIEGES&&L2.every(x=>x&&x.b))L2.forEach((x,i)=>{const o=playerOfBoard(L2[1-i].b);Object.assign(x.b,{lossStreak:(+x.b.lossStreak||0)+1,lossT:tTurn(),lastBattle:"lost",winStreak:0,lostTo:{t:tTurn(),by:o?String(o.id):""}});});}
   // "After a Battle: Endurance +N" (Outrider Intercept Post, board game): each side's Army or Garrison still in play, won or lost, up to its full Endurance
   ["A","B"].forEach(X=>{const c=sideCalc(X),sd=side(X);if(!c||!sd||!sd.b||!(+c.a.count>0)||routedNow[X])return;
     srcMatch(sd.b,"battle_endurance").forEach(x=>{const e0=+c.a.endurance||0;c.a.endurance=e0+(+x.m[1]||0);capEnd(c.a);if(c.a.endurance>e0)blog(sd.name+" · "+x.n+": Endurance +"+(c.a.endurance-e0));});});
@@ -1235,15 +1235,18 @@ function endBattle(win){
     if(SEL&&String(SEL.pid)===String(p.id)&&String(SEL.aid)===String(a.id))SEL=null;
     D.bqueue=bq().filter(o=>o.id===B.qid||![o.A,o.B].some(s=>s&&String(s.pid)===String(p.id)&&String(s.aid)===String(a.id)));});
   if(B.qid){D.bqueue=bq().filter(x=>x.id!==B.qid);delete B.qid;}
+  let campStays=null;   // SIEGE_BOTH: the Bandits still have a defender to Battle
   if(banditSiege){const T=realmTimers(),i=T.findIndex(t=>t.kind==="siege"&&t.bandit&&String(t.bandit)===String(siegeUid));
-    if(i>=0){const t=T[i];if(win==="A"){blog(banditSack(t));endSettlementSieges(t.tp,t.sid);}else T.splice(i,1);}}
+    if(i>=0){const t=T[i],nx=win==="A"?siegeNext(t,queued.B):null;if(nx){delete t.sbq;campStays=String(siegeUid);blog("Siege Battle won — "+bqSideName(nx)+" is next");}else if(win==="A"){blog(banditSack(t));endSettlementSieges(t.tp,t.sid);}else T.splice(i,1);}}
   // a player's Siege Battle: won → Capture or Sack (Timer row; an AI besieger chooses); lost → the Siege is broken
   const sgRet=[];   // besieging Armies whose Siege this Battle broke: noted once the Battle is settled (siegeRetreat)
   if(playerSiege){const T=realmTimers(),i=T.findIndex(t=>t.kind==="siege"&&String(t.by)===String(queued.A.pid)&&String(t.aid)===String(queued.A.aid)&&+t.n<=0);
-    if(i>=0){const t=T[i];delete t.sbq;if(win==="A"){t.won=true;blog("Siege Battle won — Capture or Sack");}else{T.splice(i,1);blog("Siege broken");sgRet.push({pid:String(t.by),aid:String(t.aid),why:"lost the Siege Battle"});}}}
+    if(i>=0){const t=T[i],nx=win==="A"?siegeNext(t,queued.B):null;delete t.sbq;if(nx)blog("Siege Battle won — "+bqSideName(nx)+" is next");else if(win==="A"){t.won=true;blog("Siege Battle won — Capture or Sack");}else{T.splice(i,1);blog("Siege broken");sgRet.push({pid:String(t.by),aid:String(t.aid),why:"lost the Siege Battle"});}}}
   // Dec 20 2026 (designer): a lost Sally Forth against a player's Siege resolves the Siege at once in the besieger's favour (Capture or Sack)
   if(queued&&queued.kind==="sally"&&win==="B"&&queued.B&&queued.B.pid!=null){const T=realmTimers(),t=T.find(x=>x.kind==="siege"&&!x.bandit&&String(x.tp)===String(queued.A.pid)&&String(x.by)===String(queued.B.pid)&&String(x.aid)===String(queued.B.aid));
-    if(t){t.n=0;t.won=true;delete t.sbq;blog("Sally Forth lost — the Siege resolves: Capture or Sack");}}
+    const nx=t&&siegeNext(t,queued.A);if(nx)blog("Sally Forth lost — the Siege goes on: "+bqSideName(nx)+" is still inside");
+    else if(t){t.n=0;t.won=true;delete t.sbq;blog("Sally Forth lost — the Siege resolves: Capture or Sack");}}
+  if(queued&&queued.kind==="sally"&&win==="B"&&queued.B&&queued.B.kind==="bandit"){const c=mapState().camps[queued.B.camp],t=c&&realmTimers().find(x=>x.kind==="siege"&&x.bandit===c.uid&&String(x.tp)===String(queued.A.pid));if(t)siegeNext(t,queued.A);}
   // RULES › Beginning a Siege 3: a besieging Army that loses a Battle, Falls Back, Routs or is wiped out breaks its Siege (a Sally Forth too)
   {const fellBack=X=>!!(B.endRep&&B.endRep.sk===B.sk&&B.endRep.rows.some(r=>r.X===X&&r.fb));
     ["A","B"].forEach(X=>{const sd=B[X];if(!sd||sd.kind==="bandit"||sd.pid==null||String(sd.aid||"").startsWith("g:"))return;
@@ -1251,7 +1254,7 @@ function endBattle(win){
       const T=realmTimers();for(let i=T.length-1;i>=0;i--){const t=T[i];if(t.kind==="siege"&&String(t.by)===String(sd.pid)&&String(t.aid)===String(sd.aid)){T.splice(i,1);blog("Siege broken: "+(t.label||""));sgRet.push({pid:String(sd.pid),aid:String(sd.aid),why:fellBack(X)?"Fall Back":"lost a Battle"});}}});}
   sgRet.filter((r,i)=>sgRet.findIndex(x=>x.pid===r.pid&&x.aid===r.aid)===i).forEach(r=>{const p=pById(r.pid),a=p&&(p.board.armies||[]).find(x=>String(x.id)===r.aid);const m=a?siegeRetreat(p,a,r.why):"";if(m)blog(m);});
   // a Bandit Army goes home after every Battle (survivors re-join its camp); if it was destroyed, its camp stays and re-musters
-  bHome.forEach(h=>{const M=mapState();if(M.camps[h.k])banditReturn(h.k);else{const c=M.camps[h.home];if(c&&c.out===h.uid){delete c.out;blog("Bandit Camp @ "+h.home+" stays and re-musters (its Army was destroyed)");}}});
+  bHome.filter(h=>campStays==null||String(h.uid)!==campStays).forEach(h=>{const M=mapState();if(M.camps[h.k])banditReturn(h.k);else{const c=M.camps[h.home];if(c&&c.out===h.uid){delete c.out;blog("Bandit Camp @ "+h.home+" stays and re-musters (its Army was destroyed)");}}});
   if(escOn())try{escAfterBattle(win,B);}catch(e){console.warn("escalation",e);}
   blog("Battle ended — Fatigue tokens removed");B.id=null;B.seizeSet=false;B.rev=null;B.rolls={};save();render();
 }
@@ -1344,7 +1347,7 @@ function edictCount(p,name){const b=p.board;if((EDICTS[name]||{}).held)return ed
 // (Capture or Sack) is a loss for its owner and ends the besieger's run of losses. One Siege is one loss: not again after its last Battle
 function warLosses(b){const n=+b.lossStreak||0;return n>=(+RC.WAR_WEARINESS_MIN||1)?n:0;}
 function siegeLost(t){if(!RC.WAR_WEARINESS_SIEGES||!t||t.kind!=="siege"||t.lostN)return;const from=pById(t.tp),to=pById(t.by);if(!from||!to)return;t.lostN=1;
-  const x=from.board.lostTo;if(x&&x.t===tTurn()&&x.by===String(to.id))return;from.board.lossStreak=(+from.board.lossStreak||0)+1;to.board.lossStreak=0;}
+  const x=from.board.lostTo;if(x&&x.t===tTurn()&&x.by===String(to.id))return;from.board.lossStreak=(+from.board.lossStreak||0)+1;from.board.lossT=tTurn();to.board.lossStreak=0;}
 function warWeary(p){const b=p.board;return warLosses(b)>0&&playerAtWar(String(p.id))&&!srcHas(b,"immune_war_weariness");}
 function renownLost(p){const n=+RC.WAR_WEARINESS_RENOWN||0;return n&&warWeary(p)?n:0;}
 // what changes a player's Renown count besides what they scored, for the Renown pop-up: War Weariness; a Vassal can't win (VASSAL_SHARES_WIN off)
@@ -1388,8 +1391,11 @@ function sideUncontested(p){const M=mapState(),g=M.grid,S=sideOf(p);if(!g)return
   return {n,lead,side:S};}
 function uncontestedCount(p){const M=mapState(),g=M.grid;if(!g)return 0;const own=reachOwners(M,g.width,g.height),id=String(p.id);
   return Object.keys(own).filter(k=>own[k].size===1&&own[k].has(id)).length;}
+// the finished Cities p Controls that p Settled (never the first capital, a captured, a converted or a traded one)
+function foundedCities(p){return (p.board.settlements||[]).filter(s=>s.stl!=null&&String(s.stl)===String(p.id)&&(s.tier==="City"||s.tier==="Metropolis"));}
 function edictHeld(name,b){const e=EDICTS[name]||{};
   if(e.type==="Standing")return DOMAINS.filter(d=>((b.domains||{})[d]||0)>=SOV);
+  if(+e.cities>0){const p=playerOfBoard(b);return p&&foundedCities(p).length>=+e.cities?[""]:null;}   // City Founder (trial, Dec 25 2026)
   if(/monument/i.test(name))return withBoard(b,()=>[...new Set(S.placed.filter(q=>!q.fac&&pActive(q)&&R[q.name]&&R[q.name].monument).map(q=>q.name))]);   // completed by you (a Heritage's starting piece isn't)
   if(/wonder/i.test(name))return Object.keys(b.wonders||{}).filter(n=>b.wonders[n]&&!((b.itimer||{})[n]>0)&&!(b.facInfra||[]).includes(n));
   return null;}
@@ -1455,7 +1461,7 @@ function edictWatch(){const P=D.players||[];P.forEach(p=>{const b=p.board;if(!b)
   EDICT_NAMES.forEach(name=>{if(edictClosed(b,name))return;const held=edictHeld(name,b);if(!held)return;
     const per=edictPer(name);
     if(per){held.forEach(l=>{if(edictTaken(b,name,l)||edictSpent(name,l))return;if(per==="first"&&P.some(q=>q.board&&q.board!==b&&((q.board.edictLog||{})[name]||[]).includes(l)))return;edictPend(b,name,l);});return;}
-    const l=held.find(l=>!(RC.EDICT_UNIQUE&&P.some(q=>q.board&&edictTaken(q.board,name,l))));if(l!=null)edictPend(b,name,l);});});}
+    const l=held.find(l=>!(RC.EDICT_UNIQUE&&!(EDICTS[name]||{}).unique&&P.some(q=>q.board&&edictTaken(q.board,name,l))));if(l!=null)edictPend(b,name,l);});});}
 // Rest Phase: pending Edicts are added, Renown +1 each (EDICT_RENOWN), and announced
 function checkEdicts(){edictWatch();const news=[];
   // a race (unique, or a "first" Domain / Wonder) two or more players complete this turn: no one scores it, and it's spent

@@ -68,7 +68,8 @@ def norm_ledger(k):
 
 # ---------------------------------------------------------------- one pass over a run
 def digest(run):
-    run = Path(run)
+    from report_pack import in_play, near_held, own_gold, per_craft
+    run = Path(run); per = per_craft(board_data(run))
     R = dict(name=run.name, games=0, seats=[], game=[], tl=C.defaultdict(lambda: C.defaultdict(float)), tl_n=C.Counter(),
              ledger=C.Counter(), gsrc=C.Counter(), extort_pp=C.Counter(), extort_bandit=C.Counter(), spawns=C.Counter(),
              battles=C.Counter(), sieges=C.Counter(), treaties=C.Counter(), env=C.defaultdict(C.Counter), env_act=C.defaultdict(C.Counter),
@@ -150,11 +151,13 @@ def digest(run):
                 src = re.sub(r"^(Passed|Endorsed) ", "", re.sub(r"^Pillage of .*", "Pillage", str(src)))
                 if frm == "camp" or to == "camp": R["extort_bandit"][(("from camps" if frm == "camp" else "to camps"), src)] += amt
                 elif isnum(frm) and isnum(to): R["extort_pp"][src] += amt
-            for t, pid, k, v in rec.get("ledger", []):
+            ledger, gsrc = in_play(rec)
+            for t, pid, k, v in ledger:
                 if str(k).startswith("~"): continue
                 R["ledger"][norm_ledger(str(k))] += v
-            for t, pid, sea, d in rec.get("gsrc", []):
-                for h, v in (d or {}).items(): R["gsrc"][h] += v
+            held_at = near_held(rec["turns"]) if per else {}
+            for t, pid, sea, d in gsrc:
+                for h, v in own_gold(d, sea, held_at.get((t, pid), []), per).items(): R["gsrc"][h] += v
             for t, pid, src, act, out in rec.get("envoys", []):
                 d0 = str(src).split(" ")[0]
                 if d0 in DK: R["env"][d0][out] += 1; R["env_act"][d0][act or "(none)"] += (out in ("Passed", "Endorsed"))
@@ -298,7 +301,11 @@ def digest(run):
 def board_data(run):
     run = Path(run); f = run / "board.html"
     if not f.exists(): f = run.parent / f"board_{run.name}.html"   # a batch run on a frozen board kept beside its folder
-    if not f.exists(): return None
+    if not f.exists():   # the page the run names in its settings, as long as it hasn't been rebuilt since
+        try:
+            c = json.loads((run / "config.json").read_text(encoding="utf8")); here = Path(__file__).resolve().parent; f = next(x for x in (here / c["board"], here.parent / c["board"]) if x.exists())
+            if abs(f.stat().st_mtime * 1000 - c["boardMtime"]) > 2000: return None
+        except Exception: return None
     h = f.read_text(encoding="utf8", errors="ignore"); i = h.find("const DATA = ")
     if i < 0: return None
     try: return json.JSONDecoder().raw_decode(h, i + len("const DATA = "))[0]
@@ -1092,7 +1099,7 @@ def packed(r):
     """a run's rows (report_pack) as gzip + base64"""
     import base64, gzip, report_pack
     bd = board_data(r) or {}   # the Monuments of the board this run was played on: a base run can hold ones this build has cut
-    p = report_pack.pack(r, D, norm_ledger, MONS | {k for k, v in (bd.get("records") or {}).items() if v.get("monument")})
+    p = report_pack.pack(r, D, norm_ledger, MONS | {k for k, v in (bd.get("records") or {}).items() if v.get("monument")}, per=report_pack.per_craft(bd))
     return base64.b64encode(gzip.compress(json.dumps(p, separators=(",", ":")).encode("utf8"), 9)).decode()
 
 def interactive(run, blobs, sub, endl, static, eras):

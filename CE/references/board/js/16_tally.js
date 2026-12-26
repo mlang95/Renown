@@ -9,10 +9,16 @@ function tallyVoter(p){return !!p&&srcHas(p.board,"tally_votes");}
 function standingHit(b,id){for(const x of dbActive(b)){const m=efxOf("s:"+x.dom+":"+x.tier,id)[0];if(m)return {m,src:x.free?"Studium Generale · "+x.name:x.name};}return null;}
 function tallySupportOf(p){const h=standingHit(p.board,"tally_support");return h?{dom:h.m[1],src:h.src}:null;}
 function tallyEndorseOf(p){const h=srcMatch(p.board,"tally_endorse")[0];return h?h.n:"";}
+// Indomitable Warmonger (Dec 25 2026): "Intrigue Phase: Authority +N on one of your <Domain> Envoys". A lone Envoy of that Domain gets it
+// by itself; with two or more the player picks one in the Intrigue Phase (tCur(p).authPlus = its id)
+function authPlusOf(p){const h=standingHit(p.board,"envoy_auth_plus");return h?{n:+h.m[1]||0,dom:h.m[2],src:h.src}:null;}
+function authPlusOwn(p,plan){const h=authPlusOf(p);return h?(plan||[]).filter(E=>sameP(E.owner,p)&&!E.council&&!E.retry&&String(E.dom).toLowerCase()===h.dom.toLowerCase()):[];}
+function authPlusEnvoy(p,plan){const L=authPlusOwn(p,plan);return L.length===1?L[0]:L.find(E=>E.id===tCur(p).authPlus)||null;}
 // Resolve: Envoy Phase actions wait for the end of the Tally Phase; Diplomacy stays open during the vote (Rule: Diplomatic Mission)
 function resolveOpen(R,E){return !R||R.ph!=="envoy"||!!R.tallied||!!E.council||E.dom==="Diplomacy";}
 // what a player can do in the Intrigue Phase (they get a slot only if they hold one of these)
-function intrigueKinds(p){const L=[];
+function intrigueKinds(p,plan){const L=[];
+  if(authPlusOwn(p,plan).length>1)L.push("authplus");
   if(standingHit(p.board,"intrigue_silence"))L.push("silence");
   if(srcMatch(p.board,"courier_auth_minus").length)L.push("courier");
   if(srcMatch(p.board,"senate_intervene").length)L.push("senate");
@@ -27,7 +33,7 @@ function whisperPending(R){const w=D.players.map(p=>({p,x:PT(p).whisperDeclare})
   return w?{E:R.plan.find(E=>E.id===w.x.envoy),by:pById(w.x.by)}:null;}
 function intrigueRun(R,ord,runSlot){R.stage="intrigue";
   const gate=()=>{const w=whisperPending(R);if(!w)return false;R.waiting="whisper-declare";R.whisperEnvoy=w.E;R.whisperBy=w.by;return true;};   // a Whispering Undercroft declaration is made at once
-  for(const p of ord){if(gate())return false;if(!intrigueKinds(p).length)continue;
+  for(const p of ord){if(gate())return false;if(!intrigueKinds(p,R.plan).length)continue;
     const r=runSlot("IN:"+p.id,p,tCur(p).intrigue);if(!r){R.waiting="intrigue";R.intrigueWho=p;return false;}}
   if(gate())return false;
   // Colossus: the Supports committed in the Intrigue Phase are spent now, before the first vote (own per-vote limit)
@@ -68,7 +74,10 @@ function intrigueHTML(R){if(R.waiting!=="intrigue"||!R.intrigueWho)return "";con
   if(!canAct(p))return dockCard("Intrigue Phase",'<div class="note">Waiting for '+esc(p.name)+' to use their Intrigue effects.</div>');
   const c=tCur(p),pt=PT(p),plan=R.plan.filter(E=>!E.council&&!E.retry),rows=[],k=tsId(p.id),
         room=Math.max(0,(R.pool[p.id]||0)-(R.spent[p.id]||0)-Object.values(c.selfSup||{}).reduce((a,x)=>a+(+x||0),0));   // less what Colossus has committed
-  intrigueKinds(p).forEach(kind=>{
+  intrigueKinds(p,R.plan).forEach(kind=>{
+    if(kind==="authplus"){const h=authPlusOf(p),own=authPlusOwn(p,R.plan),u=own.find(E=>E.id===c.authPlus);
+      rows.push(u?tRow(esc(h.src)+': Authority +'+h.n+' on '+esc(envLabel(u)),'<span class="note">used</span>'):
+        tRow(esc(h.src)+': Authority +'+h.n+' on one of your '+esc(h.dom)+' Envoys',envSel("inAupE-"+k,own)+'<button data-do="inAuthPlus" data-who="'+p.id+'">apply</button>'));return;}
     if(kind==="silence"){const s=standingHit(p.board,"intrigue_silence"),dom=s.m[1],mine=(p.board.domains||{})[dom]||0,u=c.clandestine;
       if(u){const E=plan.find(x=>x.id===u.envoy),q=pById(u.target);rows.push(tRow(esc(s.src)+': '+esc(q?q.name:"?")+' Abstains on '+esc(E?envLabel(E):"?"),'<span class="note">used</span>'));return;}
       const tg=D.players.filter(q=>!sameP(q,p)&&((q.board.domains||{})[dom]||0)<mine);
@@ -125,6 +134,7 @@ function puppetAdd(p,eid,q,a){const h=srcMatch(p.board,"puppet_vote")[0];if(!h||
   tGold(p.board,-gold,h.n+": "+q.name+" "+(a==="S"?"Supports":"Opposes"));noteAdd(p,h.n+": "+gold+" Gold — 1 of "+q.name+"'s Influence "+(a==="S"?"Supports":"Opposes")+" an Envoy");return true;}
 DO.inPuppet=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,k=tsId(p.id),eid=selVal("inPupE-"+k),q=pById(selVal("inPupP-"+k)),a=selVal("inPupA-"+k);
   if(!R.plan.some(E=>E.id===eid))return;if(puppetAdd(p,eid,q,a))rlCommit();};
+DO.inAuthPlus=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,eid=selVal("inAupE-"+tsId(p.id));if(!authPlusOwn(p,R.plan).some(E=>E.id===eid))return;tCurW(p).authPlus=eid;rlCommit();};
 DO.inCourier=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,ix=+el.dataset.ix||0,h=courierSources(p)[ix],eid=selVal("inCouE-"+tsId(p.id)+"-"+ix);if(!h||!R.plan.some(E=>E.id===eid))return;
   courierUse(p,h,eid);rlCommit();};
 // "Intrigue Phase: Authority -N on one Envoy" (Courier Network, Star Chamber): once a turn for each Holding that has it

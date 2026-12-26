@@ -36,7 +36,44 @@ class Names:
     def out(self): return [self.disp(k) for k in self.i]
 
 
-def pack(run, disp, norm_ledger, mons, arch_of=None, handled=None, limit=None):
+def per_craft(board):
+    """{Holding: (gold per Craft, the Season that pays it)} for the ones that name a Season, from the board the run was played on"""
+    out = {}
+    for k, v in ((board or {}).get("records") or {}).items():
+        m = re.search(r"\bIn (Spring|Summer|Fall|Winter)[,:]\s*Gold \+(\d+) per Craft", v.get("innate_raw") or "")
+        if m: out[k] = (int(m[2]), m[1])
+    return out
+
+
+SEASON_LINES = {"Spring", "Summer", "Fall", "Winter", "Season income", "Trade", "Winter tax"}   # the ledger lines a Season step writes
+
+
+def in_play(rec):
+    """the ledger and the gold by source without the Season paid after the game's last turn: the simulator books a Season on the turn
+    before it, and pays one more after the last Winter, when nobody can use it"""
+    last = max((r["t"] for r in rec["turns"]), default=0)
+    return ([x for x in rec.get("ledger", []) if x[0] < last or x[2] not in SEASON_LINES], [x for x in rec.get("gsrc", []) if x[0] < last])
+
+
+def near_held(turns):
+    """{(turn, pid): Holdings held that turn or the one before or after} (a Holding can pay in the turn before the snapshot lists it)"""
+    h = {(r["t"], r["pid"]): r.get("held") or [] for r in turns}
+    return {(t, p): set(v) | set(h.get((t + 1, p), [])) | set(h.get((t - 1, p), [])) for (t, p), v in h.items()}
+
+
+def own_gold(d, sea, held, per):
+    """one Season's gold by source. Runs before Dec 26 2026 booked "In Spring: Gold +N per Craft" in Summer, with the gold really paid
+    in Spring left as ~other; this gives each its own gold in the Season that pays it"""
+    d = dict(d or {}); o = d.get("~other", 0)
+    if not isinstance(o, (int, float)) or not o or not per: return d
+    own = [h for h in per if (h in d if o < 0 else h in held and per[h][1] == sea)]
+    if own:
+        w = sum(per[h][0] for h in own); d.pop("~other")
+        for h in own: d[h] = d.get(h, 0) + o * per[h][0] / w
+    return d
+
+
+def pack(run, disp, norm_ledger, mons, arch_of=None, handled=None, limit=None, per=None):
     run = Path(run)
     N = {k: Names(disp) for k in ("cul", "map", "age", "arch", "her", "hold", "kind", "led", "act", "xsrc", "isrc", "end", "ret", "tier")}
     games, seats, series = [], [], []
@@ -82,13 +119,15 @@ def pack(run, disp, norm_ledger, mons, arch_of=None, handled=None, limit=None):
             by = C.defaultdict(list)
             for r in rec["turns"]: by[r["pid"]].append(r)
             led = C.defaultdict(C.Counter); xt = C.defaultdict(C.Counter); xl = C.Counter(); gs = C.defaultdict(C.Counter); env = C.defaultdict(lambda: C.defaultdict(lambda: [0] * 4)); act = C.defaultdict(C.Counter); isrc = C.defaultdict(C.Counter)
-            for t, p, k, v in rec.get("ledger", []):
+            ledger, gsrc = in_play(rec)
+            for t, p, k, v in ledger:
                 if not str(k).startswith("~"): led[p][norm_ledger(str(k))] += v
             for t, frm, to, amt, src in rec.get("extort", []):
                 src = re.sub(r"^(Passed|Endorsed) ", "", re.sub(r"^Pillage of .*", "Pillage", str(src)))
                 if frm != "camp" and to != "camp" and to is not None and frm is not None: xt[pid(to)][src] += amt; xl[pid(frm)] += amt
-            for t, p, sea, d in rec.get("gsrc", []):
-                for h, v in (d or {}).items(): gs[p][h] += v
+            held_at = near_held(rec["turns"]) if per else {}
+            for t, p, sea, d in gsrc:
+                for h, v in own_gold(d, sea, held_at.get((t, p), []), per).items(): gs[p][h] += v
             for t, p, src, a, out in rec.get("envoys", []):
                 d0 = str(src).split(" ")[0]; works = "(" in str(src)
                 if d0 in DK and out in OUTS:

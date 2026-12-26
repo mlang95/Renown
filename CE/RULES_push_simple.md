@@ -183,7 +183,7 @@ The Diplomacy Phase is Spring's phase after the Empire Phase, from the Ascension
 
 1. **Discard** any unused Envoy and Influence tokens.
 2. **Regain Endurance** — every Army without **Strained** gains +{{VAL:ENDURANCE_REGAIN}} Endurance, then Strained is removed from all Armies. An Army in or besieging a Settlement under Siege stays Strained; if that Siege ends in the next Empire Phase's Timers step, its Armies lose that Strained. *(An Army can immediately regain these effects after losing them, if applicable.)*
-3. **Sally Forth** — each player with a besieged Settlement may Sally Forth, and besieged and besieger may Negotiate (see Negotiate), Host first, then clockwise; each Sally Forth Battles at once.
+3. **Sally Forth** — each player with a besieged Settlement may Sally Forth{{IF:SIEGE_BOTH}} (an Army inside must, at least once before the Siege Timer reaches 0){{ENDIF}}, and besieged and besieger may Negotiate (see Negotiate), Host first, then clockwise; each Sally Forth Battles at once.
 4. **Intercept** — clockwise from the Host, each player may Intercept with each of their Armies (see Intercept).
 5. **Season** — advance the Season by 1{{IF:YEAR_TRACK}}; moving to {{VAL:AGE_YEAR_SEASON}} begins a new Year{{ENDIF}}{{IF:!YEAR_TRACK}}, and the Season count by {{VAL:RENOWN_PER_TURN}} (it stops at {{VAL:RENOWN_MAX}}){{ENDIF}}.
 6. **Domain Point** — gain and spend {{VAL:DOMAIN_POINTS_PER_TURN}} Domain Point.
@@ -365,7 +365,7 @@ If the other player accepts, everything in it happens at once; if they decline, 
 
 To vassalize a player:
 
-{{IF:VASSAL_CAPITAL_ONLY}}1. **Control** that player's capital Settlement.{{ELSE}}1. **Control** that player's capital Settlement while the player has no other Settlements or Armies under their Control.{{ENDIF}}
+{{IF:VASSAL_CAPITAL_ONLY}}1. **Control** that player's capital Settlement.{{ELSE}}1. **Control** that player's capital Settlement while they Control no other Settlements{{IF:VASSAL_ARMIES_COUNT}} or Armies{{ENDIF}}.{{ENDIF}}
 
 2. At the end of the Rest Phase, return every Settlement you Control that was chartered by that player to that player. You become their Suzerain, and they become your Vassal.
 
@@ -377,7 +377,7 @@ To vassalize a player:
     - In Spring's Season step, after Trade Income, the Suzerain Extorts up to {{VAL:VASSAL_SPRING_EXTORT}} from the Vassal.
     - The first {{VAL:VASSAL_INFLUENCE_TAKE}} Influence the Vassal generates each turn.
 
-{{IF:!VASSALS_FREED}}If the Suzerain is vassalized, both the original Vassal and the Suzerain become Vassals of the new Suzerain, and the new Suzerain gains the benefits of each Vassal.{{ENDIF}}{{IF:VASSALS_FREED}}If a Suzerain is vassalized, its Vassals go free, with no Treaties and At War with no one.{{ENDIF}}
+{{IF:!VASSALS_FREED}}If the Suzerain is vassalized, both the original Vassal and the Suzerain become Vassals of the new Suzerain, and the new Suzerain gains the benefits of each Vassal.{{ENDIF}}{{IF:VASSALS_FREED}}If a Suzerain is vassalized{{IF:VASSALS_FREED_WEARY}} or gains War Weariness{{ENDIF}}, its Vassals go free, with no Treaties and At War with no one.{{ENDIF}}
 
 {{GLOSSARY:Treaties}}
 
@@ -401,7 +401,7 @@ You can't Settle while you Control your Era's Max Settlements (see the Eras tabl
 
 ### Settlement Reach
 
-Settlements have a Reach value set by their tier, from {{VAL:SETTLEMENTS.Village.reach}} up to {{VAL:SETTLEMENTS.Metropolis.reach}}. At Reach X, every Territory within Range X of the Settlement is in its Reach. Your Reach is all your Settlements' Reach together. A Territory in more than one player's Reach is Contested.
+{{VAL:SETTLEMENT_REACH_VALUES}} At Reach X, every Territory within Range X of the Settlement is in its Reach. Your Reach is all your Settlements' Reach together. A Territory in more than one player's Reach is Contested.
 
 ### Your Capital
 
@@ -527,7 +527,7 @@ When {{IF:YEAR_TRACK}}Year {{VAL:DECLINE_YEAR}} begins{{ENDIF}}{{IF:!YEAR_TRACK}
 
 ### Who Can Trade
 
-**Who can trade:** a player needs a signed Trade Agreement{{IDX:Trade Agreement}}{{IF:INFRA_ON}} and a **Can Trade** effect{{ENDIF}}. Players don't need to border to sign or keep one.
+**Who can trade:** a player needs a signed Trade Agreement{{IDX:Trade Agreement}}{{IF:INFRA_ON}} and a **Can Trade** effect{{ENDIF}}.{{IF:!TRADE_BORDER}} Players don't need to border to sign or keep one.{{ENDIF}}{{IF:TRADE_BORDER}} You can trade with a player only while you border them or share a Trade Partner with them. While you can't, you can't sign a Trade Agreement with them, and one you already have pays nothing.{{ENDIF}}
 
 {{TERM:Craft}}
 
@@ -667,7 +667,7 @@ A Siege Timer is the sum of the besieged Settlement's defenses minus the attacke
 
 1. Perform a Lay Siege action: end with your Army adjacent to another player's Settlement you're At War with, or to any of its Wards.
 
-2. Your Army must stay there for the Siege Timer and can't take other actions. In each Rest Phase while the Siege lasts, the besieged player may Sally Forth, and either of you may offer the other a Negotiate; if it's accepted, the Siege ends. If the besieged player loses a Sally Forth Battle, the Siege resolves at once in your favour (see Resolving a Siege).
+2. Your Army must stay there for the Siege Timer and can't take other actions. In each Rest Phase while the Siege lasts, the besieged player may Sally Forth, and either of you may offer the other a Negotiate; if it's accepted, the Siege ends. If the besieged player loses a Sally Forth Battle, {{IF:SIEGE_BOTH}}the Siege goes on while another Army or Garrison inside hasn't Battled you; otherwise it{{ELSE}}the Siege{{ENDIF}} resolves at once in your favour (see Resolving a Siege).
 
 3. If you're attacked while sieging and you Fall Back, the Siege is broken and the Siege Timer is removed from play.
 
@@ -679,9 +679,9 @@ When a Siege Timer reaches 0:
 
 1. The besieger and the besieged player may each make one more Negotiate offer, the besieged player first; if either is accepted, the Siege ends.
 
-2. If no deal is made and there's an Army or Garrison inside, Battle at once.
+2. If no deal is made{{IF:SIEGE_BOTH}}, Battle the Garrison inside at once, after any Army inside that hasn't Sallied Forth in this Siege.{{ELSE}} and there's an Army or Garrison inside, Battle at once.{{ENDIF}}
 
-3. If the besieging player wins, or there's no eligible Army or Garrison, choose one:
+3. If the besieging player wins{{IF:SIEGE_BOTH}} every Battle{{ENDIF}}, or there's no {{IF:SIEGE_BOTH}}one left to Battle{{ELSE}}eligible Army or Garrison{{ENDIF}}, choose one:
     - **Capture:**{{IDX:Capture}} set a Capture Timer {{VAL:TIMERS.Capture Timer.default}}. When it resolves, the Settlement comes under your Control, its previous controller gains Doubt +{{VAL:CONQUEST_DOUBT}} and you gain Doubt +{{VAL:CONQUEST_ATTACKER_DOUBT}} — {{IF:INFRA_ON}}it receives your active Infrastructure effects, and {{ENDIF}}you gain its Holdings, tax income, and Reach. Its Monuments' Renown {{IF:INFRA_ON}}(and, for a capital, its Wonders' Renown) {{ENDIF}} now counts for you. A Capture may take you over your Era's Max Settlements (see Chartering Settlements).
     - **Sack:**{{IDX:Sack}} Raze the top-most Holding of each Ward in the Settlement, Extort {{VAL:SACK_EXTORT_PER_TIER}} per Settlement tier; reduce the Settlement by 1 tier; its controller gains Doubt +{{VAL:CONQUEST_DOUBT}}. A Sacked Village is Destroyed instead: it, its Holdings and its Wards leave play. Its controller removes all Holdings from one Settlement Ward of the sacking player's choice, then removes that Ward from play. Unless it was Destroyed, set a Sack Timer {{VAL:TIMERS.Sack Timer.default}}: the Settlement can't be besieged again until it resolves. Your Army gains Blocked and Strained.
 

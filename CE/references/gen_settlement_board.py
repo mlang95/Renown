@@ -211,6 +211,12 @@ def envoy_fx(raw, rank=False):
             out.append({"k": "instead", "from": m.group(2).title(), "notFrom": bool(m.group(1)), "to": (m.group(5) or m.group(6)).title(), **({"every": True} if m.group(6) else {}),
                         "outs": ["Passed", "Endorsed"] if m.group(4) else ["Passed"],
                         "once": (om.group(1).lower() if om and om.group(1) else "turn" if om else ""), "t": sen.strip()})
+        # "Whenever a Piety Envoy you send is Endorsed, you may also perform an Industry action" (Supreme Hierophant, trial, Dec 25 2026): one more action
+        m = re.search(r"Whenever an? (" + _DOMS + r") Envoy you send is Endorsed, you may also perform an? (" + _DOMS + r") action", sen, re.I)
+        if m: out.append({"k": "endorseAct", "from": m.group(1).title(), "to": m.group(2).title(), "t": sen.strip()})
+        # "Endorsed Cunning Envoys may perform an additional Cunning action" (Outlaw Rookery, trial, Dec 26 2026): one more of the Envoy's own actions
+        m = re.search(r"^\s*Endorsed (" + _DOMS + r") Envoys may perform an additional (" + _DOMS + r") action", sen, re.I)
+        if m and m.group(1).lower() == m.group(2).lower(): out.append({"k": "endorseMore", "dom": m.group(1).title(), "t": sen.strip()})
         # "another player within your Province": a player whose Settlement Reach Contests Territory you Control (Tenebrous Oubliette, Black Hold)
         # "a bordering player" (Dec 4 2026, both Holdings): Border, their Province within or Adjacent to yours → border: True
         m = re.search(r"Whenever (another player within your Province|a bordering player) Supports, reduce that Support by (\d+)", sen, re.I)
@@ -266,13 +272,14 @@ def envoy_fx(raw, rank=False):
         m = re.search(r"^Max Influence\s*" + _N + r"(?: per (Rising|Established|Sovereign) Standing)?$", c, re.I)
         if m: out.append({"k": "cap", "val": _iv(m.group(1)), **({"per": m.group(2).title()} if m.group(2) else {}), **({"rankAll": True} if rank else {})}); continue   # rankAll: a Standing's own step, on every Domain (its own Domain's is in STANDING_RANK)
         # Dec 21 2026: an optional Domain ("First Oppose on your Cunning Envoy ...", Rogue Network with Bandits off) limits it to that Domain's Envoys
-        m = re.search(r"(First|Second) Oppose on (?:your (?:(" + _DOMS + r") )?Envoys?|an? (?:(" + _DOMS + r") )?Envoy of yours)(?: each turn| per turn| each Envoy Phase)?: reduce by (\d+)", c, re.I)
+        m = re.search(r"(?<!First and )(First|Second) Oppose on (?:your (?:(" + _DOMS + r") )?Envoys?|an? (?:(" + _DOMS + r") )?Envoy of yours)(?: each turn| per turn| each Envoy Phase)?: reduce by (\d+)", c, re.I)
         if m: out.append({"k": "jester", "n": 1 if m.group(1).lower() == "first" else 2, "val": int(m.group(4)), **({"dom": (m.group(2) or m.group(3)).title()} if (m.group(2) or m.group(3)) else {})}); continue
         m = re.search(r"First and second Oppose on (?:an Envoy of yours|your Envoys?)(?: each turn| per turn| each Envoy Phase)?: reduce by (\d+)", c, re.I)
         if m: out += [{"k": "jester", "n": 1, "val": int(m.group(1))}, {"k": "jester", "n": 2, "val": int(m.group(1))}]; continue
         # "Your first Oppose each Envoy Phase: increase by N" (Execution Dock, short paths, Dec 22 2026): the voter's side of Jester's Court
-        m = re.search(r"^Your first Oppose each Envoy Phase: increase by (\d+)$", c, re.I)
-        if m: out.append({"k": "oppUp", "val": int(m.group(1))}); continue
+        # with a Domain ("... on a Cunning Envoy each Envoy Phase", Chandlery, Dec 25 2026): the first Oppose on an Envoy of that Domain
+        m = re.search(r"^Your first Oppose(?: on an? (" + _DOMS + r") Envoy)? each Envoy Phase: increase by (\d+)$", c, re.I)
+        if m: out.append({"k": "oppUp", "val": int(m.group(2)), **({"dom": m.group(1).title()} if m.group(1) else {})}); continue
         m = re.search(r"^(" + _DOMS + r")? ?Envoys cannot Fail$", c, re.I)
         if m: out.append({"k": "failPass", "dom": m.group(1).title() if m.group(1) else None}); continue
         m = re.search(r"(" + _DOMS + r") actions targeting you can't be Endorsed", c, re.I)
@@ -434,6 +441,15 @@ def tree_payload(ns, here):
     except Exception: return None
     NODES = ns.get("NODES", {})
     _off = sorted(set(k for k, v in NODES.items() if not v.get("deprecated")) - {k for c in charts for k in c["nodes"]})
+    for n in sorted(_off):   # a Holding behind a trial switch isn't in the layout file: put it after its parent, on a free row
+        eff = NODES[n].get("efficient"); eff = [eff] if isinstance(eff, str) else list(eff or [])
+        for c in charts:
+            at = next((c["nodes"][p] for p in eff if p in c["nodes"]), None)
+            if not at: continue
+            used = {tuple(v) for v in c["nodes"].values()}; y = at[1]
+            while (at[0] + 1, y) in used: y += 1
+            c["nodes"][n] = [at[0] + 1, y]
+    _off = [n for n in _off if not any(n in c["nodes"] for c in charts)]
     if _off: print("  WARN tree: not on any chart (run gen_layout_roots.py): " + ", ".join(_off))
     def parse_req(r):
         if not r or str(r).strip() in ("", "-", "\u2014"): return []
@@ -465,7 +481,8 @@ def parse_effects(raw):
     # a leading timing label ("Each Empire Phase: ...") is its own atom, as the old "Each Empire Phase, ..." was
     raw = LEADIN_TIMING_RE.sub(r"\1, ", raw)
     if callable(globals().get("rd_expand_immune")): raw = rd_expand_immune(raw)   # Dec 20 2026: "Immune A, B & C" -> one atom each
-    parts = re.split(r"[;,]|\.\s+(?=[A-Z+\-])", raw)
+    raw = FALL_CHOICE_RE.sub(lambda m: m.group(0).replace(",", "\x00"), raw)   # "Whenever another player's Public Order falls to ...": one clause, on that trigger (Concordant Archlavra)
+    parts = [p.replace("\x00", ",") for p in re.split(r"[;,]|\.\s+(?=[A-Z+\-])", raw)]
     # Nov 30 2026: "In Spring, Extort ..." stays one clause (the comma after a Season lead-in isn't a clause break)
     i = 0
     while i < len(parts) - 1:
@@ -483,6 +500,7 @@ def parse_effects(raw):
             a.update(without=mo.group(2).strip(), cond=True, season=mo.group(1), text=(f"In {mo.group(1)}: " if mo.group(1) else "") + f"Extort {a['val']} from each other player without {mo.group(2).strip()}")
     return out
 
+FALL_CHOICE_RE = re.compile(r"Whenever another player.s (?:Public Order falls to|action causes Doubt)[^;]*")
 LEADIN_TIMING_RE = re.compile(r"(?:(?<=^)|(?<=; )|(?<=\. ))(Each Empire Phase|Once per \w+ Phase|Intrigue Phase|Tally Phase end|Tally Phase|In Spring|In Summer|In Fall|In Winter): ")
 
 def parse_mreq(s):
@@ -1020,10 +1038,10 @@ RULES_CONSTS = ("PHASES", "PROOF", "FLORENTINE_PARRY", "ARTICULATED", "ARTICULAT
                 "GLOSSARY_CATEGORIES", "KEYWORD_BUNDLES", "STARTING_TREASURY", "EMPIRE_START_TIERS", "TERM_ENVOY_SCORE", "UPKEEP_TERM", "SUPPLY_TERM", "RENOWN_MAX",
                 "CAPITAL_EDGE_RANGE", "BOARD_SIZES", "AGE_YEAR_SEASON", "GUIDED_GAME",
                 "PRESENCE_RANGE", "DOMAIN_MAX", "EXPOSED", "EXPOSED_DOMAIN", "INDUSTRY_OF_PEACE", "FAITH_FICKLE_PO", "WARD_MODEL", "SETUP_HAMLET_HOLDINGS",
-                "SETUP_CAPITAL_PICKS", "SETUP_PICK_TYPES", "NEW_ECON", "CAPITAL_EXTRA_WARDS", "TWO_PLAYER_NO_ALLIANCES", "ALLIANCE_MAX_MEMBERS", "TWO_PLAYER_NO_VOTES", "TWO_PLAYER_SUZERAIN_WINS", "SETUP_HAMLET_PICKS", "SETUP_HAMLET_STARTER", "HAMLET_NATURAL_ROOTS", "HAMLET_REPEATABLE", "AGE_YEAR_ROLL_MEAN", "AGE_YEAR_ROLL_SD",
+                "SETUP_CAPITAL_PICKS", "SETUP_PICK_TYPES", "NEW_ECON", "CAPITAL_EXTRA_WARDS", "CAPITAL_EXTRA_REACH", "TWO_PLAYER_NO_ALLIANCES", "ALLIANCE_MAX_MEMBERS", "TRADE_BORDER", "TWO_PLAYER_NO_VOTES", "TWO_PLAYER_SUZERAIN_WINS", "SETUP_HAMLET_PICKS", "SETUP_HAMLET_STARTER", "HAMLET_NATURAL_ROOTS", "HAMLET_REPEATABLE", "AGE_YEAR_ROLL_MEAN", "AGE_YEAR_ROLL_SD",
                 "AI_DOMAIN_POINTS", "AI_PRIORITIES", "AI_FAITH_AVOID", "AI_DIPLOMACY", "AI_PROFILES",
-                "AI_STYLE", "AI_MUSTER", "AI_ARCHETYPE", "AI_PO_GOLD", "AI_TEMPERAMENT",
-                "HERITAGES", "PHASE_REFORM", "ERA_REWORK", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "COUNCIL_SEASON", "SEASON_EXTRA", "VASSAL_SPRING_EXTORT", "VASSAL_CAPITAL_ONLY", "DECLINE", "DECLINE_TABLE", "INFRA_ON", "INFRA_PER_SETTLEMENT", "ALLIANCE_BONUS_RENOWN", "ALLY_NO_OPPOSE", "WAR_WEARINESS_RENOWN", "WAR_WEARINESS_MIN", "WAR_WEARINESS_SIEGES", "VASSAL_RENOWN_COUNTS", "VASSAL_SHARES_WIN", "VASSALS_FREED", "SPOILS_MODIFIED", "INFRA_GARRISONS", "GARRISON_GROWS", "ONE_RETINUE", "MUSTER_FULL", "EQUIP_PHASE", "SIMPLE_GEAR", "TIER_GEAR", "TIER_GEAR_WORTH", "DECLINE_FROM_COLLAPSE", "YEAR_TRACK", "GAME_YEARS", "SEASONS_PER_YEAR", "MUSTER_PHASE_ACTIONS", "VOTE_BY_DOMAIN", "COURT_SESSIONS", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
+                "AI_STYLE", "AI_MUSTER", "AI_ARCHETYPE", "AI_PO_GOLD", "AI_TEMPERAMENT", "AI_GRUDGE", "AI_GRUDGE_ON", "AI_GRUDGE_ALIKE", "AI_TRAINED",
+                "HERITAGES", "PHASE_REFORM", "ERA_REWORK", "COUNCIL_DOMAIN", "COUNCIL_DOMAIN_SPRING", "COUNCIL_SEASON", "SEASON_EXTRA", "VASSAL_SPRING_EXTORT", "VASSAL_CAPITAL_ONLY", "VASSAL_ARMIES_COUNT", "SIEGE_BOTH", "SIEGE_NO_MUSTER", "SIEGE_WARDS", "DECLINE", "DECLINE_TABLE", "INFRA_ON", "INFRA_PER_SETTLEMENT", "ALLIANCE_BONUS_RENOWN", "ALLY_NO_OPPOSE", "WAR_WEARINESS_RENOWN", "WAR_WEARINESS_MIN", "WAR_WEARINESS_SIEGES", "VASSAL_RENOWN_COUNTS", "VASSAL_SHARES_WIN", "VASSALS_FREED", "VASSALS_FREED_WEARY", "SPOILS_MODIFIED", "INFRA_GARRISONS", "GARRISON_GROWS", "ONE_RETINUE", "MUSTER_FULL", "EQUIP_PHASE", "SIMPLE_GEAR", "TIER_GEAR", "TIER_GEAR_WORTH", "DECLINE_FROM_COLLAPSE", "YEAR_TRACK", "GAME_YEARS", "SEASONS_PER_YEAR", "MUSTER_PHASE_ACTIONS", "VOTE_BY_DOMAIN", "COURT_SESSIONS", "ENVOY_PHASE_SPRING", "FORUM_DOMAIN", "FORUM_ACTIONS",
                 "GUSSETED", "NEGATE_GUSSETED", "UNBALANCED", "TOKEN_TEXT", "WEDGE", "CHARGE_TACTIC", "HARDENED", "FLUTED")
 
 def effects_report(ns, records, infra, wonders, out_md):

@@ -49,3 +49,13 @@ AI_DOM_CAP_DEF.duoSov=1;
   if(c&&c.dom&&!own.includes(c.dom)&&/^(economy|Bandits)/.test(String(c.why||""))&&dv(c.dom)<RIS)return c;
   const d=left.slice().sort((x,y)=>dv(x)-dv(y))[0];const tg=PT(p).aiDP;if(tg&&!own.includes(tg.dom))PT(p).aiDP=null;
   return {dom:d,why:"Sovereign "+d+" (two-Domain culture: both to Sovereign)"+(c&&c.dom?" · not "+c.dom+": "+c.why:"")};};}
+// ---- an outside Domain taken before the second Sovereign (trial, Dec 25 2026, off: no culture is listed) ----
+// early:{Culture:{Domain:[to, reach, n]}}: once n of its own Domains are at `reach` or higher, its Domain Points go to that outside Domain until
+// it is at `to`; then both of its own to Sovereign as before. Shassolin sat at Prowess 1.4 until turn 20 and was conquered on turns 12-17.
+{const _pk=aiPickDomain;aiPickDomain=function(p){const c=_pk(p),C=aiDomCapCfg(),E=+C.on&&p&&(C.early||{})[(p.board||{}).culture||""];if(!E)return c;
+  const b=p.board,dv=x=>+((b.domains||{})[x])||0,own=aiDoms(p);
+  if(c&&c.dom&&!own.includes(c.dom)&&/^(economy|Bandits)/.test(String(c.why||"")))return c;
+  for(const d of Object.keys(E)){const [to,reach,n]=E[d];if(!(ST[to]>dv(d))||dv(d)+1>aiDomCap(p,d)||own.filter(x=>dv(x)>=ST[reach]).length<n)continue;
+    if(c&&c.dom===d)return c;const tg=PT(p).aiDP;if(tg&&tg.dom!==d&&!own.includes(tg.dom))PT(p).aiDP=null;
+    return {dom:d,why:to+" "+d+" early (culture)"+(c&&c.dom?" · not "+c.dom+": "+c.why:"")};}
+  return c;};}

@@ -119,6 +119,7 @@ function aiDealOK(ai,other,d,ctx){   // d from other's side: other gives d.give 
   return val>=need?{ok:true,why:"worth "+val.toLocaleString()+(need?" (wanted "+need.toLocaleString()+")":"")}:{ok:false,why:"wants "+need.toLocaleString()+", offered "+val.toLocaleString()};}
 // the odds that the besieged player loses the Siege Battle (1 = no one inside to fight it)
 function siegeLoseP(t){const def=pById(t.tp),by=pById(t.by),st=def&&settById(def,t.sid),ba=by&&(by.board.armies||[]).find(a=>String(a.id)===String(t.aid));if(!st||!ba||typeof aiWinChance!=="function")return 1;
+  if(RC.SIEGE_BOTH)return aiSiegeWin(by,ba,def,st,t);
   const inn=siegeDefender(def,st),da=!inn||!inn.aid?null:String(inn.aid).startsWith("g:")?garrisonOf(def,t.sid):(def.board.armies||[]).find(a=>String(a.id)===String(inn.aid));
   return da&&+da.count>0?1-aiWinChance(da,ba):1;}
 // an AI besieger likely to lose the Siege Battle settles for gold: the Sack's worth × its chance to win
@@ -127,7 +128,7 @@ function aiBesiegerOffer(by,t){const def=pById(t.tp),w=siegeLoseP(t);if(!def||w>
 function aiSiegeOffer(def,t){const by=pById(t.by),st=settById(def,t.sid);if(!by||!st)return null;const v=negSackValue(t),tr=+def.board.treasury||0;if(v>tr)return null;
   const inn=siegeDefender(def,st),ba=(by.board.armies||[]).find(a=>String(a.id)===String(t.aid));
   const da=inn&&inn.aid&&!String(inn.aid).startsWith("g:")?(def.board.armies||[]).find(a=>String(a.id)===String(inn.aid)):null;
-  if(da&&ba&&typeof aiWinChance==="function"&&aiWinChance(da,ba)>=0.5)return null;   // would rather fight
+  if(RC.SIEGE_BOTH?siegeLoseP(t)<=0.5:da&&ba&&typeof aiWinChance==="function"&&aiWinChance(da,ba)>=0.5)return null;   // would rather fight
   const d=negBlank();d.give.gold=v;return d;}
 function aiNegTick(){if(!AI_AUTO_BATTLE)return false;let ch=false;negLapse();
   negs().filter(o=>o.status==="open").forEach(o=>{const to=pById(o.to),fr=pById(o.from);if(!to||!fr||!aiOn(to))return;
@@ -162,7 +163,8 @@ function negEditorHTML(me,q,key,ctx){const d=negDraft(key),pr=negProblems(me,q,d
     (eo.length?'<div class="tb-row" style="flex-wrap:wrap"><span class="note">End:</span>'+eo.map(t=>cb("end",t,t,(d.end||[]).includes(t))).join("")+'</div>':'')+
     '<div class="tb-row"><input data-do="negSet" data-key="'+esc(key)+'" data-k="promise" placeholder="promise (recorded, not enforced)" value="'+esc(d.promise||"")+'" style="flex:1;min-width:180px"></div>'+
     '<div class="note">After: you '+(tr-giveG+getG).toLocaleString()+' gold · '+esc(q.name)+' '+(tq-getG+giveG).toLocaleString()+' gold</div>'+
-    (pr.length&&negHasTerms(d)?'<div class="note neg">⚑ '+pr.map(esc).join(" · ")+'</div>':'');}
+    (pr.length&&negHasTerms(d)?'<div class="note neg">⚑ '+pr.map(esc).join(" · ")+'</div>':'')+
+    ((d.sign||[]).includes("Trade Agreement")&&dsFlag(me,q,"Trade Agreement")?'<div class="note neg">⚑ '+esc(dsFlag(me,q,"Trade Agreement"))+'</div>':'');}
 function negSetPath(d,k,v){const [a,b]=k.split(".");if(b){d[a][b]=v;}else d[a]=v;}
 DO.negSet=el=>{const d=negDraft(el.dataset.key),k=el.dataset.k;negSetPath(d,k,k==="promise"?el.value:Math.max(0,Math.round(+el.value||0)));if(el.type!=="number"&&k==="promise")return;renderTable();};
 DO.negTog=el=>{const d=negDraft(el.dataset.key),[a,b]=el.dataset.k.split("."),L=b?d[a][b]:d[a],v=el.dataset.v;const i=L.map(String).indexOf(String(v));

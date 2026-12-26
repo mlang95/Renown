@@ -20,7 +20,7 @@ function influenceRowsBase(b){
   const add=(k,cnt,val)=>{if(IG[k])rows.push({k,cnt,val:val||0});};
   if(IG.Era){const e=ERAS[currentEra()]||{},parts=String(IG.Era.change).split("/").map(x=>parseInt(x,10));add("Era",1,e.influence_per_turn??(parts[eraIdx()]||0));}
   const pairs=pid?D.players.filter(q=>String(q.id)!==pid).map(q=>effPair(pid,q.id)).filter(x=>!x.household):[];
-  const tpx=srcMatch(b,"trade_extra").reduce((a,x)=>a+(+x.m[1]),0),tp=pairs.filter(x=>x.trade).length+tpx;
+  const tpx=srcMatch(b,"trade_extra").reduce((a,x)=>a+(+x.m[1]),0),tp=pairs.filter(x=>x.trade&&tradeOpen(x.ra,x.rb)).length+tpx;
   add("Trade Partners",tp,tp*igVal("Trade Partners"));   // off while INFLUENCE_GAIN has no "Trade Partners" row (Dec 2 2026)
   // "Alliance": flat while in an Alliance (a Vassal shares its Suzerain's); a Suzerain household alone isn't one. Off while INFLUENCE_GAIN has no "Alliance" row (Dec 2 2026)
   const am=pid&&diplo().member[topSuz(pid)]&&D.players.some(q=>sameAlliance(pid,q.id))?1:0;add("Alliance",am,am*igVal("Alliance"));
@@ -81,10 +81,10 @@ function poModRows(b,next){b.poMods=b.poMods||{};const p=playerOfBoard(b),pid=p?
     if(q.board===b)rows.push({side:x.m[1].toLowerCase(),k:K,desc:"Sacred Wars you're on (each other player: "+x.m[1]+" +"+x.m[2]+" each)",auto:false,n:0});
     else if(cnt)rows.push({side:x.m[1].toLowerCase(),k:x.n+" · "+q.name,desc:cnt+" Sacred War"+(cnt>1?"s":"")+" ("+q.name+")",auto:true,n:cnt*+x.m[2],by:[{pid:String(q.id),kind:"faction"}]});}));
   if(p){const INN="trade_partner_faith",cr=q=>boardMetrics(q.board).craft,IR=[],caps=[];
-    srcMatch(b,INN).forEach(x=>{const L=D.players.filter(q=>!sameP(q,p)&&effPair(p.id,q.id).trade&&cr(q)>=+x.m[2]);
+    srcMatch(b,INN).forEach(x=>{const L=D.players.filter(q=>!sameP(q,p)&&tradeOpen(p.id,q.id)&&cr(q)>=+x.m[2]);
       IR.push({side:"faith",k:x.n,desc:"Trade Partners with Craft "+x.m[2]+"+: "+(L.map(q=>q.name).join(", ")||"none"),auto:true,n:+x.m[1]*L.length});});
     srcMatch(b,"inn_faith_cap").forEach(x=>caps.push(+x.m[1]));
-    if(boardMetrics(b).craft>0)D.players.forEach(q=>{if(sameP(q,p)||!effPair(p.id,q.id).trade)return;
+    if(boardMetrics(b).craft>0)D.players.forEach(q=>{if(sameP(q,p)||!tradeOpen(p.id,q.id))return;
       srcMatch(q.board,INN).forEach(x=>{if(boardMetrics(b).craft>=+x.m[2]){IR.push({side:"faith",k:x.n+" · "+q.name,desc:"your Craft "+boardMetrics(b).craft+" ≥ "+x.m[2],auto:true,n:+x.m[3]});
         srcMatch(q.board,"inn_faith_cap").forEach(y=>caps.push(+y.m[1]));}});});
     // "Faith from Inns is capped at +N per player each turn" (Inn, Dec 8 2026): your Inn and your partners' Inns together
@@ -211,7 +211,7 @@ function siegeCalc(opts){const sg=siegeState(),C=(DATA.siege||{}).calculus||{},S
   const rows=[];
   withBoard(b,()=>{const have=new Set(Object.keys(PC)),ce=computeEarned(have).earned;
     (cfg.settlement_sources||[]).forEach(src=>{const v=SV[src]||{};let val=0;
-      if(src==="Settlement Size")val=st?(((DATA.settlements||{})[st.tier]||{})[v.field||"tier"]||0):0;
+      if(src==="Settlement Size")val=st?(((DATA.settlements||{})[st.tier]||{})[v.field||"tier"]||0)+(v.capital&&(st.capital||st.capOf!=null)?+v.capital:0):0;
       else if(src==="Standing Army")val=sg.army?(v.value||0):0;
       else if(v.from==="text"){const c=S.placed.find(q=>q.name===src&&pActive(q)&&st&&q.sid===st.id);   // its own "Siege Timer +X", in its own Settlement only
         val=c?efxOf("h:"+src,"siege_def_plus").concat(ce[src]?efxOf("hm:"+src,"siege_def_plus"):[]).reduce((t,m)=>t+(+m[1]||0),0):0;}
@@ -301,8 +301,7 @@ function wireDashExtras(host){const $=id=>host.querySelector("#"+id),sg=siegeSta
     if(!confirm(vil?"Sack: extort, destroy the Village and set a Sack Timer?":"Sack: raze the top Holding of each Ward, remove the chosen Ward, drop a tier, extort and set a Sack Timer?"))return;sackApply(i,k);save();render();});
   host.querySelectorAll(".rtx").forEach(b=>b.onclick=()=>{realmTimers().splice(+b.dataset.i,1);save();render();});
   host.querySelectorAll(".rtBsb").forEach(b=>b.onclick=()=>{const t=realmTimers()[+b.dataset.i];if(!t)return;const M=mapState(),ck=Object.keys(M.camps).find(k=>M.camps[k].uid===t.bandit),q=pById(t.tp),s=q&&settById(q,t.sid);
-    if(!ck||!s){flash("Bandit Army or Settlement gone");return;}const def=armiesInside(q,s)[0],gs=garrisonOf(q,s.id);
-    const B=def?{pid:String(def.p.id),aid:String(def.a.id)}:gs?{pid:String(q.id),aid:"g:"+s.id}:null;if(!B){flash("no defender to Battle");return;}
+    if(!ck||!s){flash("Bandit Army or Settlement gone");return;}const B=siegeDefender(q,s,t);if(!B){flash("no defender to Battle");return;}
     bqStart({kind:"siege",A:{kind:"bandit",camp:ck},B,seize:"",src:"Bandit Siege"});});}
 
 function renderDash(){const host=document.getElementById("viewDash");if(!host)return;host.innerHTML="";
@@ -331,6 +330,23 @@ function pboard(id){const p=D.players.find(q=>String(q.id)===String(id));return 
 // Can Trade (Dirt Roads, Harbor, …): both players of a Trade Agreement need it; bordering is not required
 function hasRoad(id){if(RC.INFRA_ON===false)return true;const b=pboard(id);if((b.infra||{})["Dirt Roads"])return true;if(srcHas(b,"trade_no_roads"))return true;
   if(srcHas(b,"trade_border")){const p=pById(id);return !!p&&bordersOf(p).length>0;}return false;}
+// TRADE_BORDER (Board Game trial, Dec 25 2026, designer): two players can trade only while they border each other or share a Trade Partner. Without a
+// route they can't sign a Trade Agreement, and one already signed stays but pays nothing (they aren't Trade Partners until the route is back)
+const TRADE_C={own:null,nb:null};
+function tradeBorders(){const own=terrOwners();if(TRADE_C.own===own)return TRADE_C.nb;const nb=new Set();   // pairs whose Reach overlaps or is Adjacent
+  Object.keys(own).forEach(k=>own[k].forEach(a=>[k].concat(hexNb(k)).forEach(n=>{if(own[n])own[n].forEach(b=>{if(String(a)!==String(b))nb.add(pk(String(a),String(b)));});})));
+  TRADE_C.own=own;TRADE_C.nb=nb;return nb;}
+// the pairs trading now: signed and bordering, then signed and both already trading with the same third player (so every route starts at a border)
+function tradeRoutes(){const d=diplo(),nb=tradeBorders(),T=D.players.map(p=>String(p.id)).filter(i=>topSuz(i)===i),W=[],on=new Set();
+  T.forEach((a,i)=>T.slice(i+1).forEach(b=>{const x=d.pairs[pk(a,b)];if(x&&x.trade&&!x.war)W.push([a,b]);}));
+  W.forEach(([a,b])=>{if(nb.has(pk(a,b)))on.add(pk(a,b));});
+  for(let ch=true;ch;){ch=false;W.forEach(([a,b])=>{if(!on.has(pk(a,b))&&T.some(r=>r!==a&&r!==b&&on.has(pk(a,r))&&on.has(pk(b,r)))){on.add(pk(a,b));ch=true;}});}
+  return on;}
+function tradeOpen(a,b){const x=effPair(a,b);return !!x.trade&&(!RC.TRADE_BORDER||tradeRoutes().has(pk(x.ra,x.rb)));}   // are they Trade Partners now
+function tradePartners(p){return D.players.filter(r=>!sameP(r,p)&&tradeOpen(p.id,r.id)&&!effPair(p.id,r.id).war);}
+function tradeVia(p,q){const T=tradePartners(q);return tradePartners(p).filter(r=>!sameP(r,q)&&T.some(z=>sameP(z,r)));}
+function tradeLinkNo(p,q){if(!RC.TRADE_BORDER||tradeBorders().has(pk(topSuz(p.id),topSuz(q.id)))||tradeVia(p,q).length)return "";return "needs a Border or a shared Trade Partner";}
+function tradeNo(p,q){return !hasRoad(p.id)||!hasRoad(q.id)?"needs Can Trade":tradeLinkNo(p,q);}   // why these two can't sign a Trade Agreement now ("" = they can)
 // alliance types locked by Era (TREATIES[<type> Alliance].era)
 function eraRank(e){const ks=Object.keys(ERAS).sort((a,b)=>ERAS[a].renown-ERAS[b].renown);return ks.indexOf(e);}
 function allianceEra(type){return ((TREATIES[type+" Alliance"]||{}).era)||"Any";}
@@ -348,6 +364,7 @@ function pairFlags(a,b,x){const d=diplo(),f=[];const sameAl=sameAlliance(a,b);
   if(x.war&&sameAl)f.push("War within the same alliance");
   if(sameAl)[a,b].forEach(id=>{const q=pById(id),n=q?fxOf(q,"noAlliance")[0]:null;if(n)f.push(q.name+" can't be in an Alliance ("+n.src+")");});
   if(x.trade&&x.war)f.push("Trade Agreement while at war");
+  else if(x.trade&&!tradeOpen(a,b))f.push("no trade route: no Border and no shared Trade Partner");
   if(x.trade&&(!hasRoad(a)||!hasRoad(b)))f.push("Trade Agreement without Can Trade ("+[a,b].filter(q=>!hasRoad(q)).map(pname).join(", ")+")");
   return f;}
 function dStatus(x){return x.war?"W":x.truce>0?"TR":"P";}
@@ -386,7 +403,7 @@ function diploHTML(){
     const sw=x.war&&x.sacredWar,swNo=sw?"Sacred War: no Treaty between them; it ends only when one of them is Vassalized":"";   // Dec 17 2026
     const warNo=x.war?"already at war":x.truce>0?"truce active ("+x.truce+")":sameAl?"same alliance":"";
     const warFlag="";
-    const trNo=x.trade?"":(!hasRoad(a)||!hasRoad(b))?"needs Can Trade ("+[a,b].filter(q=>!hasRoad(q)).map(pname).join(", ")+" missing)":"";
+    const trNo=x.trade?"":(!hasRoad(a)||!hasRoad(b))?"needs Can Trade ("+[a,b].filter(q=>!hasRoad(q)).map(pname).join(", ")+" missing)":tradeLinkNo(pById(a),pById(b));
     const btn=(act,label,dis)=>'<button class="dpa'+(dis?' flagged':'')+'" data-act="'+act+'"'+(dis?' title="'+esc(dis)+'" data-why="'+esc(dis)+'"':'')+'>'+esc(label)+'</button> ';
     const swBtn=q=>{const no=x.war?"already at war":swWhyNot(pById(q),pById(q===a?b:a),x);return btn("sw:"+q,"Sacred War by "+pname(q),no);};
     const pf=pairFlags(a,b,x);

@@ -36,3 +36,6 @@ function aiScoreNow(p){return typeof aiOwnOn==="function"&&aiOwnOn()?aiOwnScore(
   return x.war&&!x.sacredWar&&aiWarEdge(p,q)<0.5?"Peace Treaty":t;};}
 {const _a=aiTreatyAccept;aiTreatyAccept=function(q,p,type){const a=_a.apply(this,arguments);if(!a.ok||type!=="Peace Treaty"||!aiWearyOn()||!warWeary(p)||warWeary(q))return a;
   return aiScoreNow(p)+(+RC.WAR_WEARINESS_RENOWN)>=aiScoreNow(q)?{ok:false,why:"peace gives "+p.name+" their Renown back"}:a;};}
+// a rival becomes a Vassal only with no Settlement left (VASSAL_CAPITAL_ONLY false): a seat that holds its capital Captures the rest, past its cap too
+{const _sc=aiSiegeChoice;aiSiegeChoice=function(p,t){const q=t&&pById(t.tp);
+  return RC.VASSAL_CAPITAL_ONLY===false&&p&&q&&(p.board.settlements||[]).some(x=>x.capOf!=null&&String(x.capOf)===String(q.id))?"capture":_sc.apply(this,arguments);};}

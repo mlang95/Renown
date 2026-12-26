@@ -136,20 +136,23 @@ function reachBonus(p){
     const earned=SIMPLE?{}:computeEarned(new Set(Object.keys(PC))).earned;
     Object.keys(PC).forEach(n=>{const m=hitOf("h:"+n,"reach_plus")||(earned[n]?hitOf("hm:"+n,"reach_plus"):null);if(m){b+=+m[1];src.push(n+" +"+m[1]);}});
     Object.keys(S.infra||{}).concat(Object.keys(S.wonders||{})).filter(infraOn).forEach(n=>{const m=hitOf((INFRA[n]?"i:":"w:")+n,"reach_plus_rec");if(m){b+=+m[1];src.push(n+" +"+m[1]);}});
+    for(const x of dbActive(p.board)){const m=efxOf("s:"+x.dom+":"+x.tier,"reach_plus_standing")[0];if(m){b+=+m[1];src.push(x.name+" +"+m[1]);}}   // Grand Architect (trial REACH_WARDS)
     if(S.faction){const m=hitOf("F:"+S.faction,"reach_plus");if(m){b+=+m[1];src.push(S.faction+" +"+m[1]);}}
     return {b,src};});
 }
 // Nov 26 2026 (sim profile: ~70% of a 6-player game's time was here): the map is rebuilt only when a Settlement's hex, size, owner,
 // built state or Reach changes (REACH_C.key); the hexes within a radius come from per-(radius, column parity) offset lists, the
 // same hexDist test as before. Callers read the result and must not change it.
+// Dec 25 2026 (trial REACH_WARDS): a capital's Reach counts its extra Wards (RC.CAPITAL_EXTRA_REACH, 0 = none), Captured or not
+function capReach(s){return s&&(s.capital||s.capOf!=null)?+RC.CAPITAL_EXTRA_REACH||0:0;}
 let REACH_C={key:null,own:null,prov:{}};const REACH_OFF={};
 function reachOffsets(rad,par){const id=rad+"|"+par;if(REACH_OFF[id])return REACH_OFF[id];const c0=2*rad+2+par,r0=2*rad+2,L=[];
   for(let dc=-rad;dc<=rad;dc++)for(let dr=-rad-1;dr<=rad+1;dr++)if(hexDist([c0,r0],[c0+dc,r0+dr])<=rad)L.push([dc,dr]);return REACH_OFF[id]=L;}
 function reachOwners(M,cols,rows){
   const L=[],RB={};
   Object.keys(M.cells).forEach(k=>{const cell=M.cells[k];if(cell.type==="Army")return;
-    const st=DATA.settlements[cell.type],pl=cellPlayer(cell);if(!st||!pl)return;{const cs=cellSett(k).s;if(cs&&settUnbuilt(cs))return;}
-    const rb=RB[pl.id]||(RB[pl.id]=reachBonus(pl));L.push(k+"/"+((+st.reach||0)+rb.b)+"/"+pl.id);});
+    const st=DATA.settlements[cell.type],pl=cellPlayer(cell);if(!st||!pl)return;const cs=cellSett(k).s;if(cs&&settUnbuilt(cs))return;
+    const rb=RB[pl.id]||(RB[pl.id]=reachBonus(pl));L.push(k+"/"+((+st.reach||0)+capReach(cs)+rb.b)+"/"+pl.id);});
   const key=cols+"x"+rows+"|"+L.join(";");if(REACH_C.key===key)return REACH_C.own;
   const own={};
   L.forEach(x=>{const [k,rs,pid]=x.split("/"),rad=+rs,a=k.split(",").map(Number);
@@ -418,7 +421,7 @@ function intrudersOf(p,own){if(!p)return [];own=own||terrOwners();const M=mapSta
   Object.keys(M.cells).forEach(k=>{const c=M.cells[k];if(c.type!=="Army"||c.player==null)return;const o=String(c.player);
     if(o===pid||!(own[k]&&own[k].size===1&&own[k].has(pid)))return;const x=effPair(pid,o);if(x.household)return;
     out.push({k,pid:o,ally:sameAlliance(pid,o),war:!!x.war});});return out;}
-function settReach(q,s){if(settUnbuilt(s))return 0;return (+((DATA.settlements||{})[s.tier]||{}).reach||0)+reachBonus(q).b;}
+function settReach(q,s){if(settUnbuilt(s))return 0;return (+((DATA.settlements||{})[s.tier]||{}).reach||0)+capReach(s)+reachBonus(q).b;}
 // one Settlement's own numbers, from the Holdings in it (settFx) + its Winter tax
 function settEcon(p,s){return withBoard(p.board,()=>{const have=new Set(Object.keys(PC)),E=computeEarned(have),sea=curSeason();
   const occ=S.placed.filter(q=>String(q.sid)===String(s.id)),F=settFx(occ,have,E.craft,E.tc),a=F.acc;
@@ -445,7 +448,7 @@ function pillageOpts(o,q,armies){if(!o||!q||!pillageOK(o,q))return [];const out=
   (armies||o.board.armies||[]).forEach(a=>{if(!((+a.count||0)>0)||a.pillage||armyHeld(o,a))return;const k=armyHex(o,a);if(!k)return;
     const here=new Set(pillageTargets(o,a).filter(t=>sameP(t.q,q)).map(t=>String(t.s.id)));let R=null;
     (q.board.settlements||[]).forEach(s=>{const sk=settHex(q,s);if(!sk||siegeOn(q.id,s.id))return;const amt=Math.max(0,Math.floor(settEcon(q,s).pillageBase||0)),nm=s.name||s.tier;
-      if(here.has(String(s.id))){out.push({v:a.id+"|"+s.id,label:(a.label||("Army "+a.id))+" → "+nm,amt,cost:0});return;}
+      if(here.has(String(s.id))){if(armySieging(o,a))return;/* laying Siege: a Pillage from where it stands ends at once */out.push({v:a.id+"|"+s.id,label:(a.label||("Army "+a.id))+" → "+nm,amt,cost:0});return;}
       if(!R){try{R=armyBlocked(o,a)?{dest:{}}:moveRange(o,a,k);}catch(e){R={dest:{}};}}/* Blocked: its Move fails, so only from where it stands */const reach=settReach(q,s),c=hk(sk);let best=null;
       Object.keys((R&&R.dest)||{}).forEach(h=>{const d=R.dest[h];if(d.engage||d.enter||hexDist(hk(h),c)>reach)return;if(!best||d.cost<best.cost)best={h,cost:d.cost};});
       if(best)out.push({v:a.id+"|"+s.id+"|"+best.h,label:(a.label||("Army "+a.id))+" → "+nm+" (move to "+best.h+")",amt,cost:best.cost+1});});});
@@ -602,11 +605,11 @@ function inspSett(k){const {p,s}=cellSett(k),cell=mapState().cells[k];if(!p)retu
     (ai.length?'':'<div class="note">no Armies inside</div>');
     {const sa=selArmy();if(sa&&ai.some(o=>o.a===sa.a))h+=movePanelHTML();}}
   realmTimers().filter(t=>t.kind==="siege"&&String(t.tp)===String(p.id)&&String(t.sid)===String(s.id)&&t.by!=null&&t.aid!=null).forEach(t=>{const bp=pById(t.by);if(!bp)return;
-    const def=armiesInside(p,s)[0],gs=garrisonOf(p,s.id),dSide=def?{pid:String(def.p.id),aid:String(def.a.id)}:gs?{pid:String(p.id),aid:"g:"+s.id}:null,att={pid:String(bp.id),aid:String(t.aid)};
+    const def=armiesInside(p,s)[0],gs=garrisonOf(p,s.id),dSide=def?{pid:String(def.p.id),aid:String(def.a.id)}:gs?{pid:String(p.id),aid:"g:"+s.id}:null,att={pid:String(bp.id),aid:String(t.aid)},sSide=t.beat?siegeDefender(p,s,t):dSide;
     if(!dSide)return;const noSally=srcHas(bp.board,"no_sally_forth"),btn=(lbl,o,pid)=>(inspCan(pid)?'<button data-insp-sf="'+esc(JSON.stringify(o))+'" data-nav="1" style="margin-left:auto">'+lbl+'</button>':'');
     h+='<div class="sec">Siege</div><div class="ist">'+stIcon("besieged",16)+'<span>'+esc(bp.name)+' · Siege Timer '+(t.n??"?")+'</span></div>'+
-      (def?'<div class="ist">'+stIcon("battle",16)+'<span>Sally Forth (no action)</span>'+(noSally?'<span class="note" style="margin-left:auto">'+esc(bp.name)+" · "+esc(srcMatch(bp.board,"no_sally_forth")[0].n)+": blocked"+'</span>':btn("Sally Forth ▸",{kind:"sally",A:dSide,B:att,seize:"",src:"Sally Forth"},def.p.id))+'</div>':'')+
-      (+t.n<=0?'<div class="ist">'+stIcon("sieging",16)+'<span>Siege resolves: Battle</span>'+btn("Siege Battle ▸",{kind:"siege",A:att,B:dSide,seize:"",src:"Siege resolution"},bp.id)+'</div>':'');});
+      (def?'<div class="ist">'+stIcon("battle",16)+'<span>Sally Forth (no action)'+(sallyDue(t)?' · <b>due</b>':'')+'</span>'+(noSally?'<span class="note" style="margin-left:auto">'+esc(bp.name)+" · "+esc(srcMatch(bp.board,"no_sally_forth")[0].n)+": blocked"+'</span>':btn("Sally Forth ▸",{kind:"sally",A:dSide,B:att,seize:"",src:"Sally Forth"},def.p.id))+'</div>':'')+
+      (+t.n<=0&&sSide?'<div class="ist">'+stIcon("sieging",16)+'<span>Siege resolves: Battle</span>'+btn("Siege Battle ▸",{kind:"siege",A:att,B:sSide,seize:"",src:"Siege resolution"},bp.id)+'</div>':'');});
   if(!e.dest){const can=D.players.filter(q=>!sameP(q,p)&&inspCan(q.id));if(can.length)h+='<div class="ir"><span class="k">Destabilize (next Winter)</span><select data-insp-dest="'+p.id+':'+s.id+'" data-nav="1"><option value="">—</option>'+can.map(q=>'<option value="'+q.id+'">'+esc(q.name)+'</option>').join("")+'</select></div>';}
   else if(e.dest.by!=null&&inspCan(e.dest.by))h+='<div class="ir"><button data-insp-undest="'+p.id+':'+s.id+'" data-nav="1">cancel Destabilize</button></div>';
   return h;}

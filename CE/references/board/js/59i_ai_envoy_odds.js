@@ -32,7 +32,7 @@ function aiVoteShare(q,o,dom,nOwn){const E0={owner:o,dom,council:false},v=aiVote
   const room=Math.max(0,inflPool(q)-hi),x=room>=tie+want?want:room*want/(tie+want);
   return {a:v.a,x:x<0.5?0:x};}
 {const _pc=aiPassChance;aiPassChance=function(p,dom){if(!AI_ENVOY_ODDS.on)return _pc(p,dom);
-  let net=innateInf(p,dom,false),canOpp=0;const E0={owner:p,dom,council:false},n=Math.max(1,personalEnvoys(p)),opp=[];
+  let net=innateInf(p,dom,false)+aiAuthPlus(p,dom),canOpp=0;const E0={owner:p,dom,council:false},n=Math.max(1,personalEnvoys(p)),opp=[];
   D.players.forEach(q=>{if(sameP(q,p)||!seated().includes(q))return;const cap=Math.max(1,voteCap(q,dom,false)),blk=opposeBlock(q,E0);if(!blk)canOpp++;
     if(aiOn(q)){const v=aiVoteShare(q,p,dom,n);net+=v.a==="S"?v.x:v.a==="O"?-v.x:0;if(v.a==="O"&&v.x>0)opp.push({q,x:v.x});return;}
     if(!blk&&(effPair(p.id,q.id).war||aiRel(p,q)<=-3)){net-=cap;opp.push({q,x:cap});}else if(aiFriend(p,q))net+=1;});
@@ -40,7 +40,7 @@ function aiVoteShare(q,o,dom,nOwn){const E0={owner:o,dom,council:false},v=aiVote
   // Clandestine Councilor: one opposer with a lower value in its Domain Abstains (aiIntrigue aims it at that opposer).
   // Jester's Court: the first Oppose on the seat's Envoy is reduced (by its value, at most that Oppose).
   // Execution Dock (short paths): an opposer's first Oppose of the phase counts more; it lands on one Envoy, so 1 in n of this seat's
-  opp.forEach(o=>{const u=fxOf(o.q,"oppUp").reduce((a,f)=>a+f.val*(f.q||1),0)/n;if(u){net-=u;o.x+=u;}});
+  opp.forEach(o=>{const u=fxOf(o.q,"oppUp").filter(f=>!f.dom||f.dom===dom).reduce((a,f)=>a+f.val*(f.q||1),0)/n;if(u){net-=u;o.x+=u;}});
   if(opp.length){opp.sort((a,b)=>b.x-a.x);
     const cs=standingHit(p.board,"intrigue_silence");if(cs){const sd=cs.m[1],mine=(p.board.domains||{})[sd]||0,i=opp.findIndex(o=>((o.q.board.domains||{})[sd]||0)<mine);
       if(i>=0){net+=opp[i].x;opp.splice(i,1);}}
@@ -71,7 +71,7 @@ const aiOutcomeBand=n=>n<=ETH.Condemned?0:n<=ETH.Failed?1:n<ETH.Endorsed?2:3;
 let AI_PIVOT_BUSY=false;
 {const _vw=aiVoteWant;aiVoteWant=function(p,E){const r=_vw(p,E);
   if(!AI_ENVOY_ODDS.on||!AI_ENVOY_ODDS.pivot||AI_PIVOT_BUSY||!r||r.a!=="O"||!/^default:/.test(r.why||"")||!E||!E.owner||E.council)return r;
-  AI_PIVOT_BUSY=true;try{const o=E.owner,dom=E.dom,n=Math.max(1,personalEnvoys(o));let net=innateInf(o,dom,false);
+  AI_PIVOT_BUSY=true;try{const o=E.owner,dom=E.dom,n=Math.max(1,personalEnvoys(o));let net=innateInf(o,dom,false)+aiAuthPlus(o,dom);
     D.players.forEach(q=>{if(sameP(q,p)||sameP(q,o)||!seated().includes(q)||!aiOn(q))return;const v=aiVoteShare(q,o,dom,n);net+=v.a==="S"?v.x:v.a==="O"?-v.x:0;});
     const x=Math.min(Math.max(1,voteCap(p,dom,false)),Math.ceil((+r.x||0)*aiArch(p).vote));
     if(aiOutcomeBand(net-x)<aiOutcomeBand(net))return r;

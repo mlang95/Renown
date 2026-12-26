@@ -144,7 +144,11 @@ function withBuildMod(base){if(!(base>0))return {t:base||0,base:base||0,mod:0,sr
 function pursuitBaseTime(n){const r=R[n]||{};if(r.build_time!=null)return r.build_time;const t=r.type;return t==="Power"?(BTM["Power Pursuit"]??BTM.Pursuit):t==="Monument"?(BTM["Monument Pursuit"]??BTM.Pursuit):(BTM.Pursuit||0);}
 function infraBaseTime(n){if(WON[n])return BTM.Wonder||0;const i=INFRA[n];return i?(((BTM.Infrastructure||{})[i.tier])||0):0;}
 // "Repair Timer ±X" stacks the same way on the Repair action's Timer (board b); at 0 the piece is Restored at once
-function repairTime(b){return withBoard(b,()=>{const m=timerMod("repair_timer");return {t:Math.max(0,REPAIR_T+m.mod),mod:m.mod,src:m.src};});}
+function repairTime(b,base){return withBoard(b,()=>{const m=timerMod("repair_timer");return {t:Math.max(0,(base||REPAIR_T)+m.mod),mod:m.mod,src:m.src};});}
+// "The Repair Timer of Holdings you Raze is N" (Syndicate Hub, trial RENOWN_ROOKERY, Dec 26 2026): kept on the Damaged piece (dmgBy.rt), for its owner's Repair
+function razeRepair(o){return srcMatch(o.board,"raze_repair").filter(x=>+x.m[1]>REPAIR_T).sort((x,y)=>y.m[1]-x.m[1])[0]||null;}
+function razeTime(o){const x=razeRepair(o);return x?+x.m[1]:REPAIR_T;}
+function razeMark(o){const x=razeRepair(o);return x?{rt:+x.m[1],rtSrc:x.n}:{};}
 function pursuitBuildTime(n){return withBuildMod(pursuitBaseTime(n)).t;}
 function infraBuildTime(n){return withBuildMod(infraBaseTime(n)).t;}
 function buildNote(base){const b=withBuildMod(base);return b.mod?" · Build Timer "+b.base+" → "+b.t+" ("+b.src.join(", ")+")":"";}
@@ -168,7 +172,7 @@ function glogSync(b){if(!b)return;const t=+b.treasury||0;if(b.gseen==null){b.gse
 // Insolvent (RULES › Insolvency; Dec 24 2026, designer): a Treasury below 0 at the end of the Season step sets Public Order to PO_MIN,
 // even past a floor (Supreme Hierophant); the Bandit Mechanics / Insurrection step then finds it there. The Public Order step runs as usual.
 function insolvent(b){return (+b.treasury||0)<0;}
-function insolvencyCheck(p){const b=p.board;if(!b||!insolvent(b))return "";const p0=b.po||0;b.po=PO_MIN;b.insolvAt=tTurn();if(p0>PO_MIN)duressStart(b);
+function insolvencyCheck(p){const b=p.board;if(!b||!insolvent(b))return "";const p0=b.po||0;b.po=PO_MIN;b.insolvAt=tTurn();if(p0>PO_MIN)poFell(b);
   const owed=+b.treasury||0,wipe=!!RC.INSOLVENCY_WIPES_DEBT;if(wipe)tGold(b,-owed,"Insolvent: debt wiped");   // full game (Dec 24 2026, designer)
   return p.name+": Insolvent (Treasury "+owed.toLocaleString()+") — Public Order "+p0+" → "+PO_MIN+(wipe?", debt wiped":"");}
 function tGold(b,d,why){d=Math.round(+d||0);if(!b||!d)return 0;glogSync(b);b.treasury=(+b.treasury||0)+d;glogPush(b,d,why);
@@ -195,8 +199,9 @@ function empPO(b,done){const m=boardMetrics(b),p0=b.po||0,fd=m.po||0,pm=poModTot
   if(cut>0){dpo+=cut;done.push("first Doubt −"+cut+" ("+fr.src.join(", ")+")");}
   b.po=applyPOFloor(b,Math.max(PO_MIN,Math.min(PO_MAX,p0+dpo)));edictTick(b,"Living Saints");
   doubtGold(b,left);
+  {const L=(m.doubtL||[]).filter(n=>n>0).length;poModRows(b).filter(r=>r.side==="doubt"&&r.n>0).forEach((r,i)=>doubtGoldOwn(b,left[L+i],r.by));}
   duressMark(b,poModRows(b).filter(r=>r.side==="doubt"&&r.n>0&&r.by).flatMap(r=>r.by));   // Duress: who gave Doubt this step
-  if(p0>PO_MIN&&(b.po||0)<=PO_MIN)duressStart(b);duressTick(b);
+  if(p0>PO_MIN&&(b.po||0)<=PO_MIN)poFell(b);duressTick(b);
   // "Gain +N per Faith|Doubt|Influence": this step's Faith and Doubt (after first-Doubt cuts), and the turn's Influence, every Season (designer, Dec 22 2026)
   const fg=(m.faith||0)+poModRows(b).filter(r=>r.side==="faith"&&r.n>0).reduce((a,r)=>a+r.n,0),dg=inst.reduce((a,n)=>a+n,0)-cut;
   [["faith",fg],["doubt",dg],["influence",influenceTotal(b)]].forEach(([k,n])=>{const g=fdGold(b,k,n);if(g)done.push(k[0].toUpperCase()+k.slice(1)+" +"+n+": +"+g.toLocaleString()+" gold");});
@@ -292,7 +297,7 @@ function empirePhase(ar){ar=ar||{};const P=D.players,done={},log=[];P.forEach(p=
   const skims=banditSkims();   // Destabilize (bandit or player) / Intercept Caravan settle every Empire Phase, auto or not
   const ec={};P.forEach(p=>ec[p.id]=empEconomy(p.board));
   // "Whenever a player who isn't your Trade Partner receives Trade Income, they gain Doubt +N" (Corsair Haven)
-  P.forEach(h=>srcMatch(h.board,"trade_doubt").forEach(x=>P.forEach(q=>{if(sameP(q,h)||effPair(h.id,q.id).trade||!(Math.round(ec[q.id].sn.trade||0)>0))return;
+  P.forEach(h=>srcMatch(h.board,"trade_doubt").forEach(x=>P.forEach(q=>{if(sameP(q,h)||tradeOpen(h.id,q.id)||!(Math.round(ec[q.id].sn.trade||0)>0))return;
     const g=gainDoubt(q.board,+x.m[1],undefined,[{pid:String(h.id),kind:srcKind(x.n)}]);log.push(q.name+": Doubt +"+x.m[1]+" ("+x.n+" · "+h.name+")"+(g<+x.m[1]?" — "+(+x.m[1]-g)+" reduced (first Doubt)":""));})));
   // Sacred War (Dec 19 2026, designer): "While a Sacred War is active, the other player gains Doubt +2 in each Empire Phase"
   {const swN=(()=>{const a=(DATA.actions||{})["Sacred War"]||{},m=/the other player gains Doubt \+(\d+) in each Empire Phase/.exec((a.notes||[]).join(" "));return m?+m[1]:0;})();

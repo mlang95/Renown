@@ -33,7 +33,7 @@ const AI_HARD_DEF={strat:1,horizon:40,stepTurns:1.5,decay:0.8,raceLose:0.25,race
 // ---- agenda (the culture's play): its own Domains, its listed Monuments and the Edicts of its style — Industry: Wealth and
 // Wonders; Prowess: Vassalize (Capture a capital) and Imperium; Piety: Living Saints; Cunning: Duress.
 // Edicts off the agenda are still taken when they come cheap.
-const AI_HARD_AGENDA={Industry:["Wealth","Wonder"],Prowess:["Vassalize","Imperium"],Piety:["Living Saints"],Cunning:["Agent of Chaos"]};   // Dec 20 2026: Duress deprecated
+const AI_HARD_AGENDA={Industry:["Wealth","Wonder","City Founder"],Prowess:["Vassalize","Imperium"],Piety:["Living Saints"],Cunning:["Agent of Chaos"]};   // Dec 20 2026: Duress deprecated
 const aiHardFitEdict=(p,e)=>aiDoms(p).some(d=>(AI_HARD_AGENDA[d]||[]).includes(e));
 // how well Monument t fits the culture: listed in its profile, else unlocked by one of its Domains, else off its play
 function aiHardFit(p,t){const C=aiHardCfg();if(!C.agenda)return 1;if(((aiProfile(p)||{}).monuments||[]).includes(t))return C.fitMon;
@@ -89,13 +89,16 @@ function aiHardStratEval(p){const C=aiHardCfg(),cur=aiHardCur(p),left=aiHardDPLe
   const matches=[];D.players.forEach(q=>{if(sameP(q,p)||alliedP(p,q))return;
     epSources(q.board).filter(x=>x.kind==="lower"&&x.side==="doubt").forEach(x=>{const th=aiDv(q,x.dom),o=x.once&&matches.find(m=>m.once===x.src);
       if(o){o.th=Math.max(o.th,th);return;}matches.push({dom:x.dom,th,n:(+x.val||0)/(x.season?4:1),once:x.once?x.src:null});});});   // a once-only source (Righteous Zealot) stops only at the highest holder's value
+  const SW=C.stand&&typeof aiStandWorth==="function"&&+aiStandCfg().on&&(aiTW(p)||{}).stand!==0?aiStandWorth(p):null;   // 59u: every Standing priced from its rules text (Dec 25 2026)
   let best=null;const val=A=>{const pm=mons.filter(m=>aiHardMet(A,m.nd)).map(m=>m.pm).sort((a,b)=>b-a);
     let v=pm.reduce((t,x,i)=>t+x*Math.pow(C.decay,i),0);DOMAINS.forEach(d=>{if(A[d]>=SOV&&cur[d]<SOV)v+=sov(d);});
     matches.forEach(m=>{if(cur[m.dom]<m.th&&A[m.dom]>=m.th)v+=C.matchW*m.n;});
-    if(C.stand){const k=Math.min(1,TL/20),up=(d,th)=>cur[d]<th&&A[d]>=th;   // Standing effects, worth less as the game runs out
+    if(SW){const k=Math.min(1,TL/20);DOMAINS.forEach(d=>[["Rising",RIS],["Established",EST],["Sovereign",SOV]].forEach(([t,th])=>{if(cur[d]<th&&A[d]>=th)v+=SW[d][t]*k;}));
+      if(C.duress&&EDICTS.Duress&&aiHardFitEdict(p,"Duress")&&!edictClosed(p.board,"Duress")){if(cur.Cunning<RIS&&A.Cunning>=RIS)v+=C.stdCunR*k;if(cur.Cunning<EST&&A.Cunning>=EST)v+=C.stdCunE*k;}}
+    else if(C.stand){const k=Math.min(1,TL/20),up=(d,th)=>cur[d]<th&&A[d]>=th;   // Standing effects, worth less as the game runs out
       if(up("Piety",RIS))v+=C.stdPieR*k;                                                    // Divine Mandate: Faith +1 a turn
       if(up("Piety",EST))v+=C.stdPieE*k*rivals.filter(q=>aiDv(q,"Piety")<EST).length*2;     // One True Gospel: Doubt +2 a turn on each lower rival
-      if(up("Piety",SOV))v+=C.stdPieS*k;                                                    // Supreme Hierophant: Public Order never below 0 (Dec 20 2026; was 4)
+      if(up("Piety",SOV))v+=C.stdPieS*k*(typeof aiSovActW==="function"?aiSovActW():1);                                                    // Supreme Hierophant: Public Order never below 0 (Dec 20 2026; was 4)
       if(C.duress&&EDICTS.Duress&&aiHardFitEdict(p,"Duress")&&!edictClosed(p.board,"Duress")){if(up("Cunning",RIS))v+=C.stdCunR*k;if(up("Cunning",EST))v+=C.stdCunE*k;}
       if(up("Industry",EST))v+=C.stdIndE*k;if(up("Prowess",EST))v+=C.stdProE*k;             // an extra Settlement / Army
       {const w=+aiTemper(p).war||0,wf=w>=3?1.5:w>=1?1:0.5,cf=aiDoms(p).includes("Cunning")?1.5:0.6;
@@ -145,7 +148,7 @@ function aiHardYearGold(p,n){const r=R[n]||{},E=seasonEcon(),k=E?1:SEAS_ORDER.le
   if(srcHas(b,"fall_twice"))sea+=fall2;   // Manor House (NEW_ECON): "In Fall" Gold twice
   if(efxOf("h:"+n,"fall_twice").length)sea+=held.reduce((t,x)=>t+((R[x.name]||{}).innate||[]).reduce((u,a)=>u+(a.cat==="gold"&&a.flat&&a.season==="Fall"?+a.val||0:0),0),0);
   const fall=SEASON_DBL_TIER("Fall"),hamlet=fall&&hamletRoot(n)&&(b.settlements||[]).some(s=>s.tier===fall)?flat:0;   // Fall: Hamlet Holdings pay again
-  const partners=D.players.filter(q=>!sameP(q,p)&&effPair(p.id,q.id).trade).length,tr=craft*(+DATA.tradePerCraft||100)*Math.max(partners,hasRoad(p.id)?1:0.5);
+  const partners=D.players.filter(q=>!sameP(q,p)&&tradeOpen(p.id,q.id)).length,tr=craft*(+DATA.tradePerCraft||100)*Math.max(partners,hasRoad(p.id)?1:0.5);
   const up=E?(NATURAL.has(n)?0:+((E.holding_upkeep||{})[r.monument?"Monument":"Holding"])||0):k*(r.upkeep!=null?+r.upkeep:NATURAL.has(n)?0:((PUP.byType||{})[r.type]??PUP.def??0));
   return (flat+scale)*k+sea+hamlet+tr*k-up;}
 
@@ -170,7 +173,7 @@ function aiHardWorth(p,n){const r=R[n]||{},b=p.board,C=aiHardCfg(),T=SEAS_ORDER.
   efxOf("h:"+n,"no_upkeep_tier").forEach(x=>{const t=String(x[1]).toLowerCase();
     Object.keys(b.infra||{}).forEach(i=>{if(b.infra[i]&&INFRA[i]&&String(INFRA[i].tier||"").toLowerCase()===t)g+=SE?winterInfraUp(i,b):(+INFRA[i].upkeep||0)*T;});});
   const rivals=D.players.filter(q=>!sameP(q,p)&&seated().includes(q));
-  {const x=hitOf("h:"+n,"trade_doubt");if(x)g+=+x[1]*C.wRivalDoubt*rivals.filter(q=>!effPair(p.id,q.id).trade).length;}
+  {const x=hitOf("h:"+n,"trade_doubt");if(x)g+=+x[1]*C.wRivalDoubt*rivals.filter(q=>!tradeOpen(p.id,q.id)).length;}
   {const x=hitOf("h:"+n,"fd_others_without");if(x&&/doubt/i.test(x[3]))g+=+x[4]*(x[1]?1:T)*C.wRivalDoubt*rivals.filter(q=>!holdsActive(q.board,String(x[2]).trim())).length;}
   return Math.round(g);}
 
@@ -188,7 +191,7 @@ function aiHardDefCut(q,act){const b=q.board,SE=seasonEcon(),B=BST(),S=[];let s=
 // 8 · Doubt Holdings (doubtHold): Doubt a Holding's own effect gives a rival each turn, or adds to this seat's Cunning actions —
 //   the Doubt Duress counts (Corsair Haven, Pilgrimage Site, Toxicarium, Inquisitorial Palace, Imperial Palace …)
 function aiHardRivalDoubt(p,n){const k="h:"+n,rivals=D.players.filter(q=>!sameP(q,p)&&seated().includes(q)&&!alliedP(p,q));if(!rivals.length)return 0;let v=0;
-  {const x=hitOf(k,"trade_doubt");if(x&&rivals.some(q=>!effPair(p.id,q.id).trade))v+=+x[1];}
+  {const x=hitOf(k,"trade_doubt");if(x&&rivals.some(q=>!tradeOpen(p.id,q.id)))v+=+x[1];}
   {const x=hitOf(k,"fd_others_without");if(x&&/doubt/i.test(x[3])&&rivals.some(q=>!holdsActive(q.board,String(x[2]).trim())))v+=+x[4]/(x[1]?4:1);}
   {const x=hitOf(k,"border_fd");if(x&&/doubt/i.test(x[1]))v+=0.5*(+x[2]);}
   {const x=hitOf(k,"ep_lower");if(x&&/doubt/i.test(x[2]))v+=0.5*(+x[3]);}

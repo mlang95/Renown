@@ -49,14 +49,14 @@ def ols(X, y):
 
 
 def fit(a):
-    rows = [r for r in load(a.runs) if r["tw"]]; K = list(rows[0]["tw"]); cen = json.load(open(a.center)) if a.center else {}
+    rows = [r for r in load(a.runs) if r["tw"]]; K = [k for k in rows[0]["tw"] if len({r["tw"].get(k, 0) for r in rows}) > 1]; cen = json.load(open(a.center)) if a.center else {}
     T = np.array([[r["tw"].get(k, 0) for k in K] for r in rows], float); sd = T.std(0); Z = (T - T.mean(0)) / sd
     m, w, y = outcome(rows); y = y / y.std()
     b, se = ols(Z, y); tau2 = max(0.0, float(np.mean(b ** 2 - se ** 2))); sh = tau2 / (tau2 + se ** 2); post = b * sh
     bw, sw = ols(Z, w); bm, sm = ols(Z, m)
     print(f"{len(rows)} seats, {len(set(r['game'] for r in rows))} games, {len(K)} weights; spread that is signal: {sh.mean():.0%}; "
           f"chi2/df {np.mean((b / se) ** 2):.2f} (1 = all noise)")
-    new = {}
+    new = dict(cen)   # weights the run held still (--learn-keys) keep their old value
     for i, k in enumerate(K):
         d = a.step * float(np.clip(post[i] / se[i], -1.5, 1.5)); new[k] = round(float(cen.get(k, 0)) + d * sd[i], 4)
     print(f"{'weight':<11}{'effect':>8}{'z':>7}{'win pts/sd':>12}{'Renown/sd':>11}{'old':>8}{'new':>8}")

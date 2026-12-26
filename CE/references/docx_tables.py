@@ -465,6 +465,7 @@ def siege_calculus(mode="Lay Siege"):
         v = vals.get(src, {})
         if v.get("from") == "SETTLEMENTS":
             ts={t: s[v["field"]] for t, s in rd.SETTLEMENTS.items()}
+            if v.get("capital"): return f"+{min(ts.values())} to +{max(ts.values()) + v['capital']}", ("its Wards: " if getattr(rd, "CAPITAL_EXTRA_WARDS", 0) else "") + ", ".join(f"{t} {n}" for t, n in ts.items() if t != "Hamlet") + f"; a capital {v['capital']} more"   # SIEGE_WARDS
             return f"+{min(ts.values())} to +{max(ts.values())}", ", ".join(f"{t} {n}" for t, n in ts.items())
         if v.get("from") == "text":   # its own "Siege Timer +X" text, counted only in its own Settlement
             hit=[f"+{val}" for name, kind, val, cond in _siege_text_sources("+") if name == src]

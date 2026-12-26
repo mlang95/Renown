@@ -249,7 +249,7 @@ var SIM = (function () {
   function startHoldings(p) {
     withBoard(p.board, () => {
       const cap = capitalSett(), ham = S.settlements.find(s => s.tier === "Hamlet");
-      const best = L => L.sort((a, b) => aiHoldValue(b) - aiHoldValue(a) || RNG() - 0.5)[0];          // gold and the Public Order it costs
+      const val = n => typeof aiSetupValue === "function" ? aiSetupValue(p, n) : aiHoldValue(n), best = L => L.sort((a, b) => val(b) - val(a) || RNG() - 0.5)[0];          // gold and the Public Order it costs
       for (let i = 0; i < (+RC.SETUP_CAPITAL_PICKS || 0) && cap; i++) { const n = best(NAMES.filter(n => setupRawOK(n, cap.id))); if (n) placeHolding(n, null, cap.id); }
       for (let i = 0; i < (+RC.SETUP_HAMLET_PICKS || 0) && ham; i++) { const n = best(setupHamletOpts(ham).filter(n => canPlace(n, ham.id).ok)); if (n) placeHolding(n, null, ham.id); }
     });
@@ -368,11 +368,15 @@ var SIM = (function () {
     if (o.kind === "sally") REC.events.push({ t: CUR_T, kind: "sally", a: +o.A.pid, win });
     // Dec 20 2026 (designer): a lost Sally Forth against a player's Siege resolves it at once for the besieger (Capture or Sack)
     if (o.kind === "sally" && win === "B" && o.B && o.B.pid != null) { const T = realmTimers(), i = T.findIndex(t => t.kind === "siege" && !t.bandit && String(t.tp) === String(o.A.pid) && String(t.by) === String(o.B.pid) && String(t.aid) === String(o.B.aid));
-      if (i >= 0) { REC.events.push({ t: CUR_T, kind: "sally_lost", a: +o.A.pid, by: +o.B.pid }); siegeWon(i, T[i]); } }
+      if (i >= 0) { REC.events.push({ t: CUR_T, kind: "sally_lost", a: +o.A.pid, by: +o.B.pid }); if (T[i].won || !RC.SIEGE_BOTH) siegeWon(i, T[i]); } }   // SIEGE_BOTH: the Siege goes on while somebody else is inside
     if (sgRef) { const T = realmTimers(), i = T.indexOf(sgRef);   // by identity: endBattle may already have broken it (a lost Siege Battle)
-      if (i >= 0 && win === "A") siegeWon(i, sgRef);
+      const nx = i >= 0 && win === "A" && typeof siegeNext === "function" ? siegeNext(sgRef, o.B) : null;   // SIEGE_BOTH (Dec 25 2026): the next defender inside
+      if (nx) { bqAdd({ kind: "siege", A: o.A, B: nx, seize: "", src: "Siege resolution" }); rec.next = 1; }
+      else if (i >= 0 && win === "A") siegeWon(i, sgRef);
       else if (i >= 0) T.splice(i, 1); }
-    if (o.kind === "siege" && o.A && o.A.kind === "bandit" && win === "A") REC.events.push({ t: CUR_T, kind: "sack", b: +o.B.pid, by: "bandits", what: "after a Siege Battle" });
+    const bsT = o.kind === "siege" && o.A && o.A.kind === "bandit" && win === "A" ? realmTimers().find(t => t.kind === "siege" && t.bandit && t.beat && +t.n <= 0 && mapState().camps[o.A.camp] && mapState().camps[o.A.camp].uid === t.bandit) : null;
+    if (bsT) { const q = pById(bsT.tp), nx = siegeDefender(q, settById(q, bsT.sid), bsT); if (nx) bqAdd({ kind: "siege", A: o.A, B: nx, seize: "", src: "Bandit Siege" }); rec.next = 1; }
+    else if (o.kind === "siege" && o.A && o.A.kind === "bandit" && win === "A") REC.events.push({ t: CUR_T, kind: "sack", b: +o.B.pid, by: "bandits", what: "after a Siege Battle" });
     bq().splice(0, bq().length, ...bq().filter(x => x.id !== o.id));
     REC.battles.push(rec); return rec;
   }
@@ -382,7 +386,7 @@ var SIM = (function () {
     if (ch && ch.sack != null) { sackApply(i, ch.sack); REC.events.push({ t: CUR_T, kind: "sack", a: by ? by.id : null, b: q ? q.id : null, by: "player" }); return; }
     if (typeof siegeLost === "function") siegeLost(t);   // War Weariness counts a lost Siege (trial, Dec 24 2026)
     T.splice(i, 1, { type: "Capture Timer", kind: "capture", tp: t.tp, sid: t.sid, by: t.by, aid: t.aid, label: t.label, n: +((TMR["Capture Timer"] || {}).default) || 1 });
-    REC.events.push({ t: CUR_T, kind: "capture", a: by ? by.id : null, b: q ? q.id : null, capital: cap }); }
+    REC.events.push({ t: CUR_T, kind: "capture", a: by ? by.id : null, b: q ? q.id : null, capital: cap, capOf: st && st.capOf != null ? +st.capOf : null }); }   // capOf: whose lost capital this is (Dec 25 2026)
   // ---- Sieges whose Timer reached 0 (RULES › Siege Timer): a defender inside → Battle; else the besieger wins at once.
   // Bandits Sack (the board's Bandit Sack); a player besieger Captures. This is the Host's button press, done for the table.
   function siegesDue() {
@@ -492,6 +496,12 @@ var SIM = (function () {
   // Convert (Dec 4 2026): each Convert Timer started, and how it ended (converted / failed / ended)
   if (typeof convertStart === "function") { const _cs = convertStart; convertStart = function (o, q) { const r = _cs.apply(this, arguments);
     try { if (r && !r.err) REC.events.push({ t: CUR_T, kind: "convert_start", a: o.id, b: q.id, n: r.n, tier: r.st.tier, po: +q.board.po || 0 }); } catch (e) {} return r; }; }
+  // Concordant Archlavra (trial, Dec 25 2026): each fall to -10 its owner answered: "fall_extort" / "fall_convert" / "fall_none", the Extort, the target's Treasury before it
+  if (typeof fallTake === "function") { const _ft = fallTake; fallTake = function (p, pid, how) { const q = pById(pid), g = q ? +q.board.treasury || 0 : 0, r = _ft.apply(this, arguments);
+    try { if (r) REC.events.push({ t: CUR_T, kind: "fall_" + r.how, a: p.id, b: q.id, n: r.t || 0, g, po: +q.board.po || 0 }); } catch (e) {} return r; }; }
+  // Absolving Seminary (trial, Dec 26 2026): each answer to a non-allied player's Doubt action: "sem_send", b = whose action it was and who it targets
+  if (typeof absolveSend === "function") { const _as = absolveSend; absolveSend = function (h, o, x) { const po = +h.board.po || 0, r = _as.apply(this, arguments);
+    try { REC.events.push({ t: CUR_T, kind: "sem_send", a: h.id, b: o.id, c: o.id, po, n: +o.board.po || 0 }); } catch (e) {} return r; }; }
   if (typeof convertResolve === "function") { const _cr = convertResolve; convertResolve = function (T, i, out) { const t = T[i], k = out.length; _cr.apply(this, arguments);
     try { const m = out.slice(k).join(" "); if (m) REC.events.push({ t: CUR_T, kind: /^Converted/.test(m) ? "convert_done" : /fails/.test(m) ? "convert_fail" : "convert_end", a: +t.by, b: +t.tp, po: +((pById(t.tp) || {}).board || {}).po || 0 }); } catch (e) {} }; }
   // Setup / Wild / other — read from the board's own spawn reason
@@ -507,7 +517,7 @@ var SIM = (function () {
   function siegeTrack(ph) {
     const now = {}; realmTimers().forEach(t => { if (t.kind === "siege" && t.by != null && !t.bandit) now[sgKey(t)] = t; });
     Object.keys(now).forEach(k => { if (!OPEN_SG[k]) { const t = now[k], q = pById(t.tp), st = q && settById(q, t.sid), g = st && garrisonOf(q, st.id);   // tier / cap / gar: the besieged Settlement; own: every Settlement its owner has (Dec 23 2026)
-      OPEN_SG[k] = { t0: tTurn(), ph0: ph, by: +t.by, tp: +t.tp, sid: String(t.sid), aid: String(t.aid), n0: +t.n || 0, tier: st ? st.tier : null, cap: !!(st && st.capital), gar: g ? +g.count || 0 : 0, ins: !!(st && armiesInside(q, st).some(x => (+x.a.count || 0) > 0)),
+      OPEN_SG[k] = { t0: tTurn(), ph0: ph, by: +t.by, tp: +t.tp, sid: String(t.sid), aid: String(t.aid), n0: +t.n || 0, tier: st ? st.tier : null, cap: !!(st && st.capital), capOf: st && st.capOf != null ? +st.capOf : null, gar: g ? +g.count || 0 : 0, ins: !!(st && armiesInside(q, st).some(x => (+x.a.count || 0) > 0)),
         own: q ? (q.board.settlements || []).filter(s => !settUnbuilt(s)).map(s => s.tier) : [] }; } });
     Object.keys(OPEN_SG).forEach(k => { if (now[k]) return; const x = OPEN_SG[k]; delete OPEN_SG[k];
       const by = pById(x.by), q = pById(x.tp), st = q && settById(q, x.sid), a = by && (by.board.armies || []).find(y => String(y.id) === x.aid);
@@ -562,6 +572,6 @@ var SIM = (function () {
     fin.forEach(f => { f.side = sideOf(pById(f.pid)); f.won = won.pids.includes(f.pid); });
     return { cfg, players, turns, endReason, renown: D.renown, era: currentEra(), age: D.age || "", winner: lead.length ? lead[0].pid : null, winners: won.pids, tiedSides, sides: sides.map(s => ({ k: s.k, edicts: s.edicts, pids: s.pids })), final: fin, ms: Date.now() - t0, rec: REC };
   }
-  return { run, setup, playTurn, REC };
+  return { run, setup, playTurn, battles, REC };
 })();
 globalThis.SIM = SIM;

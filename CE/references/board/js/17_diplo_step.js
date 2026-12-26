@@ -29,7 +29,7 @@ function dsTreaties(p,q){const x=effPair(p.id,q.id),L=[];if(x.household||x.sacre
 function dsTypes(p,q){const x=effPair(p.id,q.id);if(x.household||x.sacredWar)return [];if(dsDealsOnly())return x.sacredWar?[]:["Negotiate"];
   const hb=(typeof isHB==="function")&&(isHB(p)||isHB(q));
   return dsTreaties(p,q).filter(t=>!(/ Alliance$/.test(t)&&(dsDealsOnly()||hb))).concat(["Negotiate"]);}
-function dsFlag(p,q,type){if(type!=="Trade Agreement")return "";return (!hasRoad(p.id)||!hasRoad(q.id))?"needs Can Trade":"";}
+function dsFlag(p,q,type){if(type!=="Trade Agreement")return "";return tradeNo(p,q);}
 // the Treaty state between some players, kept with each agreement so an Embassy can make it fail (put it back)
 function dsSnap(ids){const d=diplo(),o={pairs:{},member:{},alliances:JSON.stringify(d.alliances)};ids=ids.map(String);
   ids.forEach((a,i)=>ids.slice(i+1).forEach(b=>{if(a===b)return;const k=pk(a,b);o.pairs[k]=d.pairs[k]?JSON.stringify(d.pairs[k]):null;}));
@@ -168,6 +168,9 @@ function aiDiploStep(p){if(!dsOn())return false;const S=DS(),id=String(p.id);let
   // up to 3 offers a phase, one per player, until one is agreed (the phase's cap, dsCap, is on agreements, not offers)
   const mine=S.offers.filter(o=>o.from===id),tried=new Set(mine.map(o=>o.to));
   if(mine.length<3){const C=D.players.filter(q=>!sameP(q,p)&&!isVassal(q.id)&&!dsDone(q)&&!dsPartner(p,q)&&!tried.has(String(q.id))).map(q=>({q,t:aiTreatyType(p,q)})).filter(x=>x.t&&dsTypes(p,x.q).includes(x.t));
+    // TRADE_BORDER: of the Trade Agreements it could sign, first the one that links it to the most players it can't trade with yet
+    if(RC.TRADE_BORDER){const far=D.players.filter(r=>!sameP(r,p)&&tradeNo(p,r)),n=x=>x.t==="Trade Agreement"?far.filter(r=>tradePartners(x.q).some(z=>sameP(z,r))).length:0;
+      const tr=C.filter(x=>x.t==="Trade Agreement").sort((a,b)=>n(b)-n(a));let i=0;C.forEach((x,k)=>{if(x.t==="Trade Agreement")C[k]=tr[i++];});}
     const plain=C.find(x=>!aiOn(x.q)||aiTreatyAccept(x.q,p,x.t).ok);   // to an AI seat: only an offer it would accept
     if(plain){dsOffer(p,plain.q,plain.t,"");aiNote(p,"Offered "+plain.t+" to "+plain.q.name);return true;}
     // nothing they'd take as it stands: buy it (Negotiate, gold for the Treaty) where this seat needs it and the price is right

@@ -29,7 +29,7 @@ function aiBWSit(p){const b=p.board,key=[tTurn(),D.phase||"",(b.placed||[]).leng
   const mine=(b.settlements||[]).map(s=>({k:settHex(p,s),r:settReach(p,s)})).filter(x=>x.k),RS=[];
   rivals.forEach(q=>(q.board.settlements||[]).forEach(s=>{if(settUnbuilt(s))return;const k=settHex(q,s);if(!k)return;let gap=Infinity;mine.forEach(m=>{gap=Math.min(gap,hexDist(hk(m.k),hk(k))-m.r);});RS.push({q,s,gap});}));
   const border=bordersOf(p).filter(q=>rivals.includes(q)).length,m=boardMetrics(b),dv=(q,d)=>+((q.board.domains||{})[d])||0;
-  const partners=D.players.filter(q=>!sameP(q,p)&&effPair(p.id,q.id).trade);
+  const partners=D.players.filter(q=>!sameP(q,p)&&tradeOpen(p.id,q.id));
   const v={T,rivals,war,wt,bt,arm,RS,border,m,dv,partners,
     mil:(arm?1:0.25)*(0.4+0.6*Math.max(war?1:0,wt,bt)),def:0.3+0.7*Math.max(war?1:0,wt),
     cunR:rivals.filter(q=>dv(q,"Cunning")>=RIS).length,doubtIn:Math.max(0.5,+m.doubt||0),envoys:Math.max(1,(ERAS[currentEra()]||{}).personal_envoys||1)*T,
@@ -69,6 +69,7 @@ function aiBWClause(p,X,t,o){const C=aiBWCfg(),HC=aiHardCfg(),PG=+RC.AI_PO_GOLD|
   {const x=/^Whenever you Extort (\d+) or more, Gold \+(\d+)/i.exec(t);if(x)return {fx:+x[2]*(+x[1]>=2000?.67:1)*(aiDoms(p).includes("Cunning")?T:T/2)};}   // batch_dec22g: holders make 1.4 Extorts of 500+ a turn, 0.94 of 2000+
   // Pardoner's Hall / Inquisitorial Palace: each other player gains Doubt about 1.7 times a Season (6 played games, 3 to 5 players)
   if((m=/^Whenever another player gains Doubt \+\d+ or more, Gold \+(\d+)/i.exec(t)))return {fx:+m[1]*1.7*Math.max(1,seated().length-1)*T};
+  if((m=/^Whenever an action or effect of yours makes other players gain Doubt, Gold \+(\d+) per player/i.exec(t)))return {fx:+m[1]*1.2*Math.max(1,seated().length-1)*T};   // 275 owners: 50 times over 14 turns against 3 rivals
   if((m=/reduce the Extort amount by (\d+)/i.exec(t)))return {fx:+m[1]*X.cunR*C.evtPerYear};
   if((m=/Recoup (\d+)/i.exec(t)))return {fx:+m[1]*(aiDoms(p).includes("Cunning")?T*0.7:T*0.2)};
   if(/loan money/i.test(t))return {fx:C.wLoan};
@@ -76,8 +77,22 @@ function aiBWClause(p,X,t,o){const C=aiBWCfg(),HC=aiHardCfg(),PG=+RC.AI_PO_GOLD|
   if(/^Other non-vassal players gain Faith \+\d+ per Signed Treaty/i.test(t))return {fx:C.wEnvoyPower*0.5};
   if(/^(?:(?:Your Settlements gain |Gain )?Immune Convert|Convert actions can't target you)$/i.test(t))return {fx:C.wPrepared*X.rivals.filter(q=>X.dv(q,"Piety")>=RIS).length};
   if(/Bandit Camps and Armies in your Reach don't target you/i.test(t))return {fx:C.wSiege*2*(0.3+X.bt)};
+  // Outlaw Rookery (trial, Dec 26 2026): the Endorsed Raze, once a year (its Extort less its cost, Doubt on the target, about half a Build lost to it);
+  // one more action per Endorsed Cunning Envoy, for the share of its Envoys that are (AI_ROOK, 59zzzz…_ai_rookery.js). Syndicate Hub: a later Repair, a little
+  if(/^In Winter: you may perform Endorsed Raze$/i.test(t))return {fx:aiRookAct("Raze",HC)+HC.wBuild*0.5};
+  if((m=/^Endorsed (\w+) Envoys may perform an additional \1 action$/i.exec(t)))return {fx:X.envoys*aiRookShare(p,m[1])*aiRookAct("Foster Rebellion",HC)};
+  if((m=/^The Repair Timer of Holdings you Raze is (\d+)$/i.exec(t)))return {fx:HC.wBuild*0.15*Math.max(0,+m[1]-REPAIR_T)};
+  // Absolving Seminary (trial, Dec 26 2026): 1 less Doubt from rivals' actions, and an answer of Doubt 2 on the player for Doubt 1. Rivals' Doubt actions come to 0.45 a turn
+  // each after turn 18 with nobody owning it (12,202 player turns, big_even_bg); taken at 0.2, since the answer puts them off
+  if((m=/^Whenever a non-allied player.s action causes Doubt, reduce it by (\d+), then perform (Endorsed )?Send Missionaries targeting them$/i.exec(t)))
+    return {fx:2*HC.wRivalDoubt*0.2*T*X.rivals.length,po:(+m[1]*Math.min(X.doubtIn,X.cunR*0.5)-(m[2]?0:0.2*X.rivals.length))*PG*T};
+  if(/^Each Empire Phase: While [A-Z][a-z]+, you may perform a \w+ action$/i.test(t))return {};   // priced by AI_FX (empire_build_band)
+  // Concordant Archlavra (trial, Dec 25 2026): 1.86 falls to -10 a game after a Piety Monument, over about 14 turns against 3 rivals = 0.18 a year each; the median Treasury then is 6,700, and a Convert is worth about as much
+  if((m=/^Whenever another player.s Public Order falls to -\d+, you may choose one: Extort (\d+)/i.exec(t)))return {fx:Math.min(+m[1],7000)*0.18*X.rivals.length};
+  if(/^You don.t gain Doubt from Converting a Settlement$/i.test(t))return {fx:HC.wRivalDoubt};
   if(/^Targets of Extort from .* gain Faith|don't trigger Black Market|^Whenever (another|any) player|^or select any active Timer|^increase it by \d+$/i.test(t))return {};   // a giveaway, a limit, or the trigger half of a clause priced with its other half
   if(/^Extort \d+$/i.test(t)||/on Default|Once per Empire Phase|Each Empire Phase|Intrigue Phase|Tally Phase end|^min 0$|while doing so|^and your opponent doesn't$/i.test(t))return {};   // a fragment of a clause priced with its other half
+  if(/perform Tithe on each other player$/i.test(t))return {fx:C.wTithe*X.rivals.length};
   if(/perform Tithe on each other player with lower Piety/i.test(t))return {fx:C.wTithe*X.rivals.filter(q=>X.dv(q,"Piety")<X.dv(p,"Piety")).length};
   // ---- Public Order ----
   if((m=/^Faith \+(\d+) per (Rising|Established|Sovereign) Standing$/i.exec(t)))return {po:+m[1]*PG*T*DOMAINS.filter(d=>X.dv(p,d)>=({Rising:RIS,Established:EST}[m[2]]||10)).length};   // University (Dec 16 2026)
@@ -106,9 +121,11 @@ function aiBWClause(p,X,t,o){const C=aiBWCfg(),HC=aiHardCfg(),PG=+RC.AI_PO_GOLD|
   if((m=/^Max Influence \+(\d+) per Established Standing$/i.exec(t)))return {fx:+m[1]*HC.wInfl*0.4*DOMAINS.filter(d=>X.dv(p,d)>=EST).length};
   if((m=/^Max Influence \+(\d+)/i.exec(t)))return {fx:+m[1]*HC.wInfl*0.4};
   if((m=/^(?:Industry|Prowess|Cunning|Piety) Max Influence \+(\d+)$/i.exec(t)))return {fx:+m[1]*HC.wInfl*0.4*0.4};   // one Domain's Edicts: the 0.4 share Cunning Authority uses below
+  if((m=/^Your first Oppose on an? \w+ Envoy each Envoy Phase: increase by (\d+)$/i.exec(t)))return {fx:+m[1]*HC.wInfl*0.4};   // Chandlery: one Domain's Edicts, the same 0.4 share
   if((m=/^Your first Oppose each Envoy Phase: increase by (\d+)$/i.exec(t)))return {fx:+m[1]*HC.wInfl};                // 1 more Oppose a turn = 1 Influence
   if((m=/Authority \+(\d+) on (every|Cunning) Envoys?/i.exec(t)))return {fx:+m[1]*C.wAuth*(m[2]==="every"?1:0.4)};
-  if(/bordering player|Authority -1 on one Envoy|Oppose on an Envoy of yours/i.test(t))return {fx:C.wEnvoyRival*(X.border+0.4*Math.max(0,X.rivals.length-X.border))*(/^(reduce that Support|it gains Authority)/i.test(t)?0:1)};
+  if(/First and Second Oppose on your Envoy/i.test(t))return {fx:1.5*C.wEnvoyRival*(X.border+0.4*Math.max(0,X.rivals.length-X.border))};   // Jester's Court, trial (Dec 25 2026)
+  if(/bordering player|Authority -1 on one Envoy|Oppose on an Envoy of yours|Oppose on your Piety Envoy/i.test(t))return {fx:C.wEnvoyRival*(X.border+0.4*Math.max(0,X.rivals.length-X.border))*(/^(reduce that Support|it gains Authority)/i.test(t)?0:1)};
   if(/^(reduce that Support by|it gains Authority)/i.test(t))return {};
   if((m=/^Exposed (\d+)$/i.exec(t)))return {fx:-+m[1]*C.wExposed*X.cunR};
   if((m=/^Prepared ([A-Za-z' ]+?) [-−]?(\d+)$/i.exec(t))){const a=m[1].trim(),cun=/Intercept|Foster|Destabilize|Raze|Cunning|Sabotage/i.test(a);return {fx:+m[2]*C.wPrepared*(cun?X.cunR:X.rivals.length*0.5)};}
@@ -133,6 +150,8 @@ function aiBWClause(p,X,t,o){const C=aiBWCfg(),HC=aiHardCfg(),PG=+RC.AI_PO_GOLD|
   if((m=/^(In Winter: )?Speed \+(\d+)$/i.exec(t)))return {fx:+m[2]*HC.wSpeed*(m[1]?0.25:1)*X.mil};
   if((m=/^Siege Timer -(\d+)$/i.exec(t)))return {fx:+m[1]*C.wSiege*Math.max(X.war?1:0,X.wt)*X.mil};
   if((m=/^Siege Timer \+(\d+)$/i.exec(t)))return {fx:+m[1]*C.wSiege*X.def*0.5};
+  // Papal Palace trial (Dec 25 2026): worth a Siege Timer Holding's, for the share of rivals with lower Piety
+  if((m=/^Lay Siege actions targeting you by players with lower (\w+) have Siege Timer \+(\d+)$/i.exec(t)))return {fx:+m[2]*C.wSiege*X.def*0.5*X.rivals.filter(q=>X.dv(q,m[1])<X.dv(p,m[1])).length/Math.max(1,X.rivals.length)};
   if(/non-allied Armies?|at-War player performs a March|Blocked|Speed -\d+ to/i.test(t))return {fx:C.wCombat*X.def};
   if(/Siege|Sally Forth|Raze|sieging Army|Fatigue|War Weariness|Muster an Army in a Settlement/i.test(t))return {fx:C.wSiege*X.def*(/Your Siege|Settlements you Siege/i.test(t)?X.mil:1)};
   if(/^Unlocks |may Equip|Armies must be equipped|Equipped/i.test(t))return {};   // gear: aiGearGain

@@ -20,6 +20,21 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import os
+
+def _game_of(run):
+    """"boardgame" for a run played on the Board Game's page (named in its settings), so the names and Monuments come from the right game"""
+    import re
+    here = Path(__file__).resolve().parent
+    try:
+        b = json.loads((Path(run) / "config.json").read_text(encoding="utf8"))["board"]
+        for p in (Path(run) / "board.html", here / b, here.parent / b):
+            if p.exists():
+                m = re.search(r'"game": *"(\w+)"', p.read_text(encoding="utf8", errors="ignore")); return m[1] if m else None
+    except Exception: pass
+if "RENOWN_GAME" not in os.environ:
+    _g = next((g for g in map(_game_of, [x for x in sys.argv[1:] if Path(x).is_dir()]) if g), None)
+    if _g == "boardgame": os.environ["RENOWN_GAME"] = _g
 
 # NAME_DISPLAY: chart text (matplotlib draws it as paths in the SVG) and page text go through the same display layer
 # as the rules, wiki, board and sheets. Engine ids in the CSV / parquet outputs stay canonical.

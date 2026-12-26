@@ -115,17 +115,19 @@ function shuffle(L, rnd) { L = L.slice(); for (let i = L.length - 1; i > 0; i--)
   // --variants file.json: seats dealt evenly from a list of {name, level, style, w} within each game (cfg.variant names each seat's), so
   // two AIs meet at the same tables. The level / style / weights of 59zzzzzzzzzzzzz_ai_trained.js; {level:"hard"} = the Hard AI.
   // --learn 1: every seat plays the Trained AI with its own random weights: --learn-center (JSON of weights, default all 0) + --learn-scale x
-  // the spread s in AI_TW_SPACE x a normal draw. Draws come in opposite pairs (z, -z) dealt to seats in turn. Simulator/learn.py reads the run.
+  // the spread s in AI_TW_SPACE x a normal draw; --learn-keys a,b varies only those, the rest stay at the center. Draws come in opposite pairs (z, -z) dealt to seats in turn. Simulator/learn.py reads the run.
   if (A.variants) { const V = JSON.parse(fs.readFileSync(A.variants, "utf8")); let off = 0;
     jobs.forEach(j => { const n = j.cfg.players, L = shuffle([...Array(n).keys()].map(i => V[(i + off) % V.length]), rnd); off += n;
       j.cfg.level = L.map(v => v.level || "hard"); j.cfg.style = L.map(v => v.style || ""); j.cfg.tw = L.map(v => v.w || null); j.cfg.variant = L.map(v => v.name); }); }
   if (A.learn === "1") {
-    const SP = JSON.parse(vm.runInContext("JSON.stringify(AI_TW_SPACE)", probe)), C = A["learn-center"] ? JSON.parse(fs.readFileSync(A["learn-center"], "utf8")) : {}, sc = +A["learn-scale"] || 1;
+    const SP = JSON.parse(vm.runInContext("JSON.stringify(AI_TW_SPACE)", probe)), only = A["learn-keys"] ? new Set(String(A["learn-keys"]).split(",")) : null, C = A["learn-center"] ? JSON.parse(fs.readFileSync(A["learn-center"], "utf8")) : {}, sc = +A["learn-scale"] || 1;
     const nrm = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()), K = Object.keys(SP); let neg = null;
     const draw = () => { let z; if (neg) { z = neg; neg = null; } else { z = K.map(() => Math.max(-2.5, Math.min(2.5, nrm()))); neg = z.map(x => -x); }
-      return Object.fromEntries(K.map((k, i) => [k, +((+C[k] || 0) + sc * SP[k].s * z[i]).toFixed(4)])); };
+      return Object.fromEntries(K.map((k, i) => [k, +((+C[k] || 0) + (only && !only.has(k) ? 0 : sc * SP[k].s * z[i])).toFixed(4)])); };
     jobs.forEach(j => { const n = j.cfg.players; j.cfg.level = Array(n).fill("trained"); j.cfg.style = Array(n).fill(A["learn-style"] || ""); j.cfg.tw = shuffle(Array.from({ length: n }, draw), rnd); }); }
   if (LU) players.splice(0, players.length, ...[...new Set(jobs.map(j => j.cfg.players))].sort((x, y) => x - y));   // --lineups: the sizes actually dealt
+  // --ids 3,8,20: only those games of the full job list (the same seeds, seats and AIs as in a run with the same settings)
+  if (A.ids) { const keep = new Set(String(A.ids).split(",").map(Number)); jobs.splice(0, jobs.length, ...jobs.filter(j => keep.has(j.id))); }
   // --resume 1: keep the games already in games.jsonl (same --seed gives the same job list) and run only the rest
   let resumed = 0;
   if (A.resume === "1" && fs.existsSync(path.join(out, "games.jsonl"))) {

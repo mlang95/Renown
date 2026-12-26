@@ -3,6 +3,7 @@ export them as a NODES dictionary (the format renown_data_d10.py and renown_data
 
 Run from references/ with PYTHONPATH=.. ; the page opens straight from disk, no server. It never writes the data file.
     python gen_holding_editor.py            -> holding_editor.html
+    RENOWN_GAME=boardgame python gen_holding_editor.py   -> holding_editor_boardgame.html (the Board Game only, its own drafts)
 """
 import ast, json, os, re, runpy, subprocess, sys
 
@@ -26,10 +27,16 @@ def raw_nodes():
     if hasattr(R, "SHORT_PATH_NODES") and R.SHORT_PATHS:   # the board game file has no overlays
         for n in R.SHORT_PATH_CUTS: nodes[n]["deprecated"] = True
         for n, v in R.SHORT_PATH_NODES.items(): nodes[n] = {k: x for k, x in {**nodes.get(n, {}), **v}.items() if x is not None}
+    if BOARD_GAME:   # changes written after the NODES block (Chandlery, Moot Hill, the Reach bonuses)
+        for n, v in R.NODES.items():
+            if n not in nodes: nodes[n] = {k: x for k, x in v.items() if k not in ("builds_into", "type", "scope")}   # a trial's own Holding (Concordant Archlavra)
+            elif v.get("innate") != nodes[n].get("innate"): nodes[n]["innate"] = v["innate"]
     names = {x.id for x in ast.walk(node) if isinstance(x, ast.Name)} - {"NODES", "str"}
     return R, nodes, {n: getattr(R, n) for n in sorted(names)}
 
 
+BOARD_GAME = os.environ.get("RENOWN_GAME") == "boardgame"
+BG_TRIALS = dict(RENOWN_GOLD_CUTS="1", RENOWN_PAPAL_WALLS="1", RENOWN_PILLAGE_SUMMER="1", RENOWN_PIETY_INDUSTRY="1", RENOWN_CITY_RENOWN="1", RENOWN_TRADE_BORDER="1")   # Dec 25 2026: off by default, being played
 CONSTS = {}   # the constants any version's NODES use
 
 
@@ -139,17 +146,21 @@ def main():
         sys.stdout.write(json.dumps(dict(zip(("nodes", "consts"), raw_nodes()[1:])))); return
     import effect_registry as E
     R, nodes, consts = raw_nodes(); CONSTS.update(consts)
-    gear = variant(RENOWN_SIMPLE_GEAR="1")
+    gear = nodes if BOARD_GAME else variant(RENOWN_SIMPLE_GEAR="1")
     lib, unread, gear_keys = library(R, nodes, gear)
     alias = {k: v for k, v in R.ALIASES.items() if k != v}
-    short = variant(RENOWN_SHORT_PATHS="1")
-    tier = variant(RENOWN_GAME="boardgame")
+    if BOARD_GAME:
+        presets = [["Board Game, as built", nodes], ["Board Game + the trials being played", variant(**BG_TRIALS)],
+                   ["Board Game + the trials + your changes (next run)", variant(**BG_TRIALS, RENOWN_HOLDINGS_DEC25="1", RENOWN_ARCHLAVRA="1", RENOWN_SEMINARY="1")]]
+    else:
+        short, tier = variant(RENOWN_SHORT_PATHS="1"), variant(RENOWN_GAME="boardgame")
     data = {
+        "game": "boardgame" if BOARD_GAME else "",
         "nodes": nodes, "consts": CONSTS, "alias": alias, "names": {k: v for k, v in R.NAME_DISPLAY.items() if k in nodes and v != k},
         "groups": R.HOLDING_GROUPS, "lib": lib, "unread": unread, "gearKeys": gear_keys,
         "terrain": sorted({t for v in nodes.values() for t in v.get("terrain", [])}),
         "reg": [[sc, p] for sc, kinds, p in E.REG.values() if "h" in kinds and sc != "json"],
-        "presets": [["Current game", nodes], ["Current game, simple gear", gear],
+        "presets": presets if BOARD_GAME else [["Current game", nodes], ["Current game, simple gear", gear],
                     ["Current game, no Bandits or Infrastructure", variant(RENOWN_BANDITS="0", RENOWN_INFRA="0")],
                     ["Board game version (renown_data_boardgame.py)", tier, "", ["Full Plate"]],   # "Full Plate" is its own armor there, not the full game's key for Plate
                     ["Your draft, as built (Dec 22)", short],
@@ -163,7 +174,8 @@ def main():
     with open(os.path.join(HERE, "holding_editor", "editor.html"), encoding="utf-8") as fh:
         page = fh.read()
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    out = os.path.join(HERE, "holding_editor.html")
+    out = os.path.join(HERE, "holding_editor_boardgame.html" if BOARD_GAME else "holding_editor.html")
+    if BOARD_GAME: page = page.replace("<title>Holding editor</title>", "<title>Holding editor · Board Game</title>", 1).replace("<h1>Holding editor</h1>", "<h1>Holding editor · Board Game</h1>", 1)
     with open(out, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(page.replace("/*DATA*/null", blob, 1))
     print(f"wrote {out} ({len(nodes)} Holdings, {len(lib)} building blocks, {len(data['reg'])} patterns)")

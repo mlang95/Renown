@@ -12,18 +12,17 @@ can't reach the other Phase's Envoys: it is read as that Phase's Envoys (Envoy P
 | Piece | Kind | Clause | Window | Limit |
 |---|---|---|---|---|
 
-## No window, no predicate: applies to Council and Personal Envoys alike (28)
+## No window, no predicate: applies to Council and Personal Envoys alike (27)
 
 | Piece | Kind | Clause |
 |---|---|---|
 | Priory | Holding | If your Piety Envoy would be Condemned, it Fails instead |
 | University | Holding | Max Influence +1 on every Envoy |
 | Collegium Archives | Holding | Authority +1 on every Envoy |
-| Secret Cellar | Holding | Passed Cunning envoys Recoup 500 Gold |
-| Secret Cellar | Holding | Endorsed Cunning envoys Recoup 1000 Gold |
+| Secret Cellar | Holding | Passed Cunning envoys Recoup 1000 Gold |
 | Smuggler's Nook | Holding | Both Bandit Camps & you have Authority +1 on Cunning Envoys |
-| Dark Scriptorium | Holding | Extort 500 anytime a player Opposes an Envoy of yours |
-| Forgery Workshop | Holding | Extort an additional 500 anytime a player Opposes an Envoy of yours |
+| Dark Scriptorium | Holding | Whenever a player Opposes an Envoy of yours, they gain Doubt +1 |
+| Forgery Workshop | Holding | Whenever a player Opposes an Envoy of yours, Extort 1000 from them |
 | Toxicarium | Holding | Endorsed Cunning envoys give an additional Doubt +1 to Target |
 | Black Hold | Holding | Whenever a bordering player sends an Envoy, it gains Authority -1 |
 | Imperial Palace | Holding | If your Envoy would fail, it passes instead |
@@ -50,22 +49,22 @@ can't reach the other Phase's Envoys: it is read as that Phase's Envoys (Envoy P
 | Piece | Kind | Clause | Window | Limit | Predicate |
 |---|---|---|---|---|---|
 | Priory | Holding | If your Piety Envoy would be Condemned, it Fails instead | - | - | - |
-| Jester's Court | Holding | First and second Oppose on an Envoy of yours each Envoy Phase: reduce by 1 | envoy | each | personal (by Phase) |
+| Jester's Court | Holding | First Oppose on an Envoy of yours each Envoy Phase: reduce by 1 | envoy | each | personal (by Phase) |
 | University | Holding | Max Influence +1 on every Envoy | - | - | - |
 | Collegium Archives | Holding | Authority +1 on every Envoy | - | - | - |
 | Courier Network | Holding | Intrigue Phase: Authority -1 on one Envoy | intrigue | once | personal (by Phase) |
-| Secret Cellar | Holding | Passed Cunning envoys Recoup 500 Gold | - | - | - |
-| Secret Cellar | Holding | Endorsed Cunning envoys Recoup 1000 Gold | - | - | - |
+| Secret Cellar | Holding | Passed Cunning envoys Recoup 1000 Gold | - | - | - |
 | Smuggler's Nook | Holding | Both Bandit Camps & you have Authority +1 on Cunning Envoys | - | - | - |
-| Dark Scriptorium | Holding | Extort 500 anytime a player Opposes an Envoy of yours | - | - | - |
-| Forgery Workshop | Holding | Extort an additional 500 anytime a player Opposes an Envoy of yours | - | - | - |
+| Dark Scriptorium | Holding | Whenever a player Opposes an Envoy of yours, they gain Doubt +1 | - | - | - |
+| Forgery Workshop | Holding | Whenever a player Opposes an Envoy of yours, Extort 1000 from them | - | - | - |
 | Forgery Workshop | Holding | Tally Phase end: if a Cunning Envoy you sent Failed, you may send another Cunning Envoy | tally | once | personal (by Phase) |
 | Toxicarium | Holding | Endorsed Cunning envoys give an additional Doubt +1 to Target | - | - | - |
 | Black Hold | Holding | Whenever a bordering player sends an Envoy, it gains Authority -1 | - | - | - |
 | Imperial Palace | Holding | If your Envoy would fail, it passes instead | - | - | - |
 | Senate Hall | Holding | Intrigue Phase: you may Condemn an At War player's Envoy or Endorse an Ally's Envoy | intrigue | once | personal (by Phase) |
 | Papal Palace | Holding | You no longer pay cost for Piety Envoys | - | - | - |
-| Whispering Undercroft | Holding | Intrigue Phase: choose an Envoy: its sender must declare the specific action & target they would Perform if it passes (including sub-Actions) | intrigue | once | personal (by Phase) |
+| Aristocratic Court | Holding | Intrigue Phase: up to 3 times, pay 1000 Gold to Support or Oppose an Envoy with 1 of another player's unspent Influence | intrigue | once | personal (by Phase) |
+| Whispering Undercroft | Holding | Intrigue Phase: choose an Envoy | intrigue | once | personal (by Phase) |
 | Colossus | Wonder | Intrigue Phase: you may support your own Prowess Envoys before other players vote | intrigue | once | personal (by Phase) |
 | High Chancery | Wonder | Tally Phase: you may Endorse one Envoy you sent | tally | once | personal (by Phase) |
 | The Eternal Court | Faction | While the Era is Zenith, your Max Influence is 5 on every Envoy | - | - | - |
@@ -87,14 +86,14 @@ can't reach the other Phase's Envoys: it is read as that Phase's Envoys (Envoy P
 | The Hermit Crown | Faction | You can't vote nor send Council Envoys | - | - | council |
 | The Illusionists | Faction | Your Diplomacy Envoys use the Authority and Max Influence your Cunning Standing gives | - | - | - |
 | The Illusionists | Faction | Whenever your Diplomacy Envoy passes or is endorsed, you may instead perform a Cunning action | - | - | - |
-| Prowess Rising | Standing | Tally Phase: you may Support one of your own Prowess Envoys | tally | once | personal (by Phase) |
+| Prowess Rising | Standing | Intrigue Phase: Authority +2 on one of your Prowess Envoys | intrigue | once | personal (by Phase) |
 | Prowess Established | Standing | Players may not Oppose your Industry Envoys if your Prowess value is higher | - | - | - |
 | Cunning Rising | Standing | Intrigue Phase: target an Envoy and a player with a lower Cunning value - that player Abstains that Envoy | intrigue | once | personal (by Phase) |
-| Cunning Sovereign | Standing | Once per Envoy Phase, if your non-Cunning Envoy passes or is endorsed, you may instead perform a Cunning action | envoy | once | personal (by Phase) |
+| Cunning Sovereign | Standing | Once per Envoy Phase, if your non-Cunning Envoy passes or is endorsed, you may replace any of its actions with Cunning actions | envoy | once | personal (by Phase) |
 
 ## Registry coverage
 
-157 of 180 registry patterns match at least one piece.
+164 of 202 registry patterns match at least one piece.
 
-Patterns with no match in the current data (wording changed, or the piece is gone): `rider_your_extra`, `recoup_on_cunning`, `cunning_extort_more`, `province_camp_extort`, `syndicate_camp_extort`, `envoy_invite`, `envoy_next_fewer`, `courier_defer`, `army_free_province`, `army_upkeep_outside`, `army_upkeep_home`, `beachhead`, `win_reinforce`, `toll_diplomacy`, `beacon_move`, `start_empire_move`, `start_reinforce`, `extort_half_trade`, `extort_lower_treasury`, `immune_uprising`, `muster_field`, `fac_type_bonus`, `build_edict`
+Patterns with no match in the current data (wording changed, or the piece is gone): `rider_your_extra`, `recoup_on_cunning`, `doubt_gold`, `cunning_extort_more`, `province_camp_extort`, `syndicate_camp_extort`, `envoy_invite`, `envoy_next_fewer`, `courier_defer`, `tally_support`, `fall_twice`, `siege_ignore_walls`, `army_free_province`, `army_upkeep_outside`, `army_upkeep_home`, `first_war_blocked`, `beachhead`, `win_reinforce`, `battle_endurance`, `toll_diplomacy`, `beacon_move`, `start_empire_move`, `muster_supply_cut`, `start_reinforce`, `immune_doubt`, `faith_army_inside`, `inn_faith_cap`, `trade_partner_faith`, `trade_extra`, `trade_mult`, `extort_half_trade`, `extort_lower_treasury`, `immune_uprising`, `garrison_battle`, `muster_field`, `bridges`, `fac_type_bonus`, `build_edict`
 

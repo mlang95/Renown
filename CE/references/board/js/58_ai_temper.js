@@ -89,7 +89,7 @@ function aiCapitalOdds(p,q){const now=tTurn()+"|"+tPhase();if(AI_CAP_C.t!==now)A
   if(k&&mine){const ak=armyHex(p,mine),d=ak?hexDist(hk(ak),hk(k)):99;
     const near=(q.board.armies||[]).filter(a=>{if(!((+a.count||0)>0))return false;const h=armyHex(q,a);return !!h&&hexDist(hk(h),hk(k))<=AI_CAP.near;});
     const g=garrisonOf(q,s.id),def=near.concat(g?[g]:[]).sort((x,y)=>(+y.count||0)-(+x.count||0))[0];
-    const win=Math.min(def?aiWinChance(mine,def):1,aiWarEdge(p,q));   // their field Armies can meet the march too: the worse of the two
+    const win=Math.min(def?aiWinChance(mine,def):1,aiWarEdge(p,q),RC.SIEGE_BOTH?aiSiegeWin(p,mine,q,s):1);   // their field Armies can meet the march too: the worse of the two
     let timer=1;{const sg=siegeState(),keep=Object.assign({},sg);Object.assign(sg,{mode:"Lay Siege",tp:String(q.id),sid:s.id,by:String(p.id),army:near.length>0});
       try{timer=Math.max(1,+siegeCalc().total||1);}catch(e){}Object.keys(sg).forEach(x=>delete sg[x]);Object.assign(sg,keep);}
     const lone=(q.board.settlements||[]).length===1&&!(q.board.armies||[]).some(a=>(+a.count||0)>0);
@@ -251,7 +251,7 @@ const aiWarmonger=p=>aiTOn()&&(+aiTemper(p).war||0)>=3;
 // ---- treaties offered to an AI seat ----
 {const _acc=aiTreatyAccept;aiTreatyAccept=function(q,p,type){if(!aiTOn())return _acc(q,p,type);const T=aiTemper(q),dis=aiAffinity(q,p)<=-2;
   if(/Alliance/.test(type)&&dis)return {ok:false,why:"distrusts the "+aiCult(p)};
-  if(type==="Trade Agreement"&&hasRoad(p.id)&&hasRoad(q.id)){
+  if(type==="Trade Agreement"&&!tradeNo(p,q)){
     if(T.trade==="insular"&&aiCashOutlook(q).ok)return {ok:false,why:"keeps to itself"};
     if(T.trade==="friends"&&aiRel(q,p)<0&&!aiFriend(q,p))return {ok:false,why:"trades only with friends"};
     if(T.trade==="all"&&!dis&&aiRel(q,p)>-3)return {ok:true,why:"trades with everyone"};}

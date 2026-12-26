@@ -1708,7 +1708,7 @@ NODES = {
         "group": "g_works",
         "unlock": "Rising Industry",   # Dec 4 2026 (designer): was Established Industry; the fork (one Citadel, one rider) keeps the fortress Monuments rare
         #"infrastructure_req": "Stone Walls",
-        "innate": "Siege Timer +4; May Muster an Army in a Settlement under Siege and its Muster Timers count down",
+        "innate": "Siege Timer +2; May Muster an Army in a Settlement under Siege and its Muster Timers count down",   # Dec 25 2026 (designer): +4 -> +2 as it covers every Settlement (CITADEL_ALL); Industry's Standings have the other 2
         "efficient": ["Supply Depot"],
         "monument": False},
     "Tenebrous Oubliette": {
@@ -2544,7 +2544,10 @@ SETTLEMENTS = {
     "Town":       {"tier": 2, "garrison": 10, "siege_timer": 2, "sea_variant": None, "tax_income": 8000,  "upkeep": 4000,  "settle_cost": 4000,  "muster_limit": 10, "build_time": 4, "wards": 2, "reach": 4, "notes": ""},
     "City":       {"tier": 3, "garrison": 15, "siege_timer": 3, "sea_variant": None, "tax_income": 12000, "upkeep": 6000,  "settle_cost": 6000,  "muster_limit": 25, "build_time": 6, "wards": 3, "reach": 6, "notes": ""},
     "Metropolis": {"tier": 4, "garrison": 20, "siege_timer": 4, "sea_variant": None, "tax_income": 16000, "upkeep": 8000,  "settle_cost": 8000,  "muster_limit": 50, "build_time": 8, "wards": 4, "reach": 8, "notes": "Requires Sovereign Industry (Titan of Industry)"},
-}# Dec 19 2026 (designer): a Settlement's tax income is TAX_PER_REACH x its Reach (was 2000/3000/4000/5000), and its Build Timer
+}
+# Siege Timers on trial (Dec 25 2026, designer: "trial doubling siege timers again"): RENOWN_LONG_SIEGES=1, off by default
+if _os.environ.get("RENOWN_LONG_SIEGES", "0") == "1":
+    for _t, _n in {"Village": 2, "Town": 4, "City": 6, "Metropolis": 8}.items(): SETTLEMENTS[_t]["siege_timer"] = _n# Dec 19 2026 (designer): a Settlement's tax income is TAX_PER_REACH x its Reach (was 2000/3000/4000/5000), and its Build Timer
 # equals its Reach. The Hamlet isn't a Settlement (Your Capital): no tax income and no Reach (was 1000 / 1).
 # Dec 23 2026 (designer): its Upkeep is SETTLEMENT_UPKEEP_PER_REACH x its Reach (2:1 tax to Upkeep), as in renown_data_boardgame.py.
 TAX_PER_REACH = 2000
@@ -2554,6 +2557,19 @@ CAPITAL_EXTRA_WARDS = 2 if NEW_ECON else 0   # the capital's Wards on top of its
 assert all(v["tax_income"] == TAX_PER_REACH * v["reach"] and v["build_time"] == v["reach"] for k, v in SETTLEMENTS.items() if k != "Hamlet"), "Settlement tax = TAX_PER_REACH x Reach, Build Timer = Reach"
 SETTLEMENT_REACH_RULE = f"A Settlement's tax income is {TAX_PER_REACH} \u00d7 its Reach, its Upkeep is {SETTLEMENT_UPKEEP_PER_REACH} \u00d7 its Reach, and its Build Timer equals its Reach."
 assert all(v.get("upkeep", 0) == v.get("settle_cost", 0) == SETTLEMENT_UPKEEP_PER_REACH * v["reach"] for v in SETTLEMENTS.values()), "Settlement Upkeep = Settle / Expand cost = SETTLEMENT_UPKEEP_PER_REACH x Reach"
+# Dec 25 2026 (designer: "Reach could also instead be 1 per ward"; trialled first as RENOWN_REACH_WARDS=1): a Settlement's Reach is its
+# Wards, the capital's extra ones included (its Hamlet's 3). Tax, Upkeep, costs and Build Timers keep their numbers. Grand Architect gains
+# Reach +1 (designer: "maybe Industry domain standings can grant it too"), and the Holdings' bonuses shrink (REACH_WARDS_HOLDINGS)
+REACH_WARDS = _os.environ.get("RENOWN_REACH_WARDS", "1") == "1"   # LIVE since Dec 25 2026 (designer: yes); RENOWN_REACH_WARDS=0 = Reach 2 / 4 / 6 / 8 by size
+CAPITAL_EXTRA_REACH = 0
+SETTLEMENT_REACH_VALUES = f"Settlements have a Reach value set by their tier, from {SETTLEMENTS['Village']['reach']} up to {SETTLEMENTS['Metropolis']['reach']}."
+if REACH_WARDS:
+    CAPITAL_EXTRA_REACH = CAPITAL_EXTRA_WARDS or SETTLEMENTS["Hamlet"]["wards"]
+    for _v in SETTLEMENTS.values():
+        if _v["tier"]: _v["reach"] = _v["wards"]
+    SETTLEMENT_REACH_RULE = (f"For each Ward its tier has, a Settlement's tax income is {2 * TAX_PER_REACH}, its Upkeep is {2 * SETTLEMENT_UPKEEP_PER_REACH}, "
+                             "and its Build Timer is 2.")
+    SETTLEMENT_REACH_VALUES = "A Settlement's Reach equals its Wards. Your capital counts its Hamlet's Wards too."
 
 
 # Dec 19 2026 (designer): a player's Presence no longer blocks: any non-allied Army entering it may be Intercepted (no war needed); Bandit Armies still block.
@@ -2710,6 +2726,19 @@ if not BANDIT_OPTIONS["bandits"]:
 # Dec 20 2026 (designer): Faith / Doubt per count where it isn't 1
 PO_MODIFIER_AMOUNT = {"Mounting Panic": 2}
 
+# Dec 25 2026 (designer: "I 100% want cunning to be generating the most influence de facto";
+# RENOWN_CUNNING_INFLUENCE=1, the default): Established Cunning is Immune Indecisive (the Public Order band that takes Influence), Cunning's
+# Standings give Influence +2 / +3 at Established / Sovereign (were +1 / +2; Claude's numbers. None at Rising: every seat in the sims
+# ends with Rising Cunning), Sovereign Piety gives Influence +1 (was +2).
+CUNNING_INFLUENCE = _os.environ.get("RENOWN_CUNNING_INFLUENCE", "1") == "1"   # LIVE since Dec 25 2026 (designer: "make all these changes live"); RENOWN_CUNNING_INFLUENCE=0 = the values before
+
+# Dec 25 2026 (trial REACH_WARDS): the Holdings' Reach bonuses were set for 2 Reach per Ward
+REACH_WARDS_HOLDINGS = {"Monastery": (2, 1), "Castle Hall": (2, 1), "Tenebrous Oubliette": (2, 1), "Black Hold": (3, 2)}
+if REACH_WARDS:
+    for _n, (_a, _b) in REACH_WARDS_HOLDINGS.items():
+        assert NODES[_n]["innate"].count(f"Reach +{_a}") == 1, _n
+        NODES[_n]["innate"] = NODES[_n]["innate"].replace(f"Reach +{_a}", f"Reach +{_b}")
+
 # Domain board: empire-side standing effects (combat-side lives in STANDING_EFFECTS).
 # Dec 2 2026: every Standing writes out its Standing Rank step ("<Domain> Authority +1; <Domain> Max Influence +1"), which
 # was only a "Rank N" in the table header. The step is STANDING_RANK's, and the board still counts it from STANDING_RANK; the
@@ -2722,23 +2751,23 @@ def _rank_step(dom, tier, every=False):   # every: the Max Influence step counts
 DOMAIN_BOARD = {
     "Industry": {
         "Rising":      f"Trade Secrets: {_rank_step('Industry', 'Rising')} Perform endorsed Build.",
-        "Established": f"Grand Architect: {_rank_step('Industry', 'Established')} Max Settlements +1. Perform endorsed Settle.",
-        "Sovereign":   f"Titan of Industry: {_rank_step('Industry', 'Sovereign')} Your capital may Expand to a Metropolis. Perform endorsed Expand.",
+        "Established": f"Grand Architect: {_rank_step('Industry', 'Established')} Max Settlements +1.{' Reach +1.' if REACH_WARDS else ''} Siege Timer +1. Perform endorsed Settle.",   # Dec 25 2026 (designer): + Siege Timer +1
+        "Sovereign":   f"Titan of Industry: {_rank_step('Industry', 'Sovereign')} Reach +1. Siege Timer +1. Your capital may Expand to a Metropolis. Perform endorsed Expand.",   # Dec 25 2026 (designer): + Reach +1, Siege Timer +1
     },
     "Prowess": {
-        "Rising":      f"Indomitable Warmonger: {_rank_step('Prowess', 'Rising')} Influence +2 while at War. Tally Phase: you may Support one of your own Prowess Envoys.",
+        "Rising":      f"Indomitable Warmonger: {_rank_step('Prowess', 'Rising')} Influence +2 while at War. Intrigue Phase: Authority +2 on one of your Prowess Envoys.",   # Dec 25 2026 (designer): the Authority was "Tally Phase: you may Support one of your own Prowess Envoys"; not tied to being at War (Declare War is a Prowess Envoy)
         "Established": f"Magister Militum: {_rank_step('Prowess', 'Established')} Players may not Oppose your Industry Envoys if your Prowess value is higher. Immune State of Alarm. No longer lose Influence while at War.",
         "Sovereign":   f"High Quartermaster: {_rank_step('Prowess', 'Sovereign')} Supply -2000. Max Armies +1.",   # Dec 15 2026 (designer): + Max Armies +1 (Supply -X off Muster is now everyone's rule). Dec 2 2026: replaced "Empire Phase start: one of your Armies Reinforces 5 Retinues"
     },
     "Cunning": {
         "Rising":      f"Clandestine Councilor: {_rank_step('Cunning', 'Rising')} Intrigue Phase: target an Envoy and a player with a lower Cunning value - that player Abstains that Envoy.",
-        "Established": f"Grand Vizier: {_rank_step('Cunning', 'Established')} Influence +1. {immune(INDUSTRY_OF_PEACE)}. Players may not target you with Cunning actions if your Cunning value is higher.",   # Dec 2 2026: + Immune Industry of Peace
-        "Sovereign":   f"Master Conspirator: {_rank_step('Cunning', 'Sovereign', every=True)} Influence +2. Once per Envoy Phase, if your non-Cunning Envoy passes or is endorsed, you may replace any of its actions with Cunning actions.",   # Dec 24 2026 (designer): as many actions as the Envoy has (was: instead perform a Cunning action, one); Max Influence on every Domain (was Cunning)
+        "Established": f"Grand Vizier: {_rank_step('Cunning', 'Established')} Influence +{2 if CUNNING_INFLUENCE else 1}. {immune(INDUSTRY_OF_PEACE)}.{' ' + immune(PO_BANDS[-4][0]) + '.' if CUNNING_INFLUENCE else ''} Players may not target you with Cunning actions if your Cunning value is higher.",   # Dec 2 2026: + Immune Industry of Peace
+        "Sovereign":   f"Master Conspirator: {_rank_step('Cunning', 'Sovereign', every=True)} Influence +{3 if CUNNING_INFLUENCE else 2}. Once per Envoy Phase, if your non-Cunning Envoy passes or is endorsed, you may replace any of its actions with Cunning actions.",   # Dec 24 2026 (designer): as many actions as the Envoy has (was: instead perform a Cunning action, one); Max Influence on every Domain (was Cunning)
     },
     "Piety": {
         "Rising":      f"Herald of Faith: {_rank_step('Piety', 'Rising')} Faith +1 each Empire Phase.",
         "Established": f"Righteous Zealot: {_rank_step('Piety', 'Established')} In Spring: each other non-allied player with a lower Piety value gains Doubt +2. A player gains this Doubt from only one Righteous Zealot each Spring.",   # Dec 2 2026 (designer): one Righteous Zealot a player, not one per Zealot. Dec 19 2026 (designer): Each Empire Phase Doubt +1 -> In Spring Doubt +2
-        "Sovereign":   f"Supreme Hierophant: {_rank_step('Piety', 'Sovereign')} Influence +2. If your Public Order would be set below 0, set it to 0. In addition, may use the Sacred War action.",   # Dec 20 2026 (designer): floor 4 -> 0
+        "Sovereign":   f"Supreme Hierophant: {_rank_step('Piety', 'Sovereign')} Influence +{1 if CUNNING_INFLUENCE else 2}. If your Public Order would be set below 0, set it to 0. In addition, may use the Sacred War action.",   # Dec 20 2026 (designer): floor 4 -> 0
     },
     # Influence scaling by standing (Untested/Rising/Established/Sovereign):
     "max_influence_per_vote":  dict(STANDING_RANK),
@@ -2747,7 +2776,7 @@ DOMAIN_BOARD = {
 # each Standing writes one step for both Authority and Max Influence (_rank_step); if these two rows ever differ, it needs two
 assert DOMAIN_BOARD["max_influence_per_vote"] == DOMAIN_BOARD["innate_influence_own_envoys"], "Standing rank split: _rank_step writes one step for both"
 # Rules flag {{IF:TALLY_SUPPORT}}: the Tally Phase "Supports" step is printed only while a Standing grants a Tally Phase self-Support
-# (Dec 4 2026: Indomitable Warmonger has it again; the Industry clause moved to Magister Militum, which lost its additional Army)
+# (Dec 25 2026: none does; Indomitable Warmonger's became Authority +2. Dec 4 2026: Indomitable Warmonger has it again; the Industry clause moved to Magister Militum, which lost its additional Army)
 TALLY_SUPPORT = any("Tally Phase: you may Support one of your own" in _x for _v in DOMAIN_BOARD.values() if isinstance(_v, dict) for _x in _v.values() if isinstance(_x, str))
 # Seasons (turn cycle of 4; Rest Phase advances Season +1).
 # Spring (Nov 28 2026): written in full here from PHASE_REFORM and BANDIT_OPTIONS (no later rewrite). The Diplomacy Phase
@@ -2779,6 +2808,7 @@ SEASONS = {
 
 # Trade & income constants (Rules: Trade & Income Rules).
 # Trade Agreements need Can Trade on both players (Dirt Roads, Harbor, …); bordering is not required.
+TRADE_BORDER = False   # Board Game trial (Dec 25 2026): a Trade Agreement needs a Border or a shared Trade Partner to sign
 TRADE_RULES = {
     "income_per_craft": 100,                # Trade Income each Spring = 100 x (your Craft + your Trade Partner's Craft), per active agreement
     "requirements": "A signed Trade Agreement" + (", and each player has a Can Trade effect" if INFRA_ON else ""),
@@ -3409,8 +3439,16 @@ VASSAL_EXCHANGE_CAP = 5000  # retired Dec 1 2026: the Vassal "mutual exchange" b
 VASSAL_INFLUENCE_TAKE = 3   # first N Influence the vassal generates each turn goes to Suzerain
 VASSAL_SPRING_EXTORT = 5000   # the Suzerain Extorts up to this from each Vassal in Spring's Season step (Dec 6 2026, designer: was Winter's; Dec 2: was half its trade)
 # Dec 4 2026 (designer, a toggle): True = Controlling a player's capital is enough to Vassalize them at the end of the Rest Phase;
-# False = also needs them to Control no other Settlement and no Army (the Dec 1 2026 rule)
-VASSAL_CAPITAL_ONLY = True
+# False = also needs them to Control no other Settlement (the Dec 1 2026 rule; Dec 25 2026, designer: on trial, RENOWN_VASSAL_CAPITAL_ONLY=0)
+VASSAL_CAPITAL_ONLY = _os.environ.get("RENOWN_VASSAL_CAPITAL_ONLY", "1") == "1"
+# Dec 25 2026 (designer; RENOWN_SIEGE_BOTH=1, the default): the besieger has to beat every defender inside. An Army there must
+# Sally Forth before the Siege Timer reaches 0, then the Garrison Battles when it does; a lost Sally Forth ends the Siege at once only if
+# nobody else is left inside (the Dec 20 rule). False = one Battle at 0, against the Army or, without one, the Garrison
+SIEGE_BOTH = _os.environ.get("RENOWN_SIEGE_BOTH", "1") == "1"   # LIVE since Dec 25 2026 (designer); RENOWN_SIEGE_BOTH=0 = one Battle at 0
+# Dec 25 2026 (designer: "turn off muster & prowess actions inside the settlement again as another thing to consider"; off by default:
+# RENOWN_SIEGE_NO_MUSTER=1): no Raise, Reinforce or Muster Timer inside a Settlement under Siege, except with Citadel's Unlock
+SIEGE_NO_MUSTER = _os.environ.get("RENOWN_SIEGE_NO_MUSTER", "0") == "1"
+VASSAL_ARMIES_COUNT = False   # with it False: an Army also keeps them free (part of the Dec 1 rule)
 
 # ── Influence ──────────────────────────────────────────────────────────────────
 # Influence each Empire Phase: a summary of where Influence +X / -X is written (Dec 2 2026, designer: the rows moved onto their
@@ -3511,7 +3549,8 @@ ACTIONS = {
                    f"combined muster limit at once. A Mustered Army (Raised or Reinforced) is restored to full Endurance."),   # Dec 10 2026 (designer): full Endurance. Dec 20 2026: Era's Army cost; Retinue change sentence removed (free, any time but a Battle: Armies rules)
         'endorsed': 'Perform a Prowess action.',
         'notes': list(_PROWESS_NOTES) + ["Combined muster limit: the total muster limit of your Settlements whose Reach includes the Army's Territory.",
-                  "While a Settlement is besieged, its muster limit is 0; an active Muster Timer doesn't count down and may be cancelled at any time."],
+                  "While a Settlement is besieged, its muster limit is 0; an active Muster Timer doesn't count down and may be cancelled at any time."]
+                 + (["You can't Muster in a Settlement under Siege, and an Army inside one doesn't count down its Muster Timer."] if SIEGE_NO_MUSTER else []),
     },
     'Pillage': {
         'domain': 'Prowess',
@@ -3742,6 +3781,7 @@ ALLY_NO_OPPOSE = False
 #   WAR_WEARINESS_RENOWN  Renown lost while War Weariness applies; _MIN = lost Battles in a row before it starts; _SIEGES = a lost Siege counts
 #   VASSAL_RENOWN_COUNTS  a Vassal's Renown adds to its Suzerain's; VASSAL_SHARES_WIN = it wins with its Suzerain
 #   VASSALS_FREED         when a Suzerain is vassalized its Vassals go free (off: they pass to the new Suzerain)
+#   VASSALS_FREED_WEARY   and when it gains War Weariness (a Battle or Siege lost to a player). Off (Dec 25 2026, designer): AI_PLANNING_LOG.md
 #   SPOILS_MODIFIED       Spoils of War = the losing Army's own Supply (Supply +X / -X included); off: the Era's Army cost
 WAR_IN_COURT = WAR_RULES
 WAR_WEARINESS_RENOWN = 1 if WAR_RULES else 0
@@ -3750,6 +3790,7 @@ WAR_WEARINESS_SIEGES = WAR_RULES
 VASSAL_RENOWN_COUNTS = not WAR_RULES
 VASSAL_SHARES_WIN = not WAR_RULES
 VASSALS_FREED = WAR_RULES
+VASSALS_FREED_WEARY = False
 SPOILS_MODIFIED = WAR_RULES
 ALLIANCE_MAX_MEMBERS = {2: 1, 3: 1, 4: 2, 5: 2, 6: 3, 7: 3}
 # General alliance rules (prose, surfaced for the wiki):
@@ -3846,7 +3887,7 @@ EDICTS = {
     **({"Wonder": {"type": "Improve",   "per": "first", "held": True, "requirement": "Be the first player to complete a Wonder (built in your capital). 1 Renown per Wonder. It counts for the player who controls that Settlement."}} if INFRA_ON else {}),   # Dec 3 2026 (designer): held with the capital. Dec 21 2026: no Wonder Edict with Infrastructure off
     "Wealth":             {"type": "Economy", "buy": WEALTH_EDICT_GOLD, "requirement": f"In your Empire Phase, after Extorts, pay {WEALTH_EDICT_GOLD:,} gold. Each player may score it once."} if NEW_ECON else   # Dec 23 2026 (designer): bought, by anyone
                           {"type": "Economy",   "turns": EDICT_STREAK_TURNS, "unique": True, "requirement": f"Hold {WEALTH_EDICT_GOLD:,} gold in your Treasury for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns. Only the first player to complete it scores it."},
-    "Vassalize":          {"type": "Conquest",  "per": "target", "requirement": "Vassalize a rival player (control their capital" + ("" if VASSAL_CAPITAL_ONLY else " with no other settlements/armies under them") + "). 1 Renown for each player Vassalized for the first time."},
+    "Vassalize":          {"type": "Conquest",  "per": "target", "requirement": "Vassalize a rival player (control their capital" + ("" if VASSAL_CAPITAL_ONLY else " while they Control no other Settlement" + (" or Army" if VASSAL_ARMIES_COUNT else "")) + "). 1 Renown for each player Vassalized for the first time."},
     "Living Saints":      {"type": "Piety",     "turns": EDICT_STREAK_TURNS, "unique": True, "requirement": f"Sustain Public Order {PO_MAX} (Living Saints) for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns (Pious Timer). Only the first player to complete it scores it."},   # Dec 4 2026 (designer): once per game, first player (was each player once)   # Dec 3 2026 (designer): per player (was first player only)
     "Imperium":           {"type": "Control",   "turns": EDICT_STREAK_TURNS, "unique": True, "side_pct": IMPERIUM_PCT,
                            "requirement": f"{_IMPERIUM_TEXT}, for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns. Only the first side to complete it scores it, for the member with the most of those Territories in their Reach (a tie: the first of them clockwise from the Host)."},
@@ -3884,9 +3925,15 @@ def _action_costs():
         COSTS[f"{_dom} action"] = "; ".join(f"{_c} ({' / '.join(_n)})" for _c, _n in _g.items())
 _action_costs()
 
+# Dec 25 2026 (designer: "maybe citadel should apply to all settlements"; RENOWN_CITADEL_ALL=1, the default): its Siege Timer +2 (was +4)
+# counts in every Settlement its owner has, as every other "Siege Timer +X" does. False = only in the Settlement it is in
+CITADEL_ALL = _os.environ.get("RENOWN_CITADEL_ALL", "1") == "1"   # LIVE since Dec 25 2026 (designer); RENOWN_CITADEL_ALL=0 = only in the Settlement it is in
+# Dec 25 2026 (designer: "make siege timers equal to wards? So capitals get +2 basically? Instead of 2/4/6/8"; trialled first as
+# RENOWN_SIEGE_WARDS=1): a Settlement's own part of its Siege Timer is its Wards, and a capital its Hamlet's 3 more, Captured or not (designer: "give RPG a flat 3 because of hamlet"; the Board Game's capital has 2 more Wards)
+SIEGE_WARDS = _os.environ.get("RENOWN_SIEGE_WARDS", "1") == "1"   # LIVE since Dec 25 2026 (designer: "the only thing needed"); RENOWN_SIEGE_WARDS=0 = a flat 1 / 2 / 3 / 4 by size
 SIEGE_CALCULUS = {
     "Lay Siege": {
-        "settlement_sources": ["Settlement Size", "Citadel"],   # + every "Siege Timer +X" in the defender's text
+        "settlement_sources": ["Settlement Size"] + ([] if CITADEL_ALL else ["Citadel"]),   # + every "Siege Timer +X" in the defender's text
         "attacker_sources": True,      # Siege Works, Siege Camp, army effects
         "floor": 1,
     },
@@ -3896,7 +3943,7 @@ SIEGE_CALCULUS = {
 # Where each listed source's value lives. Every other defender source is its own "Siege Timer +X" text (Infrastructure,
 # Holdings, Heritage); Citadel is listed because it counts only in the Settlement it's in (value from its text).
 SIEGE_SOURCE_VALUES = {
-    "Settlement Size": {"from": "SETTLEMENTS", "field": "siege_timer"},
+    "Settlement Size": {"from": "SETTLEMENTS", "field": "wards", "capital": CAPITAL_EXTRA_WARDS or SETTLEMENTS["Hamlet"]["wards"]} if SIEGE_WARDS else {"from": "SETTLEMENTS", "field": "siege_timer"},
     "Citadel":         {"from": "text"},
 }
 
@@ -5190,7 +5237,8 @@ if VOTE_BY_DOMAIN:
 GLOSSARY.update({
     PIVOTAL:        f"An Unmodified {FOCUSED_THR}." if FOCUSED_THR == FACES else f"An Unmodified {FOCUSED_THR} or higher.",
     FATIGUE_TOKEN:  f"Each token worsens your Army's Morale by {FATIGUE_MORALE} (a 5+ becomes a {5 + FATIGUE_MORALE}+). If your modified Morale is ever {ROUT_THR}+, your Army Routs. Tokens stack.",
-    "Sally Forth":  "In the Rest Phase (step 3, after Regain Endurance): while a Settlement you control is besieged and you have an Army or Garrison inside it, you may Sally Forth: Battle the besieger at once, without performing an action.",
+    "Sally Forth":  "In the Rest Phase (step 3, after Regain Endurance): while a Settlement you control is besieged and you have an Army or Garrison inside it, you may Sally Forth: Battle the besieger at once, without performing an action."
+                    + (" An Army inside must do so at least once before the Siege Timer reaches 0." if SIEGE_BOTH else ""),
     "Garrison":     ("An Army that exists within each of your Settlements" + (" while you have a Barracks" if INFRA_ON else "") + ", sized by that Settlement's Garrison value ("
                      + ", ".join(f"{t} {v['garrison']}" for t, v in SETTLEMENTS.items() if v.get("garrison")) + " Retinues). "
                      "Garrisons can't Perform actions, Intercept or be targeted by actions, but may Sally Forth while their Settlement is under Siege. "
@@ -5971,6 +6019,55 @@ AI_TEMPERAMENT = {
         "dislikes":     [],
     },
 }
+
+# ---- Grudges over what a player does to someone else (Dec 25 2026, designer; AI only, off by default: RENOWN_AI_GRUDGE=1) ----
+# "General grudge level of that culture according to lore. Grudge level according to approval of what the player did to another":
+#   grudge           0-5, as in AI_TEMPERAMENT (how long it remembers and how hard it pays back); used in its place while this is on
+#   really_dislikes / dislikes / minds   how it takes harm done to that culture (3 / 2 / 1)
+#   pleased / glad   it approves (-1 / -2). A culture on no list: indifferent
+#   fair / foul      kinds of harm it takes one step lighter / one step harder: "conquest" (war, Capture, Sack, Pillage),
+#                    "schemes" (Cunning actions), "faith" (Piety actions)
+# A Trade Agreement or Alliance with the victim makes it "really dislikes". Someone it is At War with or holds a real grudge against: it is pleased.
+# Source of each line: worldlore RELATIONS / FORMATION unless it says designer or AI_TEMPERAMENT (likes / dislikes).
+AI_GRUDGE_ON = _os.environ.get("RENOWN_AI_GRUDGE", "0") in ("1", "2")
+# RENOWN_AI_GRUDGE=2 (designer, the same day): "more about sequences of behaviours and targets rather than strictly cultures ... players who behave
+# similarly should work together and oppose those who obstruct that". Friends and foes then come from what each player does and to whom
+# (59zzzzzzzzzzzzzzzzzzz_ai_alike.js); from the table below only the grudge level is used, and AI_TEMPERAMENT's likes / dislikes are not.
+AI_GRUDGE_ALIKE = _os.environ.get("RENOWN_AI_GRUDGE", "0") == "2"
+AI_GRUDGE = {
+    "Kraghs":      {"grudge": 4, "dislikes": ["Trusteki", "Belvareth"], "minds": ["Drakteni", "Sarkopekt"], "pleased": ["Ithiss"], "glad": ["Vorghith"],
+                    "fair": ["conquest"], "foul": ["schemes"]},   # fed by the Trusteki but no respect for them (designer: cares less when they are conquered); reveres the Belvareth; "the knife in the dark is beneath them"
+    "Ithiss":      {"grudge": 4, "dislikes": ["Prezish"], "minds": ["Vorghith"],
+                    "fair": ["conquest", "schemes"]},   # "To debts collected, never forgiven!" (AI_TEMPERAMENT has 2); the Prezish buy its goods; the Vorghith are Ithiss stock
+    "Trusteki":    {"grudge": 2, "really_dislikes": ["Madekites", "Voldrastel", "Sarkopekt"], "dislikes": ["Drakteni"],
+                    "minds": ["Lenavorites", "Belvareth", "Prezish", "Cailendroffs", "Shassolin", "Ossensteins", "Astravantheliad"], "pleased": ["Ithiss", "Kraghs"], "glad": ["Vorghith"]},   # kin and masons, their shield, their escort; likes everyone else
+    "Lenavorites": {"grudge": 4, "really_dislikes": ["Belvareth"], "dislikes": ["Astravantheliad", "Madekites", "Voldrastel"], "minds": ["Trusteki", "Cailendroffs"],
+                    "pleased": ["Ithiss"], "glad": ["Shassolin"], "fair": ["faith"]},   # "a self-flagellating, unforgiving people" (AI_TEMPERAMENT has 3); no record of the Ossensteins
+    "Belvareth":   {"grudge": 5, "really_dislikes": ["Trusteki", "Lenavorites"], "minds": ["Madekites", "Voldrastel"], "pleased": ["Ithiss", "Shassolin"], "glad": ["Kraghs"]},   # Trusteki: designer; "one does not conquer the faith one broke from"
+    "Vorghith":    {"grudge": 3, "dislikes": ["Ithiss"], "pleased": ["Drakteni", "Astravantheliad", "Sarkopekt"], "glad": ["Kraghs", "Voldrastel"],
+                    "fair": ["conquest", "schemes"]},
+    "Drakteni":    {"grudge": 3, "really_dislikes": ["Sarkopekt"], "dislikes": ["Trusteki", "Astravantheliad"], "pleased": ["Voldrastel"], "glad": ["Madekites", "Kraghs", "Vorghith"],
+                    "fair": ["conquest"]},   # Trusteki kin; the Astravantheliad give it political cover
+    "Prezish":     {"grudge": 5, "really_dislikes": ["Ithiss", "Sarkopekt"], "dislikes": ["Trusteki", "Astravantheliad", "Ossensteins"], "minds": ["Shassolin"],
+                    "pleased": ["Vorghith"], "glad": ["Voldrastel"], "fair": ["schemes"]},   # its suppliers, its arms market, the supply it corners, its best buyer
+    "Shassolin":   {"grudge": 4, "dislikes": ["Ossensteins"], "minds": ["Prezish"], "pleased": ["Voldrastel", "Ithiss", "Cailendroffs"], "glad": ["Lenavorites"],
+                    "fair": ["schemes", "faith"]},
+    "Madekites":   {"grudge": 2, "really_dislikes": ["Trusteki", "Voldrastel"], "dislikes": ["Lenavorites", "Astravantheliad"], "minds": ["Belvareth"],
+                    "pleased": ["Ithiss"], "glad": ["Drakteni", "Vorghith"]},   # Trusteki: designer, and kin; the Voldrastel protect them, the Drakteni attack them
+    "Cailendroffs":{"grudge": 5, "dislikes": ["Kraghs", "Belvareth"], "pleased": ["Sarkopekt", "Voldrastel", "Lenavorites", "Astravantheliad", "Shassolin"]},   # the Kraghs are its people to reunite: someone else's conquest usurps the claim
+    "Sarkopekt":   {"grudge": 2, "really_dislikes": ["Drakteni", "Prezish", "Trusteki"], "glad": ["Vorghith"], "fair": ["conquest", "schemes"]},   # employers, market, the lumber it escorts; "no relation" to the Kraghs
+    "Ossensteins": {"grudge": 5, "really_dislikes": ["Prezish", "Shassolin"], "minds": ["Trusteki", "Astravantheliad"], "pleased": ["Voldrastel", "Lenavorites"], "fair": ["schemes"]},   # the cultures it runs
+    "Voldrastel":  {"grudge": 4, "really_dislikes": ["Trusteki", "Madekites"], "dislikes": ["Lenavorites"], "minds": ["Astravantheliad", "Sarkopekt", "Belvareth"],
+                    "pleased": ["Drakteni"], "glad": ["Prezish", "Vorghith"], "foul": ["conquest", "schemes"]},   # Trusteki: designer, and "shield the Trusteki"; "status-quo enforcers": minds conquest of anyone it isn't against
+    "Astravantheliad": {"grudge": 1, "really_dislikes": ["Lenavorites"], "dislikes": ["Prezish", "Madekites", "Drakteni"],
+                    "minds": ["Trusteki", "Kraghs", "Ithiss", "Belvareth", "Sarkopekt", "Voldrastel"], "pleased": ["Vorghith"]},   # kin to every culture; shields the record-keepers
+}
+_GR_LISTS = ("really_dislikes", "dislikes", "minds", "pleased", "glad")
+assert set(AI_GRUDGE) == set(AI_TEMPERAMENT), "AI_GRUDGE needs every culture"
+for _c, _g in AI_GRUDGE.items():
+    _l = [x for k in _GR_LISTS for x in _g.get(k, [])]
+    assert len(_l) == len(set(_l)) and _c not in _l and set(_l) <= set(AI_TEMPERAMENT), f"AI_GRUDGE {_c}: a culture listed twice, itself, or unknown"
+    assert set(_g) <= {"grudge", "fair", "foul", *_GR_LISTS} and set(_g.get("fair", []) + _g.get("foul", [])) <= {"conquest", "schemes", "faith"}, f"AI_GRUDGE {_c}: unknown key"
 for _v in AI_TEMPERAMENT.values():   # no retired Holdings in the chains a threatened seat builds
     if _v.get("threat_mon"): _v["threat_mon"] = [x for x in _v["threat_mon"] if x not in DEPRECATED_NODES]
 # a culture's archetype (culture picker, playstyle reference, AI_PROFILES) is its temperament's pace + style
@@ -6428,6 +6525,19 @@ HOLDING_SIM = {
 
 # Per-culture profile, read straight from CULTURES (no new numbers): Domains, archetype, signature actions,
 # Monuments and Wonders to build toward, and the radar ratings as weights.
+# Dec 25 2026 (designer: "Set AI to trained", "make all these changes live"): the learned weights a "Trained AI" seat plays with (round r3, learned from
+# 1,008 simulated games, Simulator/learn.py; what each one scales: AI_TW_SPACE in board/js/59zzzzzzzzzzzzz_ai_trained.js). No rules in it; without it Trained = Hard.
+AI_TRAINED = {"w": {
+    "pStep": -0.5667, "pKeep": -0.1525, "pStick": 0.632, "pSov": 0.6789, "pStand": 0.0689, "pRace": -0.0436, "pChains": 1.1987, "pDecay": -0.0497,
+    "pStInd": -0.9577, "pStPro": -0.0265, "pStPie": 0.0348, "pStCun": -0.2651, "vInfl": -0.2645, "vPO": -0.2151, "vAuth": 0.2739, "vBuild": -0.0841,
+    "vFx": 0.2172, "qEcon": 0.6885, "qFaith": -0.0153, "qDipl": -0.212, "qHold": -0.0481, "qMon": -0.1473, "qEdict": 0.0559, "aMon": 0.9162,
+    "aMonT": 0.0001, "aBuild": -0.4124, "aBuildT": -0.2418, "aRoot": 0.0333, "aSettle": -0.4134, "aSettleT": 0.0502, "aMuster": -0.6095, "aMusterT": -0.203,
+    "aWar": 0.0532, "aPillage": 0.7647, "aCun": -0.7347, "aCunT": -0.6321, "aPiety": -0.5114, "aTrade": 1.2029, "aAlly": 0.396, "aGear": -0.7223,
+    "aGearT": 0.387, "aTroop": -0.5463, "aDestab": -0.091, "aRaze": -0.5075, "gKeep": -0.5034, "gKing": -0.1311, "nFight": -0.4505, "nWar": -0.0424,
+    "vPush": -0.2498, "rHitLead": -0.1741, "rHitMon": -0.4011, "rWarWeak": 0.2939, "rArm": -0.5678, "rPactArm": -0.7338, "rTradeLead": 2.2318, "rBehind": 0.0833,
+    "rVoteLead": -1.2981, "rVoteMon": 2.1243,
+}}
+
 AI_PROFILES = {c: {"domains": v["domains"], "archetype": v["archetype"], "actions": v.get("actions", []),
                    "monuments": v.get("monuments", []), "wonders": v.get("wonders", []), "radar": v.get("radar", {}),
                    "prowess_coded": "Prowess" in v["domains"]}

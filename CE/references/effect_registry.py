@@ -43,6 +43,9 @@ F = re.I | re.A
 REG = {
     # ---- action riders / Doubt ----
     "doubt_all_plus":      ("clause", "hiwf", r"All player actions that cause Doubt are increased by (\d+)"),
+    # Absolving Seminary (trial RENOWN_SEMINARY, Dec 26 2026): 1 less Doubt to each player a non-allied player's action gives it to, then one Send Missionaries on whoever performed it
+    "doubt_absolve":       ("clause", "hiwf", r"^Whenever a non-allied player.s action causes Doubt, reduce it by (\d+), then perform (Endorsed )?Send (?:Missionaries|Disciples) targeting them$"),
+    "doubt_absolve_t":     ("clause", "hiwf", r"^Whenever a non-allied player.s action causes Doubt, (reduce it by \d+, then perform (?:Endorsed )?Send (?:Missionaries|Disciples)) targeting them$"),
     "doubt_target_minus":  ("clause", "hiwf", r"^Doubt from (?:(\w+) )?actions targeting you is reduced by (\d+)"),
     "cunning_extra_doubt": ("clause", "hiwf", r"^(?:All )?(Endorsed )?Cunning (?:actions|envoys) give an additional \**Doubt \+?(\d+)\** to Target"),
     # Charnel House: realm-wide, its Doubt rider applies to every player a Piety action gives Doubt. Plague Pit: its Immune Wavering Devotion is owner-only.
@@ -71,6 +74,8 @@ REG = {
     "extort_bonus":        ("clause", "hiwf", r"Whenever you Extort (\d+) or more, Gold \+(\d+)"),
     # Pardoner's Hall: each instance of Doubt m[1]+ another player gains (after first-Doubt reductions) pays Gold m[2]
     "doubt_gold":          ("clause", "hiwf", r"Whenever another player gains Doubt \+(\d+) or more, Gold \+(\d+)"),
+    # Inquisitorial Palace (trial, Dec 25 2026, designer): Gold m[1] for each other player an action or effect of its owner gives Doubt (what is left after reductions)
+    "doubt_gold_own":      ("clause", "hiwf", r"Whenever an action or effect of yours makes other players gain Doubt, Gold \+(\d+) per player"),
     # Rogue Network: every Cunning action (player or Bandit) that Passes Extorts m[1] more from its target
     "cunning_extort_more": ("clause", "hiwf", r"Whenever any player or Bandit performs a Cunning action, it Extorts (\d+) more from its target"),
     # Corsair Haven: non-Trade Partners who receive Trade Income gain Doubt m[1]
@@ -104,6 +109,7 @@ REG = {
     # ---- Intrigue / Tally Phase effects (RULES: Envoy Phase steps 3 and 5); kind s = Domain Standing text ----
     "colossus_self":       ("clause", "hiwf", r"(?:In the )?Intrigue Phase[,:] you may support your own (Personal )?(\w+) Envoys"),
     "intrigue_silence":    ("clause", "s", r"(?:In the )?Intrigue Phase[,:] target an Envoy and a player with a lower (\w+) value"),
+    "envoy_auth_plus":     ("clause", "s", r"(?:In the )?Intrigue Phase[,:] Authority \+(\d+) on one of your (\w+) Envoys"),
     "tally_support":       ("clause", "s", r"(?:In the )?Tally Phase[,:] you may Support one of your own (\w+) Envoys"),
     "tally_endorse":       ("clause", "hiwf", r"(?:In the )?Tally Phase[,:] you may Endorse one Envoy you sent"),
     "tally_votes":         ("clause", "hiwf", r"You vote in the Tally Phase"),
@@ -117,8 +123,9 @@ REG = {
     "muster_plus_each":    ("clause", "hiwf", r"Each of your Settlements gains Muster Limit\s*\+\s?(\d+)"),   # Garrison: every Settlement, Hamlets too
     "fall_twice":          ("clause", "hiwf", r"^Your Holdings' 'In Fall' Gold is collected twice$"),   # Manor House with NEW_ECON (Dec 23 2026)
     "muster_besieged":     ("clause", "hiwf", r"May Muster an Army in a Settlement under Siege|not affected by .Settlements being Besieged. restrictions"),
-    "siege_def_plus":      ("clause", "hiwf", r"^(?!.*While your Public Order).*?Siege Timer\s*\+\s?(\d+)"),
+    "siege_def_plus":      ("clause", "hiwfs", r"^(?!.*While your Public Order)(?!.*by players with lower).*?Siege Timer\s*\+\s?(\d+)"),
     "siege_def_po":        ("clause", "hiwf", r"While your Public Order is (-?\d+) or higher, Lay Siege actions targeting you have Siege Timer \+(\d+)"),
+    "siege_def_lower":     ("clause", "hiwf", r"Lay Siege actions targeting you by players with lower (Piety|Prowess|Cunning|Industry) have Siege Timer \+(\d+)"),   # Papal Palace trial (Dec 25 2026)
     "siege_att_minus":     ("clause", "hiwf", "Siege Timer\\s*[\\-−]\\s?(\\d+)"),
     "siege_ignore_walls":  ("clause", "hiwf", r"Siege Timers ignore ([\w &]+?) Walls"),
     "siege_winter":        ("clause", "hiwf", r"Sieges Increment in Winter|Siege Timers count down in Winter"),
@@ -175,6 +182,7 @@ REG = {
     "po_cap":              ("clause", "hiwf", r"Public Order can.t exceed (-?\d+)"),
     "po_floor":            ("clause", "hiwf", r"Public Order would ever be less than (-?\d+),? set it to (-?\d+)"),
     "immune_war_weariness":("clause", "hiwf", r"Immune War Weariness"),
+    "immune_po_band":     ("clause", "hiwfs", r"Immune (Shaken|Indecisive|Aimless|Impoverished|Rebellious)$"),   # one Public Order band: Grand Vizier (Dec 25 2026)
     "immune_state_of_alarm":("clause", "hiwfs", r"Immune State of Alarm"),   # Warlord (Established Prowess)
     "immune_mounting_panic":("clause", "hiwf", r"Immune Mounting Panic"),
     "no_capture_doubt":    ("clause", "hiwfs", r"You don.t gain Doubt from Capturing a Settlement"),   # Dec 24 2026: Imperial Palace (was Immune Imperial Overstretch)
@@ -213,6 +221,7 @@ REG = {
     "loan_default":        ("clause", "hiwf", r"^on Default:\s*(?:Perform |you may )?(.+)$"),
     "loan_once":           ("clause", "hiwf", r"(?:Once per (turn|Empire Phase)|In (Spring|Summer|Fall|Winter))[,:]? (?:you )?may loan money"),
     "tithe_lower":         ("clause", "hiwf", r"(?:In (?:Spring|Summer|Fall|Winter)[,:]\s*(?:you may perform )?)?Tithe (?:on )?each other player with lower ((?:Piety|Prowess|Cunning|Industry|Public Order)(?: or (?:Piety|Prowess|Cunning|Industry|Public Order))?)"),
+    "tithe_all":           ("clause", "hiwf", r"(?:In (?:Spring|Summer|Fall|Winter)[,:]\s*(?:you may perform )?)?Tithe (?:on )?each other player$"),   # Papal Palace, trial RENOWN_PAPAL_LINE (Dec 25 2026)
     "extort_half_trade":   ("clause", "hiwf", r"Extort half of Trade Income from players who (?:don.t trade with you|aren.t your Trade Partners)"),
     # m[1] gold, m[2] "non-allied " when only non-allies pay, m[3] the value compared (Treasury, a Domain, Public Order)
     "extort_lower_treasury":("clause", "hiwf", r"Each Empire Phase[,:]? Extort (\d+) from each (non-allied )?player with a lower (Treasury|Piety|Prowess|Cunning|Industry|Public Order)(?: value)?"),
@@ -227,6 +236,9 @@ REG = {
     "season_remove_camp":  ("clause", "hiwf", r"^In (Spring|Summer|Fall|Winter)[,:] you may remove one Bandit Camp, then gain Faith \+(\d+)$"),
     "camp_treasury_lost":  ("clause", "hiwf", r"^Its Treasury is lost$"),
     "empire_build":        ("clause", "hiwf", r"^Each Empire Phase[,:] you may perform an? (Build|Repair|Expand) action$"),   # Serfdom (Dec 24 2026): one more, beside the Era's
+    "empire_build_band":   ("clause", "hiwf", r"^Each Empire Phase[,:] [Ww]hile ([A-Z][a-z]+(?: [A-Z][a-z]+)?), you may perform an? (Build|Repair|Expand) action$"),   # Absolving Seminary (trial, Dec 26 2026): the same, while that Public Order band is active
+    # Syndicate Hub (trial RENOWN_ROOKERY, Dec 26 2026): Holdings its owner Razes (the action, or a Sack) take Repair Timer m[1]
+    "raze_repair":         ("clause", "hiwf", r"^The Repair Timer of Holdings you Raze is (\d+)$"),
     "season_action":       ("clause", "hiwf", r"^In (Spring|Summer|Fall|Winter)[,:] (?:you may )?perform (?:an? )?(?:(Endorsed|Passed) )?([A-Z][A-Za-z' ]*[a-z])$"),
     "ep_action":           ("clause", "hiwf", r"Each Empire Phase[,:] perform an? (?:(Endorsed|Passed) )?(Diplomacy|Prowess|Cunning|Piety|Industry) action"),
     "extort_target_faith": ("clause", "hiwf", r"Targets of Extort from (.+?) gain Faith \+(\d+)"),
@@ -253,6 +265,7 @@ REG = {
     "repair_timer":        ("all", "hiwM", "Repair Timer\\s*([+\\-−])\\s?(\\d+)"),
     "reach_plus":          ("text", "hMF", r"Reach\s*\+\s*(\d+)"),
     "reach_plus_rec":      ("json", "iw", r"Reach\s*\+\s*(\d+)"),
+    "reach_plus_standing": ("clause", "s", r"^Reach \+(\d+)$"),   # Grand Architect, Titan of Industry (Dec 25 2026)
     "garrison":            ("text", "i", r"Your Settlements gain Garrisons"),
     # March-Tower: in place of a Move, one of your Garrisons Battles a non-allied Army within its Settlement's Presence
     # Dec 19 2026 (designer): March-Tower: your Garrisons may Intercept (and Intercept Bandit Camps)
@@ -297,6 +310,9 @@ REG = {
     "cunning_act_faith":   ("clause", "hiwf", r"Whenever you perform a Cunning [Aa]ction, gain Faith \+(\d+)"),   # Smuggler's Nook (Dec 3 2026)
     "extort_reduce":       ("clause", "hiwf", r"Whenever you are the target of an Extort, reduce the Extort amount by (\d+)"),   # Forgotten Catacombs (Dec 3 2026)
     "convert_rising":      ("clause", "hiwf", r"You may Convert at Rising Piety"),
+    # Concordant Archlavra (trial RENOWN_ARCHLAVRA, Dec 25 2026): each time another player's Public Order falls to m[1] its owner may Extort m[2] (the target gains Faith +m[3]) or perform Convert on them
+    "fall_choice":         ("clause", "hiwf", r"^Whenever another player.s Public Order falls to (-\d+), you may choose one: Extort (\d+) from them and they gain Faith \+(\d+), or perform Convert targeting them$"),
+    "no_convert_doubt":    ("clause", "hiwfs", r"You don.t gain Doubt from Converting a Settlement"),
     "convert_immune":      ("clause", "hiwf", r"Immune Convert|Convert actions can.t target you"),
 }
 

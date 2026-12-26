@@ -546,7 +546,7 @@ function sfxLabel(f){const dm=f.dom&&f.dom!=="All"?f.dom:"";
   if(f.k==="bandit")return SCORE+" on Bandit actions targeting you";
   if(f.k==="pool")return "Influence "+({Rising:"per Rising Domain",Established:"per Established Standing",others:"per other player",war:"while At War",holdings:"per "+f.n+" Holdings"}[f.per]||f.per);
   if(f.k==="cap")return "Max Influence";
-  if(f.k==="oppUp")return "Your first Oppose each Envoy Phase increased by";
+  if(f.k==="oppUp")return "Your first Oppose "+(dm?"on "+(dm==="Industry"?"an ":"a ")+dm+" Envoy ":"")+"each Envoy Phase increased by";
   if(f.k==="jester")return (f.n===1?"1st":"2nd")+" Oppose on your Envoy reduced by";
   return f.k;}
 function settFx(occ,have,craft,tc){const acc={},net={},txt={};
@@ -589,7 +589,7 @@ function renderPursuitBoard(earned,craft,tc,hideCombat,have){
     sel.appendChild(o);});
   const addB=document.createElement("button");addB.textContent="+ settlement";
   addB.onclick=()=>{
-    const id=nextId(S.settlements);sid=id+1;const ns={id,tier:sel.value};if(gameStarted()){const t=settBuildTime(sel.value);if(t>0)ns.bt=t;}S.settlements.push(ns);activeSid=id;autoFill();save();render();if(gameStarted()){const bn=buildNote(settBaseTime(sel.value));if(bn)flash(sel.value+bn);}};
+    const id=nextId(S.settlements);sid=id+1;const ns={id,tier:sel.value};if(gameStarted()){const t=settBuildTime(sel.value),o=playerOfBoard(S);if(t>0)ns.bt=t;if(o)ns.stl=String(o.id);}S.settlements.push(ns);activeSid=id;autoFill();save();render();if(gameStarted()){const bn=buildNote(settBaseTime(sel.value));if(bn)flash(sel.value+bn);}};
   tb.appendChild(sel);tb.appendChild(addB);
   const exAll=document.createElement("button");exAll.textContent="expand all";exAll.dataset.nav="1";
   exAll.onclick=()=>{S.expanded=S.placed.map(p=>p.id);save();render();};
@@ -1712,7 +1712,7 @@ function calcMetrics(have,earned,tc){
    if(me)S.placed.forEach(q=>{if(!pActive(q))return;efxOf("h:"+q.name,"faith_army_inside").forEach(m=>{const st=settById(me,q.sid);
      if(st)faith+=(+m[1])*armiesInside(me,st).filter(x=>sameP(x.p,me)&&(+x.a.count||0)>0).length;});});
    srcMatch(S,"gold_per_craft").forEach(x=>{const sm=/\bIn (Spring|Summer|Fall|Winter)\b/i.exec(x.m[0]);cpg.push([+x.m[1],sm&&seasonAdd[sm[1]]!=null?sm[1]:null]);});   // Dec 20 2026: "In Spring: Gold +100 per Craft" (Crossroads Market) pays in its Season
-   if(pid)D.players.forEach(q=>{if(String(q.id)===pid||!effPair(pid,q.id).trade)return;
+   if(pid)D.players.forEach(q=>{if(String(q.id)===pid||!tradeOpen(pid,q.id))return;
      srcMatch(q.board,"partner_craft").forEach(x=>{craft+=+x.m[1];});});
    cpg.forEach(([v,sea])=>{if(sea)seasonAdd[sea]+=v*craft;else scale+=v*craft;});
    srcMatch(S,"gold_per_treasury").forEach(x=>{if(!(+x.m[2]>0))return;const v=Math.floor(Math.max(0,+S.treasury||0)/+x.m[2])*+x.m[1],sm=/\bIn (Spring|Summer|Fall|Winter)\b/i.exec(x.m[0]);if(sm&&seasonAdd[sm[1]]!=null)seasonAdd[sm[1]]+=v;else scale+=v;});   // Esteemed Bank: per N in the Treasury; "In <Season>:" pays in that Season
@@ -1731,6 +1731,7 @@ function calcMetrics(have,earned,tc){
      {let cut0=reduce;if(k&&out&&!prov.has(k))cut0+=out;if(k&&home&&(S.settlements||[]).some(s=>settHex(me,s)===k))cut0+=home;if((+a.count||0)>0)supplySurplus.push(Math.max(0,cut0-(DATA.seasonEcon?wc:c)));}
      if(k&&free&&prov.has(k))return;                                                   // pays nothing inside the Province
      if(sfree&&me&&armySieging(me,a))return;                                        // Dec 15 2026 (designer): Siege Camp, "Armies do not pay Supply while laying Siege"
+     if(DATA.seasonEcon&&DATA.seasonEcon.pillage_no_supply&&me&&a.pillage&&!pillageCheck(me,a))return;   // Dec 25 2026 (designer), trial: "While it Pillages, the Army pays no Supply"
      let cut=reduce;if(k&&out&&!prov.has(k))cut+=out;if(k&&home&&(S.settlements||[]).some(s=>settHex(me,s)===k))cut+=home;
      netArmy+=Math.max(0,c-cut);winterArmy+=Math.max(0,wc-cut);if(cut>c)unusedReduce+=cut-c;});}
   const duesCut=Math.max(0,Math.min(dues,infraUp+pursUp));   // never below 0
@@ -1816,7 +1817,7 @@ function tradeRaw(b,season){const sea=season||curSeason(),out={total:0,lines:[]}
     gateFor=(p,g)=>{if(sameP(g,p))return true;const y=effPair(p.id,g.id);return !!y.trade||(!!facHit(g.board,"trade_gate")[1]&&!!y.war);},
     gateOK=p=>gates.every(g=>gateFor(p,g));
   if(!gateOK(me)){const miss=gates.filter(g=>!gateFor(me,g));out.lines.push("no trade: no Trade Agreement with "+miss.map(g=>g.name+" ("+g.board.faction+")").join(", "));return out;}
-  D.players.forEach(q=>{if(sameP(q,me))return;const x=effPair(me.id,q.id);if(x.household||!x.trade||x.war)return;if(!gateOK(q))return;
+  D.players.forEach(q=>{if(sameP(q,me))return;const x=effPair(me.id,q.id);if(x.household||!x.trade||x.war)return;if(!tradeOpen(me.id,q.id)){out.lines.push(q.name+": no trade route");return;}if(!gateOK(q))return;
     if(!E&&!(sameP(h,me)||sameP(h,q)))return;if(!hasRoad(me.id)||!hasRoad(q.id))return;
     let g=E?Math.round(rate*((boardMetrics(me.board).craft||0)+(boardMetrics(q.board).craft||0))):rate*(boardMetrics(h.board).craft||0);
     {const rp=srcMatch(q.board,"trade_rate_partner")[0],rr=rp&&srcMatch(q.board,"trade_rate")[0];if(rr&&+rr.m[2]>0)g=Math.round(g*(+rr.m[1])/(+rr.m[2]));}   // Dec 20 2026: The Center of Commerce: its holder's Trade Partners collect its rate on their Agreement with it
@@ -1928,7 +1929,10 @@ function poCurKey(v){const L=Object.keys(PO).map(Number).filter(k=>v<0?(k<=0&&k>
 function poBandName(v){const k=poCurKey(v);return k!=null?POB(k):null;}
 // Public Order is cumulative in both directions: at +4 bands 1..4 are all active; at −3 bands −1..−3 are all active.
 function poActiveKeys(v,b){if(b&&poImmune(b))return [];
-  return Object.keys(PO).map(Number).filter(k=>v>0?(k>=1&&k<=v):v<0?(k<=-1&&k>=v):k===0).sort((a,b)=>Math.abs(a)-Math.abs(b));}
+  const im=b&&v<0?poBandImmune(b):[];
+  return Object.keys(PO).map(Number).filter(k=>v>0?(k>=1&&k<=v):v<0?(k<=-1&&k>=v)&&!im.includes(POB(k)[0]):k===0).sort((a,b)=>Math.abs(a)-Math.abs(b));}
+// "Immune <Band>": the one Public Order band that doesn't touch b (Dec 25 2026)
+function poBandImmune(b){return anyMatch(b,"immune_po_band").map(x=>x.m[1]);}
 function poActiveEffects(v,b){const dbl=poDoubled();return poActiveKeys(v,b).map(k=>POB(k)).filter(x=>x&&!/^no effect$/i.test(x[1]))
   .map(x=>dbl[x[0]]?[x[0],x[1]+" ×2 ("+dbl[x[0]]+")"]:x);}
 // Holdings that change Public Order effects: "No longer affected by all Public Order effects" (this board) and

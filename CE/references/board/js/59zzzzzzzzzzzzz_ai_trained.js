@@ -14,6 +14,8 @@ const AI_TW_SPACE={
   pStep:{s:0.3},pKeep:{s:0.1},pStick:{s:0.5},pSov:{s:0.4},pStand:{s:0.5},pRace:{s:0.5},pChains:{s:0.35},pDecay:{s:0.12},
   // each Domain's Standings on their own, on top of pStand (Dec 23 2026: Established Prowess is where Parry comes from)
   pStInd:{s:0.4},pStPro:{s:0.4},pStPie:{s:0.4},pStCun:{s:0.4},
+  // the same with Standings priced from their rules text (59u, Dec 26 2026); the four above were learned against the old numbers and don't count there
+  wInd:{s:0.5},wPro:{s:0.5},wCun:{s:0.5},wPie:{s:0.5},
   // what things are worth in gold
   vInfl:{s:0.5},vPO:{s:0.5},vAuth:{s:0.5},vBuild:{s:0.5},vFx:{s:0.4},
   // priorities (AI_PRIORITIES)
