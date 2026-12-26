@@ -1,6 +1,6 @@
 # REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`)
 
-Generated 2026-12-26 · data VERSION `0.5.1.2` · HEAD `a9a02d40 2026-12-26`
+Generated 2026-12-26 · data VERSION `0.5.1.2` · HEAD `931215b3 2026-12-26`
 
 Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to the repo root.
 
@@ -20,18 +20,15 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
       report/  (4 files)
     Tasks/  (22 files)
     ask-the-bot/  (3 files)
-    built/  (0 files)
-    lab_out/  (4612 files, generated/assets — not indexed)
+    lab_out/  (1293 files, generated/assets — not indexed)
     mapgen/  (21 files)
       maps/  (20 files)
     outputs/  (370 files, generated/assets — not indexed)
-    references/  (111 files)
+    references/  (110 files)
       board/  (4 files)
         js/  (83 files)
       cards/  (3 files)
       fonts/  (22 files, generated/assets — not indexed)
-      games/  (16 files)
-      games_seasons/  (2 files)
       holding_editor/  (1 files)
       wiki/  (1 files)
     worldbuilding/  (19 files)
@@ -101,7 +98,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\MONUMENT_PATHS_DEC21.md` | 495 | Monument paths — worksheet for cutting one step (Dec 21 2026) |
 | `CE\PLAYSTYLE_REVIEW.md` | 105 | Playstyle reference — fit review (SIMPLE build, 2026-10-30) |
 | `CE\PRONOUN_WORDING_AUDIT.md` | 85 | "You / this player / the target" wording audit |
-| `CE\REPO_MAP.md` | 1881 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
+| `CE\REPO_MAP.md` | 1731 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
 | `CE\RULES_AUDIT.md` | 130 | Rules audit — RULES_push_simple.md (Nov 18) |
 | `CE\RULES_push.md` | 649 | Renown |
 | `CE\RULES_push_simple.md` | 796 | Renown |
@@ -296,8 +293,8 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\gen_layout_roots.py` | 136 | gen_layout_roots.py — SIMPLE: one chart per root Holding (no chain parent) with everything built from it. |
 | `CE\references\gen_settlement_board.py` | 1333 | gen_settlement_board.py  --  Renown settlement-board emulator generator. |
 | `CE\references\generate_cards.py` | 93 | generate_cards.py — one entry point for ALL card generation, driven entirely |
-| `CE\references\holding_editor.html` | — | generated HTML (425 KB) |
-| `CE\references\holding_editor_boardgame.html` | — | generated HTML (208 KB) |
+| `CE\references\holding_editor.html` | — | generated HTML (426 KB) |
+| `CE\references\holding_editor_boardgame.html` | — | generated HTML (209 KB) |
 | `CE\references\holding_tree_sheet.py` | 255 | holding_tree_sheet.py - the settlement board's Reference > Holding tree, for print (landscape Letter): one chart per root |
 | `CE\references\icon_mockup.py` | 162 | icon_mockup.py - MOCK-UP (Dec 5 2026): pixel icons for card text ("Gold +1000" -> 1000 + coin), Domain crests with |
 | `CE\references\info_mockups.html` | — | generated HTML (686 KB) |
@@ -336,8 +333,8 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\rule_numbers.py` | 294 | rule_numbers.py — MTG-style rule numbers for the rules markdown, computed at render time. |
 | `CE\references\rules_extract.py` | 109 | rules_extract.py — read step lists and paragraphs out of RULES_push_simple.md for the printed aids |
 | `CE\references\server.py` | 730 | Renown settlement-board server  —  stdlib only, no pip installs. |
-| `CE\references\settlement_board.html` | — | generated HTML (6177 KB) |
-| `CE\references\settlement_board_boardgame.html` | — | generated HTML (5670 KB) |
+| `CE\references\settlement_board.html` | — | generated HTML (7813 KB) |
+| `CE\references\settlement_board_boardgame.html` | — | generated HTML (5681 KB) |
 | `CE\references\settlement_mats.py` | 303 | settlement_mats.py - modular ward mats. One Settlement mat (Village -> City, 3 |
 | `CE\references\spec_tree_sheet.py` | 1184 | Renown — Specialization Tree renderer. |
 | `CE\references\stack_cards.py` | 211 | stack_cards.py - MOCK-UP (Dec 22 2026): one poker-size card (63 x 88 mm) per Holding, made to be stacked in a Ward: each new |
@@ -997,7 +994,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `DECLINE_YEAR` | 3955 | int | 9 |
 | `DECLINE_TABLE` | 3956 | dict | 10 |
 | `DECLINE_START` | 3969 | int | 1 |
-| `EDICT_UNIQUE` | 3972 | bool | False |
+| `EDICT_UNIQUE` | 3972 | bool | True |
 | `EDICT_UNIQUE_RULE` | 3977 | str | "If two or more players complete the sam |
 | `IMPERIUM_PCT` | 3997 | int | 50 |
 | `MASTERMIND_TOKENS` | 4000 | int | 10 |
@@ -1131,7 +1128,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `VERSION` | 66 | str | '0.5.1.2' |
 | `DRAFT_NOTE` | 69 | str | 'Alpha draft: work in progress, subject  |
 | `BLUNDER_THR` | 102 | int | 10 |
-| `DICE_PROVENANCE` | 103 | str | 'd10 / Focused 8+ / Parry 8+ / Recover 8 |
+| `DICE_PROVENANCE` | 103 | str | 'd10 / Focused 10+ / Parry 8+ / Recover  |
 | `INSOLVENCY_WIPES_DEBT` | 106 | bool | False |
 | `CONQUEST_DOUBT` | 107 | int | 5 |
 | `CONQUEST_ATTACKER_DOUBT` | 108 | int | 5 |
@@ -1261,7 +1258,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `RESERVE_MAX` | 372 | int | 5 |
 | `MORALE_DICE_MAX` | 373 | int | 5 |
 | `ENDURANCE_REGAIN` | 374 | int | 1 |
-| `FLORENTINE_PARRY` | 379 | int | 8 |
+| `FLORENTINE_PARRY` | 379 | int | 10 |
 | `RETINUES` | 382 | dict | 5 |
 | `WEAPONS` | 391 | dict | 11 |
 | `WEAPON_2H_PROFILES` | 407 | dict | 0 |
@@ -1497,7 +1494,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `DECLINE_YEAR` | 3453 | NoneType |  |
 | `DECLINE_TABLE` | 3454 | dict | 10 |
 | `DECLINE_START` | 3467 | int | 1 |
-| `EDICT_UNIQUE` | 3470 | bool | False |
+| `EDICT_UNIQUE` | 3470 | bool | True |
 | `EDICT_UNIQUE_RULE` | 3475 | str | "If two or more players complete the sam |
 | `IMPERIUM_PCT` | 3495 | int | 50 |
 | `MASTERMIND_TOKENS` | 3498 | int | 10 |
