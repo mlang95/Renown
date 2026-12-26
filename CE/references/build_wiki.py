@@ -744,6 +744,7 @@ h2.wl-group{margin-top:1.6em}.wl-type,.mut{color:var(--mut)}h4.wl-label{margin-t
  table.pursuits:not(.keep) thead{display:none}table.pursuits:not(.keep){border:0;background:none}table.pursuits:not(.keep) tr{display:block;margin:0 0 10px;padding:8px 13px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}table.pursuits:not(.keep) tr[hidden]{display:none}
  table.pursuits:not(.keep) td{display:block;padding:3px 0;border:0;font-size:15.5px}table.pursuits:not(.keep) td:first-child{font-size:17px;font-weight:600}table.pursuits:not(.keep) td[data-l]:not(:first-child)::before{content:attr(data-l) ": ";color:var(--mut)}
  .filters{position:static}.acts{grid-template-columns:1fr}.steps{flex-direction:column;align-items:flex-start}.steps b{transform:rotate(90deg);margin-left:12px}.mapframe{height:calc(100vh - 130px)}}
+@media(max-width:560px){header{height:92px;flex-wrap:wrap;align-content:center;gap:8px 10px}#q{order:1;flex:1 0 100%}.gamesw{margin-left:auto}.wrap{margin-top:92px}nav{inset:92px 0 0 0}#results,.letters{top:92px}html{scroll-padding-top:104px}}      /* phones: the search box gets its own row */
 @media print{.gamesw,header,nav,.toc,.prevnext,.filters,.boardlink{display:none!important}.wrap{margin:0}body{background:#fff}}
 """)
 
