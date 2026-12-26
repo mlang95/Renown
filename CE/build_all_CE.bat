@@ -446,7 +446,7 @@ if errorlevel 1 (
   goto end
 )
 popd
-if "%OUTPUTS%"=="1" robocopy "%LAB_DIR%\wiki" "%OUTPUTS_DIR%\Wiki" /MIR /NFL /NDL /NJH /NJS >nul
+if "%OUTPUTS%"=="1" if /i "%CHANNEL%"=="dev" robocopy "%LAB_DIR%\wiki" "%OUTPUTS_DIR%\Wiki" /MIR /NFL /NDL /NJH /NJS >nul
 if "%PUSH_WIKI%"=="0" ( echo   Built wiki - wiki push skipped. & goto pushrepo )
 if "%WIKI_REPO%"=="" ( echo   WIKI_REPO not set - wiki push skipped. & goto pushrepo )
 if not exist "%WIKI_REPO%\.git" ( echo   WIKI_REPO is not a git repo - wiki push skipped. & goto pushrepo )
