@@ -431,7 +431,7 @@ function settEcon(p,s){return withBoard(p.board,()=>{const have=new Set(Object.k
   const gold=(a.gold||0)+seas,winter=sea==="Winter",SE=seasonEcon();
   return {gold:a.gold||0,seas,sea,hUp,upRed:a.upkeep||0,craft:a.craft||0,infl:a.influence||0,faith:a.faith||0,doubt:a.doubt||0,tax,dest,mons,occ:occ.length,
     net:(SE?(sea===SE.holding_season?(a.gold||0):0)+seas-(sea===SE.bill_season?occ.reduce((t,q)=>t+winterHoldUp(q),0)+settUp(s):0):gold-hUp)+(winter&&!dest?tax:0),pillageBase:gold};});}
-// ---- Pillage (Prowess action): a.pillage={tp,sid}; Extort the Settlement's Holding income each Empire Phase (no Winter tax) ----
+// ---- Pillage (Prowess action): a.pillage={tp,sid}; Extort the Settlement's Holding Income each Empire Phase (no Winter tax) ----
 // war, or a "May Pillage while not At War" Heritage against a non-allied player
 function pillageOK(p,q){const x=effPair(p.id,q.id);if(x.war)return true;return srcHas(p.board,"pillage_peace")&&!x.household&&!sameAlliance(String(p.id),String(q.id));}
 function pillageCheck(p,a){const pl=a.pillage;if(!pl)return null;const q=pById(pl.tp),s=q&&settById(q,pl.sid);
@@ -443,7 +443,7 @@ function pillageTargets(p,a){const ak=armyHex(p,a);if(!ak)return [];const out=[]
     if(sk&&!siegeOn(q.id,s.id)&&hexDist(hk(ak),hk(sk))<=settReach(q,s))out.push({q,s});});});return out;}
 // The Pillage action's choices (RULES: "Move one of your Armies up to its Speed in Territories, ending within Reach of an at-war
 // player's Settlement…"): each Army of o and each Settlement of q it can Pillage — from where it stands, or after a Move (h = the
-// cheapest destination within Reach). v = "aid|sid" or "aid|sid|h"; richest Holding income first, then no Move, then the shortest
+// cheapest destination within Reach). v = "aid|sid" or "aid|sid|h"; richest Holding Income first, then no Move, then the shortest
 function pillageOpts(o,q,armies){if(!o||!q||!pillageOK(o,q))return [];const out=[];
   (armies||o.board.armies||[]).forEach(a=>{if(!((+a.count||0)>0)||a.pillage||armyHeld(o,a))return;const k=armyHex(o,a);if(!k)return;
     const here=new Set(pillageTargets(o,a).filter(t=>sameP(t.q,q)).map(t=>String(t.s.id)));let R=null;
@@ -453,7 +453,7 @@ function pillageOpts(o,q,armies){if(!o||!q||!pillageOK(o,q))return [];const out=
       Object.keys((R&&R.dest)||{}).forEach(h=>{const d=R.dest[h];if(d.engage||d.enter||hexDist(hk(h),c)>reach)return;if(!best||d.cost<best.cost)best={h,cost:d.cost};});
       if(best)out.push({v:a.id+"|"+s.id+"|"+best.h,label:(a.label||("Army "+a.id))+" → "+nm+" (move to "+best.h+")",amt,cost:best.cost+1});});});
   return out.sort((x,y)=>y.amt-x.amt||x.cost-y.cost);}
-// Seasonal economy: a Bandit Army's Pillage takes the Settlement's Holding income in pillage_season only; a player's in every
+// Seasonal economy: a Bandit Army's Pillage takes the Settlement's Holding Income in pillage_season only; a player's in every
 // pillage_seasons_player Season (Dec 5 2026, designer: was Summer only). The Pillage holds in the other Seasons
 function pillageMult(player){const E=seasonEcon();if(!E)return 1;const S=player&&E.pillage_seasons_player?E.pillage_seasons_player:[E.pillage_season];return S.includes(curSeason())?1:0;}
 function runPillage(){const out=[],seen=new Set(),pmP=pillageMult(true),live=[];D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{if(!a.pillage)return;
@@ -467,7 +467,7 @@ function runPillage(){const out=[],seen=new Set(),pmP=pillageMult(true),live=[];
   out.push(p.name+" pillages "+nm+" ("+q.name+"): extort "+t.toLocaleString()+(t<amt?" (of "+amt.toLocaleString()+")":""));
   // Dec 19 2026 (designer): "While it Pillages, the Army gains Strained" (Pillage action text)
   if(!immuneStrainIn(p,a)){a.strained=true;}});
-  // Bandit Armies Pillaging (BANDIT_BEHAVIOR): the same Holding income of the Settlement, into the camp's Treasury
+  // Bandit Armies Pillaging (BANDIT_BEHAVIOR): the same Holding Income of the Settlement, into the camp's Treasury
   const M=mapState(),pm=pillageMult(false);Object.keys(M.camps).forEach(k=>{const cp=M.camps[k];if(!cp.pillage)return;const q=pById(cp.pillage.tp),s=q&&settById(q,cp.pillage.sid),sk=s&&settHex(q,s);
     if(!sk||hexDist(hk(k),hk(sk))>1){delete cp.pillage;return;}const key=q.id+":"+s.id;if(seen.has(key))return;seen.add(key);
     if(!pm)return;const nm=s.name||s.tier,amt=Math.max(0,Math.floor(settEcon(q,s).pillageBase*pm)),t=extortGold({b:q.board},{camp:cp},amt,"Bandit Pillage of "+nm);
@@ -1217,7 +1217,7 @@ function banditAct(k){const M=mapState(),cp=M.camps[k],B=BST(),F=BAN.faces||10,r
   if(act==="Raze"){const pool=razeHoldings(tgt.p).filter(r=>r.k==="h"&&r.x.sid===tgt.s.id).map(r=>r.x),q=pool[Math.floor(Math.random()*pool.length)],rt=((DATA.timers||{})["Repair Timer"]||{}).default||2;
     q.dmg=rt;delete q.rep;q.dmgBy=dmgMark({camp:k});fx+="Bandits raze "+tgt.p.name+"'s "+q.name+" (Damaged: inactive until Repaired)";}
   else if(act==="Destabilize"){B.dest[tgt.p.id+":"+tgt.s.id]={camp:k};fx+="next Winter: "+(tgt.s.name||tgt.s.tier)+"'s tax → camp";}
-  else if(act==="Intercept Caravan"){B.ic[tgt.p.id]={camp:k};fx+="next turn "+tgt.p.name+" is Host: trade income → camp";}
+  else if(act==="Intercept Caravan"){B.ic[tgt.p.id]={camp:k};fx+="next turn "+tgt.p.name+" is Host: Trade Income → camp";}
   else if(act==="Sabotage"){mapState().cells[tgt.k].blocked=true;mapState().cells[tgt.k].blockedT=tTurn();fx+=tgt.p.name+"'s "+(tgt.a?(tgt.a.label||"Army "+tgt.a.id):"Army")+" @ "+tgt.k+" gains Blocked";}
   else if(act==="Foster Rebellion"){B.foster.push({pid:String(tgt.p.id)});fx+="next Bandit Mechanics: 10-Retinue camp in "+tgt.p.name+"'s Outlaw Country";}
   // Passed: Extort CUNNING_EXTORT, as a player's Cunning action does (Dec 5 2026, designer; was Endorsed only); Endorsed: the action's
@@ -1283,7 +1283,7 @@ function runBanditMechanics(){if(!banOpt("bandits")){uprisingCheck();return;}   
   if(full)banditMoves();}
 // ---- Bandit Army Move (BANDIT_BEHAVIOR "Army Behavior"), after the mechanics: Battle (a player Army in range) >
 // Pillage the richest player Settlement it can reach by a direct route (this Move, else March along that route toward it) >
-// March toward the richest player Settlement, stopping short of Presence. Richest = most Holding income (what Pillage
+// March toward the richest player Settlement, stopping short of Presence. Richest = most Holding Income (what Pillage
 // Extorts). Direct route: one that Presence doesn't make longer — it slips between Presence, never goes around it.
 // Ties: random (the Host may redo it).
 function banditSpeed(cp){armBandits(cp);const a=banditArmy(cp),base=+((EQ.retinues[a.retinue||BANDIT_DEFAULT_RETINUE]||{}).speed)||0;
@@ -1389,7 +1389,7 @@ function banditMoves(){const M=mapState();if(!M.grid)return;
     if(keepPillage())return;
     // Pillage (in place of Lay Siege): the richest Settlement it can reach by a direct route at all — the cheapest way to a hex
     // beside it costs no more than with no Presence on the map (its own Presence is passed, as for Lay Siege). In range this
-    // Move: end beside it; each Empire Phase it Extorts that Settlement's Holding income. Otherwise it Marches along that route.
+    // Move: end beside it; each Empire Phase it Extorts that Settlement's Holding Income. Otherwise it Marches along that route.
     const fAll=banditRun(k0,Infinity,[],-1);
     const directOf=tk=>{const G=new Set(AU.map((o,i)=>o.grp===tk?i:-1).filter(i=>i>=0)),li=G.size?G:-1,R=banditRun(k0,Infinity,AU,li),out=[];
       if(hexDist(hk(k0),hk(tk))===1)out.push({end:k0,cost:0});
@@ -1434,8 +1434,8 @@ function banditSkims(){const B=BST(),out=[],w=curSeason()==="Winter";
   // no Trade Income that turn → Extort INTERCEPT_EXTORT_PER_CRAFT × the target's Craft instead
   const E=seasonEcon(),hp=hostP(),icT=E?(curSeason()===E.trade_season?D.players.filter(q=>B.ic[q.id]):[]):(hp&&B.ic[hp.id]?[hp]:[]);   // seasonal: every intercepted player, in trade_season
   icT.forEach(h=>{const t=tradeRaw(h.board),pc=+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT)||0,cr=boardMetrics(h.board).craft||0;
-    out.push(t.total||!pc?{kind:"ic",key:String(h.id),camp:B.ic[h.id].camp,by:B.ic[h.id].by,p:h,amt:t.total,what:"trade income"}
-      :{kind:"ic",ext:true,key:String(h.id),camp:B.ic[h.id].camp,by:B.ic[h.id].by,p:h,amt:pc*cr,what:"no trade income · Extort "+pc+" × Craft "+cr});});
+    out.push(t.total||!pc?{kind:"ic",key:String(h.id),camp:B.ic[h.id].camp,by:B.ic[h.id].by,p:h,amt:t.total,what:"Trade Income"}
+      :{kind:"ic",ext:true,key:String(h.id),camp:B.ic[h.id].camp,by:B.ic[h.id].by,p:h,amt:pc*cr,what:"no Trade Income · Extort "+pc+" × Craft "+cr});});
   return out;}
 // "Each Empire Phase, Extort the whole Treasury of every Bandit Camp in your Reach" (Outlaw Rookery), in the
 // Extort step after Pillage and the diverted gold; a camp whose Army is out keeps its Treasury at home, so it counts

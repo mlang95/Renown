@@ -918,7 +918,7 @@ function culSelectHTML(b){const by={};Object.keys(CUL).forEach(n=>{const t=CUL[n
   const cur=(b&&b.culture&&CUL[b.culture])?b.culture:"";
   const st=cur?' style="background-image:'+domStripe(CUL[cur].domains)+';background-size:100% 3px;background-repeat:no-repeat;background-position:top"':'';
   return '<select id="culSel" class="facsel"'+st+' title="'+esc(cur?cur+" · "+CUL[cur].domains.join(" / ")+" — ":"")+'culture — focuses the Holding catalog and tree; no game effect"><option value="">'+esc(CUL_SELF)+'</option>'+
-    Object.keys(by).map(t=>'<optgroup label="'+esc(t)+'">'+by[t].map(n=>'<option value="'+esc(n)+'"'+(n===cur?' selected':'')+'>'+esc(n)+(CUL[n].archetype?' · '+esc(CUL[n].archetype):'')+'</option>').join("")+'</optgroup>').join("")+'</select>';}
+    Object.keys(by).map(t=>'<optgroup label="'+esc(t)+'">'+by[t].map(n=>'<option value="'+esc(n)+'"'+(n===cur?' selected':'')+'>'+esc(n)+(CUL[n].arch?' · '+esc(CUL[n].arch):'')+'</option>').join("")+'</optgroup>').join("")+'</select>';}
 // a culture's Domain colours as equal bands, left to right (the culture selector's top edge)
 function domStripe(ds){ds=(ds||[]).filter(d=>DOMC[d]);if(!ds.length)return "none";const w=100/ds.length;
   return "linear-gradient(90deg,"+ds.map((d,i)=>DOMC[d]+" "+(i*w).toFixed(2)+"% "+((i+1)*w).toFixed(2)+"%").join(",")+")";}
@@ -1770,7 +1770,7 @@ function computeTotals(have,earned,tc){
   window._net=net0;
   renderInfluence();renderPOMods();renderMiniStand();
 }
-// Winter tax (rules: "gain tax income equal to your Settlements' tiers, adjusted by any modifiers"):
+// Winter tax (rules: "gain Tax Income equal to your Settlements' tiers, adjusted by any modifiers"):
 // SETTLEMENTS[tier].tax_income for each Settlement, plus every Tax +X / Tax -X (keyword, Dec 4 2026): the Public Order band at the
 // board's PO level and active Holdings / Infrastructure / Wonders (tax_plus). Applied to each Settlement that pays tax; never below 0.
 function poTaxMod(v,b){let mod=0;const src=[],dbl=poDoubled();poActiveKeys(v||0,b).forEach(k=>{const e=POB(k),txt=Array.isArray(e)?e.join(" "):String(e||"");
@@ -1794,7 +1794,7 @@ function winterTax(b){const sets=b.settlements||[],pm=poTaxMod(b.po||0,b),tp=tax
 function occupyTaxOnly(b){return !!hitOf("F:"+((b||{}).faction||""),"occupy_tax");}
 function settInside(b,s){return (b.armies||[]).some(a=>String(a.sid)===String(s.id));}
 function settTax(b,s){if(settUnbuilt(s))return 0;const t=(((DATA.settlements||{})[s.tier]||{}).tax_income)||0;if(occupyTaxOnly(b)&&!settInside(b,s))return 0;return t?t+Math.max(-t,poTaxMod(b.po||0,b).mod+taxPlus(b).mod):0;}
-// Trade income (rules): for each active Trade Agreement, both players gain income_per_craft × the Host's Craft X —
+// Trade Income (rules): for each active Trade Agreement, both players gain income_per_craft × the Host's Craft X —
 // only on turns when one of the two is the Host; both need active Dirt Roads (or a Can Trade effect); none in TRADE_RULES.no_trade_season (Spring).
 function tradeIncome(b,season){return tradeOwn(b,season);}   // Dec 2 2026: no Vassal split (the Suzerain Extorts in Spring instead: negPayments)
 function tradeOwn(b,season){const sea=season||curSeason(),out=tradeRaw(b,sea),me=D.players.find(p=>p.board===b);if(!me)return out;
@@ -1829,7 +1829,7 @@ function goldBreak(b,season){return withBoard(b,()=>{const have=new Set(Object.k
   Object.keys(PC).forEach(n=>{const r=R[n]||{},g=gAt(r.innate,PC[n])+(ce.earned[n]&&r.mastery_raw?gAt(r.mastery,PC[n]):0);if(g){inc.push([n,g]);it+=g;}});
   Object.keys(S.infra||{}).filter(infraOn).forEach(n=>{const g=gAt(INFRA[n].atoms,1);if(g){inc.push([n,g]);it+=g;}});
   Object.keys(S.wonders||{}).filter(infraOn).forEach(n=>{const g=gAt(WON[n].atoms,1);if(g){inc.push([n,g]);it+=g;}});
-  if(m.gold-it)inc.push(["Other",m.gold-it]);if(m.scale)inc.push(["Scaling gold",m.scale]);
+  if(m.gold-it)inc.push(["Other",m.gold-it]);if(m.scale)inc.push(["Variable gold",m.scale]);
   const E=seasonEcon();if(E){const k=sea===E.holding_season?1:0;inc.forEach(r=>{r[1]*=k;});for(let i=inc.length-1;i>=0;i--)if(!inc[i][1])inc.splice(i,1);}   // seasonal: Holding gold only in its Season
   const sa=((m.seasonAdd||{})[sea]||0)+seasonDblGold(S,sea),tx=sea==="Winter"?winterTax(S).total:0,tr=tradeIncome(S,sea).total;
   if(sa)inc.push([sea,sa]);if(tx)inc.push(["Winter tax",tx]);if(tr)inc.push(["Trade",tr]);

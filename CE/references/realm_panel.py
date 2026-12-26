@@ -128,8 +128,8 @@ def left(c, x):
     y -= 36 + 14
     # Eras
     y = head(c, "Eras", x, y)
-    rows = [("Armies", "armies"), *([] if getattr(rd, "ERA_REWORK", False) else [("Cities", "cities")]), ("Max Settlements", "max_settlements"), ("Influence / turn", "influence_per_turn"),
-            ("Envoys", "personal_envoys"), ("Actions per Envoy", "actions_per_envoy"), ("Unlocks", "unlocks")]
+    rows = [("Max Armies", "armies"), *([("Army cost", "army_cost")] if any("army_cost" in e for _, e in eras) else []), *([] if getattr(rd, "ERA_REWORK", False) else [("Max Cities", "cities")]), ("Max Settlements", "max_settlements"), ("Influence each turn", "influence_per_turn"),
+            ("Envoys each turn", "personal_envoys"), ("Actions per Envoy", "actions_per_envoy"), ("Unlocks", "unlocks")]
     acts = {e.get("empire_action") for _, e in eras}
     if len(acts) == 1 and None not in acts: rows.insert(len(rows) - 3, ("Each turn", "empire_action"))   # the same action in every Era: one wide cell
     lw = 78; cw = (W - lw) / len(eras); y -= 1
@@ -138,7 +138,7 @@ def left(c, x):
         c.setFillColor(WHITE); c.setFont(B, 9); c.drawCentredString(x + lw + (i + .5) * cw, y - 9.8, nm)
     y -= 13
     for lab, key in rows:
-        vals = [str(e.get(key, "") or ("0" if e.get(key) == 0 else "\u2014")) for _, e in eras]
+        vals = [f"{e[key]:,}" if isinstance(e.get(key), int) and e[key] else str(e.get(key, "") or ("0" if e.get(key) == 0 else "\u2014")) for _, e in eras]
         fs = 7.4 if key == "unlocks" else 9
         if key == "empire_action":
             text(c, f"**{lab}**", x + 2, y - 8.2, lw - 4, 8.4); text(c, f"**1 {vals[0]} action** each Empire Phase", x + lw, y - 8.8, W - lw, 9, center=True)
@@ -188,7 +188,7 @@ def steps(c):
     row = lambda h: [name(a) for a, _ in RX.steps(h)]
     H, y1, y2 = 36, EDGE + 36 + 13 + 36, EDGE + 36
     num = 0
-    for title, cells, x, y, col in (("Empire Phase", row("Empire Phase"), EDGE, y1, "#5f7360"), ("Season\u2019s phase", sea, EDGE, y2, "#8c6a1a"),
+    for title, cells, x, y, col in (("Empire Phase", row("Empire Phase"), EDGE, y1, "#5f7360"), ("Season Phase", sea, EDGE, y2, "#8c6a1a"),
                                     ("Envoy Phase", row("Envoy Phase"), HALF + JOIN, y1, "#5a4f72"), ("Rest Phase", row("Rest Phase"), HALF + JOIN, y2, "#6e3a34")):
         num += 1; c.setFont(B, 10); c.setFillColor(HexColor(col)); c.drawString(x, y + 3.5, f"{num}. {_D(title)}")
         cw = W / len(cells)

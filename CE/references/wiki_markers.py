@@ -5,14 +5,8 @@
 Tables are rebuilt from renown_data, mirroring the column shapes in docx_tables.py,
 so the wiki and the printed rulebook stay in sync from the one source of truth.
 
-Integration (build_wiki.py), three edits:
-    import wiki_markers as wm
-    # first line of md_to_html(md,current=None):
-    md = wm.preprocess_inline(md)
-    # inside the while loop, just after the heading branch:
-    _bh = wm.block_html(ln)
-    if _bh is not None:
-        close_all(); out.append(_bh); i += 1; continue
+Use: md = preprocess_inline(md) resolves the inline markers, then to_html(md, inline, head) turns the text into HTML. build_wiki.py and
+gen_settlement_board.py (the video game's Reference tab) both do this, so a rule looks the same in both.
 
 Cells are only escaped + **bold**/*em* here (no autolinking): build_wiki's own final
 autolink pass runs over the injected HTML and links terms exactly once.
@@ -64,7 +58,8 @@ def preprocess_inline(md):
     import rule_numbers as _rn
     md = _rn.resolve_plain(md)                                      # strip {{RULE:id}}, {{SEE:id}} -> "3.6 (Council Phase)"
     md = VERSION_RE.sub(VERSION, md)
-    md = VAL_RE.sub(lambda m: _resolve_val(m.group(1)), md)
+    md = re.sub(r"(?m)^>.*$", lambda m: VAL_RE.sub(lambda v: _resolve_val(v.group(1)), m.group(0)).replace("\n", "\n> "), md)      # a boxed example may run over several lines
+    md = VAL_RE.sub(lambda m: _resolve_val(m.group(1)), md)        # a step number from the data is plain text from here on
     md = TERM_RE.sub(lambda m: _term(m.group(1).strip()), md)      # {{TERM:x}} -> "**x** — definition"
     md = DEF_RE.sub(lambda m: _def(m.group(1).strip()), md)        # {{DEF:x}}  -> the GLOSSARY definition alone
     md = IDX_RE.sub("", md)                                         # {{IDX:x}}: print-index entry only
@@ -89,36 +84,46 @@ def _ul(items):
     return "<ul>" + "".join(f"<li>{_inline(x)}</li>" for x in items) + "</ul>"
 
 # ── {{TABLE:name}} ──
-# One source for every table: docx_tables.py builds it for print, and the wiki and the game's Reference tab read the same rows back
-# (_docx_table_fallback), so a value can't be right in one and wrong in another (Dec 24 2026: the hand-kept copies here had drifted).
+# One source for every table: docx_tables.py builds it for print, and the wiki and the video game's Reference tab read the same rows back
+# (_docx_table), so a value can't be right in one and wrong in another.
 
 def _render_actions(domain):
-    rows = []
+    """{{ACTIONS:Domain}}: one block per action, the same parts and words as the printed rulebook (docx_tables.action_parts)."""
+    import docx_tables as _dt
+    head, out = _dt.action_common_text(domain), []
+    if head: out.append(f"<p class='act-all'>{_inline(rd.display_text(head))}</p>")
     for n, a in rd.ACTIONS.items():
-        if a.get("domain") != domain:
-            continue
-        notes = a.get("notes", [])
-        eff = a.get("effect", "")
-        if notes:
-            eff = eff + " \u2014 " + "; ".join(notes)
-        rows.append([n, a.get("cost", "") or "\u2014", a.get("requires", "") or "\u2014",
-                     eff, a.get("endorsed", "") or "\u2014"])
-    return _htable(["Action", "Cost", "Requires", "Effect (if passes)", "Endorsed"], rows)
+        if a.get("domain") != domain: continue
+        body, lst = [], []
+        def flush():
+            if lst: body.append(_ul(lst)); lst.clear()
+        for kind, txt in _dt.action_parts(n):
+            txt = rd.display_text(txt)
+            if kind in ("step", "note"): lst.append(txt); continue
+            flush(); body.append(f"<p class='act-{kind}'>{_inline(txt)}</p>")
+        flush()
+        out.append(f"<section class='act' style='border-left:4px solid #{_dt.ACTION_COLOR.get(domain, ('', '999999'))[1]}' id='act-{re.sub('[^a-z0-9]+', '-', n.lower())}'><h4>{html.escape(rd.display(n))}</h4>{''.join(body)}</section>")
+    return "<div class='acts'>" + "".join(out) + "</div>"
 
-_LIST_SRC = {"ALLIANCE_RULES": lambda: getattr(rd, "ALLIANCE_RULES", [])}
+def _render_glossary(cat):
+    """{{GLOSSARY:All}}: every entry alphabetically by its printed name, with letter headings; another category as a table."""
+    import docx_tables as _dt
+    if cat != "All": return _ooxml_to_html(_dt.glossary_category(cat)) or ""
+    out, letter = [], None
+    for t, d in _dt.glossary_all():
+        c = next((q for q in t.upper() if q.isalnum()), ""); c = c if c.isalpha() else "0\u20139"
+        if c != letter:
+            if letter: out.append("</dl>")
+            letter = c; out.append(f"<h3 class='gl' id='gl-{c.lower()[0]}'>{c}</h3><dl class='gloss'>")
+        out.append(f"<dt>{_inline(t)}</dt><dd>{_inline(rd.leadin_wrap(rd.display_text(d)))}</dd>")
+    return "".join(out) + ("</dl>" if letter else "")
 
-BLOCK_MK = re.compile(r"^\s*\{\{(TABLE|ACTIONS|LIST|COLS|GLOSSARY|TOC|INDEX)(?::([^}]+))?\}\}\s*$")
+BLOCK_MK = re.compile(r"^\s*\{\{(TABLE|ACTIONS|LIST|COLS|GLOSSARY|TOC|INDEX|FIG)(?::([^}]+))?\}\}\s*$")
 
-def _docx_table_fallback(name):
-    """Render a {{TABLE:name}} that only docx_tables.py implements: read its WordprocessingML rows back into HTML,
-    so the wiki / board show the same table as Rules.docx instead of '[unknown table]'."""
-    try:
-        import docx_tables as _dt
-        if name not in _dt.REGISTRY: return None
-        xml = _dt.get(name)
-    except Exception:
-        return None
-    return _ooxml_to_html(xml)
+def _docx_table(name):
+    """A docx_tables table (its WordprocessingML rows) as HTML; None when there is no such table."""
+    import docx_tables as _dt
+    return _ooxml_to_html(_dt.get(name)) if name in _dt.REGISTRY else None
 
 def _ooxml_to_html(xml):
     """Headings (<w:p> with outlineLvl) and tables, in order, from a docx_tables fragment."""
@@ -157,29 +162,24 @@ def _ooxml_to_html(xml):
     return "".join(out) or None
 
 def block_html(line):
-    """Return HTML for a block-marker line, "" for COLS (print-only), or None if
-    the line isn't a block marker."""
+    """HTML for a block-marker line, "" for print-only ones, or None if the line isn't a block marker."""
     m = BLOCK_MK.match(line)
     if not m:
         return None
     kind, arg = m.group(1), (m.group(2) or "").strip()
     if kind in ("COLS", "TOC", "INDEX"):
-        return ""                       # print-only (column breaks, contents, page-number index); drop
-    if kind == "GLOSSARY":
-        try:
-            import docx_tables as _dt
-            return _ooxml_to_html(_dt.glossary_category(arg) if arg else "") or ""
-        except Exception as e:
-            return f"<p><em>[glossary: {html.escape(str(e))}]</em></p>"
-    if kind == "TABLE":
-        fb = _docx_table_fallback(arg)
-        return fb if fb is not None else f"<p><em>[unknown table: {html.escape(arg)}]</em></p>"
-    if kind == "ACTIONS":
-        return _render_actions(arg)
-    if kind == "LIST":
-        src = _LIST_SRC.get(arg)
-        return _ul(src()) if src else f"<p><em>[unknown list: {html.escape(arg)}]</em></p>"
-    return None
+        return ""                       # print-only (column breaks, contents, page-number index)
+    try:
+        if kind == "GLOSSARY": return _render_glossary(arg or "All")
+        if kind == "ACTIONS": return _render_actions(arg)
+        if kind == "LIST": return _ul(rd.display_text(str(x)) for x in getattr(rd, arg))
+        if kind == "FIG":
+            import rule_figs
+            return f"<figure class='rfig-box'>{rule_figs.svg(arg)}</figure>"
+        r = _docx_table(arg)
+        return r if r is not None else f"<p><em>[unknown table: {html.escape(arg)}]</em></p>"
+    except (AttributeError, KeyError) as e:
+        return f"<p><em>[unknown {kind.lower()}: {html.escape(str(e))}]</em></p>"
 
 
 def to_html(md, inline, head):
@@ -231,7 +231,7 @@ if __name__ == "__main__":
     text = preprocess_inline(text)
     leftover_val = VAL_RE.findall(text) + VERSION_RE.findall(text) + DEF_RE.findall(text) + TERM_RE.findall(text)
     print("unresolved inline markers:", leftover_val or "none")
-    blocks = re.findall(r"^\s*\{\{(?:TABLE|ACTIONS|LIST|COLS|GLOSSARY|TOC|INDEX)(?::[^}]+)?\}\}\s*$", text, re.M)
+    blocks = re.findall(r"^\s*\{\{(?:TABLE|ACTIONS|LIST|COLS|GLOSSARY|TOC|INDEX|FIG)(?::[^}]+)?\}\}\s*$", text, re.M)
     ok = 0
     for ln in blocks:
         h = block_html(ln)

@@ -118,7 +118,7 @@ function empireHoldingHTML(p,ci){if(!p||!empWin())return "";const pt=PT(p),used=
     out.push('<div class="tb-row"><span style="flex:1">'+esc(z.label||(z.source+' · '+z.fin+" "+z.action+" (Domain Standing)"))+'</span>'+control+'</div>');});
   const acts=out.length,automatic=ci?[]:epRows(p.board).filter(x=>x.auto&&x.n>0);if(automatic.length)out.push('<details class="tb-row"><summary class="note">Automatic Empire Phase Faith/Doubt effects ('+automatic.length+')</summary>'+automatic.map(x=>'<div class="note">'+esc(x.k)+': '+esc(x.side)+" +"+x.n+(x.desc?' · '+esc(x.desc):'')+'</div>').join("")+'</details>');
   const ds=dbActive(p.board);if(ds.length)out.push('<details class="tb-row"><summary class="note">Active Domain Standing effects ('+ds.length+')</summary>'+ds.map(x=>'<div class="note">'+esc(x.free?'Studium Generale · '+x.name:x.name+' ('+x.tier+' '+x.dom+')')+': '+esc(x.text)+'</div>').join("")+'</details>');
-  return out.length?dockCard("Empire Phase effect stack — "+esc(p.name),out.join(""),acts&&!ci?"now":""):"";}
+  return out.length?dockCard("Start of the phase — "+esc(p.name),out.join(""),acts&&!ci?"now":""):"";}
 function whisperGateHTML(R){
   if(R.waiting==="whisper-declare"){const E=R.whisperEnvoy;if(!E)return "";const p=E.owner;if(!canAct(p))return dockCard("Whispering Undercroft",'<div class="note">Waiting for '+esc(p.name)+' to declare '+esc(E.dom)+' action and target.</div>');
     return dockCard("Whispering Undercroft — declaration required",'<div class="note">'+esc(R.whisperBy&&R.whisperBy.name||"A player")+' selected '+esc(p.name)+"'s "+esc(E.dom)+" Envoy. Declare the specific action, target, and sub-action now. If it passes or is endorsed, this choice will be locked in."+'</div>'+pfForm(E,null,"whisper"),"now");}
@@ -262,12 +262,13 @@ function openingLayers(){const x=openingScene();if(!x)return null;const keep=D,k
   try{D=x.D;S=D.players[0].board;return mapLayers(mapState());}catch(e){console.warn("opening board",e);OPEN_SC=null;return null;}finally{D=keep;S=ks;MAPVIEW=null;}}
 function renderRealmMap(box,M,hasMap){
   box.classList.toggle("zm",!MAPZ.fit);
-  if(!hasMap&&!D.started){const L=openingLayers();
-    if(L){const k="open|"+L.key+"|"+L.W;if(box._key!==k){box._key=k;box._h=null;
+  document.body.classList.toggle("ng-on",!hasMap&&newGameOn());
+  if(!hasMap&&!D.started){const L=openingLayers(),ng=newGameOn();
+    if(L){const k="open|"+L.key+"|"+L.W+(ng?"|ng":"");if(box._key!==k){box._key=k;box._h=null;
         box.innerHTML='<svg class="rmap rmap-open" viewBox="0 0 '+L.W.toFixed(0)+' '+L.H.toFixed(0)+'" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style="display:block"><defs>'+L.defs+'</defs><g>'+L.base+'</g><g>'+L.over+'</g></svg>'+
-          (OPEN_SC.cap?'<div class="rmap-cap">'+esc(OPEN_SC.cap)+'</div>':'');}
-      return;}}
-  if(!hasMap){box._key=null;patch(box,'<div class="note" style="padding:12px">'+(D.started&&setupOn()?canHost()?'No map yet: draw one in Setup, step 1.':'No map yet: the Host draws one in Setup.':D.started?'No map yet: open Log &amp; tools, then Map setup, and press generate.':'The map comes in Setup, after Start game.')+(!D.started&&!escOn()&&!(mfOn()&&localGame())?guideBtnHTML():'')+'</div>');return;}
+          (OPEN_SC.cap?'<div class="rmap-cap">'+esc(OPEN_SC.cap)+'</div>':'')+(ng?'<div class="ng-over"></div>':'');}
+      if(ng)patch(box.querySelector(".ng-over"),newGameHTML());return;}}
+  if(!hasMap){box._key=null;patch(box,newGameOn()?newGameHTML():'<div class="note" style="padding:12px">'+(D.started&&setupOn()?canHost()?'No map yet: draw one in Setup, step 1.':'No map yet: the Host draws one in Setup.':D.started?'No map yet: open Log &amp; tools, then Map setup, and press generate.':'The map comes in Setup, after Start game.')+(!D.started&&!escOn()&&!(mfOn()&&localGame())?guideBtnHTML():'')+'</div>');return;}
   const L=mapLayers(M);let sv=box.querySelector("svg.rmap");
   if(!sv||box._key!==L.key){box.innerHTML='<svg class="rmap" viewBox="0 0 '+L.W.toFixed(0)+' '+L.H.toFixed(0)+'" style="display:block"><defs>'+L.defs+'</defs><g class="mp-base">'+L.base+'</g><g class="mp-ov"></g></svg>';
     box._key=L.key;box._h=null;sv=box.querySelector("svg.rmap");}
@@ -511,7 +512,7 @@ function dockHTML(R){
     const rec=((tCur(E2.owner).perform)||{})[E2.id]||{},ap=(tCur(E2.owner).applied||{})[E2.id];
     if(ap&&!rec.edit&&E2.dom!=="Diplomacy")return;          // performed: shown in the Envoy queue and the Turn log (Diplomacy stays for "declined")
     const bf=resolveBefore(R,E2);   // a flag, not a lock; a contested Monument / Wonder waits (checked on the chosen option, contestWait)
-    h+=dockCard("Perform — "+esc(E2.owner.name)+" · "+esc(E2.dom)+(E2.council?" ("+cTag()+")":"")+slotLabel(E2)+' <b class="'+tOutCls(E2.out)+'">'+E2.out+'</b>',
+    h+=dockCard(E2.council&&councilDomNow()?cTag()+" action — "+esc(E2.owner.name)+slotLabel(E2):"Perform — "+esc(E2.owner.name)+" · "+esc(E2.dom)+(E2.council?" ("+cTag()+")":"")+slotLabel(E2)+' <b class="'+tOutCls(E2.out)+'">'+E2.out+'</b>',
       (bf?'<div class="note neg">⚑ '+esc(bf.name)+' resolves first</div>':'')+tPerformHtml(E2),"now");});
   // 5. Diplomatic Mission (RULES › Rule: Diplomatic Mission)
   if(ph==="envoy"&&t.phaseTs)R.envoys.filter(E2=>E2.dom==="Diplomacy"&&E2.done&&missionWhy(E2)&&canAct(E2.owner)&&(HOTSEAT||sameP(E2.owner,me))).forEach(E2=>{
@@ -654,9 +655,10 @@ function drawersHTML(R){
       '<div class="tot">'+timerAddHTML()+'</div>'+activeTimersHTML(),banditsOff()?"map · timers":"map · bandits · timers");}
 // the Diplomacy table opens itself once per Diplomacy step on this device (map-first panel / classic drawer), Dec 13 2026 (designer)
 let DIPLO_KEY=null;try{DIPLO_KEY=localStorage.getItem(lkey("renown_diplo_key"));}catch(e){}
-function diploAutoOpen(){if(!mods().diplomacy||typeof dsOn!=="function"||!dsOn())return;const k=location.pathname+"|"+dsKey();if(k===DIPLO_KEY)return;
+function diploAutoOpen(){if(typeof mfOn==="function"&&mfOn()&&mfSt("mfDiplo").auto&&!dsOn()){const s=mfSt("mfDiplo"),el=document.getElementById("mfDiplo");delete s.auto;s.min=true;mfSave();if(el)el.classList.add("min");}
+  if(!mods().diplomacy||typeof dsOn!=="function"||!dsOn())return;const k=location.pathname+"|"+dsKey();if(k===DIPLO_KEY)return;
   DIPLO_KEY=k;try{localStorage.setItem(lkey("renown_diplo_key"),k);}catch(e){}
-  if(typeof mfOn==="function"&&mfOn()){const s=mfSt("mfDiplo");s.min=false;mfSave();const el=document.getElementById("mfDiplo");
+  if(typeof mfOn==="function"&&mfOn()){const s=mfSt("mfDiplo");if(s.min)s.auto=true;s.min=false;mfSave();const el=document.getElementById("mfDiplo");
     if(el){el.classList.remove("min");document.querySelectorAll(".mfp.front,#mfRibbon.front").forEach(x=>x.classList.remove("front"));el.classList.add("front");}}
   else if(RL_SHUT.has("rlDiplo")){RL_SHUT.delete("rlDiplo");try{localStorage.setItem(lkey("renown_rl_shut"),JSON.stringify([...RL_SHUT]));}catch(e){}}}
 // Turn log: one list for the turn (Envoys, Empire Phase, timers, bandits, notices, edits, story), newest turn first; filter chips per device
@@ -701,13 +703,13 @@ DO.maptog=()=>{RL_MAP=!RL_MAP;try{localStorage.setItem(lkey("renown_rl_map"),RL_
 // cards); otherwise who or what the table is waiting on ----
 function yourMoveHTML(R,dock){if(!D.started||setupOn())return "";const me=meP();if(!me||!seated().some(p=>sameP(p,me)))return "";
   const now=[...(dock?dock.querySelectorAll(".dock.now > .dk-h, details.dock.now > summary"):[])].map(e=>e.textContent.replace(/\s+/g," ").trim()).filter(Boolean);
-  let msg,go=false;
+  let msg,go=false;const ph=tPhase(),nx=tNext(ph),adv=canHost()&&(ph==="empire"||(!now.length&&(ph==="rest"||!!R.done)))?(ph==="rest"?'<button data-do="endturn">End turn ▸</button>':'<button data-do="phase" data-ph="'+nx+'">'+esc(T_PHL[nx])+' ▸</button>'):'';
   if(now.length){msg="<b>Your move:</b> "+esc(now[0])+(now.length>1?' <span class="note">+'+(now.length-1)+' more</span>':'');go=true;}
   else if(R.cur&&R.cur.who)msg='<span class="note">Waiting on</span> '+tName(R.cur.who);
   else if(R.waiting==="declare")msg='<span class="note">Waiting for Envoys to be declared</span>';
   else if(R.waiting==="diplomacy")msg='<span class="note">Waiting for offers to be made and answered</span>';
-  else msg='<span class="note">'+esc(T_PHL[tPhase()])+' — '+(canHost()?'you advance the phase (▸ in the top bar)':'the Host advances the phase')+'</span>';
-  return '<div class="tot dock'+(go?' now':'')+'" style="margin:0 0 6px;padding:6px 10px"><div class="tb-row">'+'<span style="flex:1">'+msg+'</span>'+(go?'<button data-do="moveJump" data-nav="1">go ▸</button>':'')+'</div></div>';}
+  else msg='<span class="note">'+esc(T_PHL[tPhase()])+' — '+(canHost()?'nothing left to do':'the Host moves the phase on')+'</span>';
+  return '<div class="tot dock'+(go?' now':'')+'" style="margin:0 0 6px;padding:6px 10px"><div class="tb-row">'+'<span style="flex:1">'+msg+'</span>'+(go?'<button data-do="moveJump" data-nav="1">go ▸</button>':'')+adv+'</div></div>';}
 DO.moveJump=()=>{const c=document.querySelector("#rlDock .dock.now");if(c)c.scrollIntoView({behavior:"smooth",block:"start"});};
 
 // the actions an Envoy of Domain d could perform for p now (requirements met, cost affordable); all=true: every action of d

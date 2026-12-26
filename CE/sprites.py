@@ -7433,6 +7433,12 @@ for _o, _n in {'Festival & Games': 'Fairground', 'Merchant Armoury': 'Merchant A
         if _p + _o in SPRITES: SPRITES[_p + _n] = SPRITES[_p + _o]
 
 
+# Publisher pass (trial copy): the pictures follow the new printed names
+for _o, _n in {'Festival & Games': 'Fairground', 'Merchant Armoury': 'Merchant Armory', 'Court Armoury': 'Court Armory', 'Caravanery': 'Caravanserai', 'Spice Merchant': 'Spice Market', 'Court Artists': 'Atelier', 'Hospitaller': 'Great Hospital', 'Grand Tournament': 'Tourney Grounds', 'Animal Husbandry': 'Pasture', 'Polish House': 'Lapidary House', 'Battery Park': 'Siege Battery', 'Serfdom': 'Serf Demesne', 'Port Authority': 'Customs House', 'March-Tower': 'March Tower', 'Colossus': 'The Colossus'}.items():
+    for _p in ("holding:", "monument:"):
+        if _p + _o in SPRITES: SPRITES[_p + _n] = SPRITES[_p + _o]
+
+
 def sprite_key(name, ns):
     """Sprite key for a Settlement tier, Wonder, Infrastructure, Monument or Holding name. None if unknown."""
     if name in ns.get("SETTLEMENTS", {}):

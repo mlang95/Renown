@@ -234,7 +234,7 @@ function boardEndTurn(b){const ar=empArmies(b),done=empTimers(b);{const p=player
 function stepRealmTimer(x,w){if(x.type==="Convert Timer"&&x.tp!=null&&siegeOn(x.tp,x.sid))return;   // a Convert Timer waits while its Settlement is besieged (Dec 5 2026, designer)
   if(x.type==="Siege Timer"){if(w&&!siegeWinterOK(x))return;const n0=+x.n||0;if(x.n>0)x.n=Math.max(0,x.n-(siegeDoubleOK(x)?2:1));siegeFatigue(x,n0-(+x.n||0));siegeIncome(x,n0-(+x.n||0));return;}if(x.n>0)x.n--;}
 // Siege income (Dec 20 2026, designer; Lay Siege text): each count-down step of a player's Siege Timer Extorts the besieged
-// Settlement's Holding income (its Pillage amount) for the besieger. Siege Works' Winter steps and Battery Park's double steps each collect.
+// Settlement's Holding Income (its Pillage amount) for the besieger. Siege Works' Winter steps and Battery Park's double steps each collect.
 // Dec 26 2026 (designer): with SEASONAL_ECONOMY siege_income_seasons (Board Game: Summer), only the count-downs of those Seasons do.
 function siegePays(sea){const S=(seasonEcon()||{}).siege_income_seasons;return !S||S.includes(sea);}
 const SG_INC=[];
@@ -646,7 +646,7 @@ function metroWhy(id){
   if(id!=null){const s=S.settlements.find(x=>String(x.id)===String(id));if(s&&!s.capital)return "Metropolis: capital only";}
   return "";}
 // flags that point at a rules section (rulebook anchors use the same slug as rules_payload)
-const FLAG_RULE=[[/^Treasury negative|^Insolvent|^INSOLVENT/,"Insolvency"],[/^Settle:/,"Chartering Settlements"],[/Muster Field/,"Mustering"]];
+const FLAG_RULE=[[/^Treasury negative|^Insolvent|^INSOLVENT/,"Insolvency"],[/^Settle:/,"Settling a Village"],[/Muster Field/,"Prowess Actions"]];
 function rslug(t){return "rb-"+String(t).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
 // Dec 13 2026 (designer): two devices accepting each other's crossing offers at once both stand (see stMerge) — flagged for the Duke,
 // not undone: over the step's agreement limit, or two agreements with the same player.

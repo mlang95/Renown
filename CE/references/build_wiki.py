@@ -1,25 +1,31 @@
 #!/usr/bin/env python3
-"""build_wiki.py — multi-page linked HTML wiki from RULES.md + renown_data.
+"""build_wiki.py - the wiki: the rulebook, look-up pages, every Holding, the world and the video game, as linked HTML pages.
 
-Structure:
-  - index.html                : rules intro
-  - rules-<section>.html       : one page per ## section of RULES.md
-  - pursuits.html              : landing/index of all pursuit categories
-  - type-<type>.html           : one page per pursuit TYPE (stat table)   [canonical home]
-  - pursuits.html              : every Holding in one table, filtered by Domain, Standing and type
-  - paths.html                 : build-path chains (text trees from builds_into)
-  - glossary.html, factions.html
-  - search across everything
+  index.html                       home
+  rules-<chapter>.html             one page per rulebook chapter, in the printed order
+  teaching-guide.html              ../TEACHING_GUIDE.md
+  quick-reference.html             the rulebook's tables on one page
+  equipment-ref.html               gear and what its keywords do
+  infrastructure-ref.html          Infrastructure and Wonders (full game)
+  glossary.html                    every term, by the name players read
+  pursuits.html                    every Holding in one table, with filters
+  type-<type>.html                 the Holdings of one type (the video game links to a row here)
+  paths.html                       the Holdings that lead to each Monument
+  cultures.html, lore*.html        the Cultures and the world
+  board.html, maps.html            the video game and the map generator
+Tables come from docx_tables.py, as in the printed rulebook. A page name from before the publisher pass forwards to where its text went (MOVED).
 
 Usage: python build_wiki.py [RULES.md] [out_dir]
 """
-import sys, os, re, html, json
+import sys, os, re, html, json, shutil
 sys.path.insert(0, ".")
 import renown_data as rd
-INFRA_ON = getattr(rd,"INFRA_ON",True)
-BANDITS_ON = getattr(rd,"BANDIT_OPTIONS",{}).get("bandits",True)
-import wiki_markers as wm
+import wiki_markers as wm, docx_tables as dt, rule_numbers as rn
+INFRA_ON = getattr(rd, "INFRA_ON", True)
+FULL = INFRA_ON
 _VERSION = str(getattr(rd, "VERSION", "")); _DRAFT_NOTE = str(getattr(rd, "DRAFT_NOTE", ""))
+BG = os.environ.get("RENOWN_GAME") == "boardgame"; BOTH = os.environ.get("RENOWN_WIKI_BOTH") == "1"      # BOTH: build_wiki_both.py makes the wiki of each game, with a switch on every page
+D = rd.display_text
 
 # ── world lore source: the hand-maintained world.txt book ─────────────────────
 # The Lore section renders whatever is currently in world.txt (parsed by
@@ -132,301 +138,153 @@ if MAP_IMG_SRC:
         MAP_IMG = None
 
 TYPE_ORDER = rd.TYPE_ORDER
-DOMAINS = ["Industry","Prowess","Cunning","Piety"]
-TIERS = ["Rising","Established","Sovereign"]
+DOMAINS = ["Prowess", "Cunning", "Piety", "Industry"]
+TIERS = ["Rising", "Established", "Sovereign"]
+def slug(s): return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+WROTE = set()
+def write(name, text): WROTE.add(name); open(os.path.join(OUTDIR, name), "w", encoding="utf-8").write(text)
 
-def slug(s): return re.sub(r"[^a-z0-9]+","-",s.lower()).strip("-")
-def dom_of(u):
-    for d in DOMAINS:
-        if d in (u or ""): return d
-    return None
-def tier_of(u):
-    for t in ["Untested"]+TIERS:
-        if t in (u or ""): return t
-    return None
+# ════════════ THE RULEBOOK, SPLIT INTO CHAPTERS ════════════
+raw = open(SRC, encoding="utf-8").read()
+rn.number_md(raw, mode="plain")                                         # fills rn.ANCHORS from the whole file: id -> (number, section title)
+RULES = rn.RULE_RE.sub("", rn.conditionals(raw))
+RULES = rn.SEE_RE.sub("\ue000\\1\ue001", RULES)                         # cross-references become links once the pages are known
+CHAPTERS = [(p[:p.index("\n")].strip(), p) for p in re.split(r"(?m)^# (?=\S)", RULES)[1:]]      # [(title, text without the "# ")]
+LOOKUP = {"Renown": "index.html", "Glossary": "glossary.html", "Holdings": "pursuits.html", "Equipment": "equipment-ref.html", "Index": None}   # these have pages of their own
+CH_PAGE = {t: LOOKUP.get(t, f"rules-{slug(t)}.html") for t, _ in CHAPTERS}
+SECTION = {}                                                            # heading slug -> (page, heading)
+for _t, _b in CHAPTERS:
+    SECTION.setdefault(slug(_t), (CH_PAGE[_t], _t))
+    for _h in re.findall(r"(?m)^#{2,6}\s+(.+?)\s*$", _b): SECTION.setdefault(slug(_h), (CH_PAGE[_t], _h))
+PRINTED = {rd.display_md(h): s for s, (_, h) in SECTION.items()}            # a heading's anchor comes from the name in the rules file, whatever players read
+def at(s):                                                              # "voting" -> "rules-the-court.html#voting"
+    pg, h = SECTION[s]
+    return pg if pg and CH_PAGE.get(h) == pg else f"{pg}#{s}"
 
-# ── linkable terms: pursuits link to their TYPE page (anchored), glossary to glossary ──
-TERMS = {}
-for name, d in rd.NODES.items():
-    _u = f"type-{slug(d.get('type','other'))}.html"
-    TERMS[name] = (_u, slug(name))
-    _lbl = rd.display(name)
-    if _lbl != name:
-        TERMS.setdefault(_lbl, (_u, slug(name)))
-# the board's glossary = GLOSSARY + MORALE_GLOSSARY (GLOSSARY wins); the wiki glossary matches it
-GLOSS_ALL = {**getattr(rd, "MORALE_GLOSSARY", {}), **rd.GLOSSARY}
-for term in GLOSS_ALL:
-    TERMS.setdefault(term, ("glossary.html", slug(term)))
-# Infrastructure / Wonders link to their row on the reference pages (registered before any page is rendered)
-for _n in getattr(rd, "INFRASTRUCTURE", {}):
-    TERMS.setdefault(_n, ("infrastructure-ref.html", slug(_n)))
+# ════════════ NAMES THAT LINK ════════════
+TERMS = {}                                                              # data or printed name -> (page, anchor, what its card says on hover, where that is from)
+def reg(name, to, text="", where=""):
+    pg, _, a = to.partition("#")
+    for n in (name, rd.display(name) if name in rd.NODES else D(name)):
+        if n and n not in TERMS: TERMS[n] = (pg, a, str(text or ""), where)
+def type_page(d): return f"type-{slug(d.get('type', 'other'))}.html"
+for _n, _d in rd.NODES.items(): reg(_n, f"{type_page(_d)}#{slug(_n)}", _d.get("innate"), "Holding")
+GLOSS_ALL = {**getattr(rd, "MORALE_GLOSSARY", {}), **rd.GLOSSARY}       # the video game's glossary is the same two
+for _n, _d in GLOSS_ALL.items(): reg(_n, f"glossary.html#{slug(_n)}", _d, "Glossary")
+if INFRA_ON:
+    for _n, _d in rd.INFRASTRUCTURE.items(): reg(_n, f"infrastructure-ref.html#{slug(_n)}", _d.get("empire_bonus"), "Infrastructure")
+for _n, _d in rd.ACTIONS.items(): reg(_n, f"{SECTION['actions'][0]}#act-{slug(_n)}", _d.get("effect"), f"{_d.get('domain')} action")
+for _n, _d in rd.TREATIES.items(): reg(_n, at("treaties-alliances"), _d.get("effect"), "Treaty")
+for _n, _d in rd.EDICTS.items():
+    if not _d.get("deprecated"): reg(rd.renown_name(_n), at("how-to-win-renown"), _d.get("requirement"), "Renown")
+for _tiers in rd.DOMAIN_BOARD.values():                                 # "Grand Vizier: …" -> the Standing's name
+    for _x in _tiers.values():
+        if isinstance(_x, str) and ":" in _x and len(_x.split(":", 1)[0].strip()) > 2: reg(_x.split(":", 1)[0].strip(), at("domains-standings"), _x.split(":", 1)[1].strip(), "Domain Standing")
+for _n in rd.TERRAIN: reg(_n, at("territory-terrain"), rd.TERRAIN[_n].get("Effect"), "Terrain")
+for _k in ("faith", "doubt"):
+    for _n, _d in rd.PO_MODIFIERS.get(_k, {}).items(): reg(_n, at("public-order-modifiers"), _d, "Public Order modifier")
+for _n, _s in {"Vassalization": "vassalization", "Tactic Matrix": "tactic-matrix", "Court Session": "court-sessions", "Court Sessions": "court-sessions",
+               "Bandit Mechanics": "what-bandits-do", "Public Order Modifiers": "public-order-modifiers"}.items():
+    if _s in SECTION: reg(_n, at(_s))
+for _n in WORLD_CULTURES: reg(_n, f"lore-cultures.html#{slug(_n)}", where="Lore")
+for _p in WORLD_PLACES:
+    if _p.get("name"): reg(_p["name"], "lore-map.html#geo-" + slug(_p["name"]), where="Lore")
+if getattr(rd, "HERITAGES", False):
+    for _n in rd.FACTIONS: reg(_n, f"factions.html#{slug(_n)}", where="Heritage")
 
-def _register_lore_terms():
-    # culture demonyms link to their entry on the Fifteen page
-    for name in WORLD_CULTURES:
-        TERMS.setdefault(name, ("lore-cultures.html", slug(name)))
-    # every named place/sea now has a gazetteer row on the Map page
-    for p in WORLD_PLACES:
-        if p.get("name"):
-            TERMS.setdefault(p["name"], ("lore-map.html", "geo-" + slug(p["name"])))
-
-_register_lore_terms()
-
-# Domain-standing effect names (e.g. "Grand Vizier", "Titan of Industry") -> domain board.
-# Each DOMAIN_BOARD cell reads "Name: description"; register the Name part.
-for _dom, _tiers in getattr(rd, "DOMAIN_BOARD", {}).items():
-    if not isinstance(_tiers, dict):
-        continue
-    for _tier, _txt in _tiers.items():
-        if _tier not in ("Rising", "Established", "Sovereign"):
-            continue
-        if isinstance(_txt, str) and ":" in _txt:
-            _name = _txt.split(":", 1)[0].strip()
-            if _name and len(_name) > 2:
-                TERMS.setdefault(_name, ("domain-board-ref.html", None))
-
-# Glossary keys written as patterns ("Bolstered X", "Prepared [Action] X", "Immune [keyword]", "[Domain] Authority +X") never
-# appear verbatim in the text, so they never linked. Their stem links to the key's entry where the text fills the slot: a number
-# (or X) after it for a value slot ("Bolstered 1", "Faith +2", "Speed -1"), a capitalised word for a [keyword] / [Action] slot
-# ("Immune Local Unrest", "Prepared Raze 1"). A stem that is already a term of its own is left alone. (Dec 3 2026)
-TERM_ALIAS, _ALIAS_LOOK = {}, {}
-for _k in sorted(GLOSS_ALL, key=lambda k: k.startswith("[")):          # "Authority X" before "[Domain] Authority +X"
+# Glossary keys written as patterns ("Prepared [Action] X", "Immune [keyword]", "[Domain] Authority +X") never appear as such in the text.
+# Their stem links where the text fills the slot: a number (or X) after it for a value slot ("Faith +2"), a capitalised word for a [keyword] /
+# [Action] slot ("Immune Local Unrest"). A stem that is already a term of its own is left alone.
+_ALIAS_LOOK, _low = {}, {t.lower() for t in TERMS}
+for _k in sorted(GLOSS_ALL, key=lambda k: k.startswith("[")):           # "Authority X" before "[Domain] Authority +X"
     _m = re.match(r"^(?:\[[^\]]+\]\s+)?(.+?)\s+(\[[^\]]+\]|[+\-−]?X)(?:\s|$)", _k)
-    if not _m: continue
-    _stem, _slot = _m.group(1).strip(), _m.group(2)
-    if _stem in TERMS or _stem.lower() in {t.lower() for t in TERMS} or _stem in TERM_ALIAS: continue
-    TERM_ALIAS[_stem] = _k
-    TERMS[_stem] = ("glossary.html", slug(_k))
-    _ALIAS_LOOK[_stem] = r"(?=\s+(?-i:[A-Z]))" if _slot.startswith("[") else r"(?=\s+(?:[+\-−]\s*)?(?:\d|X\b))"
-
-# words that link to another entry ("Vassalize" -> Vassal): renown_data.GLOSSARY_POINTERS (Dec 18 2026)
-for _w, _k in (getattr(rd, "GLOSSARY_POINTERS", {}) or {}).items():
-    if _k in GLOSS_ALL: TERMS[_w] = ("glossary.html", slug(_k)); TERM_ALIAS[_w] = _k
-TERM_LIST = sorted(TERMS, key=lambda t:-len(t))
-TERM_RE = re.compile(r"\b(" + "|".join(re.escape(t) + _ALIAS_LOOK.get(t, "") for t in TERM_LIST) + r")\b", re.IGNORECASE)
-# ── term links: once per section, never to the page / section being read, quiet, with a hover definition ──
-# A term links at its first mention in each heading section (in a table: once per row); later mentions stay plain.
-# Mentions that share a target or a singular (Settlement / Settlements) count as one. Headings are never linked.
-# Plain, too: terms whose home is this page (HOME, from GLOSSARY_SEE), terms named by the page or section heading,
-# and WIKI_NOLINK (everyday words that are glossary keys). Each link carries its definition's first sentence (data-def).
+    if not _m or _m.group(1).strip().lower() in _low: continue
+    _stem = _m.group(1).strip(); _low.add(_stem.lower())
+    TERMS[_stem] = ("glossary.html", slug(_k), str(GLOSS_ALL[_k]), "Glossary")
+    _ALIAS_LOOK[_stem] = r"(?=\s+(?-i:[A-Z]))" if _m.group(2).startswith("[") else r"(?=\s+(?:[+\-−]\s*)?(?:\d|X\b))"
+for _w, _k in (getattr(rd, "GLOSSARY_POINTERS", {}) or {}).items():     # words that link to another entry ("Vassalize" -> Vassal)
+    if _k in GLOSS_ALL: TERMS[_w] = ("glossary.html", slug(_k), str(GLOSS_ALL[_k]), "Glossary")
+TERM_RE = re.compile(r"\b(" + "|".join(re.escape(t) + _ALIAS_LOOK.get(t, "") for t in sorted(TERMS, key=lambda t: -len(t))) + r")\b", re.I)
+_LOWER = {t.lower(): t for t in TERMS}
+HOME = {}                                                               # glossary term -> the section its rule is in ("in the rules" on its entry; not linked there)
+for _n, _v in (getattr(rd, "GLOSSARY_SEE", None) or {}).items():
+    _a = rn.ANCHORS.get(_v[1] if isinstance(_v, tuple) else _v)
+    if _a and slug(_a[1]) in SECTION: HOME[_n] = slug(_a[1])
+# everyday words that are glossary keys stay plain; so does an equipment name that opens with a keyword ("Articulated Plate")
 WIKI_NOLINK = {str(x).lower() for x in getattr(rd, "WIKI_NOLINK", ())}
-# Equipment names that open with a glossary term ("Articulated Plate" opens with the keyword Articulated): the name stays
-# whole and plain, so its first word doesn't read as a link to the keyword (Dec 18 2026)
-_ITEM_NAMES = sorted({str(rd.display(n)).lower() for _d in ("WEAPONS", "RANGED", "ARMORS", "SHIELDS")
-                      for n in (getattr(rd, _d, {}) or {}) if n and " " in str(rd.display(n))}, key=len, reverse=True)
-HOME = {}            # term -> rule page that defines it (filled once the rules are split)
-SECTION_LEAD = {}    # rule page url -> (section title, first sentence)
-_LOWER = {"n": -1, "map": {}}
-def _lower_map():
-    if _LOWER["n"] != len(TERMS): _LOWER.update(n=len(TERMS), map={t.lower(): t for t in TERMS})
-    return _LOWER["map"]
-def _norm(t):                                     # one key per term family: Settlements -> settlement, Reach X -> reach
+_ITEM_NAMES = sorted({str(rd.display(n)).lower() for _d in ("WEAPONS", "RANGED", "ARMORS", "SHIELDS") for n in (getattr(rd, _d, {}) or {}) if n and " " in str(rd.display(n))}, key=len, reverse=True)
+
+
+def _norm(t):                                                           # one key per family: Settlements -> settlement, Reach X -> reach
     t = re.sub(r"\s+x$", "", t.lower().strip())
     return t[:-1] if t.endswith("s") and not t.endswith("ss") else t
 def _first_sentence(s):
-    s = re.sub(r"\{\{[^}]*\}\}", "", str(s or "")); s = re.sub(r"\*\*|__|\*|`", "", s); s = " ".join(s.split())
-    m = re.match(r"(.+?[.!?])(?:\s|$)", s)
-    s = m.group(1) if m else s
-    return getattr(rd, "display_text", lambda x: x)(s if len(s) <= 240 else s[:237].rstrip() + "…")
-_DEF_CACHE = {}
-def _term_def(key, url):
-    """(first sentence, where it lives) for a term's hover card, or None."""
-    ck = (key, url)
-    if ck in _DEF_CACHE: return _DEF_CACHE[ck]
-    d = None
-    if url == "glossary.html" and TERM_ALIAS.get(key, key) in GLOSS_ALL: d = (GLOSS_ALL[TERM_ALIAS.get(key, key)], "Glossary")
-    elif url.startswith("type-"):
-        n = key if key in rd.NODES else next((x for x in rd.NODES if rd.display(x) == key), None)
-        if n: d = (rd.NODES[n].get("innate") or "", "Holding")
-    elif url == "infrastructure-ref.html" and key in getattr(rd, "INFRASTRUCTURE", {}): d = (rd.INFRASTRUCTURE[key].get("empire_bonus"), "Infrastructure")
-    elif url == "domain-board-ref.html":
-        for _tiers in getattr(rd, "DOMAIN_BOARD", {}).values():
-            for _txt in (_tiers.values() if isinstance(_tiers, dict) else ()):
-                if isinstance(_txt, str) and _txt.split(":", 1)[0].strip() == key: d = (_txt.split(":", 1)[1], "Domain Standing")
-    elif url in SECTION_LEAD: d = (SECTION_LEAD[url][1], "Rules · " + SECTION_LEAD[url][0])
-    out = (_first_sentence(d[0]), d[1]) if d and str(d[0] or "").strip() else None
-    _DEF_CACHE[ck] = out
-    return out
-def _heading_names(matched, heads, whole=False):
+    s = " ".join(re.sub(r"\*\*|__|\*|`", "", re.sub(r"\{\{[^}]*\}\}", "", str(s or ""))).split())
+    m = re.match(r"(.+?[.!?])(?:\s|$)", s); s = m.group(1) if m else s
+    return D(s if len(s) <= 240 else s[:237].rstrip() + "…")
+def _names(matched, heads, whole=False):                                # is the term named by one of these headings?
     base = re.escape(_norm(matched))
-    if whole:                                      # in a table: only a heading that IS the term ("Ranged" stays linked under "Ranged Weapons")
-        return any(re.fullmatch(base + r"(?:s|es)?", h.lower().strip()) for h in heads if h)
-    return any(re.search(r"\b" + base + r"(?:s|es)?\b", h.lower()) for h in heads if h)
-def _autolink_text(text, current=None, current_anchor=None, ctx=None):
-    # case-insensitive resolution: matched text may differ in case from the TERMS key
-    lower_map = _lower_map()
+    return any((re.fullmatch if whole else re.search)((base if whole else r"\b" + base) + r"(?:s|es)?" + ("" if whole else r"\b"), h.lower().strip()) for h in heads if h)
+
+
+def _link_text(text, page, anchor, ctx):
     def repl(m):
-        matched = m.group(1)
-        key = lower_map.get(matched.lower())
-        if key is None or key.lower() in WIKI_NOLINK:
-            return matched
-        _rest = m.string[m.start(1):m.start(1) + 40].lower()
-        if any(_rest.startswith(nm) and len(nm) > len(matched) for nm in _ITEM_NAMES):
-            return matched                                            # the opening word of an equipment name
-        url, anchor = TERMS[key]
-        # a true self-reference (same page AND same anchor, or same page with no anchor target) stays plain;
-        # same-page jumps to another anchor are allowed (glossary entries pointing at each other)
-        if url == current and (anchor is None or anchor == current_anchor):
-            return matched
-        href = url + (f"#{anchor}" if anchor else "")
-        if ctx is not None:
-            if HOME.get(key) == current or _heading_names(matched, (ctx.get("sec"), ctx.get("page")), whole=bool(ctx.get("tbl"))):
-                return matched                                        # this page / section is the term's home
-            nk = _norm(matched)
-            if href in ctx["seen"] or nk in ctx["seen"]:
-                return matched                                        # already linked in this section
-            ctx["seen"].update((href, nk))
-        dd = _term_def(key, url)
-        tip = f' data-def="{html.escape(dd[0], quote=True)}" data-where="{html.escape(dd[1], quote=True)}"' if dd else ""
-        return f'<a class="term" href="{href}"{tip}>{matched}</a>'
+        t = m.group(1); key = _LOWER.get(t.lower())
+        if key is None or key.lower() in WIKI_NOLINK or t[0].islower(): return t                                                   # the rules capitalise their terms: "cast a vote" isn't Cast
+        rest = m.string[m.start(1):m.start(1) + 40].lower()
+        if any(rest.startswith(n) and len(n) > len(t) for n in _ITEM_NAMES): return t
+        url, a, tip, where = TERMS[key]
+        if ctx["lore"] and (t != key or where not in ("Lore", "Holding") or (where == "Holding" and " " not in t)): return t      # the lore links names, not rules words
+        if url == page and (not a or a == anchor): return t
+        href = url + (f"#{a}" if a else "")
+        if ctx["seen"] is not None:
+            if HOME.get(key) == slug(ctx["sec"]) or _names(t, (ctx["sec"], ctx["page"]), whole=bool(ctx["tbl"])): return t        # this section is the term's home
+            if href in ctx["seen"] or _norm(t) in ctx["seen"]: return t                                                            # once per section
+            ctx["seen"].update((href, _norm(t)))
+        tip = _first_sentence(tip); tip = f' data-def="{html.escape(tip, quote=True)}" data-where="{html.escape(D(where), quote=True)}"' if tip else ""
+        return f'<a class="term" href="{href}"{tip}>{t}</a>'
     return TERM_RE.sub(repl, text)
 
+
 _TAG_SPLIT = re.compile(r"(<[^>]+>)")
-_H_OPEN, _H_CLOSE = re.compile(r"<h[1-6][\s>]", re.I), re.compile(r"</h[1-6]>", re.I)
-def autolink_html(markup, current=None, current_anchor=None):
-    """autolink() for finished HTML: only text nodes are linked — never tags/attributes, never inside an <a> or a heading.
-    Scope for "once": each heading starts a section; each table row is its own scope (Dec 19 2026: was each table)."""
+def autolink(markup, page=None, anchor=None, lore=False):
+    """Link terms in finished HTML: only text between tags, never inside a link or a heading, once per heading section (in a table: once per row)."""
     out, in_a, in_h, htext, saved = [], 0, 0, [], []
-    ctx = {"seen": set(), "sec": "", "page": "", "tbl": 0}
-    for part in _TAG_SPLIT.split(markup):
-        if part.startswith("<") and part.endswith(">"):
-            t = part[1:3].lower()
-            if t == "a " or t == "a>": in_a += 1
-            elif part[:3].lower() == "</a": in_a = max(0, in_a - 1)
-            elif _H_OPEN.match(part): in_h += 1; htext = []
-            elif _H_CLOSE.match(part):
-                in_h = max(0, in_h - 1); title = html.unescape("".join(htext)).strip()
-                ctx["sec"] = title; ctx["page"] = ctx["page"] or title; ctx["seen"] = set()
-            elif part[:6].lower() == "<table": saved.append(ctx["seen"]); ctx["seen"] = set(); ctx["tbl"] += 1
-            elif part[:7].lower() == "</table": ctx["seen"] = saved.pop() if saved else set(); ctx["tbl"] = max(0, ctx["tbl"] - 1)
-            elif ctx["tbl"] and part[:3].lower() in ("<tr",): ctx["seen"] = set()
-            out.append(part)
-        elif in_h:
-            htext.append(part); out.append(part)
-        else:
-            out.append(part if in_a or not part.strip() or part.strip() in getattr(rd, '_DISPLAY_KEEP', ()) else _autolink_text(part, current, current_anchor, ctx))
+    ctx = {"seen": set(), "sec": "", "page": "", "tbl": 0, "lore": lore}
+    for p in _TAG_SPLIT.split(markup):
+        if p.startswith("<") and p.endswith(">"):
+            t = p[1:3].lower()
+            if t in ("a ", "a>"): in_a += 1
+            elif p[:3].lower() == "</a": in_a = max(0, in_a - 1)
+            elif re.match(r"<(h[1-6]|svg)[\s>]", p, re.I): in_h += 1; htext = []
+            elif re.match(r"</(h[1-6]|svg)>", p, re.I):
+                in_h = max(0, in_h - 1)
+                if p[2] in "hH": ctx["sec"] = html.unescape("".join(htext)).strip(); ctx["page"] = ctx["page"] or ctx["sec"]; ctx["seen"] = set()
+            elif p[:6].lower() == "<table": saved.append(ctx["seen"]); ctx["seen"] = set(); ctx["tbl"] += 1
+            elif p[:7].lower() == "</table": ctx["seen"] = saved.pop() if saved else set(); ctx["tbl"] = max(0, ctx["tbl"] - 1)
+            elif ctx["tbl"] and p[:3].lower() == "<tr": ctx["seen"] = set()
+            out.append(p)
+        elif in_h: htext.append(p); out.append(p)
+        else: out.append(p if in_a or not p.strip() or p.strip() in getattr(rd, "_DISPLAY_KEEP", ()) else _link_text(p, page, anchor, ctx))
     return "".join(out)
-autolink = autolink_html     # every caller gets the tag-safe version
 
-# ── markdown inline + block ──
+
 def md_inline(s):
-    s=html.escape(s)
-    s=re.sub(r"\*\*\*(.+?)\*\*\*",r"<strong><em>\1</em></strong>",s)
-    s=re.sub(r"\*\*(.+?)\*\*",r"<strong>\1</strong>",s)
-    s=re.sub(r"\*(.+?)\*",r"<em>\1</em>",s)
-    s=re.sub(r"`(.+?)`",r"<code>\1</code>",s)
-    return s
-def md_to_html(md,current=None):
-    md = wm.preprocess_inline(md)
-    return autolink(wm.to_html(md, md_inline, lambda lvl,t: f"<h{lvl} id='{slug(t)}'>{md_inline(t)}</h{lvl}>"),current)
-
-# ── split RULES.md ──
-raw=open(SRC,encoding="utf-8").read()
-import rule_numbers as _rn
-raw=_rn.number_md(raw,mode="plain")[0]   # anchors from the whole file before it's split into pages; strips {{RULE:}}, resolves {{SEE:}}
-parts=re.split(r"(?m)^#{1,2}\s+",raw)
-intro=parts[0]; sections=[]
-for c in parts[1:]:
-    nl=c.find("\n"); title=(c[:nl] if nl>=0 else c).strip()
-    body_raw=(c[nl+1:] if nl>=0 else "")
-    sections.append((title,"## "+title+"\n"+body_raw))
-# Parent-divider sections (e.g. "# The Turn", "# Armies") carry no prose of their
-# own — their content lives in child sub-sections that became their own pages.
-# These render as blank pages, so we skip emitting them and drop them from nav.
-# A section is "empty" when nothing but whitespace follows its title line.
-def _section_is_empty(body_md):
-    # body_md = "## Title\n<rest>"; strip the title line, check the remainder
-    nl = body_md.find("\n")
-    rest = body_md[nl+1:] if nl >= 0 else ""
-    return not rest.strip()
-EMPTY_SECTIONS = {t for t, b in sections if _section_is_empty(b)}
-# Sections we actually build pages for / show in nav.
-sections_live = [(t, b) for t, b in sections if t not in EMPTY_SECTIONS]
-
-# ── WIKI_ORDER: the wiki's reading order for the rule pages (RULES.md keeps its own order; the docx is unaffected).
-# (group id, nav label, entries); an entry is a section title, (title, breadcrumb note), or a page url.
-# Front to back: what you need before play, what's on your board, one turn in order, then reference.
-WIKI_ORDER = [
-    ("rules", "Rules \u00b7 Before You Play", [
-        "Renown", "Introduction", "Reading These Rules", "Core Principles",
-        ("Table Setup", "Setup"), ("Setup Order", "Setup"), ("Player Setup", "Setup")]),
-    ("rules-empire", "Rules \u00b7 Your Empire", [
-        "Resources", "Domains & Standings", "Settlements", "Holdings & Mastery Chains", "Holdings", "Infrastructure",
-        "Territory & Terrain", "Movement", "Armies"]),
-    ("rules-turn", "Rules \u00b7 Playing a Turn", [
-        "turn-sequence.html", "The Turn", "Seasons",
-        ("Bandits", "Empire Phase \u00b7 step 5"), ("Treasury & Upkeep", "Empire Phase \u00b7 step 4"),
-        ("Trade & Income", "Empire Phase \u00b7 step 4"), ("Public Order", "Empire Phase \u00b7 step 7"),
-        ("Action Mechanics", "Council & Envoy Phases"), ("Influence", "Council & Envoy Phases"),
-        ("Diplomacy Actions", "Actions \u00b7 resolved 1st"), ("Diplomacy & Treaties", "Actions \u00b7 Diplomacy"),
-        ("Prowess Actions", "Actions \u00b7 resolved 2nd"), ("Cunning Actions", "Actions \u00b7 resolved 3rd"),
-        ("Piety Actions", "Actions \u00b7 resolved 4th"), ("Industry Actions", "Actions \u00b7 resolved 5th"),
-        ("Battles", "Battles"), ("Siege Warfare", "Battles")]),
-    ("rules-ref", "Rules \u00b7 Reference", [
-        ("Melee Weapons", "Equipment"), ("Ranged Weapons", "Equipment"), ("Shields", "Equipment"),
-        ("Armor", "Equipment"), "Factions", "Index"]),
-]
-_live_titles = [t for t, _ in sections_live]
-RULE_PARTS, RULE_CRUMB, _placed = [], {}, set()   # [(gid, label, [(url, title)])]; url -> (part label, note)
-for _gid, _lbl, _ents in WIKI_ORDER:
-    _rows = []
-    for _e in _ents:
-        _t, _note = (_e if isinstance(_e, tuple) else (_e, ""))
-        if _t.endswith(".html"):
-            _rows.append((_t, "\u2605 Turn Sequence" if _t == "turn-sequence.html" else _t)); RULE_CRUMB[_t] = (_lbl, _note); continue
-        if _t not in _live_titles:
-            print(f"  WARN WIKI_ORDER: no rule section {_t!r}"); continue
-        _u = f"rules-{slug(_t)}.html"; _rows.append((_u, _t)); RULE_CRUMB[_u] = (_lbl, _note); _placed.add(_t)
-    RULE_PARTS.append((_gid, _lbl, _rows))
-_unplaced = [t for t in _live_titles if t not in _placed]
-if _unplaced:   # never drop a page: anything WIKI_ORDER doesn't name goes in a last group, loudly
-    print("  WARN WIKI_ORDER: not placed: " + ", ".join(_unplaced))
-    RULE_PARTS.append(("rules-other", "Rules \u00b7 Other", [(f"rules-{slug(t)}.html", t) for t in _unplaced]))
-    for t in _unplaced: RULE_CRUMB[f"rules-{slug(t)}.html"] = ("Rules \u00b7 Other", "")
-RULE_SEQ = [u for _, _, rows in RULE_PARTS for u, _ in rows]
-
-# register rule-section titles + aliases as linkable terms (now that sections exist)
-_section_slugs = {slug(t) for t,_ in sections_live}
-_SECTION_ALIASES = {
-    "Domain Standings": "Domain Standings", "Domain Standing": "Domain Standings",
-    "Bandit Mechanics": "Bandit Mechanics", "Bandits": "Bandit Mechanics", "Bandit Camp": "Bandit Mechanics",
-    "Territory": "Territory", "Territories": "Territory",
-    "Public Order": "Public Order",
-    "Treasury Management": "Treasury Management", "Insolvency": "Treasury Management",
-    "Seasons": "Seasons", "Siege Warfare": "Siege Warfare", "Siege": "Siege Warfare",
-    "Battles": "Battles", "Battle": "Battles", "Council Phase": "Council Phase", "Envoy Phase": "Envoy Phase",
-    "Works Phase": "Works Phase", "Diplomacy Phase": "Diplomacy Phase",   # PHASE_REFORM (linked only when the section exists)
-    "Trade & Income Rules": "Trade & Income Rules", "Settlements": "Settlements", "Settlement": "Settlements",
-    "Infrastructure": "Infrastructure", "Treaties & Alliances": "Treaties & Alliances",
-    "Alliance": "Treaties & Alliances", "Treaty": "Treaties & Alliances",
-    "Edicts": "Edicts", "Edict": "Edicts", "Vassalization": "Edicts", "Vassalize": "Edicts",
-    "Renown": "Renown", "How to Win": "Renown",
-}
-for alias, section in _SECTION_ALIASES.items():
-    if slug(section) in _section_slugs:
-        TERMS.setdefault(alias, (f"rules-{slug(section)}.html", None))
-# for the linker: each heading's rule page, each page's opening sentence (hover card for links to the page), and each
-# GLOSSARY_SEE term's home page (where its rule lives — the term isn't linked there)
-_HEAD_PAGE = {}
-for _t, _b in sections_live:
-    _u = f"rules-{slug(_t)}.html"
-    for _h in re.findall(r"(?m)^#{1,6}\s+(.+?)\s*$", _b): _HEAD_PAGE.setdefault(_h.strip(), _u)
-    for _ln in _b.split("\n")[1:]:
-        _s = _ln.strip()
-        if not _s or _s.startswith(("#", "{{", "|", "*(", ">")): continue
-        _s = re.sub(r"^(?:[-*]|\d+(?:\.\d+)*\.?)\s+", "", _s)
-        if len(_s.split()) >= 6: SECTION_LEAD[_u] = (_t, _s); break
-for _term, _rid in (getattr(rd, "GLOSSARY_SEE", None) or {}).items():
-    _a = _rn.ANCHORS.get(_rid)
-    if _a and _a[1] in _HEAD_PAGE: HOME[_term] = _HEAD_PAGE[_a[1]]
-
-# Envoy Outcomes page — register early so rule pages can link to it.
-TERMS.setdefault("Envoy Outcome",       ("envoy-outcomes-ref.html", None))
-TERMS.setdefault("Envoy Outcomes",      ("envoy-outcomes-ref.html", None))
-TERMS.setdefault("Domain Resolve Table", ("envoy-outcomes-ref.html", None))
-# rebuild the matcher now that TERMS grew
-TERM_LIST = sorted(TERMS, key=lambda t:-len(t))
-TERM_RE = re.compile(r"\b(" + "|".join(re.escape(t) for t in TERM_LIST) + r")\b", re.IGNORECASE)
+    s = html.escape(s)
+    s = re.sub(r"\*\*\*(.+?)\*\*\*", r"<strong><em>\1</em></strong>", s); s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+    return re.sub(r"`(.+?)`", r"<code>\1</code>", re.sub(r"\*(.+?)\*", r"<em>\1</em>", s))
+def _see(m):
+    r = rn.ANCHORS.get(m.group(1))
+    if not r or slug(r[1]) not in SECTION: print(f"  WARN cross-reference to nothing: {m.group(1)}"); return m.group(1)
+    return f"<a class='see' href='{at(slug(r[1]))}'>{html.escape(r[1])}</a>"
+def md_html(md, page):
+    """Rules text as HTML (wiki_markers.to_html, shared with the video game's Reference tab): terms linked, headings with their printed number."""
+    h = wm.to_html(wm.preprocess_inline(md), md_inline, lambda lvl, t: f"<h{lvl} id='{PRINTED.get(t, slug(t))}'>{md_inline(t)}</h{lvl}>")
+    h = autolink(re.sub("\ue000([^\ue001]+)\ue001", _see, h), page)
+    def num(m):
+        a = rn.ANCHORS.get(m.group(2))
+        return m.group(0) + (f"<span class='num'>{a[0]}</span>" if a and a[0] and page != "teaching-guide.html" else "")
+    return re.sub(r"<h([1-3]) id='([^']+)'>", num, h)
 
 # ── MAP GENERATOR (external HTML tool, copied in verbatim) ──
 # Looks for the standalone map-generator page shipped alongside mapgen.py and
@@ -437,14 +295,15 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 MAPGEN_DIRS = [os.environ.get("RENOWN_MAPGEN_DIR", ""),
                os.path.join(_HERE, "..", "mapgen"),   # CE\references -> CE\mapgen
                "../mapgen", "mapgen", "../CE/mapgen"]
-MAPGEN_ENTRY = "renown-maps_boardgame.html" if os.environ.get("RENOWN_GAME") == "boardgame" else "renown-maps.html"      # build_mapapp.py output (app_shell.html is its template)
+MAPGEN_ENTRY = "renown-maps.html"      # build_mapapp.py output (app_shell.html is its template)
+MAPGEN_SRC = "renown-maps_boardgame.html" if BG else MAPGEN_ENTRY   # one per game
 MAPGEN_PAGE = "maps.html"              # wiki page that hosts it
 MAPGEN_BUILD = os.environ.get("RENOWN_MAPGEN_BUILD", "") == "1"  # re-run build_mapapp.py first
 MAPGEN_URL = None                      # e.g. "mapgen/renown-maps.html"
 MAPGEN_TITLE = "Map Generator"
 _ASSET_RE = re.compile(r"""(?:src|href)\s*=\s*["']([^"':#?]+\.(?:js|css|png|jpg|jpeg|svg|gif|webp|json|woff2?))["']""", re.I)
 for _d in MAPGEN_DIRS:
-    if not _d or not os.path.isfile(os.path.join(_d, MAPGEN_ENTRY)):
+    if not _d or not os.path.isfile(os.path.join(_d, MAPGEN_SRC)):
         continue
     if MAPGEN_BUILD and os.path.isfile(os.path.join(_d, "build_mapapp.py")):
         import subprocess as _sp
@@ -452,9 +311,9 @@ for _d in MAPGEN_DIRS:
         if os.environ.get("RENOWN_CODE_DIR"):
             _cmd += ["--data", os.environ["RENOWN_CODE_DIR"]]
         print(f"  [map generator] build_mapapp.py -> rc={_sp.run(_cmd, cwd=_d).returncode}")
-    _srcf = os.path.join(_d, MAPGEN_ENTRY)
+    _srcf = os.path.join(_d, MAPGEN_SRC)
     # stale check: output older than any of its inputs
-    _ins = [p for p in ("app_shell.html","gen.js","presets.js","build_mapapp.py","region_presets.py","../sprites.py")
+    _ins = [p for p in ("app_shell.html","gen.js",MAPGEN_SRC.replace("renown-maps","presets").replace(".html",".js"),"build_mapapp.py","region_presets.py","../sprites.py")
             if os.path.isfile(os.path.join(_d, p))
             and os.path.getmtime(os.path.join(_d, p)) > os.path.getmtime(_srcf)]
     if _ins:
@@ -482,692 +341,254 @@ if MAPGEN_URL is None:
     print(f"  [map generator] {MAPGEN_ENTRY} not found in: " +
           ", ".join(os.path.normpath(d) for d in MAPGEN_DIRS if d))
 
-# ── settlement-board emulator (built by gen_settlement_board.py, lives in references/) ──
-BOARD_ENTRY = "settlement_board.html"   # gen_settlement_board.py output
-BOARD_SRC   = "settlement_board_boardgame.html" if os.environ.get("RENOWN_GAME") == "boardgame" else BOARD_ENTRY   # the board game's own page (same script, RENOWN_GAME=boardgame)
-BOARD_PAGE  = "board.html"              # wiki page that hosts it
-BOARD_TITLE = "Board Emulator"
-BOARD_URL   = None
-_bsrc = os.path.join(_HERE, BOARD_SRC)
-if os.path.isfile(_bsrc):
-    # the wiki's copy links to its sibling pages (relative); the standalone/server copy links to the hosted wiki
-    _bh = open(_bsrc, encoding="utf-8").read().replace("/*__WIKI_LOCAL__*/false", "/*__WIKI_LOCAL__*/true", 1)
-    _other = ("../" if os.environ.get("RENOWN_GAME") == "boardgame" else "boardgame/") + BOARD_ENTRY if os.environ.get("RENOWN_WIKI_BOTH") == "1" else ""
-    _bh = re.sub(r'/\*__OTHER_GAME__\*/"[^"]*"', '/*__OTHER_GAME__*/"' + _other + '"', _bh, count=1)
-    open(os.path.join(OUTDIR, BOARD_ENTRY), "w", encoding="utf-8").write(_bh)
-    BOARD_URL = BOARD_ENTRY
-    print(f"  [board] {os.path.normpath(_bsrc)} -> {OUTDIR}/{BOARD_URL}")
-else:
-    print(f"  [board] {BOARD_SRC} not found in {_HERE} - run gen_settlement_board.py first")
-
-# ── holding trees by root (gen_layout_roots.py + render_tree.py, lives in references/) ──
-ROOTS_ENTRY = "holding_trees_by_root.pdf"
-ROOTS_TITLE = "Holding Trees"
-ROOTS_URL   = None
-_rsrc = os.path.join(_HERE, "holding_trees_by_root_boardgame.pdf" if os.environ.get("RENOWN_GAME") == "boardgame" else ROOTS_ENTRY)
-if os.path.isfile(_rsrc):
-    import shutil as _sh_r; _sh_r.copy2(_rsrc, os.path.join(OUTDIR, ROOTS_ENTRY))
-    ROOTS_URL = ROOTS_ENTRY
-    print(f"  [roots] {os.path.normpath(_rsrc)} -> {OUTDIR}/{ROOTS_URL}")
-else:
-    print(f"  [roots] {ROOTS_ENTRY} not found in {_HERE} - run gen_layout_roots.py + render_tree.py first")
-
+# ── the video game (built by gen_settlement_board.py, in this folder) ──
+BOARD_ENTRY, BOARD_PAGE, BOARD_URL = "settlement_board.html", "board.html", None
+BOARD_SRC = "settlement_board_boardgame.html" if BG else BOARD_ENTRY     # one per game
+_b = os.path.join(_HERE, BOARD_SRC)
+if os.path.isfile(_b):   # the wiki's copy links to its sibling pages; the server's copy links to the hosted wiki
+    _bh = open(_b, encoding="utf-8").read().replace("/*__WIKI_LOCAL__*/false", "/*__WIKI_LOCAL__*/true", 1)
+    _other = ("../" if BG else "boardgame/") + BOARD_ENTRY if BOTH else ""
+    write(BOARD_ENTRY, re.sub(r'/\*__OTHER_GAME__\*/"[^"]*"', '/*__OTHER_GAME__*/"' + _other + '"', _bh, count=1)); BOARD_URL = BOARD_ENTRY
+    print(f"  [board] {os.path.normpath(_b)} -> {OUTDIR}/{BOARD_URL}")
+else: print(f"  [board] {BOARD_SRC} not found in {_HERE} - run gen_settlement_board.py first")
 def board_link(name):
-    """Deep link into the board emulator page: opens that Holding / Infrastructure / Wonder card."""
-    if not BOARD_URL: return ""
+    """Opens that Holding / Infrastructure / Wonder in the video game."""
     from urllib.parse import quote
-    return f" <a class='boardlink' href='{BOARD_PAGE}#h={quote(name, safe='')}' title='open on the Board Emulator'>board ↗</a>"
+    return f" <a class='boardlink' href='{BOARD_PAGE}#h={quote(name, safe='')}' title='Open it in the video game'>\u2197</a>" if BOARD_URL else ""
+TREE_PDF = "holding_tree.pdf"                                           # holding_tree_sheet.py's sheet
+import subprocess as _spt
+if _spt.run([sys.executable, os.path.join(_HERE, "holding_tree_sheet.py"), os.path.abspath(os.path.join(OUTDIR, TREE_PDF)), "--data", os.path.abspath(rd.__file__)], cwd=_HERE, stdout=_spt.DEVNULL).returncode:
+    print("  [tree] holding_tree_sheet.py failed: no Holding tree PDF")
 
-# ── nav ──
-def nav(current=""):
-    def A(u,label):
-        return f"<a href='{u}'{' class=active' if u==current else ''}>{label}</a>"
-    groups=[]  # (group_id, label, [link_html,...])
+# ════════════ PAGE FRAME ════════════
+by_type = {}
+for _n, _d in rd.NODES.items():
+    if not _d.get("deprecated"): by_type.setdefault(_d.get("type", "?"), []).append(_n)
+TYPES = [t for t in TYPE_ORDER if t in by_type]
+BOOK = [(CH_PAGE[t], (rn.ANCHORS.get(slug(t)) or ("",))[0], t) for t, _ in CHAPTERS if t not in LOOKUP]
+LORE_TITLE = {"lore.html": "Vaelohk", "lore-map.html": "The Map of Vaelohk", "lore-cultures.html": "The Fifteen", "lore-ages.html": "The Timeline", "lore-darkness.html": "The Age of Darkness"}
+NAV = [   # (group id, label, [(page, number, name)], open at first)
+    ("learn", "Learn", [("index.html", "", "Home"), ("teaching-guide.html", "", "Teaching Guide")], True),
+    ("rules", "Rulebook", BOOK, True),
+    ("lookup", "Look Up", [("quick-reference.html", "", "Quick Reference"), ("equipment-ref.html", "", "Equipment & Keywords")]
+     + ([("infrastructure-ref.html", "", "Infrastructure List")] if INFRA_ON else []) + ([("factions.html", "", "Heritages")] if getattr(rd, "HERITAGES", False) else []) + [("glossary.html", "", "Glossary")], True),
+    ("holdings", "Holdings", [("pursuits.html", "", "All Holdings"), ("paths.html", "", "Paths to Monuments")] + [(f"type-{slug(t)}.html", "", "Monuments" if t == "Monument" else t) for t in TYPES], False),
+    ("world", "The World", [("cultures.html", "", "Cultures")] + [(u, "", LORE_TITLE.get(u, l)) for u, l in LORE_NAV], False),
+    ("play", "Play", ([(BOARD_PAGE, "", "Video Game")] if BOARD_URL else []) + ([(MAPGEN_PAGE, "", MAPGEN_TITLE)] if MAPGEN_URL else []), True)]
+def nav(current):
+    out = []
+    for gid, label, rows, start in NAV:
+        if not rows: continue
+        links = "".join(f"<a href='{u}'{' class=active' if u == current else ''}>" + (f"<i>{n}</i>" if n else "") + f"{html.escape(t)}</a>" for u, n, t in rows)
+        out.append(f"<div class='navgroup{'' if start else ' shut'}' data-group='{gid}'><button type='button' class='navhead'>{label}<span class='chev'>\u203a</span></button><div class='navlinks'>{links}</div></div>")
+    return "".join(out)
+SEQ = [[u for u, _, _ in NAV[0][2]] + [u for u, _, _ in BOOK], [u for u, _, _ in NAV[3][2]], [u for u, _, _ in NAV[4][2]]]      # reading orders, for Previous / Next
+NAME = {u: (f"{n} {t}" if n else t) for _, _, rows, _ in NAV for u, n, t in rows}
 
-    for gid,label,rows in RULE_PARTS:   # WIKI_ORDER parts, one collapsible group each
-        groups.append((gid,label,[A(u,html.escape(t)) for u,t in rows]))
 
-    pursuits=[A("pursuits.html","All "+(getattr(rd,"PURSUIT_TERM",None) or ("Pursuit","Pursuits"))[1])]
-    for t in TYPE_ORDER:
-        pursuits.append(A(f"type-{slug(t)}.html", t))
-    pursuits.append(A("paths.html","Build Paths"))
-    groups.append(("pursuits","Pursuits",pursuits))
+def labels(body):
+    """Each table cell carries its column's name, so a phone can show a row as a list (wiki.css)."""
+    def table(m):
+        heads = [html.escape(re.sub(r"<[^>]+>", "", h).strip(), quote=True) for h in re.findall(r"<th[^>]*>(.*?)</th>", (re.search(r"<thead>(.*?)</thead>", m.group(0), re.S) or [None, ""])[1], re.S)]
+        def row(r):
+            i = iter(range(99))
+            return re.sub(r"<td(?=[\s>])", lambda c: f"<td data-l=\"{heads[k]}\"" if (k := next(i)) < len(heads) and heads[k] else "<td", r.group(0))
+        return re.sub(r"<tr[^>]*>.*?</tr>", row, m.group(0), flags=re.S) if len(heads) > 2 else m.group(0)
+    return re.sub(r"<table class='pursuits'>.*?</table>", table, body, flags=re.S)
 
-    ref=[]
-    for label,uu in [("Actions","actions-ref.html"),("Envoy Outcomes","envoy-outcomes-ref.html"),("Treaties & Alliances","treaties-ref.html"),
-                     ("Renown","edicts-ref.html"),("Economy","economy-ref.html"),
-                     ("Terrain & Movement","terrain-ref.html"),*([("Bandits","bandits-ref.html")] if BANDITS_ON else []),
-                     ("Timers, Influence & PO","systems-ref.html"),
-                     ("Equipment","equipment-ref.html"),("Combat Keywords","keywords-ref.html"),
-                     *([("Infrastructure","infrastructure-ref.html")] if INFRA_ON else []),
-                     ("Settlements","settlements-ref.html"),("Eras","eras-ref.html"),
-                     ("Public Order","public-order-ref.html"),("Domain Board","domain-board-ref.html"),
-                     ("Seasons","seasons-ref.html"),("Tactic Matrix","tactic-matrix-ref.html"),("Reference Tables","reference-tables.html")]:
-        ref.append(A(uu,label))
-    ref.append(A("glossary.html","Glossary"))
-    groups.append(("reference","Reference",ref))
 
-    _tools=[]
-    if MAPGEN_URL: _tools.append(A(MAPGEN_PAGE, MAPGEN_TITLE))
-    if BOARD_URL:  _tools.append(A(BOARD_PAGE,  BOARD_TITLE))
-    if ROOTS_URL:  _tools.append(A(ROOTS_URL,   ROOTS_TITLE))
-    if _tools:
-        groups.append(("tools","Tools",_tools))
-
-    if LORE_NAV:
-        groups.append(("lore","Lore",[A(uu,label) for uu,label in LORE_NAV]))
-
-    out=[]
-    for gid,label,links in groups:
-        out.append(f"<div class='navgroup' data-group='{gid}'>"
-                   f"<button type='button' class='navhead'>{label}<span class='chev'>\u203a</span></button>"
-                   f"<div class='navlinks'>{''.join(links)}</div></div>")
-    return "\n".join(out)
-
-def crumbs(current):
-    """Breadcrumb for a rule page: its WIKI_ORDER part, then the step / group it belongs to, and its place in the order."""
-    if current not in RULE_CRUMB: return ""
-    part, note = RULE_CRUMB[current]
-    bits = [html.escape(part)] + ([html.escape(note)] if note else [])
-    sep = " <span class='sep'>\u203a</span> "
-    return (f"<div class='crumbs'>{sep.join(bits)}"
-            f"<span class='pos'>{RULE_SEQ.index(current) + 1} / {len(RULE_SEQ)}</span></div>")
-
-def page(title,body,current=""):
-    # display layer (NAME_DISPLAY) over the finished page text — tags, hrefs, anchors and scripts untouched
-    return getattr(rd, "display_html", lambda x: x)(_page_raw(title, body, current))
-
-def _page_raw(title,body,current=""):
-    return f"""<!doctype html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<script>(function(){{try{{var t=localStorage.getItem('theme')||'dark';document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('gamemode')==='1')document.documentElement.classList.add('game-pending');}}catch(e){{document.documentElement.setAttribute('data-theme','dark');}}}})();</script>
-<title>{html.escape(title)} — Renown</title><link rel="stylesheet" href="wiki.css"></head><body>
-<input id="q" placeholder="Search…" autocomplete="off"><div id="results"></div>
-<button id="navtoggle" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
-<div class="topbtns">{game_switch(current)}
-<button id="gamemode" type="button" aria-label="Game mode" title="Game mode: rules + reference only">♟</button>
-<button id="theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
-</div>
-<div class="wrap"><nav>{nav(current)}</nav><main>{crumbs(current)}{body}</main></div>
-{f'<footer class="draftnote">{html.escape(_DRAFT_NOTE)}</footer>' if _DRAFT_NOTE else ''}
-<script src="search.js"></script><script src="ui.js"></script>
-<div class="versionstamp">Renown v{_VERSION}</div></body></html>"""
-
-# ── the switch between the two games (build_wiki_both.py builds both and mends the links of pages only one of them has) ──
 def game_switch(current):
-    if os.environ.get("RENOWN_WIKI_BOTH") != "1": return ""
-    bg = os.environ.get("RENOWN_GAME") == "boardgame"; f = current or "index.html"
-    here = lambda t: f"<span class='on' aria-current='true'>{t}</span>"
+    """RPG / Board Game: the same page of the other game. build_wiki_both.py mends the links of pages only one of them has."""
+    if not BOTH: return ""
+    f = current or "index.html"; here = lambda t: f"<span class='on' aria-current='true'>{t}</span>"
     return ("<div class='gamesw' role='group' aria-label='Game'>"
-            + (f"<a data-game='rpg' href='../{f}'>RPG</a>" + here("Board Game") if bg else here("RPG") + f"<a data-game='boardgame' href='boardgame/{f}'>Board Game</a>")
-            + "</div>")
+            + (f"<a data-game='rpg' href='../{f}'>RPG</a>" + here("Board Game") if BG else here("RPG") + f"<a data-game='boardgame' href='boardgame/{f}'>Board Game</a>") + "</div>")
 
-search_index=[]
 
-# ── rule section pages ──
-for t,body_md in sections_live:
-    u=f"rules-{slug(t)}.html"; bh=md_to_html(body_md,u)
-    open(os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page(t,bh,u))
-    search_index.append({"title":t,"url":u,"text":re.sub(r"<[^>]+>","",bh)[:1200]})
-# ── TYPE pages (canonical pursuit home: full stat table) ──
-by_type={}
-for n,d in rd.NODES.items(): by_type.setdefault(d.get("type","?"),[]).append(n)
-COLS=([("unlock","Gate"),*([("infrastructure_req","Infrastructure")] if INFRA_ON else []),("innate","Effect"),
-       ("efficient",getattr(rd,"CHAIN_TERM","Efficient")),("builds_into","Builds Into")] if getattr(rd,"SIMPLE",False) else
-      [("unlock","Gate"),("mastery_req","Build Req"),("innate","Innate"),
-       ("mastery","Mastery"),("efficient","Efficient"),("builds_into","Builds Into")])
-def _doms(u): return [x for x in DOMAINS if x in (u or "")]
-def stat_table(names,current):
-    head="".join(f"<th>{lbl}</th>" for _,lbl in COLS)
-    rows=[]
-    for n in sorted(names, key=lambda k: rd.display(k).lower()):
-        d=rd.NODES[n]; cells=[]; _un=str(d.get("domain_unlock") or d.get("unlock") or "")
-        for k,_ in COLS:
-            v=d.get(k,""); v=rd.display_list(v) if isinstance(v,list) else rd.display_text(v or "")
-            cells.append(f"<td>{autolink(md_inline(str(v)),current) if v else '<span class=dim>—</span>'}</td>")
-        mon=" ◆" if d.get("monument") else ""
-        nat=" <span class='dim'>(Natural)</span>" if d.get("natural") else ""
-        rows.append(f"<tr id='{slug(n)}' data-d='{' '.join(_doms(_un)) or 'None'}' data-t='{next((x for x in reversed(TIERS) if x in _un), 'Untested')}' data-y='{slug(d.get('type','other'))}'><td class='nm'>{html.escape(rd.display(n))}{mon}{nat}{board_link(n)}</td>"+"".join(cells)+"</tr>")
-    term=(getattr(rd,"PURSUIT_TERM",None) or ("Pursuit",))[0]
-    return f"<table class='pursuits'><thead><tr><th>{html.escape(term)}</th>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table>"
-for t in TYPE_ORDER:
-    if t not in by_type: continue
-    u=f"type-{slug(t)}.html"
-    body=f"<h1>{t} <span class='count'>{len(by_type[t])}</span></h1>"+stat_table(by_type[t],u)
-    open(os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page(t,body,u))
-    for n in by_type[t]:
-        d=rd.NODES[n]
-        search_index.append({"title":n,"url":f"{u}#{slug(n)}","text":f"{n} {t} {d.get('innate','')} {d.get('mastery','')}"})
+def page(title, body, current="", cls=""):
+    """A finished page. The display layer (NAME_DISPLAY) runs over its text only: tags, links, anchors and scripts stay as they are."""
+    foot = ""
+    for q in SEQ:
+        if current in q:
+            i = q.index(current); a, b = (q[i - 1] if i else None), (q[i + 1] if i + 1 < len(q) else None)
+            foot = "<div class='prevnext'>" + (f"<a class='pn' href='{a}'>\u2190 {html.escape(NAME[a])}</a>" if a else "<span></span>") + (f"<a class='pn next' href='{b}'>{html.escape(NAME[b])} \u2192</a>" if b else "") + "</div>"
+    lead = "Renown" if title == "Renown" else f"{title} \u2014 Renown"
+    return rd.display_html(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{{document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'dark')}}catch(e){{document.documentElement.setAttribute('data-theme','dark')}}</script>
+<title>{html.escape(lead)}</title><link rel="stylesheet" href="wiki.css"></head><body>
+<header><button id="navtoggle" type="button" aria-label="Menu">\u2630</button><a class="brand" href="index.html">Renown</a><input id="q" type="search" placeholder="Search rules, Holdings, terms" autocomplete="off" aria-label="Search">{game_switch(current)}<button id="theme" type="button" aria-label="Light or dark" title="Light or dark">\u25d0</button></header>
+<div id="results"></div>
+<div class="wrap"><nav>{nav(current)}</nav><main{f' class="{cls}"' if cls else ''}>{labels(body)}{foot}<p class="stamp">Renown v{_VERSION} \u00b7 {'RPG' if FULL else 'Board Game'}{' \u00b7 ' + html.escape(_DRAFT_NOTE) if _DRAFT_NOTE else ''}</p></main></div>
+<script src="search.js"></script><script src="ui.js"></script></body></html>""")
 
-# ── every Holding in one table, with filters (Dec 24 2026: in place of the Domain and Standing pages) ──
-_opt=lambda key,first,vals: f"<select data-f='{key}' aria-label='{first}'><option value=''>{first}</option>"+"".join(f"<option value='{v}'>{html.escape(l)}</option>" for v,l in vals)+"</select>"
-_PT=(getattr(rd,"PURSUIT_TERM",None) or ("Pursuit","Pursuits"))[1]; _alln=[n for t in TYPE_ORDER for n in by_type.get(t,[])]
-open(os.path.join(OUTDIR,"pursuits.html"),"w",encoding="utf-8").write(page(f"All {_PT}",
-    f"<h1>All {_PT} <span class='count' id='count'>{len(_alln)}</span></h1><div class='filters'><input type='search' data-f='q' placeholder='Name or effect' aria-label='Name or effect'>"
-    +_opt("d","Any Domain",[(d,d) for d in DOMAINS]+[("None","No Domain")])+_opt("t","Any Standing",[(t,t) for t in ["Untested"]+TIERS])
-    +_opt("y","Any type",[(slug(t),t) for t in TYPE_ORDER if t in by_type])+"<button type='button' id='clear'>Clear</button></div>"+stat_table(_alln,"pursuits.html"),"pursuits.html"))
-search_index.append({"title":f"All {_PT}","url":"pursuits.html","text":" ".join(DOMAINS+TIERS)})
-# old page names lead to the page that has their content now
-for _old,_to in {**{f"domain-{slug(d)}":f"pursuits.html#d={d}" for d in DOMAINS},**{f"standing-{slug(t)}":f"pursuits.html#t={t}" for t in TIERS},
-                 "factions":"index.html","escalation":"index.html","escalation-rules":"index.html","escalation-pursuits":"index.html","type-court":"type-civic.html","type-works":"type-construction.html"}.items():
-    open(os.path.join(OUTDIR,_old+".html"),"w",encoding="utf-8").write(f"<!doctype html><meta charset='utf-8'><title>Moved</title><meta http-equiv='refresh' content='0;url={_to}'><a href='{_to}'>This page has moved.</a>")
 
-# ── BUILD PATHS page (text chains from builds_into) ──
-def chains():
-    targets=set()
-    for d in rd.NODES.values(): targets|=set(d.get("builds_into") or [])
-    roots=sorted([n for n in rd.NODES if n not in targets])
-    def node_html(n,seen):
-        d=rd.NODES.get(n,{})
-        link=f"<a class='term' href='type-{slug(d.get('type','other'))}.html#{slug(n)}'>{html.escape(rd.display(n))}</a>"
-        mon=" ◆" if d.get("monument") else ""
-        kids=[c for c in (d.get("builds_into") or []) if c not in seen]
-        inner=""
-        if kids:
-            inner="<ul>"+"".join(node_html(c,seen|{c}) for c in kids)+"</ul>"
-        return f"<li>{link}{mon}{inner}</li>"
-    b=["<h1>Build Paths</h1><p>Chains follow <em>builds-into</em> from each Root. ◆ = Monument.</p>"]
-    for r in roots:
-        b.append(f"<div class='chain'><ul>{node_html(r,{r})}</ul></div>")
-    return "".join(b)
-open(os.path.join(OUTDIR,"paths.html"),"w",encoding="utf-8").write(page("Build Paths",chains(),"paths.html"))
+def years(fn, *a):
+    """fn(*a) with numbers left as written: the lore's four-figure numbers are years, not gold."""
+    keep, rd.commas = rd.commas, lambda s: s
+    try: return fn(*a)
+    finally: rd.commas = keep
 
-# ── TURN SEQUENCE (hand-built, linked phase flow) ──
-# map each phase to its detail page if one exists
-import os as _os
-_pages = set(f for f in _os.listdir(OUTDIR) if f.endswith(".html"))
-def _link(label, *candidates):
-    for c in candidates:
-        if c in _pages:
-            return f"<a class='term' href='{c}'>{label}</a>"
-    return label
 
-_PHASE_PAGES = {   # detail page(s) and term chips per phase (the text itself comes from the rules)
-    "Empire Phase":  (["rules-seasons.html", "seasons-ref.html"], ["Income", "Public Order"]),
-    "Works Phase":   (["rules-works-phase.html", "rules-the-turn.html"], ["Industry", "Era", "Diplomacy Phase"]),
-    "Council Phase": (["rules-council-phase.html"], ["Council Envoy", "Influence", "Abstain"]),
-    "Envoy Phase":   (["rules-envoy-phase.html", "rules-the-turn.html"], ["Envoy", "Influence", "Endorsed", "Condemned"]),
-    "Rest Phase":    (["rules-seasons.html", "seasons-ref.html"], ["Season", "Season count", "Domain Point"]),
-}
-import rules_extract as _RX
-PHASES = [(f"{i} \u00b7 {n}", _b[:1].upper() + _b[1:], *_PHASE_PAGES.get(n, ([], [])))
-          for i, (n, _b) in enumerate(_RX.steps("The Turn"), 1)]
-PHASES[-1] = (PHASES[-1][0], PHASES[-1][1] + " " + _RX.paragraph("The Turn", "Battles"), *PHASES[-1][2:])
+INDEX = []                                                              # search: {t: title, w: what it is, u: page#anchor, x: text, a: the data's own name if players read another}
+def found(title, what, url, text="", also=""):
+    t = D(title); INDEX.append({"t": t, "w": what, "u": url, "x": D(re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", str(text)))).strip())[:400], **({"a": also} if also and also.lower() != t.lower() else {})})
 
-ts = ["<h1>Turn Sequence</h1>",
-      f"<p>Each turn flows through {len(PHASES)} phases, then passes the Host and repeats. "
-      "Click a phase for full detail, or any <a class='term' href='glossary.html'>term</a> for its definition.</p>",
-      "<div class='turnflow'>"]
-for i, (name, desc, pages, terms) in enumerate(PHASES):
-    head = _link(name, *pages)
-    ts.append(f"<div class='phase'><div class='ph-head'>{head}</div>"
-              f"<div class='ph-desc'>{autolink(md_inline(desc),'turn-sequence.html')}</div>")
-    if terms:
-        chips = " ".join(autolink(t, "turn-sequence.html") for t in terms)
-        ts.append(f"<div class='ph-terms'>{chips}</div>")
-    ts.append("</div>")
-    if i < len(PHASES)-1:
-        ts.append("<div class='arrow'>↓</div>")
-ts.append("<div class='arrow loop'>↺ back to Empire Phase</div></div>")
-open(_os.path.join(OUTDIR,"turn-sequence.html"),"w",encoding="utf-8").write(
-    page("Turn Sequence", "".join(ts), "turn-sequence.html"))
-search_index.append({"title":"Turn Sequence","url":"turn-sequence.html",
-                     "text":"turn sequence empire " + ("works diplomacy" if getattr(rd, "PHASE_REFORM", False) else "council")
-                             + " envoy battle rest phase order of play"})
 
-# ════════════ REFERENCE PAGES from renown_data structures ════════════
-def _kv_table(rows):
-    """rows = list of (label, value_html)."""
-    return "<table class='kv'>"+"".join(f"<tr><th>{html.escape(str(l))}</th><td>{v}</td></tr>" for l,v in rows)+"</table>"
-
-def _grid(headers, rows, current, row_ids=False):
-    """row_ids: first column is the item name -> <tr id=slug(name)>, name cell unlinked (anchor target for the board)."""
-    h="".join(f"<th>{html.escape(str(x))}</th>" for x in headers)
-    body=[]
+def grid(headers, rows, current, ids=False):
+    """A table; ids: the first column is an item's name, and its row can be linked to."""
+    out = []
     for r in rows:
-        if row_ids:
-            cells=f"<td class='nm'>{html.escape(rd.display(str(r[0])) if hasattr(rd,'display') else str(r[0]))}{board_link(str(r[0]))}</td>"+"".join(
-                f"<td>{autolink(md_inline(str(c)), current, slug(str(r[0])))}</td>" for c in r[1:])
-            body.append(f"<tr id='{slug(str(r[0]))}'>{cells}</tr>")
-            continue
-        cells="".join(f"<td>{autolink(md_inline(str(c)), current)}</td>" for c in r)
-        body.append(f"<tr>{cells}</tr>")
-    return f"<table class='pursuits'><thead><tr>{h}</tr></thead><tbody>{''.join(body)}</tbody></table>"
+        first = f"<td class='nm'>{html.escape(rd.display(str(r[0])))}{board_link(str(r[0]))}</td>" if ids else ""
+        out.append((f"<tr id='{slug(str(r[0]))}'>" if ids else "<tr>") + first + "".join(f"<td>{md_inline(str(c))}</td>" for c in r[1 if ids else 0:]) + "</tr>")
+    return autolink(f"<table class='pursuits'><thead><tr>{''.join(f'<th>{html.escape(str(x))}</th>' for x in headers)}</tr></thead><tbody>{''.join(out)}</tbody></table>", current)
+def toc(items):                                                         # "On this page"
+    return "<div class='toc'>" + "".join(f"<a href='#{a}'>{html.escape(t)}</a>" for a, t in items) + "</div>" if len(items) > 2 else ""
 
-# Infrastructure
-if INFRA_ON and hasattr(rd, "INFRASTRUCTURE"):
-    u="infrastructure-ref.html"
-    TIER_ORD={t:i for i,t in enumerate(getattr(rd,"INFRA_TIERS",["Primitive","Developed","Sophisticated"]))}
-    items=sorted(rd.INFRASTRUCTURE.items(), key=lambda kv:(TIER_ORD.get(kv[1].get("tier"),9), kv[0]))
-    rows=[[n, d.get("tier",""), d.get("upkeep",""), d.get("build_time",""), d.get("requirement",""), d.get("empire_bonus","")] for n,d in items]
-    body=f"<h1>Infrastructure <span class='count'>{len(items)}</span></h1>"
-    body+="<p>Empire-wide builds in "+str(len(TIER_ORD))+" tiers ("+", ".join(TIER_ORD)+"); each needs one active Infrastructure of the tier below. Wonders are the Wondrous tier — one of each per game.</p>"
-    if getattr(rd,"INFRA_PER_SETTLEMENT",False):   # Dec 24 2026 (designer): build cost and Upkeep for each Settlement, a Wonder's once
-        _tc=getattr(rd,"INFRA_TIER_COST",{})
-        rows=[[r[0],r[1],str(_tc.get(r[1],""))+(" in all" if r[1]=="Wondrous" else ""),str(r[2])+(" in all" if r[1]=="Wondrous" else ""),*r[3:]] for r in rows]
-        body+=_grid(["Build","Tier","Cost per Settlement",getattr(rd,"UPKEEP_TERM","Upkeep")+" per Settlement","Build Time","Requirement","Effect"], rows, u, row_ids=True)
-    else:
-        body+=_grid(["Build","Tier",getattr(rd,"UPKEEP_TERM","Upkeep"),"Build Time","Requirement","Effect"], rows, u, row_ids=True)
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Infrastructure",body,u))
-    for n,d in rd.INFRASTRUCTURE.items():
-        search_index.append({"title":n,"url":f"{u}#{slug(n)}","text":f"{n} infrastructure {d.get('empire_bonus','')}"})
+# ════════════ RULEBOOK CHAPTERS ════════════
+def sections(body): return [(a, html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"<span class='num'>.*?</span>", "", t)))) for a, t in re.findall(r"<h2 id='([^']+)'>(.*?)</h2>", body, re.S)]
+def index_sections(body, u, chapter):
+    for part in re.split(r"(?=<h[1-3] id=)", body):
+        m = re.match(r"<h[1-3] id='([^']+)'>(.*?)</h[1-3]>(.*)", part, re.S)
+        if m:
+            t = html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"<span class='num'>.*?</span>", "", m.group(2))))
+            found(t, chapter if t != chapter else "Rulebook", f"{u}#{m.group(1)}" if t != chapter else u, m.group(3))
+CONTENTS = []
+for _t, _b in CHAPTERS:
+    if _t in LOOKUP: continue
+    u = CH_PAGE[_t]; h = md_html("# " + _b, u); secs = sections(h); CONTENTS.append((u, _t, secs)); index_sections(h, u, _t)
+    write(u, page(_t, re.sub(r"(</h1>)", lambda m: m.group(1) + toc(secs), h, count=1), u))
+for _n, _a in rd.ACTIONS.items(): found(_n, f"{_a.get('domain')} action", f"{SECTION['actions'][0]}#act-{slug(_n)}", _a.get("effect"), _n)
 
-# Actions (grouped by domain) — data-driven from rd.ACTIONS
-if hasattr(rd, "ACTIONS"):
-    u="actions-ref.html"
-    DOM_ORDER=["Prowess","Cunning","Piety","Industry","Diplomacy"]
-    body=f"<h1>Actions <span class='count'>{len(rd.ACTIONS)}</span></h1>"
-    body+="<p>Every action, grouped by Domain.</p>"
-    for dom in DOM_ORDER:
-        acts=[(n,a) for n,a in rd.ACTIONS.items() if a.get("domain")==dom]
-        if not acts: continue
-        body+=f"<h2>{dom}</h2>"
-        rows=[]
-        for n,a in acts:
-            req=a.get("requires","") or "\u2014"
-            notes=a.get("notes",[])
-            note_html=("\x01"+" ".join(notes)+"\x02") if notes else ""   # marks: _grid escapes its cells
-            rows.append([n, a.get("cost","") or "\u2014", req, (a.get("effect","")+note_html), a.get("endorsed","") or "\u2014"])
-        body+=_grid(["Action","Cost","Requires","Effect (if passes)","Endorsed"], rows, u).replace("\x01","<br><span class='mut'>").replace("\x02","</span>")
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Actions",body,u))
-    for n,a in rd.ACTIONS.items():
-        TERMS.setdefault(n,(u,None)); search_index.append({"title":n,"url":u,"text":f"{n} {a.get('domain','')} action {a.get('effect','')}"})
-        
-# Envoy Outcomes — data-driven from rd.ENVOY_OUTCOMES + rd.ENVOY_OUTCOME_THRESHOLDS
-if hasattr(rd, "ENVOY_OUTCOMES"):
-    u="envoy-outcomes-ref.html"
-    DOM_ORDER=["Prowess","Cunning","Piety","Industry"]+([] if getattr(rd,"PHASE_REFORM",False) else ["Diplomacy"])   # PHASE_REFORM: no Diplomacy Envoys
-    th=getattr(rd,"ENVOY_OUTCOME_THRESHOLDS",{})
-    body="<h1>Envoy Outcomes</h1>"
-    body+=("<p>How a Sent Envoy resolves by <strong>Net Influence</strong>: "
-           f"Condemned (\u2264{th.get('Condemned','?')}), Failed (\u2264{th.get('Failed','?')}, Doubt +1), "
-           f"Passed (\u2265{th.get('Passed','?')}), Endorsed (\u2265{th.get('Endorsed','?')}). "
-           "An individual action's own Endorsed bonus (see Actions) overrides the domain default below.</p>")
-    rows=[[dom,
-           rd.ENVOY_OUTCOMES[dom].get("condemned",""),
-           rd.ENVOY_OUTCOMES[dom].get("failed",""),
-           rd.ENVOY_OUTCOMES[dom].get("passed",""),
-           rd.ENVOY_OUTCOMES[dom].get("endorsed","")]
-          for dom in DOM_ORDER if dom in rd.ENVOY_OUTCOMES]
-    body+=_grid(["Domain","Condemned","Failed","Passed","Endorsed"], rows, u)
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Envoy Outcomes",body,u))
-    for _t in ("Envoy Outcome", "Envoy Outcomes", "Domain Resolve Table"):
-        TERMS.setdefault(_t, (u, None))
-    search_index.append({"title":"Envoy Outcomes","url":u,
-        "text":"envoy outcomes condemned failed passed endorsed net influence resolve domain"})
-        
-# Treaties & Alliances — data-driven from rd.TREATIES + rd.ALLIANCE_RULES
-if hasattr(rd, "TREATIES"):
-    u="treaties-ref.html"
-    rows=[[n, d.get("signed_via",""), d.get("era",""), d.get("effect","")] for n,d in rd.TREATIES.items()]
-    body=f"<h1>Treaties &amp; Alliances <span class='count'>{len(rd.TREATIES)}</span></h1>"
-    body+="<p>Standing agreements signed via Diplomacy. Alliances scale with Era.</p>"
-    body+=_grid(["Treaty","Signed Via","Era","Effect"], rows, u)
-    if hasattr(rd,"ALLIANCE_RULES") and rd.ALLIANCE_RULES:
-        body+="<h2>Alliance Rules</h2><ul>"+"".join(f"<li>{html.escape(x)}</li>" for x in rd.ALLIANCE_RULES)+"</ul>"
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Treaties & Alliances",body,u))
-    for n,d in rd.TREATIES.items():
-        TERMS.setdefault(n,(u,None)); search_index.append({"title":n,"url":u,"text":f"{n} treaty {d.get('effect','')}"})
+# ════════════ HOME ════════════
+_ren = md_html(dict(CHAPTERS)["Renown"].split("\n", 1)[1], "index.html")
+_first = CONTENTS[0]
+_cards = [(_first[0], "Learn the game", f"Start with the {_first[1]}"), ("teaching-guide.html", "Teach it", "A first game, turn by turn"),
+          ("quick-reference.html", "Look something up", "Every table on one page")] + ([(BOARD_PAGE, "Play", "The video game")] if BOARD_URL else [])
+write("index.html", page("Renown", "<section class='hero'><h1>Renown</h1>" + _ren + "</section><div class='cards'>"
+    + "".join(f"<a class='card' href='{u}'><b>{a}</b><span>{b}</span></a>" for u, a, b in _cards) + "</div><h2>The rulebook</h2><div class='contents'>"
+    + "".join(f"<div><h3><a href='{u}'><span class='num'>{rn.ANCHORS[slug(t)][0]}</span>{html.escape(t)}</a></h3>" + ("<p>" + " \u00b7 ".join(f"<a href='{u}#{a}'>{html.escape(s)}</a>" for a, s in secs) + "</p>" if secs else "") + "</div>" for u, t, secs in CONTENTS)
+    + "</div>", "index.html", "home"))
 
-# Renown (win paths; Dec 7 2026, players read Edicts as Renown) — data-driven from rd.EDICTS
-if hasattr(rd, "EDICTS"):
-    u="edicts-ref.html"
-    rows=[[getattr(rd, "renown_name", rd.display)(n), d.get("type",""), d.get("requirement","")] for n,d in rd.EDICTS.items() if not d.get("deprecated")]
-    body=f"<h1>Renown <span class='count'>{len(rows)}</span></h1>"
-    body+="<p>The achievements that score Renown. When the game ends, the "+("player" if getattr(rd,"ALLIANCE_BONUS_RENOWN",0) else "side")+" with the most Renown wins.</p>"
-    body+=_grid(["Achievement","Type","Requirement"], rows, u)
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Renown",body,u))
-    for n,d in rd.EDICTS.items():
-        if d.get("deprecated"): continue
-        TERMS.setdefault(n,(u,None)); TERMS.setdefault(getattr(rd, "renown_name", rd.display)(n),(u,None)); search_index.append({"title":getattr(rd, "renown_name", rd.display)(n),"url":u,"text":f"{getattr(rd, "renown_name", rd.display)(n)} edict win {d.get('requirement','')}"})
+# ════════════ TEACHING GUIDE ════════════
+import teaching_guide as _tg
+_g = re.split(r"(?m)^# (?=\S)", rn.SEE_RE.sub("\ue000\\1\ue001", rn.conditionals(_tg.text())))[1:]
+u = "teaching-guide.html"; h = "".join(re.sub(r"(</?h)([12])\b", lambda m: m.group(1) + str(int(m.group(2)) + 1), md_html("# " + p, u)) for p in _g[1:])
+_lead = md_html(re.sub(r"\{\{TOC\}\}", "", _g[0].split("\n", 1)[1]), u)
+write(u, page("Teaching Guide", f"<h1>Teaching Guide</h1>{_lead}" + toc(sections(h)) + h, u))
+found("Teaching Guide", "Learn", u, "how to teach a first game")
+for a, t in sections(h): found(t, "Teaching Guide", f"{u}#{a}")
 
-# Economy Reference — costs + the three upkeep tracks (rd.COSTS, rd.UPKEEP_TRACKS)
-if hasattr(rd, "COSTS") or hasattr(rd, "UPKEEP_TRACKS"):
-    u="economy-ref.html"
-    body="<h1>Economy Reference</h1>"
-    if hasattr(rd, "UPKEEP_TRACKS"):
-        body+=f"<h2>{getattr(rd,'SUPPLY_TERM','Supply')} and {getattr(rd,'UPKEEP_TERM','Upkeep')} — {({2:'two',3:'three'}.get(len(rd.UPKEEP_TRACKS),len(rd.UPKEEP_TRACKS)))} separate tracks</h2>"
-        body+="<p>Each cost is reduced by different effects; a reducer that names one track does not touch the others.</p>"
-        body+=_grid(["Track","How it works"], [[k, v] for k,v in rd.UPKEEP_TRACKS.items()], u)
-        if hasattr(rd, "PURSUIT_UPKEEP_BY_TYPE") and any(rd.PURSUIT_UPKEEP_BY_TYPE.values()):   # Dec 23 2026: Holdings pay none
-            pu_text=getattr(rd,"_PU_TEXT",None)
-            if pu_text is None:   # older data files without _PU_TEXT
-                pu=rd.PURSUIT_UPKEEP_BY_TYPE
-                extra=", ".join(f"{k} {v}" for k,v in pu.items() if k!="Other")
-                pu_text=f"{extra}, all others {pu.get('Other', getattr(rd,'PURSUIT_UPKEEP_DEFAULT',''))}"
-            body+=f"<p class='mut'>Holding {getattr(rd,'UPKEEP_TERM','upkeep')} by type: {pu_text}.</p>"
-    if hasattr(rd, "COSTS"):
-        body+="<h2>Action &amp; empire costs</h2>"
-        body+=_grid(["Item","Cost"], [[k, v] for k,v in rd.COSTS.items()], u)
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Economy Reference",body,u))
-    search_index.append({"title":"Economy Reference","url":u,
-        "text":"upkeep costs pursuit army infrastructure tax trade "+ " ".join(rd.COSTS.values() if hasattr(rd,'COSTS') else [])})
+# ════════════ QUICK REFERENCE ════════════
+u = "quick-reference.html"
+REF = [("The Year", ["seasons"], "seasons"), ("Eras", ["eras"], "eras"), ("Domains & Standings", ["domain_board"], "domains-standings"), ("The Court", ["net_influence", "envoy_outcomes", "influence_gain"], "the-result"),
+       ("Actions", [], "actions"), ("Settlements", ["settlements"], "settlements"), ("Building", ["holding_costs"] + (["infra_tiers"] if INFRA_ON else []), "holdings-mastery-chains"),
+       ("Public Order", ["public_order", "po_modifiers"], "public-order"), ("Treaties", ["treaties"], "treaties-alliances"), ("The Map", ["terrain"], "territory-terrain"), ("Sieges", ["siege_calculus"], "siege-timer"),
+       ("Bandits", ["bandits_by_era", "bandit_cunning", "bandit_tactics"], "what-bandits-do"), ("The Decline", ["decline"], "the-decline"), ("Renown", ["edicts"], "how-to-win-renown")]
+REF = [r for r in REF if r[2] in SECTION]
+_rem = getattr(rd, "ACTION_REMINDERS", {})
+def _acts():
+    rows = [[f"[{n}]", a["domain"], a.get("cost") or "None", a.get("requires") or "\u2014", _rem.get(n) or _first_sentence(a.get("effect"))] for n, a in rd.ACTIONS.items()]
+    t = grid(["Action", "Domain", "Cost", "Needs", "In short"], rows, u)
+    return re.sub(r"<td>\[([^\]]+)\]</td>", lambda m: f"<td class='nm'><a href='{SECTION['actions'][0]}#act-{slug(m.group(1))}'>{html.escape(m.group(1))}</a></td>", re.sub(r"<td>\[<a[^>]*>([^<]+)</a>\]</td>", r"<td>[\1]</td>", t))
+body = "<h1>Quick Reference</h1>" + toc([(slug(t), t) for t, _, _ in REF])
+for t, tabs, s in REF:
+    body += f"<h2 id='{slug(t)}'>{html.escape(t)} <a class='rule' href='{at(s)}'>the rule \u2192</a></h2>" + (_acts() if t == "Actions" else "".join(autolink(wm._docx_table(x), u) for x in tabs))
+    found(t, "Quick Reference", f"{u}#{slug(t)}")
+write(u, page("Quick Reference", body, u))
 
-# Terrain & Movement — TERRAIN + MOVEMENT_MODIFIERS
-if hasattr(rd, "TERRAIN"):
-    u="terrain-ref.html"
-    trows=[[t, d.get("Effect","") or "\u2014", ", ".join(d.get("Raw Materials",[])) or "\u2014"]
-           for t,d in rd.TERRAIN.items()]
-    body="<h1>Terrain &amp; Movement</h1>"
-    body+="<p>The six territory types, their movement effects, and the Raw Material Holdings each can host.</p>"
-    body+=_grid(["Terrain","Effect","Raw Materials"], trows, u)
-    if hasattr(rd, "MOVEMENT_MODIFIERS"):
-        body+="<h2>Movement Modifiers</h2>"
-        body+="<p>Sources that change how terrain affects movement ("+("infrastructure, " if INFRA_ON else "")+"faction, and Holding effects).</p>"
-        mrows=[]
-        for k,d in rd.MOVEMENT_MODIFIERS.items():
-            eff=d.get("Effect","")
-            eff=" ".join(eff) if isinstance(eff,list) else eff
-            mrows.append([k, eff])
-        body+=_grid(["Source","Effect"], mrows, u)
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Terrain & Movement",body,u))
-    for t in rd.TERRAIN:
-        TERMS.setdefault(t,(u,None)); search_index.append({"title":t,"url":u,"text":f"{t} terrain {rd.TERRAIN[t].get('Effect','')}"})
-    search_index.append({"title":"Terrain & Movement","url":u,"text":"terrain movement grassland wetland barrens tundra mountain water forest roads bridge"})
+# ════════════ EQUIPMENT & KEYWORDS ════════════
+u = "equipment-ref.html"
+h = md_html("# " + dict(CHAPTERS)["Equipment"], u); h = re.sub(r"<span class='num'>.*?</span>", "", re.sub(r"<h1 .*?</h1>", "", h, count=1))
+h += "<h2 id='retinues'>Retinues</h2>" + autolink(wm._docx_table("retinues"), u)
+_kw = [t for c, l in rd.GLOSSARY_CATEGORIES if c == "Equipment Keywords" for t in l if t in rd.GLOSSARY]
+h += "<h2 id='combat-keywords'>Combat Keywords</h2><dl class='gloss'>" + "".join(f"<dt id='{slug(k)}'>{html.escape(k)}</dt><dd>{autolink(md_inline(rd.GLOSSARY[k]), u, slug(k))}</dd>" for k in sorted(_kw, key=lambda k: D(k).lower())) + "</dl>"
+write(u, page("Equipment & Keywords", "<h1>Equipment & Keywords</h1>".replace("&", "&amp;") + toc(sections(h)) + h, u))
+index_sections(h, u, "Equipment & Keywords")
+for _t in ("WEAPONS", "RANGED", "SHIELDS", "ARMORS", "RETINUES"):
+    for _n in getattr(rd, _t, {}) or {}:
+        if _n: found(rd.display(_n), "Equipment", u + "#" + {"WEAPONS": "melee-weapons", "RANGED": "ranged-weapons", "SHIELDS": "shields", "ARMORS": "armor", "RETINUES": "retinues"}[_t], also=_n)
 
-# Bandits — BANDITS + BANDIT_BEHAVIOR + BANDIT_GROWTH_PER_ERA
-if BANDITS_ON and hasattr(rd, "BANDITS"):
-    u="bandits-ref.html"
-    body="<h1>Bandits</h1>"
-    body+=_grid(["Term","Rule"], [[k,v] for k,v in rd.BANDITS.items()], u)
-    if hasattr(rd, "BANDIT_BEHAVIOR"):
-        body+="<h2>Behavior</h2>"
-        body+=_grid(["Aspect","Rule"], [[k,v] for k,v in rd.BANDIT_BEHAVIOR.items()], u)
-    if hasattr(rd, "BANDIT_GROWTH_PER_ERA"):
-        body+="<h2>Growth per Era</h2>"
-        body+=_grid(["Era","Retinues / turn"], [[k,str(v)] for k,v in rd.BANDIT_GROWTH_PER_ERA.items()], u)
-    if hasattr(rd, "BANDIT_EQUIPMENT_PER_ERA"):
-        body+="<h2>Armaments per Era</h2>"
-        body+=_grid(["Era","Armaments"], [[k,v] for k,v in rd.BANDIT_EQUIPMENT_PER_ERA.items()], u)
-    if hasattr(rd,"BANDIT_CAMP_START"):
-        body+=f"<p class='mut'>Camp starts at {rd.BANDIT_CAMP_START} retinues; becomes a Bandit Army at {getattr(rd,'BANDIT_ARMY_THRESHOLD','?')}.</p>"
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Bandits",body,u))
-    search_index.append({"title":"Bandits","url":u,"text":"bandits outlaw country camp army growth cunning raze destabilize"})
+# ════════════ HOLDINGS ════════════
+_inf = INFRA_ON and any(d.get("infrastructure_req") for d in rd.NODES.values())
+def _marks(x): return [d for d in DOMAINS if d in (x or "")]
+def needs(n): return " + ".join(dt._req_label(t) for t in sorted(dt._req_groups(rd.NODES[n].get("unlock")), key=dt._req_key))      # as the printed Holdings table
+def holding_rows(names, u):
+    out = []
+    for n in sorted(names, key=lambda n: rd.display(n).lower()):
+        d = rd.NODES[n]; un = str(d.get("domain_unlock") or d.get("unlock") or ""); eff = d.get("efficient"); ter = d.get("terrain"); lst = lambda v: [v] if isinstance(v, str) else list(v or [])
+        on = dt.either([rd.display(e) for e in lst(eff)]) if eff else ("On " + dt.either([rd.display(t) for t in lst(ter)]) if ter else "")
+        cells = [("Needs", "".join(f"<i class='dm {x.lower()}'></i>" for x in _marks(un)) + md_inline(needs(n)))] + ([("Infrastructure", md_inline(D(d.get("infrastructure_req") or "")))] if _inf else []) \
+            + [("Builds on", md_inline(on)), ("Effect", md_inline(rd.leadin_wrap(D(d.get("innate") or "")))), ("Leads to", md_inline(", ".join(rd.display(x) for x in lst(d.get("builds_into")) if not rd.NODES.get(x, {}).get("deprecated"))))]
+        tier = next((t for t in reversed(TIERS) if t in un), "Untested"); mon = dt.is_monument(d)
+        out.append(f"<tr id='{slug(n)}' data-d='{' '.join(_marks(un)) or 'None'}' data-t='{tier}' data-y='{slug(d.get('type', 'other'))}'{' data-m=1' if mon else ''}><td class='nm'>{html.escape(rd.display(n))}{' \u25c6' if mon else ''}"
+                   + ("<small>Natural</small>" if d.get("natural") else "") + board_link(n) + "</td>" + "".join(f"<td>{autolink(v, u, slug(n)) if v.strip() else '<span class=dim>\u2014</span>'}</td>" for _, v in cells) + "</tr>")
+    return f"<table class='pursuits'><thead><tr><th>Holding</th>{''.join(f'<th>{k}</th>' for k, _ in cells)}</tr></thead><tbody>{''.join(out)}</tbody></table>"
+for t in TYPES:
+    u = f"type-{slug(t)}.html"; nm = "Monuments" if t == "Monument" else t
+    write(u, page(nm, f"<h1>{nm}<span class='count'>{len(by_type[t])}</span></h1>" + holding_rows(by_type[t], u), u))
+    for n in by_type[t]: found(rd.display(n), "Monument" if dt.is_monument(rd.NODES[n]) else "Holding", f"{u}#{slug(n)}", rd.NODES[n].get("innate"), n)
+u = "pursuits.html"; _all = [n for t in TYPES for n in by_type[t]]
+_opt = lambda key, first, vals: f"<select data-f='{key}' aria-label='{first}'><option value=''>{first}</option>" + "".join(f"<option value='{v}'>{html.escape(l)}</option>" for v, l in vals) + "</select>"
+write(u, page("All Holdings", f"<h1>All Holdings<span class='count' id='count'>{len(_all)}</span></h1><div class='filters'><input type='search' data-f='q' placeholder='Name or effect' aria-label='Name or effect'>"
+    + _opt("d", "Any Domain", [(d, d) for d in DOMAINS] + [("None", "No Domain")]) + _opt("t", "Any Standing", [(t, t) for t in ["Untested"] + TIERS]) + _opt("y", "Any type", [(slug(t), t) for t in TYPES if t != "Monument"])
+    + "<label><input type='checkbox' data-f='m'> Monuments</label><button type='button' id='clear'>Clear</button></div>" + holding_rows(_all, u), u, "wide"))
 
-# Timers / Influence / Public Order modifiers — TIMERS + INFLUENCE_GAIN + PO_MODIFIERS
-if hasattr(rd, "TIMERS") or hasattr(rd, "INFLUENCE_GAIN") or hasattr(rd, "PO_MODIFIERS"):
-    u="systems-ref.html"
-    body="<h1>Timers, Influence &amp; Public Order Modifiers</h1>"
-    if hasattr(rd, "TIMERS"):
-        body+="<h2>Timers</h2>"
-        body+=_grid(["Timer","Where","Tracks"], [[k, d.get("where",""), d.get("tracks","")] for k,d in rd.TIMERS.items()], u)
-    if hasattr(rd, "INFLUENCE_GAIN"):
-        body+="<h2>Influence Gain (per turn)</h2>"
-        body+=_grid(["Source","Change","Notes"], [[k, d.get("change",""), d.get("notes","")] for k,d in rd.INFLUENCE_GAIN.items()], u)
-    if hasattr(rd, "PO_MODIFIERS"):
-        body+="<h2>Innate Faith / Doubt Sources</h2>"
-        body+=autolink(wm._docx_table_fallback("po_modifiers"),u)
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Timers, Influence & PO",body,u))
-    # make PO-modifier names + timer names linkable
-    if hasattr(rd,"PO_MODIFIERS"):
-        for kind in ("faith","doubt"):
-            for name in rd.PO_MODIFIERS.get(kind,{}):
-                TERMS.setdefault(name,(u,None))
-    if hasattr(rd,"TIMERS"):
-        for name in rd.TIMERS:
-            TERMS.setdefault(name,(u,None))
-    search_index.append({"title":"Timers, Influence & PO","url":u,"text":"timers influence public order modifiers faith doubt border tension"})
+# ════════════ PATHS TO MONUMENTS ════════════
+import track_cards as _tc
+_ns, _R, _par = _tc.load(os.path.abspath(rd.__file__)); u = "paths.html"; body = ""; _done = []
+def _need(n): return str(rd.NODES[n].get("domain_unlock") or rd.NODES[n].get("unlock") or "")
+_dom = lambda m: _marks(_need(m))[0] if len(_marks(_need(m))) == 1 else "Several Domains"
+_link = lambda n: f"<a class='step' href='{type_page(rd.NODES[n])}#{slug(n)}' data-def=\"{html.escape(D(rd.NODES[n].get('innate') or ''), quote=True)}\" data-where=\"{html.escape(D(_need(n)) or 'Untested', quote=True)}\">{''.join(f'<i class=\"dm {x.lower()}\"></i>' for x in _marks(_need(n)))}{html.escape(rd.display(n))}</a>"
+for g in DOMAINS + ["Several Domains"]:
+    ms = sorted((m for m in rd.NODES if dt.is_monument(rd.NODES[m]) and not rd.NODES[m].get("deprecated") and _dom(m) == g), key=lambda m: rd.display(m).lower())
+    if not ms: continue
+    _done.append((slug(g), g)); body += f"<h2 id='{slug(g)}'>{g}</h2>"
+    for m in ms:
+        rows, _ = _tc.rows_of(_tc.routes(m, _R, _par, rd.NODES))
+        body += f"<section class='track' id='{slug(m)}'><h3>{html.escape(rd.display(m))}</h3><p>{html.escape(D(rd.MONUMENT_SUMMARY.get(m, '')))}</p><div class='steps'>" + "<b>\u2192</b>".join("<span>" + "".join(_link(n) for n in r) + "</span>" for r in reversed(rows)) + "</div></section>"
+        found(rd.display(m), "Path to a Monument", f"{u}#{slug(m)}", " ".join(rd.display(n) for r in rows for n in r), m)
+_pdf = f"<p><a href='{TREE_PDF}'>The whole Holding tree (PDF)</a></p>" if os.path.exists(os.path.join(OUTDIR, TREE_PDF)) else ""
+write(u, page("Paths to Monuments", "<h1>Paths to Monuments</h1>" + toc(_done) + _pdf + body, u, "wide"))
 
-# Settlements
-if hasattr(rd, "SETTLEMENTS"):
-    u="settlements-ref.html"
-    items=sorted(rd.SETTLEMENTS.items(), key=lambda kv: kv[1].get("tier",0))
-    _sea=any(d.get("sea_variant") for _,d in items)
-    _sup=any(d.get("upkeep") for _,d in items)   # NEW_ECON (Dec 23 2026)
-    rows=[[n, d.get("tax_income","")]+([d.get("upkeep") or "—", d.get("settle_cost") or "—"] if _sup else [])+([d["muster_limit"]] if d.get("muster_limit") else [])+[d.get("wards",""), d.get("reach",""), d.get("build_time","")]+([d.get("sea_variant") or "—"] if _sea else [])+[d.get("notes","")] for n,d in items]
-    body=f"<h1>Settlements <span class='count'>{len(items)}</span></h1>"
-    body+=_grid(["Settlement","Tax"]+([rd.UPKEEP_TERM,"Cost"] if _sup else [])+(["Muster"] if any(d.get("muster_limit") for _,d in items) else [])+["Wards","Reach","Build"]+(["Sea Variant"] if _sea else [])+["Notes"], rows, u)
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Settlements",body,u))
-    search_index.append({"title":"Settlements","url":u,"text":"settlements hamlet village town city metropolis tax muster wards reach"})
+# ════════════ INFRASTRUCTURE ════════════
+if INFRA_ON:
+    u = "infrastructure-ref.html"; tc = rd.INFRA_TIER_COST; wu = (getattr(rd, "SEASONAL_ECONOMY", None) or {}).get("infra_upkeep") or {}; body = ""
+    PER = getattr(rd, "INFRA_PER_SETTLEMENT", False)                     # build cost and Upkeep for each Settlement, a Wonder's once
+    for t in rd.INFRA_TIERS:
+        its = [(n, d) for n, d in rd.INFRASTRUCTURE.items() if d.get("tier") == t]
+        if not its: continue
+        bt = its[0][1].get("build_time"); body += f"<h2 id='{slug(t)}'>{t}{' (Wonders)' if t == 'Wondrous' else ''}</h2><p>Cost {tc.get(t, '\u2014')}{'' if t == 'Wondrous' or not PER else ' for each Settlement'}, Build Timer {bt}.</p>"
+        body += grid(["Infrastructure", "Needs", "Winter Upkeep" + (" per Settlement" if PER and t != "Wondrous" else ""), "Effect"], [[n, d.get("requirement") if d.get("requirement") not in (None, "None", "") else "\u2014", wu.get(n, d.get("upkeep")) or "\u2014", rd.leadin_wrap(d.get("empire_bonus", ""))] for n, d in its], u, ids=True)
+    write(u, page("Infrastructure List", "<h1>Infrastructure List</h1>" + toc([(slug(t), t) for t in rd.INFRA_TIERS]) + body, u))
+    for n, d in rd.INFRASTRUCTURE.items(): found(n, "Wonder" if d.get("tier") == "Wondrous" else "Infrastructure", f"{u}#{slug(n)}", d.get("empire_bonus"), n)
 
-# Eras
-if hasattr(rd, "ERAS"):
-    u="eras-ref.html"
-    items=sorted(rd.ERAS.items(), key=lambda kv: kv[1].get("renown",0))
-    _da=not getattr(rd,"PHASE_REFORM",False)   # PHASE_REFORM: no Diplo Authority column (Dec 5 2026, designer)
-    _yt=getattr(rd,"YEAR_TRACK",False); _ac=any("army_cost" in v for v in rd.ERAS.values())   # Dec 23 2026: as the rulebook's Era table (docx_tables.eras)
-    rows=[[n, d.get("year","") if _yt else d.get("renown",""), d.get("armies","")]+([d.get("formation","—"), f"{d['army_cost']:,}"] if _ac else [])+([] if getattr(rd, "ERA_REWORK", False) else [d.get("cities","")])+[d.get("max_settlements",""), d.get("influence_per_turn","")]+([d.get("innate_diplomacy_influence","")] if _da else [])+[d.get("envoys",""), d.get("unlocks","")] for n,d in items]
-    body=f"<h1>Eras <span class='count'>{len(items)}</span></h1>"
-    body+=("<p>The Year raises everyone's Era.</p>" if _yt else "<p>The Season count (one per turn) raises everyone's Era.</p>")
-    body+=_grid(["Era","Year" if _yt else "Season","Armies"]+(["An Army is","Army "+getattr(rd,"SUPPLY_TERM","Supply")] if _ac else [])+([] if getattr(rd, "ERA_REWORK", False) else ["Cities"])+["Max Settlements","Influence/Turn"]+(["Diplo Authority"] if _da else [])+["Envoys","Unlocks"], rows, u)
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Eras",body,u))
-    search_index.append({"title":"Eras","url":u,"text":"eras founding ascension eminence zenith renown army cap"})
+# ════════════ GLOSSARY ════════════
+u = "glossary.html"; out, letter, seen = [], None, []
+for k in sorted(GLOSS_ALL, key=lambda k: re.sub(r"[^a-z0-9 ]", "", D(str(k)).lower())):
+    t = D(str(k)); c = next((q for q in t.upper() if q.isalnum()), "#"); c = c if c.isalpha() else "#"
+    if c != letter: out.append(("</dl>" if letter else "") + f"<h2 class='gl' id='gl-{'0' if c == '#' else c.lower()}'>{c}</h2><dl class='gloss'>"); letter = c; seen.append(c)
+    s = HOME.get(k); more = f" <a class='usedin' href='{at(s)}'>In the rules: {html.escape(SECTION[s][1])}</a>" if s and SECTION[s][0] and not SECTION[s][0].startswith("glossary") else ""
+    out.append(f"<dt id='{slug(k)}'>{html.escape(str(k))}</dt><dd>{autolink(md_inline(rd.leadin_wrap(str(GLOSS_ALL[k]))), u, slug(k))}{more}</dd>"); found(k, "Glossary", f"{u}#{slug(k)}", GLOSS_ALL[k], str(k))
+write(u, page("Glossary", "<h1>Glossary</h1><div class='toc letters'>" + "".join(f"<a href='#gl-{'0' if c == '#' else c.lower()}'>{c}</a>" for c in seen) + "</div>" + "".join(out) + "</dl>", u))
+if getattr(rd, "HERITAGES", False):
+    u = "factions.html"; write(u, page("Heritages", "<h1>Heritages</h1><dl class='gloss'>" + "".join(f"<dt id='{slug(f)}'>{html.escape(f)}</dt><dd>{autolink(md_inline(rd.faction_body(f)), u, slug(f))}</dd>" for f in sorted(rd.FACTIONS, key=rd.display)) + "</dl>", u))
+    for f in rd.FACTIONS: found(f, "Heritage", f"{u}#{slug(f)}", rd.faction_body(f), f)
 
-# Public Order
-if hasattr(rd, "PUBLIC_ORDER"):
-    u="public-order-ref.html"
-    rows=[[k, v[0], v[1]] for k,v in sorted(rd.PUBLIC_ORDER.items(), reverse=True)]
-    _lo,_hi=min(rd.PUBLIC_ORDER),max(rd.PUBLIC_ORDER)
-    body=f"<h1>Public Order Track</h1><p>From {_lo} to {_hi}; Faith raises it, Doubt lowers it.</p>"
-    if hasattr(rd, "PO_BANDS"):   # X = the band's value in each Era
-        _eras=list(rd.ERAS)
-        rows=[[k, nm, t.replace("{n}","X").replace("{s}","(s)")]+[str(rd.po_value(k,e)) if rd.po_value(k,e) is not None else "—" for e in _eras]
-              for k,(nm,t,_b) in sorted(rd.PO_BANDS.items(), reverse=True)]
-        body+=_grid(["Value","State","Effect"]+[f"X: {e}" for e in _eras], rows, u)
-    else:
-        body+=_grid(["Value","State","Effect"], rows, u)
-    if hasattr(rd,"PO_MODIFIERS"):
-        body+="<h2>Faith and Doubt sources</h2>"+autolink(wm._docx_table_fallback("po_modifiers"),u)
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Public Order",body,u))
-    search_index.append({"title":"Public Order Track","url":u,"text":"public order faith doubt uprising living saints"})
+# ════════════ CULTURES ════════════
+import culture_sheet as _cs
+u = "cultures.html"; body = ""
+for n, c in rd.CULTURES.items():
+    needs = ", ".join(f"<i class='dm {d.lower()}'></i>{t} {d}" for d, t in _cs.standings(c["monuments"]))
+    body += (f"<section class='culture {' '.join(d.lower() for d in c['domains'])}' id='{slug(n)}'><h2>{html.escape(n)}</h2><p class='sub'>{html.escape(rd.archetype_text(c.get('archetype')))} \u00b7 {needs}</p><p>{autolink(md_inline(' '.join(_cs.LORE.CULTURES[n]['profile_summary'].split())), u, lore=True)}</p><ul>"
+             + "".join(f"<li><a class='term' href='paths.html#{slug(m)}'>{html.escape(rd.display(m))}</a>: {html.escape(D(rd.MONUMENT_SUMMARY.get(m, '')))}</li>" for m in c["monuments"]) + "</ul>" + (f"<p><a href='lore-cultures.html#{slug(n)}'>Their history</a></p>" if n in WORLD_CULTURES else "") + "</section>")
+    found(n, "Culture", f"{u}#{slug(n)}", _cs.LORE.CULTURES[n]["profile_summary"])
+write(u, page("Cultures", "<h1>Cultures</h1>" + toc([(slug(n), n) for n in rd.CULTURES]) + body, u))
 
-# Domain Board
-if hasattr(rd, "DOMAIN_BOARD"):
-    u="domain-board-ref.html"
-    body="<h1>Domain Board</h1><p>Empire-side standing effects unlocked by raising a Domain. Rows are Domains; columns are Standings.</p>"
-    body+=autolink(wm._docx_table_fallback("domain_board"),u)   # with each Standing's combat effect (STANDING_EFFECTS)
-    rk=getattr(rd,"STANDING_RANK",{})
-    body+=f"<p>Untested in a Domain, your Envoys there start at Authority {rk.get('Untested',1)} and your Max Influence there is {rk.get('Untested',1)}; each Standing adds the [Domain] Authority and [Domain] Max Influence written in its cell.</p>"
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Domain Board",body,u))
-    search_index.append({"title":"Domain Board","url":u,"text":"domain board standing indomitable grand vizier influence"})
-
-# Seasons
-if hasattr(rd, "SEASONS"):
-    u="seasons-ref.html"
-    rows=[[k, v.get("name",""), ((getattr(rd,"SEASONAL_ECONOMY",None) or {}).get("effects") or {}).get(k, v.get("effect",""))] for k,v in rd.SEASONS.items()]
-    body="<h1>Seasons</h1><p>A four-turn cycle; the Rest Phase advances the Season.</p>"+_grid(["Season","Name","Effect"], rows, u)
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Seasons",body,u))
-    search_index.append({"title":"Seasons","url":u,"text":"seasons winter spring summer fall"})
-
-# Equipment (Retinues / Weapons / Ranged / Shields / Armor)
-u="equipment-ref.html"
-eq=["<h1>Equipment</h1>"]
-if hasattr(rd,"RETINUES"):
-    eq.append("<h2>Retinues</h2>")
-    _ac=bool((getattr(rd,"SEASONAL_ECONOMY",None) or {}).get("army_cost"))   # the Era prices every Army (Era table): no Cost column
-    eq.append(_grid(["Retinue"]+([] if _ac else ["Cost"])+["To-Hit","Endurance","Morale","Speed","Max Size"],
-        [[rd.display(n)]+([] if _ac else [d.get("cost")])+[f"{d.get('to_hit')}+",d.get("endurance"),f"{d.get('shaking')}+",d.get("speed","—"),d.get("max_size","—")] for n,d in rd.RETINUES.items()], u))
-def _wrow(n,d): return [rd.display(n), d.get("ap"), (f"+{d['init']}" if d.get('init',0)>0 else d.get('init')), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(d.get("tier"))), ", ".join(getattr(rd, "display_tags", lambda t, ranged=False: list(t or []))(d.get("tags",[]), ranged=(n in rd.RANGED)))]
-TIER_GEAR = getattr(rd,"TIER_GEAR",False)
-SHORT_GEAR = getattr(rd,"SHORT_PATHS",False) and not TIER_GEAR   # short Monument paths: the gear Holdings give, no weapon / shield / armour tables
-if SHORT_GEAR:
-    eq.append("<h2>Retinue profiles</h2>")
-    eq.append(_grid(["Retinue","Initiative","AP","Save"], [[rd.display(n), f"{b['init']:+d}", b["ap"], f"{b['save']}+"] for n,b in rd.SIMPLE_GEAR_BASE.items()], u))
-    for _k,_h in (("weapon","Weapons"),("armor","Armor"),("shield","Shields"),("other","Modifiers")):
-        eq.append(f"<h2>{_h}</h2>")
-        eq.append(_grid(["Gear","Holding"], [[g, rd.display(n)] for g,n in rd.package_rows()[_k]], u))
-if TIER_GEAR:   # short gear list: the tier, or the Holding that names the item
-    _src = rd.gear_sources()
-    def _ng(h, head, tbl, vals, ranged=False):
-        eq.append(f"<h2>{h}</h2>")
-        eq.append(_grid(head+["Keywords","Unlocked by"], [[rd.display(rd.WEAPON_2H_PROFILES[n]) + " (2H)" if n in rd.WEAPON_2H_PROFILES else rd.display(n)]+vals(d)+[", ".join(rd.display_tags(d["tags"],ranged=ranged)) or "—", ", ".join(rd.display(x) for x in _src.get(n,[])) or ("—" if n in rd.WEAPON_2H_PROFILES else "Every Army")] for n,d in tbl.items() if n], u))
-    _ng("Melee Weapons", ["Weapon","AP","Init"], rd.WEAPONS, lambda d: [d["ap"], f"{d['init']:+d}"])
-    _ng("Ranged Weapons", ["Weapon","AP","Init"], rd.RANGED, lambda d: [d["ap"], f"{d['init']:+d}"], True)
-    _ng("Shields", ["Shield","Save Bonus"], rd.SHIELDS, lambda d: [f"+{d['save_bonus']}"])
-    _ng("Armor", ["Armor","Save"], rd.ARMORS, lambda d: [f"{d['save']}+"])
-if hasattr(rd,"WEAPONS") and not SHORT_GEAR and not TIER_GEAR:
-    eq.append("<h2>Melee Weapons</h2>")
-    eq.append(_grid(["Weapon","AP","Init","Tier","Keywords"], [_wrow(n,d) for n,d in rd.WEAPONS.items()], u))
-if hasattr(rd,"RANGED") and not SHORT_GEAR and not TIER_GEAR:
-    eq.append("<h2>Ranged Weapons</h2>")
-    eq.append(_grid(["Weapon","AP","Init","Tier","Keywords"], [_wrow(n,d) for n,d in rd.RANGED.items()], u))
-if hasattr(rd,"SHIELDS") and not SHORT_GEAR and not TIER_GEAR:
-    eq.append("<h2>Shields</h2>")
-    eq.append(_grid(["Shield","Save Bonus","Init","Tier","Keywords"],
-        [[(rd.display(n) if n else "None"), f"+{d.get('save_bonus')}", d.get("init"), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(d.get("tier"))) or "—", ", ".join(d.get("tags",[]))] for n,d in rd.SHIELDS.items()], u))
-if hasattr(rd,"ARMORS") and not SHORT_GEAR and not TIER_GEAR:
-    eq.append("<h2>Armor</h2>")
-    eq.append(_grid(["Armor","Save","Tier","Keywords"], [[rd.display(n),f"{d.get('save')}+",(getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(d.get("tier"))),", ".join(d.get("tags",[]))] for n,d in rd.ARMORS.items()], u))
-open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Equipment","".join(eq),u))
-search_index.append({"title":"Equipment","url":u,"text":"equipment retinues weapons ranged shields armor stats"})
-
-# Bandits / Timers / Influence Gain reference
-u="reference-tables.html"
-rt=["<h1>Reference Tables</h1>"]
-if BANDITS_ON and hasattr(rd,"BANDITS"):
-    rt.append("<h2>Bandits</h2>")
-    rt.append(_grid(["Term","Rule"], [[k,v] for k,v in rd.BANDITS.items()], u))
-if hasattr(rd,"TIMERS"):
-    rt.append("<h2>Timers</h2>")
-    rt.append(_grid(["Timer","Where","Tracks"], [[k, v.get("where",""), v.get("tracks","")] for k,v in rd.TIMERS.items()], u))
-if hasattr(rd,"INFLUENCE_GAIN"):
-    rt.append("<h2>Influence Gain</h2>")
-    rt.append(_grid(["Source","Change","Notes"], [[k, v.get("change",""), v.get("notes","")] for k,v in rd.INFLUENCE_GAIN.items()], u))
-if hasattr(rd,"TRADE_RULES"):
-    tr=rd.TRADE_RULES
-    rt.append("<h2>Trade Rules</h2>")
-    rt.append(_kv_table([("Income per Craft", tr.get("income_per_craft","")),("Requirements", tr.get("requirements","")),("Trade Income in", (getattr(rd, "SEASONAL_ECONOMY", None) or {}).get("trade_season", "")),("Tax collected in", tr.get("tax_season",""))]))
-if hasattr(rd,"BUILD_TIMERS"):
-    rt.append("<h2>Build Timers</h2><p>Turns until a build completes.</p>")
-    bt_rows=[]
-    for k,v in rd.BUILD_TIMERS.items():
-        if not INFRA_ON and k in ("Infrastructure","Wonder"): continue
-        if isinstance(v,dict):
-            for tier,n in v.items(): bt_rows.append([f"{k} ({tier})", n])
-        else:
-            bt_rows.append([k, v])
-    rt.append(_grid(["Build","Turns"], bt_rows, u))
-if BANDITS_ON and hasattr(rd,"BANDIT_GROWTH_PER_ERA"):
-    rt.append("<h2>Bandit Growth per Era</h2>")
-    rt.append(_grid(["Era","Retinues/Turn"], [[k,v] for k,v in rd.BANDIT_GROWTH_PER_ERA.items()], u))
-    if hasattr(rd,"BANDIT_EQUIPMENT_PER_ERA"):
-        rt.append("<h2>Bandit Armaments per Era</h2>")
-        rt.append(_grid(["Era","Armaments"], [[k,v] for k,v in rd.BANDIT_EQUIPMENT_PER_ERA.items()], u))
-    rt.append(_kv_table([("Camp starting size", getattr(rd,"BANDIT_CAMP_START","")),("Becomes Army at", getattr(rd,"BANDIT_ARMY_THRESHOLD",""))]))
-if hasattr(rd,"TIER_UNLOCK") and not getattr(rd,"SHORT_PATHS",False):
-    rt.append("<h2>Equipment Tier Ladder</h2><p>Each tier is unlocked by the named Industry node.</p>")
-    rt.append(_grid(["Tier","Unlocked by"], [[rd.display_tier(t),(rd.display_text(rd.TIER_UNLOCK.get(t)) if rd.TIER_UNLOCK.get(t) else "Starting")] for t in getattr(rd,"TIERS",list(rd.TIER_UNLOCK))], u))
-if hasattr(rd,"STANDING_EFFECTS"):
-    rt.append("<h2>Combat Standing Effects</h2>")
-    se_rows=[[dom, tier, eff] for (dom,tier),eff in rd.STANDING_EFFECTS.items()]
-    rt.append(_grid(["Domain","Standing","Effect"], se_rows, u))
-open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Reference Tables","".join(rt),u))
-search_index.append({"title":"Reference Tables","url":u,"text":"bandits timers influence gain trade rules build timers tier unlock standing effects"})
-
-# ── Tactic Matrix (7x7 interaction grid) ──
-if hasattr(rd,"TACTIC_MATRIX") and hasattr(rd,"TACTICS"):
-    u="tactic-matrix-ref.html"
-    def _fmt_cell(c):
-        parts=[]
-        if c.get("I"):  parts.append(f"I{c['I']:+d}")
-        if c.get("TH"): parts.append(f"Strike{c['TH']:+d}")
-        if c.get("TS"): parts.append(f"Save{c['TS']:+d}")
-        if c.get("end"): parts.append("Battle ends")
-        if c.get("no_combat"): parts.append("No combat")
-        if c.get("blunder"): parts.append(html.escape(str(getattr(rd, "BLUNDER", "Blunder"))))
-        return ", ".join(parts) if parts else "—"
-    tt=rd.TACTICS
-    # header row: your tactic (rows) vs their tactic (cols); cell = YOUR modifier
-    head="<th>You ↓ / Them →</th>"+"".join(f"<th>{html.escape(t)}</th>" for t in tt)
-    body=[]
-    for a in tt:
-        cells=[f"<th>{html.escape(a)}</th>"]
-        for b in tt:
-            pair=rd.TACTIC_MATRIX.get((a,b))
-            cells.append(f"<td>{_fmt_cell(pair[0]) if pair else '—'}</td>")
-        body.append("<tr>"+"".join(cells)+"</tr>")
-    grid=f"<table class='pursuits tacticmatrix'><thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody></table>"
-    tm=["<h1>Tactic Matrix</h1>",
-        "<p>Both players reveal a Tactic each Skirmish. Each cell shows <strong>your</strong> modifier when you play the row tactic and your opponent plays the column tactic. "
-        "I = Initiative, Strike = to-Strike roll, Save = Save roll (lower target is better).</p>",
-        grid,
-        "<p style='margin-top:16px;font-size:13px'>The seven Tactics: "+", ".join(f"<a class='term' href='glossary.html'>{html.escape(t)}</a>" for t in tt)+".</p>"]
-    open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Tactic Matrix","".join(tm),u))
-    search_index.append({"title":"Tactic Matrix","url":u,"text":"tactic matrix scout ambush flank charge fighting defensive formation fall back initiative"})
-
-# Combat Keywords (the keyword subset of glossary)
-u="keywords-ref.html"
-KW=[rd.STEADY,rd.UNWIELDY,rd.TWO_H,rd.DEADLY,rd.UNSTOPPABLE,rd.CLEAVE,rd.POISON,rd.NIMBLE,rd.DRILLED,rd.DESTROY_SHIELD,rd.BLUNDER,rd.ONE_SHOT,rd.DEFLECT,rd.IMMUNE_PANIC,rd.UNBREAKABLE,rd.PARRY,rd.RIPOSTE,rd.RECOVER,rd.SERRATED,"Proof X" if getattr(rd,"PROOF",False) else rd.GUSSETED,rd.FATIGUE_TOKEN,rd.MINUS_1_TBH,rd.NEGATE_UNSTOPPABLE,rd.NEGATE_GUSSETED,rd.MINUS_1_PARRY,rd.NEGATE_RIPOSTE]
-kw=["<h1>Combat Keywords</h1><dl class='gloss'>"]
-for k in KW:
-    if k in rd.GLOSSARY:
-        kw.append(f"<dt id='{slug(k)}'>{html.escape(k)}</dt><dd>{autolink(md_inline(str(rd.GLOSSARY[k])),u,slug(k))}</dd>")
-kw.append("</dl>")
-open(_os.path.join(OUTDIR,u),"w",encoding="utf-8").write(page("Combat Keywords","".join(kw),u))
-search_index.append({"title":"Combat Keywords","url":u,"text":"keywords deadly cleave poison parry riposte"})
-
-# ── glossary ──
-# A term's "context page": where it's used/defined more fully than the glossary
-# stub. Built from the richer registries so a glossary entry can link out to it.
-CONTEXT_PAGE = {}
-for _n in getattr(rd, "NODES", {}):           # pursuits -> their type page
-    CONTEXT_PAGE[_n] = TERMS[_n]
-for _n in getattr(rd, "ACTIONS", {}):          # actions -> actions-ref
-    CONTEXT_PAGE[_n] = ("actions-ref.html", None)
-for _n in getattr(rd, "TREATIES", {}):
-    CONTEXT_PAGE[_n] = ("treaties-ref.html", None)
-for _n in getattr(rd, "EDICTS", {}):
-    CONTEXT_PAGE.setdefault(_n, ("edicts-ref.html", None))
-# hand-mapped concept -> reference page for common glossary nouns
-_CONCEPT_PAGE = {
-    "Reach":"settlements-ref.html","Reach X":"settlements-ref.html",
-    "Public Order":"public-order-ref.html","Standing":"domain-board-ref.html",
-    "Domain":"domain-board-ref.html","Season count":"eras-ref.html","Renown":"edicts-ref.html","Era":"eras-ref.html",
-    "Treaty":"treaties-ref.html","Alliance":"treaties-ref.html",
-    **({"Bandit":"bandits-ref.html","Outlaw Country":"bandits-ref.html"} if BANDITS_ON else {}),
-    "Influence":"systems-ref.html",
-    "Speed X":"economy-ref.html","Extort X":"economy-ref.html","Recoup X":"economy-ref.html",
-    "Territory":"terrain-ref.html",
-}
-for _t,_pg in _CONCEPT_PAGE.items():
-    CONTEXT_PAGE.setdefault(_t, (_pg, None))
-
-gl=["<h1>Glossary</h1><dl class='gloss'>"]
-for term in sorted(GLOSS_ALL):
-    sl=slug(term)
-    body=autolink(md_inline(str(GLOSS_ALL[term])),'glossary.html',sl)
-    # "Used in" backlink to a richer context page, when one exists and differs.
-    used=""
-    cp=CONTEXT_PAGE.get(term)
-    if cp and cp[0]!="glossary.html":
-        href=cp[0]+(f"#{cp[1]}" if cp[1] else "")
-        used=f" <a class='usedin' href='{href}'>→ in context</a>"
-    gl.append(f"<dt id='{sl}'>{html.escape(term)}</dt><dd>{body}{used}</dd>")
-gl.append("</dl>")
-open(os.path.join(OUTDIR,"glossary.html"),"w",encoding="utf-8").write(page("Glossary","".join(gl),"glossary.html"))
-for term in GLOSS_ALL:
-    search_index.append({"title":term,"url":f"glossary.html#{slug(term)}","text":f"{term} {GLOSS_ALL[term]}"})
-
-# ── map generator page (iframe wrapper so wiki nav/search stay put) ──
-if MAPGEN_URL:
-    u = MAPGEN_PAGE
-    mg = [f"<h1>{MAPGEN_TITLE}</h1>",
-          "<p>Procedural start-map generator. Rolls terrain, rivers, lakes and "
-          "resources the same way <code>mapgen.py</code> does for the print-and-tape board. "
-          f"<a class='term' href='{MAPGEN_URL}' target='_blank'>Open full screen \u2197</a></p>",
-          f"<iframe class='mapframe' src='{MAPGEN_URL}' loading='lazy' "
-          "title='Renown map generator'></iframe>"]
-    open(os.path.join(OUTDIR, u), "w", encoding="utf-8").write(
-        page(MAPGEN_TITLE, "".join(mg), u))
-    search_index.append({"title": MAPGEN_TITLE, "url": u,
-                         "text": "map generator procedural board terrain hex seed rivers lakes resources start map"})
-
-if BOARD_URL:
-    u = BOARD_PAGE
-    bd = [f"<h1>{BOARD_TITLE}</h1>",
-          "<p>Interactive settlement-board emulator. Place Holdings into Ward slots, "
-          "track " + ("infrastructure, " if INFRA_ON else "") + "armies, Public Order, the Season count &amp; domains, and see live totals. "
-          f"<a class='term' href='{BOARD_URL}' target='_blank'>Open full screen \u2197</a></p>",
-          f"<iframe id='boardframe' class='mapframe' src='{BOARD_URL}' "
-          "title='Renown settlement-board emulator'></iframe>"
-          "<script>(function(){var f=document.getElementById('boardframe'),go=function(){"
-          f"var h=location.hash||'';f.src='{BOARD_URL}'+h;}};"
-          "if(location.hash)go();window.addEventListener('hashchange',function(){"
-          "try{f.contentWindow.location.hash=location.hash;}catch(e){go();}});})();</script>"]
-    open(os.path.join(OUTDIR, u), "w", encoding="utf-8").write(
-        page(BOARD_TITLE, "".join(bd), u))
-    search_index.append({"title": BOARD_TITLE, "url": u,
-                         "text": "settlement board emulator pursuits wards infrastructure army public order renown domains"})
+# ════════════ THE VIDEO GAME AND THE MAP GENERATOR ════════════
+def frame(u, title, src, extra=""): write(u, page(title, f"<h1>{title} <a class='rule' href='{src}' target='_blank'>full screen \u2197</a></h1><iframe id='frame' class='mapframe' src='{src}' title='{title}'></iframe>{extra}", u, "wide")); found(title, "Play", u)
+if MAPGEN_URL: frame(MAPGEN_PAGE, MAPGEN_TITLE, MAPGEN_URL)
+if BOARD_URL: frame(BOARD_PAGE, "Video Game", BOARD_URL, "<script>(function(){var f=document.getElementById('frame'),go=function(){f.src='" + BOARD_URL + "'+(location.hash||'')};if(location.hash)go();window.addEventListener('hashchange',function(){try{f.contentWindow.location.hash=location.hash}catch(e){go()}})})()</script>")
 
 # ════════════ LORE SECTION (rendered from world.txt via worldtxt.py) ════════════
 # Every section in world.txt becomes a linked wiki page, in the book's reading
@@ -1182,19 +603,13 @@ if WORLD_SECTIONS:
     def _emit_lore(url, title, body_html, search_text):
         # link the whole page body once (first-occurrence per page), suppressing
         # self-references to this page
-        linked = autolink_html(body_html, url)
-        open(_os.path.join(OUTDIR, url), "w", encoding="utf-8").write(page(title, linked, url))
-        search_index.append({"title": title, "url": url, "text": search_text})
+        linked = autolink(body_html, url, lore=True)
+        write(url, years(page, title, linked, url))
+        found(title, "Lore", url, search_text)
 
     # group sections by their destination page (a page may take >1 section, though
     # here it's 1:1) and render, preserving file order
-    _page_titles = {  # url -> <h1> heading for that page
-        "lore.html":          "The World of Vaelohk",
-        "lore-map.html":      "The Map",
-        "lore-cultures.html": "The Fifteen",
-        "lore-ages.html":     "The Timeline",
-        "lore-darkness.html": "The Age of Darkness",
-    }
+    _page_titles = LORE_TITLE
     _page_search = {
         "lore.html":          "lore world vaelohk premise draggath fracture peoples",
         "lore-map.html":      "map vaelohk sea corners centre regions places geography duke unclaimed",
@@ -1253,292 +668,134 @@ if WORLD_SECTIONS:
         _emit_lore(_url, _page_titles.get(_url, _url), "".join(_page_body[_url]),
                    _page_search.get(_url, "lore"))
         LORE_PAGES.append((_url, _page_titles.get(_url, _url)))
+for n in WORLD_CULTURES: found(n, "Lore", f"lore-cultures.html#{slug(n)}")
+for p in WORLD_PLACES:
+    if p.get("name"): years(found, p["name"], "Lore", "lore-map.html#geo-" + slug(p["name"]), p.get("desc"))
 
-# ── CSS ──
-open(os.path.join(OUTDIR,"wiki.css"),"w",encoding="utf-8").write("""
-:root{--bg:#f7f6f3;--panel:#fff;--ink:#1d1d1d;--mut:#888;--line:#e2e0db;--accent:#5b2e8e;--link:#1F4E8C;--hover:#ece9e3;--chip:#eee4f7;--th:#f1efe9;--rowline:#efeee9;--rowhover:#fcfbff;--linkline:#aac;--shadow:rgba(0,0,0,.12)}
-:root[data-theme=dark]{--bg:#15141a;--panel:#201e28;--ink:#e8e6e1;--mut:#9c99a6;--line:#34313f;--accent:#c4a2f0;--link:#82b4ec;--hover:#2b2836;--chip:#342a48;--th:#272430;--rowline:#2c2936;--rowhover:#262330;--linkline:#566;--shadow:rgba(0,0,0,.5)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 Georgia,serif}
-#q{position:fixed;top:0;left:0;right:0;z-index:30;width:100%;padding:11px 16px;border:0;border-bottom:1px solid var(--line);font:15px sans-serif;background:var(--panel)}
-#results{position:fixed;top:43px;left:0;right:0;background:var(--panel);z-index:29;box-shadow:0 6px 18px var(--shadow);max-height:62vh;overflow:auto;display:none}
-#results a{display:block;padding:9px 16px;border-bottom:1px solid var(--rowline);text-decoration:none;color:var(--ink);font:14px sans-serif}
-#results a:hover,#results a.sel{background:var(--hover)}#results .t{font-weight:700;color:var(--accent)}#results .s{color:var(--mut);font-size:12.5px}
-.wrap{display:flex;max-width:1180px;margin:54px auto 0}
-nav{flex:0 0 215px;position:sticky;top:54px;height:calc(100vh - 54px);overflow:auto;padding:16px 12px;border-right:1px solid var(--line);font:13px sans-serif}
-nav a{display:block;padding:3px 8px;color:var(--ink);text-decoration:none;border-radius:5px}nav a:hover{background:var(--hover)}nav a.active{background:var(--accent);color:var(--panel)}
-.navhead{display:flex;align-items:center;justify-content:space-between;width:100%;font-weight:700;text-transform:uppercase;font-size:10.5px;letter-spacing:1px;color:var(--mut);margin:13px 0 4px;padding:2px 8px;background:none;border:0;cursor:pointer;font-family:sans-serif}
-.navgroup:first-child .navhead{margin-top:0}
-.navhead:hover{color:var(--ink)}
-.navhead .chev{transition:transform .15s;font-size:14px;opacity:.7}
-.navgroup:not(.collapsed) .chev{transform:rotate(90deg)}
-.navgroup.collapsed .navlinks{display:none}
-main{flex:1;padding:8px 30px 80px;min-width:0}
-h1{font-size:26px;margin:.2em 0 .6em;border-bottom:2px solid var(--accent);padding-bottom:.2em}
-h1 .count,.count{font:13px sans-serif;background:var(--chip);color:var(--accent);padding:2px 9px;border-radius:11px;vertical-align:middle}
-h2{font-size:19px;margin:1.2em 0 .4em}h3{font-size:16px;margin:1em 0 .3em;color:var(--ink)}p{margin:.5em 0}
-a.term{color:inherit;text-decoration:none;border-bottom:1px dotted var(--linkline)}a.term:hover,a.term:focus{color:var(--link);border-bottom-color:var(--link)}
-.termtip{position:absolute;z-index:40;max-width:300px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px 11px;font:13px/1.45 sans-serif;box-shadow:0 6px 18px var(--shadow);pointer-events:none}
-.termtip b{display:block;margin-bottom:2px}.termtip small{display:block;margin-top:5px;color:var(--mut);font-size:11.5px}
-a.boardlink{font:11px sans-serif;font-weight:400;color:var(--mut);text-decoration:none;white-space:nowrap}a.boardlink:hover{color:var(--link)}a.term:hover{background:var(--hover)}
-table.pursuits{border-collapse:collapse;width:100%;font:13px sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-table.pursuits th{background:var(--th);text-align:left;padding:7px 9px;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut)}
-table.pursuits td{padding:7px 9px;border-top:1px solid var(--rowline);vertical-align:top}table.pursuits tr:hover td{background:var(--rowhover)}
-td.nm{font-weight:700;white-space:nowrap;font-family:Georgia,serif}.dim{color:var(--mut)}
-table.tacticmatrix{font-size:11.5px;display:block;overflow-x:auto}
-table.tacticmatrix th{white-space:nowrap}
-table.tacticmatrix tbody th{background:var(--th);font-family:Georgia,serif;text-transform:none;letter-spacing:0;font-size:12px;color:var(--ink);position:sticky;left:0}
-table.tacticmatrix td{white-space:nowrap;font-size:11px}
-.gate{color:var(--mut);font-size:12px}
-ul.cols{columns:2;font:14px sans-serif;list-style:none;padding:0}ul.cols li{margin:3px 0;break-inside:avoid}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.filters input,.filters select,.filters button{height:36px;padding:0 10px;font:14.5px sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px}
-tr[hidden]{display:none}aside.eg{margin:1em 0;padding:9px 15px;border-left:4px solid var(--accent);background:var(--panel)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:1em}
-.card{display:flex;flex-direction:column;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:9px;text-decoration:none;color:var(--ink)}
-.card:hover{border-color:var(--accent);box-shadow:0 3px 10px rgba(91,46,142,.1)}.card .ct{font-weight:700;font-size:16px}.card .cn{color:var(--mut);font-size:13px;font-family:sans-serif}
-.chain{margin:.4em 0 1em}.chain ul{list-style:none;padding-left:18px;border-left:1px solid var(--line)}.chain>ul{border-left:0;padding-left:0}.chain li{margin:2px 0;font:14px sans-serif}
-dl.gloss dt{font-weight:700;color:var(--accent);margin-top:.9em;font-size:16px}dl.gloss dd{margin:.15em 0 0}
-a.usedin{color:var(--link);text-decoration:none;font-size:12px;font-style:italic;opacity:.75;white-space:nowrap}a.usedin:hover{opacity:1}
-code{background:var(--rowline);padding:1px 5px;border-radius:4px;font-size:.9em}
-.mapframe{width:100%;height:78vh;min-height:520px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
-.turnflow{max-width:620px}
-.phase{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;margin:0}
-.ph-head{font-weight:700;font-size:17px;font-family:Georgia,serif}
-.ph-head a{color:var(--accent)!important;border:0!important}
-.ph-desc{font-size:14px;margin:4px 0 0;font-family:sans-serif}
-.ph-terms{margin-top:7px;font-size:12.5px;font-family:sans-serif}
-.ph-terms a{margin-right:4px}
-.arrow{text-align:center;color:var(--accent);font-size:20px;margin:6px 0;font-weight:700}
-.arrow.loop{font-size:13px;color:var(--mut);font-family:sans-serif;margin-top:10px}
-.pagefoot{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;font-family:sans-serif}
-.related{font-size:13px;margin-bottom:16px}
-.related .rl{color:var(--mut);text-transform:uppercase;letter-spacing:.5px;font-size:11px;font-weight:700;margin-right:6px}
-.related a{display:inline-block;margin:3px 6px 3px 0;padding:3px 10px;background:var(--chip);border-radius:12px;border:0!important}
-.crumbs{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font:12px sans-serif;color:var(--mut);margin:0 0 10px}
-.crumbs .sep{opacity:.6}.crumbs .pos{margin-left:auto;opacity:.7}
-.prevnext{display:flex;justify-content:space-between;gap:12px;font-size:14px}
-.pn{padding:8px 14px;border:1px solid var(--line);border-radius:7px;text-decoration:none;color:var(--ink);max-width:46%;border-bottom:1px solid var(--line)!important}
-.pn:hover{border-color:var(--accent);background:var(--hover)}
-.pn.next{margin-left:auto;text-align:right}
-.draftnote{padding:18px 16px 34px;text-align:center;font-family:sans-serif;font-size:12.5px;color:var(--mut)}
-.versionstamp{position:fixed;bottom:8px;right:12px;font-family:sans-serif;font-size:11px;color:var(--mut);opacity:.6;pointer-events:none}
-/* lore (world.txt) */
-h2.wl-group{margin-top:1.6em;text-transform:uppercase;letter-spacing:1px;font-size:15px;color:var(--accent);border-top:1px solid var(--line);padding-top:.8em}
-h3.wl-culture{margin-top:1.4em;font-size:22px;color:var(--ink)}
-.wl-type{font:12px sans-serif;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;margin:-.2em 0 .6em}
-h3.wl-sub{font-size:15px;color:var(--ink);text-transform:uppercase;letter-spacing:.5px;margin:1.2em 0 .3em}
-h4.wl-label{font:11px sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin:1em 0 .2em}
-dl.wl-defs{margin:.3em 0 1em}dl.wl-defs dt{font-weight:700;font-family:Georgia,serif;color:var(--ink);margin-top:.5em}
-dl.wl-defs dd{margin:.1em 0 0;color:var(--ink)}
-table.wl-attrs{max-width:640px;margin:.4em 0 1em}
-table.wl-table{max-width:560px}
-table.kv{border-collapse:collapse;width:100%;font:13.5px sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-table.kv th{background:var(--th);text-align:left;padding:6px 10px;color:var(--mut);font-weight:700;white-space:nowrap;vertical-align:top;width:1%}
-table.kv td{padding:6px 10px;border-top:1px solid var(--rowline);vertical-align:top}
-figure.lore-map{margin:0 0 1.4em;text-align:center}
-figure.lore-map img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 10px var(--shadow)}
-figure.lore-map figcaption{font:12px sans-serif;color:var(--mut);margin-top:.5em;font-style:italic}
-.topbtns{position:fixed;top:0;right:0;z-index:31;height:43px;display:flex;align-items:center;gap:3px;padding-right:8px}
-.topbtns button{height:32px;min-width:34px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;font-size:15px;cursor:pointer;line-height:1}
-.topbtns button:hover{border-color:var(--accent)}
-.gamesw{display:flex;margin-right:6px;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--panel);font:700 13px sans-serif}
-.gamesw>*{padding:0 11px;height:30px;line-height:30px;color:var(--ink);text-decoration:none;white-space:nowrap}
-.gamesw a:hover{background:var(--hover)}.gamesw .on{background:var(--accent);color:var(--panel)}
-@media(max-width:760px){.gamesw{margin-right:3px;font-size:12px}.gamesw>*{padding:0 7px}}
-.topbtns button.on{background:var(--accent);color:var(--panel);border-color:var(--accent)}
-body.game-mode .navgroup:not([data-group^=rules]):not([data-group=reference]){display:none}
-html.game-pending .navgroup:not([data-group^=rules]):not([data-group=reference]){display:none}
-#q{padding-right:92px}
+# ════════════ OLD PAGE NAMES ════════════
+MOVED = {"actions-ref": "actions", "envoy-outcomes-ref": "the-result", "treaties-ref": "treaties-alliances", "edicts-ref": "how-to-win-renown", "economy-ref": "economy", "terrain-ref": "territory-terrain",
+         "bandits-ref": "bandits", "settlements-ref": "settlements", "eras-ref": "eras", "public-order-ref": "public-order", "domain-board-ref": "domains-standings", "seasons-ref": "seasons",
+         "tactic-matrix-ref": "tactic-matrix", "turn-sequence": "the-turn", "systems-ref": "quick-reference.html", "reference-tables": "quick-reference.html", "keywords-ref": "equipment-ref.html#combat-keywords",
+         "rules-reading-these-rules": "how-rules-are-written", "rules-resources": "your-resources", "rules-trade-income": "trade", "rules-insolvency-bankruptcy": "insolvency", "rules-action-mechanics": "issuing-an-edict", "rules-armies": "forces", "rules-renown": "index.html",
+         "rules-glossary": "glossary.html", "rules-holdings": "pursuits.html", "rules-index": "glossary.html",
+         **{f"domain-{slug(d)}": f"pursuits.html#d={d}" for d in DOMAINS}, **{f"standing-{slug(t)}": f"pursuits.html#t={t}" for t in TIERS}, **{f"rules-{s}": s for s in SECTION}}
+_n = 0
+for old, to in MOVED.items():
+    if to in SECTION and SECTION[to][0]: to = at(to)
+    if not to.split("#")[0].endswith(".html") or old + ".html" in WROTE: continue
+    write(old + ".html", f"<!doctype html><meta charset='utf-8'><title>Moved</title><meta http-equiv='refresh' content='0;url={to}'><a href='{to}'>This page has moved.</a>"); _n += 1
+
+# ════════════ LOOK ════════════
+os.makedirs(os.path.join(OUTDIR, "fonts"), exist_ok=True)
+for _f in ("EBGaramond-Regular.ttf", "EBGaramond-Italic.ttf", "EBGaramond-SemiBold.ttf"): shutil.copy2(os.path.join(_HERE, "fonts", _f), os.path.join(OUTDIR, "fonts", _f))
+write("wiki.css", """
+@font-face{font-family:"EB Garamond";src:local("EB Garamond"),url(fonts/EBGaramond-Regular.ttf);font-display:swap}
+@font-face{font-family:"EB Garamond";font-style:italic;src:local("EB Garamond Italic"),url(fonts/EBGaramond-Italic.ttf);font-display:swap}
+@font-face{font-family:"EB Garamond";font-weight:600 700;src:local("EB Garamond SemiBold"),url(fonts/EBGaramond-SemiBold.ttf);font-display:swap}
+:root{--bg:#f8f3e7;--panel:#fffcf5;--ink:#26221c;--mut:#6b6155;--line:#d9ccb2;--accent:#7a2e22;--on:#fffcf5;--hover:#efe7d5;--th:#ece3cf;--row:#ebe2cf;--box:#f3ead3;--gold:#c79a3a;--shadow:rgba(60,40,10,.18);
+ --prowess:#9e2b25;--cunning:#4a4a5e;--piety:#b0861a;--industry:#2f5f94;--serif:"EB Garamond",Georgia,serif;--sans:system-ui,"Segoe UI",Roboto,Arial,sans-serif;color-scheme:light}
+:root[data-theme=dark]{--bg:#16130f;--panel:#1f1b15;--ink:#ece4d6;--mut:#aa9e8b;--line:#3d362b;--accent:#e5a583;--on:#1a1611;--hover:#2b261e;--th:#2a251d;--row:#2e2820;--box:#2a2419;--gold:#c79a3a;--shadow:rgba(0,0,0,.55);
+ --prowess:#d8665c;--cunning:#a5a5c4;--piety:#d9b04a;--industry:#74a6dc;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:62px}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 var(--serif)}
+a{color:var(--accent)}
+header{position:fixed;inset:0 0 auto 0;z-index:30;height:50px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font:600 22px var(--serif);color:var(--accent);text-decoration:none}
+#q{flex:1;min-width:0;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:15px var(--sans)}
+.gamesw{display:flex;flex:none;height:34px;border:1px solid var(--line);border-radius:7px;overflow:hidden;font:600 13px/32px var(--sans)}.gamesw>*{padding:0 11px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.gamesw a:hover{background:var(--hover)}.gamesw .on{background:var(--accent);color:var(--bg)}@media(max-width:700px){.gamesw>*{padding:0 7px;font-size:12px}}
+header button{height:34px;min-width:38px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font-size:17px;line-height:1;cursor:pointer}header button:hover{border-color:var(--accent)}
 #navtoggle{display:none}
-@media(max-width:760px){
-  .wrap{flex-direction:column;margin-top:44px}
-  #navtoggle{display:flex;align-items:center;justify-content:center;position:fixed;top:0;left:0;z-index:31;height:44px;width:50px;border:0;border-right:1px solid var(--line);background:var(--panel);font-size:20px;line-height:1;cursor:pointer;color:var(--ink)}
-  #q{padding-left:58px}
-  nav{position:static;height:auto;flex:none;border-right:0;border-bottom:1px solid var(--line);display:none}
-  body.nav-open nav{display:block}
-}
+#results{position:fixed;top:50px;left:0;right:0;z-index:29;max-height:70vh;overflow:auto;background:var(--panel);box-shadow:0 8px 20px var(--shadow);display:none}
+#results a,#results p{display:block;margin:0;padding:9px 18px;border-bottom:1px solid var(--row);text-decoration:none;color:var(--ink);font:14.5px/1.4 var(--sans)}
+#results a:hover,#results a.sel{background:var(--hover)}#results b{color:var(--accent)}#results i{font-style:normal;color:var(--mut);font-size:12.5px;margin-left:8px}#results span{display:block;color:var(--mut);font-size:13px}
+.wrap{display:flex;max-width:1240px;margin:50px auto 0}
+nav{flex:0 0 226px;position:sticky;top:50px;height:calc(100vh - 50px);overflow:auto;padding:14px 10px 40px;border-right:1px solid var(--line);font:14px/1.35 var(--sans)}
+nav a{display:flex;gap:7px;padding:4px 8px;color:var(--ink);text-decoration:none;border-radius:5px}nav a i{flex:0 0 17px;font-style:normal;color:var(--mut);text-align:right}nav a:hover{background:var(--hover)}nav a.active,nav a.active i{background:var(--accent);color:var(--on)}
+.navhead{display:flex;justify-content:space-between;align-items:center;width:100%;margin:14px 0 3px;padding:3px 8px;border:0;background:none;color:var(--mut);font:700 11.5px var(--sans);letter-spacing:.8px;text-transform:uppercase;text-align:left;cursor:pointer}.navhead:hover{color:var(--ink)}
+.navgroup:first-child .navhead{margin-top:0}.chev{font-size:15px;transform:rotate(90deg)}.shut .chev{transform:none}.shut .navlinks{display:none}
+main{flex:1;min-width:0;padding:22px 34px 60px}main>p,main>ul,main>ol,main>h2,main>h3,main>aside,main>dl,.hero>p{max-width:800px}
+h1{margin:0 0 .5em;font:600 34px/1.15 var(--serif);color:var(--accent);border-bottom:2px solid var(--gold);padding-bottom:.18em}h2{margin:1.5em 0 .4em;font:600 26px/1.2 var(--serif);color:var(--accent)}h3{margin:1.2em 0 .3em;font:600 20.5px/1.25 var(--serif)}h4{margin:0 0 .2em;font:600 19px var(--serif);color:var(--accent)}
+.num{color:var(--mut);font-weight:400;margin-right:.45em}.count{margin-left:10px;padding:2px 10px;border-radius:12px;background:var(--th);color:var(--ink);font:14px var(--sans);vertical-align:middle}
+p{margin:.55em 0}ul,ol{margin:.5em 0;padding-left:1.4em}li{margin:.28em 0}li>ul,li>ol{margin:.2em 0}
+a.term{color:inherit;text-decoration:underline dotted var(--mut) 1px;text-underline-offset:3px}a.term:hover,a.term:focus{color:var(--accent);text-decoration-color:var(--accent)}
+a.rule{margin-left:8px;font:13px var(--sans);text-decoration:none;white-space:nowrap}a.boardlink{color:var(--mut);text-decoration:none;font:13px var(--sans)}a.boardlink:hover{color:var(--accent)}
+.termtip{position:absolute;z-index:40;max-width:310px;padding:9px 12px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font:14px/1.4 var(--sans);box-shadow:0 6px 18px var(--shadow);pointer-events:none}.termtip b{display:block}.termtip small{display:block;margin-top:4px;color:var(--mut)}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 1.2em}.toc a{padding:4px 11px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font:13.5px var(--sans);text-decoration:none}.toc a:hover{border-color:var(--accent)}
+.letters{position:sticky;top:50px;z-index:5;padding:8px 0;background:var(--bg)}.letters a{padding:3px 8px}
+table{border-collapse:collapse}table.pursuits,table.kv,table.wl-table,table.wl-attrs{width:100%;margin:.7em 0 1.1em;background:var(--panel);border:1px solid var(--line);font:14.5px/1.42 var(--sans)}
+th{padding:7px 10px;background:var(--th);text-align:left;font-weight:600}td{padding:7px 10px;border-top:1px solid var(--row);vertical-align:top}table.pursuits tr:hover td{background:var(--hover)}
+tr:target td,dt:target,section:target{background:var(--box)!important}td.nm,td.nm a{font-weight:600}td.nm small{display:block;color:var(--mut);font-weight:400}.dim{color:var(--mut)}
+.dm{display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:50%}.dm.prowess{background:var(--prowess)}.dm.cunning{background:var(--cunning)}.dm.piety{background:var(--piety)}.dm.industry{background:var(--industry)}
+.matrix{overflow-x:auto}.matrix td,.matrix th{white-space:nowrap}
+aside.eg{margin:1em 0;padding:9px 15px;border-left:4px solid var(--gold);background:var(--box)}aside.eg p{margin:.3em 0}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin:.8em 0}.act{padding:12px 15px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}.act p{margin:.35em 0}.act-all{grid-column:1/-1;margin:0}.act-meta{color:var(--mut)}.act-endorsed{padding-top:.4em;border-top:1px solid var(--row)}
+.rfig-box{margin:1em 0;max-width:760px;padding:12px;border-radius:8px;background:#f3ead3}.rfig-box svg{display:block;width:100%;height:auto}
+dl{margin:.4em 0}dt{scroll-margin-top:62px;margin-top:.8em;font-weight:600;color:var(--accent)}dd{margin:.1em 0 0;max-width:800px}a.usedin{font-size:.88em;white-space:nowrap}h2.gl{margin-top:1.2em}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:1.4em 0}.card{display:flex;flex-direction:column;padding:15px 18px;border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none}.card:hover{border-color:var(--accent)}.card b{font-size:21px;color:var(--accent)}.card span{color:var(--mut)}
+.hero h1{font-size:52px;margin-bottom:.25em}.hero p:first-of-type{letter-spacing:1px}.contents{columns:2;column-gap:40px}.contents>div{break-inside:avoid;margin-bottom:.8em}.contents h3{margin:0}.contents h3 a{text-decoration:none}.contents p{margin:.1em 0;font-size:16.5px}.contents p a{color:var(--ink);text-decoration:none}.contents p a:hover{color:var(--accent);text-decoration:underline}
+.filters{position:sticky;top:50px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:9px 0;background:var(--bg);font:14.5px var(--sans)}.filters input[type=search],.filters select,.filters button{height:36px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font:inherit}.filters input[type=search]{flex:1 1 190px;min-width:0}
+.track{margin:.5em 0;padding:10px 15px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}.track h3{margin:0;color:var(--accent)}.track p{margin:.1em 0 .5em;color:var(--mut)}.steps{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font:14.5px var(--sans)}.steps span{display:flex;flex-direction:column;gap:5px}.steps b{color:var(--mut);font-weight:400}.step{padding:5px 11px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);text-decoration:none}.step:hover{border-color:var(--accent)}
+.culture{max-width:860px;margin:0 0 14px;padding:12px 18px;border:1px solid var(--line);border-left:7px solid var(--mut);border-radius:8px;background:var(--panel)}.culture h2{margin:0}.culture .sub{color:var(--mut)}.culture.prowess{border-left-color:var(--prowess)}.culture.cunning{border-left-color:var(--cunning)}.culture.piety{border-left-color:var(--piety)}.culture.industry{border-left-color:var(--industry)}
+.mapframe{width:100%;height:calc(100vh - 170px);min-height:520px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.prevnext{display:flex;justify-content:space-between;gap:12px;margin-top:46px;padding-top:16px;border-top:1px solid var(--line);font:15px var(--sans)}.pn{padding:9px 15px;border:1px solid var(--line);border-radius:7px;color:var(--ink);text-decoration:none}.pn:hover{border-color:var(--accent)}.stamp{margin-top:26px;color:var(--mut);font:12.5px var(--sans)}
+h2.wl-group{margin-top:1.6em}.wl-type,.mut{color:var(--mut)}h4.wl-label{margin-top:1em;font:600 16px var(--serif)}figure.lore-map{margin:0 0 1.4em}figure.lore-map img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px}figcaption{color:var(--mut);font-style:italic}
+@media(max-width:820px){body{font-size:17.5px}#navtoggle{display:block}.wrap{display:block}main{padding:16px 15px 50px}h1{font-size:29px}h2{font-size:23.5px}.hero h1{font-size:42px}.contents{columns:1}
+ nav{display:none;position:fixed;inset:50px 0 0 0;z-index:28;height:auto;background:var(--bg);border:0;font-size:16px}nav a{padding:8px 10px}body.nav-open nav{display:block}body.nav-open{overflow:hidden}
+ table.pursuits:not(.keep) thead{display:none}table.pursuits:not(.keep){border:0;background:none}table.pursuits:not(.keep) tr{display:block;margin:0 0 10px;padding:8px 13px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}table.pursuits:not(.keep) tr[hidden]{display:none}
+ table.pursuits:not(.keep) td{display:block;padding:3px 0;border:0;font-size:15.5px}table.pursuits:not(.keep) td:first-child{font-size:17px;font-weight:600}table.pursuits:not(.keep) td[data-l]:not(:first-child)::before{content:attr(data-l) ": ";color:var(--mut)}
+ .filters{position:static}.acts{grid-template-columns:1fr}.steps{flex-direction:column;align-items:flex-start}.steps b{transform:rotate(90deg);margin-left:12px}.mapframe{height:calc(100vh - 130px)}}
+@media print{.gamesw,header,nav,.toc,.prevnext,.filters,.boardlink{display:none!important}.wrap{margin:0}body{background:#fff}}
 """)
 
-# ── home ──
-def _home():
-    out=["<h1>Renown</h1>"]
-    def block(title,links): out.append(f"<h2>{html.escape(title)}</h2><div class='cards'>"+"".join(f"<a class='card' href='{u}'><span class='ct'>{html.escape(l)}</span></a>" for u,l in links)+"</div>")
-    for _g,label,rows in RULE_PARTS:
-        block(label,[(u,l) for u,l in rows if u!="index.html"])
-    block(_PT,[("pursuits.html",f"All {_PT}"),("paths.html","Build Paths"),*([(ROOTS_URL,ROOTS_TITLE)] if ROOTS_URL else [])])
-    block("Reference",[("glossary.html","Glossary"),("equipment-ref.html","Equipment"),("keywords-ref.html","Combat Keywords"),("reference-tables.html","Reference Tables")])
-    more=([(BOARD_PAGE,BOARD_TITLE)] if BOARD_URL else [])+([(MAPGEN_PAGE,MAPGEN_TITLE)] if MAPGEN_URL else [])+[(u,"Lore" if i==0 else l) for i,(u,l) in enumerate(LORE_NAV)]
-    if more: block("Play and Lore",more)
-    return "".join(out)
-open(os.path.join(OUTDIR,"index.html"),"w",encoding="utf-8").write(page("Renown Rules",_home(),"index.html"))
-
-# ── search.js ──
-js="""const IDX=__IDX__;const q=document.getElementById('q'),box=document.getElementById('results');let sel=-1,cur=[];
+# ════════════ SEARCH ════════════
+write("search.js", """const IDX=__IDX__,q=document.getElementById('q'),box=document.getElementById('results');let sel=-1,cur=[];
+const E=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;'),near=(x,v)=>{const i=x.toLowerCase().indexOf(v),a=Math.max(0,i<60?0:i-40);return (a?'…':'')+x.slice(a,a+110)+(x.length>a+110?'…':'');};
 q.addEventListener('input',()=>{const v=q.value.toLowerCase().trim();sel=-1;if(v.length<2){box.style.display='none';return;}
-cur=IDX.map(d=>{const t=d.title.toLowerCase(),x=d.text.toLowerCase();let s=0;if(t===v)s=100;else if(t.startsWith(v))s=60;else if(t.includes(v))s=40;else if(x.includes(v))s=15;return{d,s};}).filter(o=>o.s>0).sort((a,b)=>b.s-a.s).slice(0,14);
-if(!cur.length){box.innerHTML='<a><span class=s>No matches</span></a>';box.style.display='block';return;}
-box.innerHTML=cur.map((o,i)=>`<a href="${o.d.url}" data-i="${i}"><span class="t">${o.d.title}</span> <span class="s">${o.d.text.slice(0,80).replace(/</g,'&lt;')}…</span></a>`).join('');box.style.display='block';});
-q.addEventListener('keydown',e=>{const a=box.querySelectorAll('a');if(e.key==='ArrowDown')sel=Math.min(sel+1,a.length-1);else if(e.key==='ArrowUp')sel=Math.max(sel-1,0);else if(e.key==='Enter'&&cur.length){location.href=cur[Math.max(sel,0)].d.url;return;}else return;a.forEach((el,i)=>el.classList.toggle('sel',i===sel));e.preventDefault();});
-document.addEventListener('click',e=>{if(e.target!==q)box.style.display='none';});"""
-for _e in search_index:
-    _n=_e["title"]; _p=rd.display_text(rd.display(_n)); _x=rd.display_text(_e["text"])
-    if _p!=_n: _e["title"]=_p
-    _e["text"]=_x+("" if _n in _x or _p==_n else " "+_n)
-open(os.path.join(OUTDIR,"search.js"),"w",encoding="utf-8").write(js.replace("__IDX__",json.dumps(search_index)))
+cur=IDX.map(d=>{const t=d.t.toLowerCase(),a=(d.a||'').toLowerCase(),x=d.x.toLowerCase();return{d,s:t===v?100:a===v?80:t.startsWith(v)?60:t.includes(v)?40:a.includes(v)?25:x.includes(v)?15:0};}).filter(o=>o.s).sort((a,b)=>b.s-a.s).slice(0,20);
+box.innerHTML=cur.length?cur.map(o=>`<a href="${o.d.u}"><b>${E(o.d.t)}</b><i>${E(o.d.w)}</i><span>${E(near(o.d.x,v))}</span></a>`).join(''):'<p>No matches</p>';box.style.display='block';});
+q.addEventListener('keydown',e=>{const a=box.querySelectorAll('a');if(e.key==='ArrowDown')sel=Math.min(sel+1,a.length-1);else if(e.key==='ArrowUp')sel=Math.max(sel-1,0);else if(e.key==='Enter'&&cur.length){location.href=cur[Math.max(sel,0)].d.u;box.style.display='none';return;}else if(e.key==='Escape'){box.style.display='none';return;}else return;a.forEach((el,i)=>el.classList.toggle('sel',i===sel));e.preventDefault();});
+document.addEventListener('click',e=>{if(e.target!==q)box.style.display='none';});""".replace("__IDX__", json.dumps(INDEX, ensure_ascii=False)))
 
-open(os.path.join(OUTDIR,"ui.js"),"w",encoding="utf-8").write(r"""
-(function(){
-  var root=document.documentElement, body=document.body;
-  // theme toggle (head script already applied the stored/default theme)
-  var tb=document.getElementById('theme');
-  function setTheme(t){root.setAttribute('data-theme',t);try{localStorage.setItem('theme',t)}catch(e){}}
-  if(tb)tb.addEventListener('click',function(){setTheme(root.getAttribute('data-theme')==='dark'?'light':'dark')});
-  // the switch to the other game keeps the place on the page
-  var sw=document.querySelector('.gamesw a');
-  if(sw)sw.addEventListener('click',function(){var u=sw.getAttribute('href').split('#')[0];if(!/index\.html$/.test(u))sw.setAttribute('href',u+location.hash);});
-  // game mode: rules + reference only
-  var gm=document.getElementById('gamemode');
-  function setGame(on){body.classList.toggle('game-mode',on);if(gm)gm.classList.toggle('on',on);root.classList.remove('game-pending');try{localStorage.setItem('gamemode',on?'1':'0')}catch(e){}}
-  var gs=false;try{gs=localStorage.getItem('gamemode')==='1'}catch(e){}
-  setGame(gs);
-  if(gm)gm.addEventListener('click',function(){setGame(!body.classList.contains('game-mode'))});
-  // collapsible nav groups (persisted)
-  var KEY='navcollapsed', collapsed;
-  try{collapsed=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){collapsed=null}
-  var first=(collapsed===null); if(first)collapsed=[];
-  var groups=[].slice.call(document.querySelectorAll('.navgroup'));
-  groups.forEach(function(g){ if(collapsed.indexOf(g.dataset.group)>=0)g.classList.add('collapsed'); });
-  var act=document.querySelector('nav a.active');
-  if(act){var ag=act.closest('.navgroup'); if(ag)ag.classList.remove('collapsed');}
-  function persist(){var c=groups.filter(function(g){return g.classList.contains('collapsed')}).map(function(g){return g.dataset.group});try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}}
-  if(first)persist();
-  groups.forEach(function(g){var h=g.querySelector('.navhead'); if(h)h.addEventListener('click',function(){g.classList.toggle('collapsed');persist();});});
-  // term hover cards: the definition's first sentence + where it lives; on touch, first tap shows it, second follows the link
-  var tip=null, shown=null, touch=window.matchMedia&&window.matchMedia('(hover: none)').matches;
-  function hide(){if(tip)tip.remove();tip=null;shown=null;}
-  function show(a){hide();if(!a.dataset.def)return;tip=document.createElement('div');tip.className='termtip';
-    var b=document.createElement('b');b.textContent=a.textContent;var p=document.createElement('div');p.textContent=a.dataset.def;
-    var w=document.createElement('small');w.textContent=a.dataset.where||'';tip.appendChild(b);tip.appendChild(p);tip.appendChild(w);body.appendChild(tip);
-    var r=a.getBoundingClientRect(),x=Math.max(8,Math.min(r.left+window.scrollX,window.scrollX+document.documentElement.clientWidth-tip.offsetWidth-8)),
-        y=r.bottom+window.scrollY+6;if(r.bottom+tip.offsetHeight+12>window.innerHeight)y=r.top+window.scrollY-tip.offsetHeight-6;
-    tip.style.left=x+'px';tip.style.top=y+'px';shown=a;}
-  document.addEventListener('mouseover',function(e){var a=e.target.closest&&e.target.closest('a.term');if(!touch&&a&&a!==shown)show(a);});
-  document.addEventListener('mouseout',function(e){var a=e.target.closest&&e.target.closest('a.term');if(!touch&&a&&!a.contains(e.relatedTarget))hide();});
-  document.addEventListener('focusin',function(e){if(e.target.matches&&e.target.matches('a.term'))show(e.target);});
-  document.addEventListener('focusout',function(e){if(e.target.matches&&e.target.matches('a.term'))hide();});
-  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a.term');
-    if(touch&&a&&a.dataset.def&&shown!==a){e.preventDefault();show(a);return;} if(!a)hide();});
-  window.addEventListener('scroll',function(){if(!touch)hide();},{passive:true});
+write("ui.js", r"""(function(){
+  var root=document.documentElement,body=document.body,$=function(s){return document.querySelector(s)},all=function(s){return [].slice.call(document.querySelectorAll(s))};
+  function keep(k,v){try{localStorage.setItem(k,v)}catch(e){}} function kept(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  var sw=$('.gamesw a');if(sw)sw.addEventListener('click',function(){var u=sw.getAttribute('href').split('#')[0];if(!/index\.html$/.test(u))sw.setAttribute('href',u+location.hash)});      // the other game, at the same place on the page
+  $('#theme').addEventListener('click',function(){var t=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',t);keep('theme',t)});
+  $('#navtoggle').addEventListener('click',function(){body.classList.toggle('nav-open')});
+  // nav groups remember whether they're open; the one that holds this page is always open
+  var saved={};try{saved=JSON.parse(kept('navgroups')||'{}')||{}}catch(e){}
+  all('.navgroup').forEach(function(g){var k=g.dataset.group;if(k in saved)g.classList.toggle('shut',!saved[k]);if(g.querySelector('a.active'))g.classList.remove('shut');
+    g.querySelector('.navhead').addEventListener('click',function(){saved[k]=!g.classList.toggle('shut');keep('navgroups',JSON.stringify(saved))})});
+  var act=$('nav a.active'),nv=$('nav');if(act&&act.offsetTop>nv.clientHeight-80)nv.scrollTop=act.offsetTop-nv.clientHeight/2;
+  // the definition of a linked term, on hover; on a touch screen the first tap shows it and the second follows the link
+  var tip=null,shown=null,touch=window.matchMedia&&matchMedia('(hover: none)').matches;
+  function hide(){if(tip)tip.remove();tip=shown=null}
+  function show(a){hide();if(!a.dataset.def)return;tip=document.createElement('div');tip.className='termtip';[['b',a.textContent],['div',a.dataset.def],['small',a.dataset.where||'']].forEach(function(x){var n=document.createElement(x[0]);n.textContent=x[1];tip.appendChild(n)});body.appendChild(tip);
+    var r=a.getBoundingClientRect(),x=Math.max(8,Math.min(r.left+scrollX,scrollX+root.clientWidth-tip.offsetWidth-8)),y=r.bottom+scrollY+6;if(r.bottom+tip.offsetHeight+12>innerHeight)y=r.top+scrollY-tip.offsetHeight-6;tip.style.left=x+'px';tip.style.top=y+'px';shown=a}
+  function link(e){return e.target.closest&&e.target.closest('a[data-def]')}
+  document.addEventListener('mouseover',function(e){var a=link(e);if(!touch&&a&&a!==shown)show(a)});
+  document.addEventListener('mouseout',function(e){var a=link(e);if(!touch&&a&&!a.contains(e.relatedTarget))hide()});
+  document.addEventListener('focusin',function(e){var a=link(e);if(a)show(a)});document.addEventListener('focusout',function(e){if(link(e))hide()});
+  document.addEventListener('click',function(e){var a=link(e);if(touch&&a&&shown!==a){e.preventDefault();show(a)}else if(!a)hide()});
+  window.addEventListener('scroll',function(){if(!touch)hide()},{passive:true});
   // the Holdings filters; the address keeps them (pursuits.html#d=Piety&t=Rising)
-  var F=[].slice.call(document.querySelectorAll('[data-f]')); if(F.length){
-    var rows=[].slice.call(document.querySelectorAll('table.pursuits tbody tr'));
-    var run=function(set){var v={},n=0;F.forEach(function(f){v[f.dataset.f]=f.value.trim()});
-      rows.forEach(function(r){var s=r.dataset,ok=(!v.d||s.d.split(' ').indexOf(v.d)>=0)&&(!v.t||s.t===v.t)&&(!v.y||s.y===v.y)&&(!v.q||r.textContent.toLowerCase().indexOf(v.q.toLowerCase())>=0);r.hidden=!ok;if(ok)n++;});
-      document.getElementById('count').textContent=n;
-      if(set)history.replaceState(null,'','#'+F.filter(function(f){return f.value.trim()}).map(function(f){return f.dataset.f+'='+encodeURIComponent(f.value.trim())}).join('&'));};
-    var read=function(){location.hash.slice(1).split('&').forEach(function(p){var i=p.indexOf('='),f=F.filter(function(f){return f.dataset.f===p.slice(0,i)})[0];if(f)f.value=decodeURIComponent(p.slice(i+1));});run();};
-    F.forEach(function(f){f.addEventListener('input',function(){run(true)})});
-    document.getElementById('clear').addEventListener('click',function(){F.forEach(function(f){f.value=''});run(true)});
-    window.addEventListener('hashchange',read);read();}
+  var F=all('[data-f]');if(F.length){var rows=all('table.pursuits tbody tr');
+    var val=function(f){return f.type==='checkbox'?(f.checked?'1':''):f.value.trim()};
+    var run=function(set){var v={},n=0;F.forEach(function(f){v[f.dataset.f]=val(f)});rows.forEach(function(r){var s=r.dataset,ok=(!v.d||s.d.split(' ').indexOf(v.d)>=0)&&(!v.t||s.t===v.t)&&(!v.y||s.y===v.y)&&(!v.m||s.m)&&(!v.q||r.textContent.toLowerCase().indexOf(v.q.toLowerCase())>=0);r.hidden=!ok;if(ok)n++});
+      $('#count').textContent=n;if(set)history.replaceState(null,'','#'+F.filter(val).map(function(f){return f.dataset.f+'='+encodeURIComponent(val(f))}).join('&'))};
+    var read=function(){location.hash.slice(1).split('&').forEach(function(p){var i=p.indexOf('='),f=F.filter(function(f){return f.dataset.f===p.slice(0,i)})[0];if(f){if(f.type==='checkbox')f.checked=true;else f.value=decodeURIComponent(p.slice(i+1))}});run()};
+    F.forEach(function(f){f.addEventListener('input',function(){run(true)})});$('#clear').addEventListener('click',function(){F.forEach(function(f){if(f.type==='checkbox')f.checked=false;else f.value=''});run(true)});window.addEventListener('hashchange',read);read()}
 })();
 """)
+open(os.path.join(OUTDIR, ".nojekyll"), "w").close()                    # GitHub Pages serves the files as they are
 
-# ════════════ POST-PROCESS: prev/next + related footers ════════════
-import glob, collections
-
-# reading order for prev/next = the rule section order (from RULES.md) + key pages
-order = ["index.html"] + RULE_SEQ   # rule pages in WIKI_ORDER
-order += ["pursuits.html"] + [f"type-{slug(t)}.html" for t in TYPE_ORDER if t in by_type]
-order += ["paths.html", "glossary.html"]
-order += [uu for uu, _ in LORE_NAV]
-order = [p for p in order if _os.path.exists(_os.path.join(OUTDIR, p))]
-
-titles = {}  # url -> display title (pull from <title> or <h1>)
-pagetext = {}  # url -> plaintext
-pagelinks = {}  # url -> set of internal hrefs
-
-for u in order:
-    html_src = open(_os.path.join(OUTDIR, u), encoding="utf-8").read()
-    mt = re.search(r"<h1[^>]*>(.*?)</h1>", html_src, re.S)
-    if mt:
-        # drop the count badge span, then strip tags
-        h1 = re.sub(r"<span class='count'>.*?</span>", "", mt.group(1), flags=re.S)
-        titles[u] = html.unescape(re.sub(r"<[^>]+>", "", h1)).strip()
-    else:
-        tt = re.search(r"<title>(.*?) \u2014 Renown</title>", html_src)
-        titles[u] = html.unescape(tt.group(1)).strip() if tt else u
-    body = re.search(r"<main>(.*?)</main>", html_src, re.S)
-    bd = body.group(1) if body else ""
-    pagetext[u] = re.sub(r"<[^>]+>", " ", bd)
-    pagelinks[u] = set(re.findall(r"href='([a-z0-9\-]+\.html)", bd)) | set(re.findall(r'href="([a-z0-9\-]+\.html)', bd))
-
-# term frequency across pages (for rarity weighting)
-term_pages = collections.defaultdict(set)
-present = {}
-for u in order:
-    txt = pagetext[u]
-    found = set(t for t in TERMS if re.search(r"\b"+re.escape(t)+r"\b", txt))
-    present[u] = found
-    for t in found:
-        term_pages[t].add(u)
-
-def related_for(u):
-    # score other pages by shared distinctive terms (rarer term = higher weight) + direct links
-    scores = collections.Counter()
-    for t in present[u]:
-        npg = len(term_pages[t])
-        if npg < 2 or npg > 18:  # skip ubiquitous or unique terms
-            continue
-        w = 1.0 / npg
-        for other in term_pages[t]:
-            if other != u:
-                scores[other] += w
-    # boost pages this page directly links to
-    for lnk in pagelinks[u]:
-        if lnk in titles and lnk != u:
-            scores[lnk] += 0.5
-    ranked = [p for p,_ in scores.most_common(6)]
-    return ranked
-
-for i, u in enumerate(order):
-    prev_u = order[i-1] if i > 0 else None
-    next_u = order[i+1] if i < len(order)-1 else None
-    rel = related_for(u)
-    foot = ['<div class="pagefoot">']
-    if rel:
-        chips = " ".join(f"<a class='term' href='{r}'>{html.escape(titles[r])}</a>" for r in rel)
-        foot.append(f"<div class='related'><span class='rl'>Related:</span> {chips}</div>")
-    nav_links = []
-    if prev_u: nav_links.append(f"<a class='pn prev' href='{prev_u}'>\u2190 {html.escape(titles[prev_u])}</a>")
-    if next_u: nav_links.append(f"<a class='pn next' href='{next_u}'>{html.escape(titles[next_u])} \u2192</a>")
-    if nav_links:
-        foot.append(f"<div class='prevnext'>{''.join(nav_links)}</div>")
-    foot.append("</div>")
-    footer_html = "".join(foot)
-    _p = _os.path.join(OUTDIR, u)
-    html_src = open(_p, encoding="utf-8").read()
-    html_src = html_src.replace("</main>", footer_html + "</main>", 1)
-    # Atomic write with retry: OneDrive can lock a file mid-rewrite and leave it
-    # truncated to 0 bytes. Write to a temp file, then replace, retrying on lock.
-    import time as _time
-    for _attempt in range(5):
-        try:
-            _tmp = _p + ".tmp"
-            with open(_tmp, "w", encoding="utf-8") as _fh:
-                _fh.write(html_src)
-                _fh.flush()
-                _os.fsync(_fh.fileno())
-            _os.replace(_tmp, _p)   # atomic on Windows
-            break
-        except (PermissionError, OSError):
-            _time.sleep(0.3)
-    else:
-        # last resort: direct write
-        with open(_p, "w", encoding="utf-8") as _fh:
-            _fh.write(html_src)
-
-
-# emit an empty .nojekyll so GitHub Pages serves files as-is (no Jekyll front-matter leak)
-open(_os.path.join(OUTDIR, ".nojekyll"), "w").close()
-print(f"wiki -> {OUTDIR}/index.html")
-print(f"  {len(sections_live)} rule pages ({len(EMPTY_SECTIONS)} blank parents skipped) | {len([t for t in TYPE_ORDER if t in by_type])} type pages | "
-      f"paths | {len(rd.GLOSSARY)} glossary | {len(search_index)} search")
+# ════════════ EVERY LINK LEADS SOMEWHERE ════════════
+_pages = {f: open(os.path.join(OUTDIR, f), encoding="utf-8").read() for f in os.listdir(OUTDIR) if f.endswith(".html") and f != BOARD_ENTRY}
+_ids = {f: set(re.findall(r"\bid=['\"]([^'\"]+)", t)) for f, t in _pages.items()}; _bad = {}
+for f, t in _pages.items():
+    for h in re.findall(r"<a\b[^>]*?\shref=['\"]([^'\"]+)", re.sub(r"<a data-game=[^>]*>", "", t)):      # the switch's links: build_wiki_both.py
+        if h.startswith(("http", "mailto")): continue
+        p, _, a = html.unescape(h).partition("#"); p = p or f
+        if not os.path.exists(os.path.join(OUTDIR, p)) or (a and p in _ids and "=" not in a and a not in _ids[p]): _bad.setdefault(h, f)
+for h, f in sorted(_bad.items()): print(f"  WARN broken link {h}  (on {f})")
+print(f"wiki -> {OUTDIR}/index.html\n  {len(_pages) - _n} pages, {_n} old names that forward, {len(INDEX)} search entries, {len(_bad)} broken links")

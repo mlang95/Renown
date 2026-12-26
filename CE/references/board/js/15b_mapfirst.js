@@ -6,7 +6,7 @@
 let MF=(()=>{try{return localStorage.getItem("renown_mf")!=="0";}catch(e){return true;}})();
 function mfOn(){return MF&&window.innerWidth>=1100;}
 const MF_PANELS=[
-  {id:"mfMove",t:"Your move",body:'<div id="mfSince"></div><div id="rlMove"></div><div id="rlDock"></div>'},
+  {id:"mfMove",t:"Your move",body:'<div id="rlMove"></div><div id="rlDock"></div><div id="mfSince"></div>'},
   {id:"mfPhase",t:"Phase",body:'<div id="rlPhase"></div><div id="rlSeason"></div>',minC:true},
   {id:"mfPlayers",t:"Players",body:'<div id="rlTable"></div>',full:true},
   {id:"mfLog",t:"Log & tools",body:'<div id="viewRealm"></div>',minC:true},
@@ -48,7 +48,7 @@ function mfAfter(host){document.body.classList.toggle("mf-on",mfOn());document.b
     const sub=mv.querySelector(".mfs");if(sub)sub.textContent=now.length?now[0]+(now.length>1?" +"+(now.length-1):""):"";
     const key=now.join("|");if(key&&key!==MF_HOT&&mfSt("mfMove").min){mfSt("mfMove").min=false;mfSave();mv.classList.remove("min");}MF_HOT=key;}
   const dk=host.querySelector("#mfDock");if(dk){const h=MF_PANELS.filter(P=>mfSt(P.id).min).map(P=>'<button data-do="mfrestore" data-p="'+P.id+'" data-nav="1" class="mfchip'+(P.id==="mfMove"&&now.length?' hot':'')+'">'+P.t+' ▴</button>').join("")+
-    '<button data-do="mftog" data-nav="1" class="mfchip">Classic layout</button>'+mfDockExtra();patch(dk,h);}
+    '<details class="mf-view"><summary class="mfchip">View ▴</summary><div><button data-do="mftog" data-nav="1" class="mfchip">Classic layout</button>'+mfDockExtra()+'</div></details>';patch(dk,h);}
   mfUpgrades(host,now);}
 DO.mfmin=el=>{const id=el.dataset.p,s=mfSt(id);s.min=true;mfSave();const p=document.getElementById(id);if(p)p.classList.add("min");renderTable();};
 DO.mfrestore=el=>{const id=el.dataset.p,s=mfSt(id);s.min=false;mfSave();const p=document.getElementById(id);if(p)p.classList.remove("min");renderTable();};

@@ -7,3 +7,6 @@ tactic_matrix*.csv
 loadouts_gen_*.csv
 gauntlet_power.csv
 gauntlet_panel.csv
+
+# the wiki copied here by each build; the public one is its own repo
+outputs/Wiki/

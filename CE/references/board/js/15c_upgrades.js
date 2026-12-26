@@ -18,7 +18,7 @@ function settBadge(p,s){const H=settHoldings(p,s),mon=H.filter(q=>(R[q.name]||{}
 let LENS="";try{LENS=localStorage.getItem("renown_lens")||"";}catch(e){}
 const LENSES=[["","Off"],["holdings","Holdings"],["income","Income"],["monuments","Monuments"]];
 DO.lens=el=>{LENS=LENS===el.dataset.l?"":el.dataset.l;try{localStorage.setItem("renown_lens",LENS);}catch(e){}renderTable();};
-function lensBarHTML(){return LENSES.slice(1).map(([k,l])=>'<button data-do="lens" data-nav="1" data-l="'+k+'"'+(LENS===k?' class="on"':'')+'>'+l+'</button>').join("");}   // the Atlas / Pixel map style sits in the ⋯ menu beside the visual style and shape (Dec 15 2026, designer)
+function lensBarHTML(){return '<span class="mf-lab">Show on the map</span>'+LENSES.slice(1).map(([k,l])=>'<button data-do="lens" data-nav="1" data-l="'+k+'"'+(LENS===k?' class="on"':'')+'>'+l+'</button>').join("");}   // the Atlas / Pixel map style sits in the ⋯ menu beside the visual style and shape (Dec 15 2026, designer)
 function lensLegendHTML(){if(LENS==="holdings")return Object.keys(HOLD_TYPE_COL).map(t=>'<span style="--gc:'+HOLD_TYPE_COL[t]+'"><i></i>'+esc(t)+'</span>').join("");
   if(LENS==="income")return '<span style="--gc:#59c26a"><i></i>Holding gold (brighter = more)</span><span style="--gc:#d84a3a"><i></i>below 0</span>';
   if(LENS==="monuments")return '<span style="--gc:#ffb300"><i></i>Monument built</span><span style="--gc:#a77b1a"><i></i>being built</span>';return "";}
@@ -56,10 +56,10 @@ DO.seenok=()=>{const T=tTurn();let L=[];try{L=sinceItems();}catch(e){}const prev
 function sinceHTML(){const me=mySeat();if(!me||!D.started)return "";const seen=seenGet();
   if(!seen){seenSet({t:tTurn(),h:null});return "";}
   if(!(tTurn()>seen.t)&&!seen.h)return "";const L=sinceItems();if(!L.length)return "";
-  return '<div class="tot dock since"><div class="dk-h">Since your last turn <span class="note">turn '+seen.t+' → '+tTurn()+' · '+L.length+'</span>'+
-    '<button class="tb-mini" data-do="seenok" data-nav="1" style="margin-left:auto">got it</button></div>'+
+  return '<details class="tot dock since"><summary class="dk-h">Since your last turn <span class="note">turn '+seen.t+' → '+tTurn()+' · '+L.length+'</span>'+
+    '<button class="tb-mini" data-do="seenok" data-nav="1" style="margin-left:auto">got it</button></summary>'+
     L.slice(0,6).map(x=>'<div class="tb-lg lg-'+x.type+'"><span class="note">T'+x.t+'</span> '+x.html+'</div>').join("")+
-    (L.length>6?'<div class="note">'+(L.length-6)+' more in Log & tools → Turn log (Mine)</div>':'')+'</div>';}
+    (L.length>6?'<div class="note">'+(L.length-6)+' more in Log & tools → Turn log (Mine)</div>':'')+'</details>';}
 
 // ---- hover cards on the map: a Settlement, Army, Bandit camp or Ward at a glance ----
 function mapHoverHTML(k){const M=mapState(),c=M.cells[k],cp=(M.camps||{})[k],w=(M.wards||{})[k];let h="";
@@ -105,7 +105,7 @@ DO.mfreset=keepPreset=>{Object.keys(MF_ST).forEach(k=>delete MF_ST[k]);mfSave();
 function mfDockExtra(){return '<button data-do="mfpreset" data-nav="1" class="mfchip" title="switch the panel layout (positions reset)">Layout: '+(mfCompact()?"Compact":"Standard")+'</button>'+
   '<button data-do="mfreset" data-nav="1" class="mfchip" title="every panel and the ribbon back to where they start">Reset layout</button>'+
   '<button data-do="alertsnd" data-nav="1" class="mfchip'+(ALERT_SND?' on':'')+'" title="a chime when a decision waits on you while this tab is in the background">'+(ALERT_SND?"🔔 sound on":"🔕 sound off")+'</button>'+
-  '<button data-do="keyhelp" data-nav="1" class="mfchip" title="keyboard shortcuts">⌨ ?</button>';}
+  '<button data-do="keyhelp" data-nav="1" class="mfchip" title="keyboard shortcuts">⌨ Shortcuts</button>';}
 
 // ---- keyboard shortcuts (map-first, Realm view): Esc closes cards · F fits the map · + / − zoom · 1–4 show or hide the panels ·
 // Space presses the only button of the decision waiting on you when it's a skip / pass / done · ? lists them ----

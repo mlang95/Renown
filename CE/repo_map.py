@@ -17,7 +17,7 @@ import ast, os, re, subprocess, sys, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".ipynb_checkpoints", ".vscode", ".idea", "publisher_pass"}   # publisher_pass: a separate trial copy (Dec 23 2026)
-SUMMARY_DIRS = {"lab_out", "Assets", "fonts"}           # counted, not listed file by file
+SUMMARY_DIRS = {"lab_out", "Assets", "fonts", "outputs"}           # counted, not listed file by file
 SRC_EXT = {".py", ".bat", ".js", ".md", ".json", ".csv", ".txt", ".html", ".yml", ".yaml"}
 BIG_HTML = 200_000                                        # generated HTML: list, don't read for purpose
 DATA_FILE = os.path.join("CE", "renown_data_d10.py")

@@ -389,12 +389,11 @@ def generate_board(width=None, height=None, *, seed=7, place_resources=True,
     # `seed` argument on it would be a quiet lie.
     meta = getattr(m, "meta", None)
     if meta:
-        board_id = (f"{meta.get('preset','')}  {width}x{height}  "
-                    f"seed={meta.get('seed','')}  gen={meta.get('generator','')}")
+        board_id = f"{width} \u00d7 {height} map, no. {meta.get('seed','')}"
     elif map is not None:
-        board_id = f"{width}x{height}  (imported)"
+        board_id = f"{width} \u00d7 {height} map"
     else:
-        board_id = f"{width}x{height}  seed={seed}"
+        board_id = f"{width} \u00d7 {height} map, no. {seed}"
 
     R = float(hex_mm)
     dx = 1.5 * R
@@ -448,8 +447,7 @@ def generate_board(width=None, height=None, *, seed=7, place_resources=True,
                 with open(tmp, "w") as f:
                     f.write(svg)
                 renderPDF.draw(svg2rlg(tmp), c, 0, 0)
-            label = (f"Renown  {board_id}  | "
-                     f"page col {pc} row {pr}  (of {pcols}x{prows})")
+            label = f"Renown \u2014 {board_id} \u2014 column {pc + 1} of {pcols}, row {pr + 1} of {prows}"
             _trim_and_label(c, page_wmm, page_hmm, margin_mm, label)
             c.showPage()
             n += 1

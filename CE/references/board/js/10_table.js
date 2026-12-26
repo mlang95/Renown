@@ -497,7 +497,7 @@ const AA={
       if(h&&h!==armyHex(c.o,a)&&!aiMoveTo(c.o,a,h)){c.flag("Pillage: "+(a.label||"Army "+a.id)+" can't move to "+h);return;}
       a.pillage={tp:String(c.q.id),sid,t:tTurn()};const bad=pillageCheck(c.o,a);if(bad){delete a.pillage;c.flag("Pillage: "+bad);return;}c.log(c.o.name+"'s "+(a.label||"Army "+a.id)+" Pillages "+c.q.name+"'s "+settName(c.q,sid)+" (each Empire Phase)");prowessEndTriggers(c,a);}},
   "Intercept Caravan":{tgt:"player",elig:(o,q)=>BST().ic[q.id]?"already intercepted":"",
-    run:c=>{BST().ic[c.q.id]={by:String(c.o.id)};c.log(c.q.name+"'s trade income goes to "+c.o.name+" the next turn they're Host"+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT?" (none: Extort "+DATA.rulesConst.INTERCEPT_EXTORT_PER_CRAFT+" × Craft)":""));}},
+    run:c=>{BST().ic[c.q.id]={by:String(c.o.id)};c.log(c.q.name+"'s Trade Income goes to "+c.o.name+" the next turn they're Host"+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT?" (none: Extort "+DATA.rulesConst.INTERCEPT_EXTORT_PER_CRAFT+" × Craft)":""));}},
   "Foster Rebellion":{tgt:"player",run:c=>{const fd=/gain Doubt \+(\d+)/.exec(String(((DATA.actions||{})["Foster Rebellion"]||{}).effect||""));if(fd){c.doubt(c.q,+fd[1],true);return;}   // Dec 24 2026 (designer): the Board Game's gives Doubt
     const rk=c.out==="Endorsed"?srcMatch(c.o.board,"foster_endorsed")[0]:null,n=rk?+rk.m[1]:10;
     const x={pid:String(c.q.id),by:String(c.o.id),n},what=n+"-Retinue Bandit Camp in "+c.q.name+"'s Outlaw Country"+(rk?" ("+rk.n+")":"");
@@ -521,7 +521,7 @@ const AA={
       return {v:String(st.id),label:(st.name||st.tier)+" · tax "+settTax(q.board,st).toLocaleString()+(w?" · Destabilized by "+destWho(w):"")};}),
     run:c=>{const k=c.q.id+":"+c.sub,B=BST(),x=B.dest[k];
       if(x&&destClaims(x).length){x.alt=(x.alt||[]).concat([{by:String(c.o.id)}]);const w=destPick(x);c.log("Next Winter: "+settName(c.q,c.sub)+" is Destabilized more than once · highest Cunning collects (now "+destWho(w)+")");}
-      else{B.dest[k]={by:String(c.o.id)};c.log("Next Winter: "+settName(c.q,c.sub)+"'s tax income goes to "+c.o.name);}}},
+      else{B.dest[k]={by:String(c.o.id)};c.log("Next Winter: "+settName(c.q,c.sub)+"'s Tax Income goes to "+c.o.name);}}},
   // Sabotage: a player's Army, or (no player target) a Bandit Army — "b:<camp hex>"; its Extort comes out of that camp's treasury
   "Sabotage":{tgt:"player",opt:true,optLabel:"a Bandit Army",subNone:o=>banditArmyKeys().map(k=>({v:"b:"+k,label:"Bandit Army @ "+k+" ("+(+mapState().camps[k].n)+" Retinues)"})),
     sub:(o,q)=>{const M=mapState(),L=[];Object.keys(M.cells).forEach(k=>{const x=M.cells[k];if(x.type!=="Army"||String(x.player)!==String(q.id)||x.blocked)return;const a=cellArmy(k).a;L.push({v:"c:"+k,label:(a?(a.label||"Army "+a.id):"Army")+" @ "+k});});
@@ -1157,7 +1157,7 @@ function empireChecklistHTML(){const sea=curSeason(),auto=boardEndOn();
   const L=[["Timers tick, finished builds resolve","board:board","Board"],
     ["Each Empire Phase effects, incl. Domain Standing effects","reference#refStanding","Standings"],
     ["Build","table","Actions"],
-    ["Season: "+sea+(seaFx(sea)?" — "+seaFx(sea).replace(/\.$/,""):"")+"; "+(sea==="Winter"?"tax income, then the Winter bill":"this Season's income")+", then Extorts and the Renown check","board:summary","Totals"],
+    ["Season: "+sea+(seaFx(sea)?" — "+seaFx(sea).replace(/\.$/,""):"")+"; "+(sea==="Winter"?"Tax Income, then the Winter bill":"this Season's income")+", then Extorts and the Renown check","board:summary","Totals"],
     banditsOff()?["Insurrections","",""]:["Host resolves Bandits","table#tBanditBox","Bandits"],
     ["Gain Influence & Envoys","",""],["Public Order (Faith − Doubt)","board:summary","Totals"],
     equipOn()?["Equip: Retinue type and equipment","board#armyList","Armies"]:null].filter(Boolean);
@@ -1312,18 +1312,18 @@ function renderReference(){const host=document.getElementById("viewReference");
   let h='<div style="padding:14px"><h2 style="margin-bottom:8px">Reference</h2>'+
     '<div class="refnav note">'+[["refRules","Rulebook"],["refTree","Pursuit tree"],...(RC.INFRA_ON===false?[]:[["refInfraTree","Infrastructure tree"]]),["refSeasons","Seasons"],["refCosts","Costs"],["refStanding","Standings"],["refTerrain","Terrain & movement"],["refBattle","Tactics & Skirmish rules"]]
       .map(x=>'<a href="#" data-goto="reference#'+x[0]+'">'+x[1]+'</a>').join(' · ')+'</div>';
-  h+='<details id="refRules" class="tot"'+(RB_OPEN?' open':'')+'><summary><b style="font-size:14px">Rulebook</b> <span class="note">— RULES_push.md, values from the data</span></summary>'+rulebookHTML()+'</details>';
+  h+='<details id="refRules" class="tot"'+(RB_OPEN?' open':'')+'><summary><b style="font-size:14px">Rulebook</b></summary>'+rulebookHTML()+'</details>';
   h+='<details id="refTree" class="tot"'+(TREE_SEC?' open':'')+'><summary><b style="font-size:14px">Pursuit tree</b></summary>'+
     '<div class="tb-row" style="margin:6px 0"><button data-tree="open">expand all</button><button data-tree="close">collapse all</button>'+planPickHTML("planPick")+
     (mapRaws()?'<label class="note"><input type="checkbox" id="refRaw"'+(REF_RAW?' checked':'')+'> only Holdings the map\'s Raw Materials can start'+(REF_RAW?' ('+(refRawAvail()||new Set()).size+'/'+NAMES.length+')':'')+'</label>':'')+
-    (refCulture()?'<label class="note"><input type="checkbox" id="refCul"'+(REF_CUL?' checked':'')+'> only Holdings my Culture uses ('+esc(refCulture())+' · '+esc(CUL[refCulture()].archetype||CUL[refCulture()].domains.join("/"))+' '+domDots(CUL[refCulture()].domains)+')'+(REF_CUL?' ('+(refAvail()||new Set()).size+'/'+NAMES.length+')':'')+'</label>':'')+'</div><div class="note">'+(SIMPLE?'':'Innate + Mastery combined (Mastery assumed earned; same stats summed). ')+'Colour = unlock Domain; ◆ = Monument; green outline = built; 🔒 = your Standing doesn\'t meet the unlock yet.</div>'+treeHTML()+'</details>'+
+    (refCulture()?'<label class="note"><input type="checkbox" id="refCul"'+(REF_CUL?' checked':'')+'> only Holdings my Culture uses ('+esc(refCulture())+' · '+esc(CUL[refCulture()].arch||CUL[refCulture()].domains.join("/"))+' '+domDots(CUL[refCulture()].domains)+')'+(REF_CUL?' ('+(refAvail()||new Set()).size+'/'+NAMES.length+')':'')+'</label>':'')+'</div><div class="note">'+(SIMPLE?'':'Innate + Mastery combined (Mastery assumed earned; same stats summed). ')+'Colour = unlock Domain; ◆ = Monument; green outline = built; 🔒 = your Standing doesn\'t meet the unlock yet.</div>'+treeHTML()+'</details>'+
     '<details id="refInfraTree" class="tot"'+(ITREE_OPEN?' open':'')+'><summary><b style="font-size:14px">Infrastructure tree</b></summary><div class="tb-row" style="margin:6px 0">'+planPickHTML("planPick2")+'</div>'+infraTreeHTML()+'</details>'+
     '<div id="refSeasons">'+seasonsHTML()+'</div><div id="refCosts">'+costsHTML()+'</div>'+
     '<div id="refStanding">'+standingEffectsHTML()+'</div><div id="refTerrain">'+terrainTablesHTML(mapPal(g))+'</div>'+
     '<div id="refBattle">'+battleRulesHTML()+'</div></div>';
   host.innerHTML=h;wireDashExtras(host);linkifyRules(host.querySelector('#refRules .rbody'));}
 function tCountdown(R){const els=document.querySelectorAll("#viewTable .tbcd");if(!els.length)return;
-  let txt="",near=false;if(R.cur){if(isFinite(R.cur.deadline)){const s=Math.max(0,Math.ceil((R.cur.deadline-tnow())/1000));txt=s+"s remaining";near=s<=5;}else txt="No time limit";}
+  let txt="",near=false;if(R.cur){if(isFinite(R.cur.deadline)){const s=Math.max(0,Math.ceil((R.cur.deadline-tnow())/1000));txt=s+"s remaining";near=s<=5;}else txt="";}
   els.forEach(e=>{e.textContent=txt;e.classList.toggle("neg",near);});}
 setInterval(()=>{try{aiAfterRender();}catch(e){}   // AI seats answer slots the timer opens, not only after a full render
   if(D.view!=="table"){const ph=tPhase();if((ph==="envoy"||ph==="council")&&TB().phaseTs)tApply(tSim());return;}const R=tSim();tApply(R);   // resolve on every view, not just the Realm
@@ -1340,7 +1340,7 @@ THEMES.pixel={"--bg":"#0e1220","--panel":"#1d2433","--panel2":"#262f42","--line"
 const THEME_VARS=["--bg","--panel","--panel2","--line","--line2","--ink","--dim","--dim2","--income","--craft","--influence","--order","--upkeep","--season","--build","--battle","--envoy","--other","--chip","--barbg","--topbar","--sel","--serif","--mono"];
 function applyTheme(name){
   const root=document.documentElement.style;THEME_VARS.forEach(v=>root.removeProperty(v));
-  const t=THEMES[name]||{};Object.keys(t).forEach(v=>root.setProperty(v,t[v]));
+  const t=THEMES[name]||{};root.setProperty("color-scheme",/^(parchment|slate)$/.test(name)?"light":"dark");Object.keys(t).forEach(v=>root.setProperty(v,t[v]));
   document.documentElement.dataset.look=name==="pixel"?"pixel":"";
 }
 const SKINS={

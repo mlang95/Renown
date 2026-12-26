@@ -1,14 +1,14 @@
 #!/usr/bin/env python
 # edict_cards.py - the cards players place face down to issue their Edicts (Dec 23 2026): one per Domain and ENVOY_CARD_DOUBLE.
 #   A Domain card has the four results of its vote and a reminder of each action, under the Standing it needs; the full
-#   texts are on the Court mat (court_mat.py).
+#   texts are in the rulebook.
 # 63.5 x 88.9 mm (poker size), 9 to a letter page. Texts come from renown_data.
 # Usage:  python edict_cards.py [out.pdf] [players]      (default: cards/edict_cards.pdf 4)
 import os, re, sys
 from realm_panel import text, height, box, mix, rd, CI, DB, S, B, I, INK, MUTE, WHITE, HexColor, _D, canvas, HALF, HT
 from court_mat import DOMS, INKC, ZONE, SPAN, minus, by_standing, standing
 
-CWD, CHT, PER, DOWN = 180, 252, 3, 3; FS_MIN = 8
+CWD, CHT, PER, DOWN = 180, 252, 3, 3; FS_MIN = 7.75
 NAME, GREY = rd.ENVOY_CARD_DOUBLE, "#5a4f72"
 
 

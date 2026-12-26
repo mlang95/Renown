@@ -10,7 +10,7 @@ nothing / captured) and win index by Captures. Footing: the 'outmatched at war' 
 import json, collections as C
 from pathlib import Path
 
-WAR_INFRA = ("Wall", "Keep", "Barracks", "Garrison", "March", "Citadel")
+WAR_INFRA = ("Wall", "Keep", "Garrison", "March", "Citadel")
 
 
 def _mean(a):

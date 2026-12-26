@@ -115,7 +115,7 @@ def draw_card(c, x0, y0, m, R, par, NODES, feeds=None, title=None, foot=None, si
         return f"+{k} track" + ("s" if k > 1 else "")
 
     def box_text(n, bw, fs):
-        """Name, cost line (beside the name when it fits: inline=True), effect lines, font size, box height."""
+        """Name, cost line (beside the name when it fits: inline=True) and its size, effect lines, font size, box height."""
         narrow = bw < 52                    # 4+ boxes in a row
         if narrow: fs -= 1.0
         rr = R[n]
@@ -127,14 +127,19 @@ def draw_card(c, x0, y0, m, R, par, NODES, feeds=None, title=None, foot=None, si
         lay_m = CI.pdf_layout(c, meta, fs - 1.0, 10000, H.SERIF, H.SERIF_B)
         inline = (not narrow and len(name) == 1 and
                   c.stringWidth(name[0], H.SERIF_B, nf) + 8 + CI.pdf_line_width(lay_m, 0) <= bw - 18)
+        mf = fs - 1.0
         if not inline:
-            lay_m = CI.pdf_layout(c, meta, fs - 1.0, bw - 6, H.SERIF, H.SERIF_B)
+            lay_m = CI.pdf_layout(c, meta, mf, bw - 6, H.SERIF, H.SERIF_B)
+            for k in range(1, 15):          # a cost line that only just wraps shrinks to one line
+                if len(lay_m[0]) == 1 or mf - 0.2 * k < 6.2: break
+                one = CI.pdf_layout(c, meta, mf - 0.2 * k, bw - 6, H.SERIF, H.SERIF_B)
+                if len(one[0]) == 1: lay_m, mf = one, mf - 0.2 * k
         lay_x = CI.pdf_layout(c, CI.runs(_D(rr.get("combo") or ""), SEASONS, join_stats=True), fs, bw - 6, H.SERIF, H.SERIF_B)
         nh = len(name) * nf * 1.12 + (0 if inline else 1.5)   # room for a descender above the icons
         h = (max(nh, CI.pdf_height(lay_m)) if inline else nh + CI.pdf_height(lay_m)) + CI.pdf_height(lay_x) + 6
         if n in shared and CI.pdf_line_width(lay_x) + c.stringWidth(tracks_label(n), H.SERIF_I, 6.2) + 6 > bw - 6:
             h += 6.5                        # the "+k tracks" label needs its own strip
-        return name, nf, lay_m, lay_x, fs, inline, h
+        return name, nf, lay_m, mf, lay_x, fs, inline, h
 
     def row_h(row, fs):
         bw = (w - gap * (len(row) - 1)) / len(row)
@@ -147,7 +152,7 @@ def draw_card(c, x0, y0, m, R, par, NODES, feeds=None, title=None, foot=None, si
         """True when a line can't fit its box's width (a number stays glued to its icon, so it can't wrap)."""
         bw = (w - gap * (len(row) - 1)) / len(row)
         for n in row:
-            _, _, lay_m, lay_x, _, inline, _ = box_text(n, bw, fs)
+            _, _, lay_m, _, lay_x, _, inline, _ = box_text(n, bw, fs)
             if widest(lay_x) > bw - 6 or (not inline and widest(lay_m) > bw - 6):
                 return True
         return False
@@ -203,7 +208,7 @@ def draw_card(c, x0, y0, m, R, par, NODES, feeds=None, title=None, foot=None, si
         nat = rr.get("natural")
         c.setFillColor(SHAREBG if n in shared else BOXBG); c.setStrokeColor(NATC if nat else LINEC); c.setLineWidth(0.9 if nat else 0.6)
         c.roundRect(bx, by, bw, bh, 3, stroke=1, fill=1)
-        name, nf, lay_m, lay_x, f, inline, _ = box_text(n, bw, fs)
+        name, nf, lay_m, mf, lay_x, f, inline, _ = box_text(n, bw, fs)
         _cube(c, bx + bw - 11, (by + 3) if bw < 52 else (by + bh - 11), LINEC)
         t = by + bh - 3
         nh = len(name) * nf * 1.12 + (0 if inline else 1.5)
@@ -212,13 +217,13 @@ def draw_card(c, x0, y0, m, R, par, NODES, feeds=None, title=None, foot=None, si
             base = t - (lh + nf * 0.68) / 2
             c.setFillColor(H.INK); c.setFont(H.SERIF_B, nf); c.drawString(bx + 3, base, name[0])
             mid = base + nf * 0.32
-            CI.pdf_draw(c, lay_m, bx + bw - 15 - CI.pdf_line_width(lay_m, 0), mid + CI.pdf_height(lay_m) / 2, f - 1.0, H.SERIF, H.SERIF_B, COSTC)
+            CI.pdf_draw(c, lay_m, bx + bw - 15 - CI.pdf_line_width(lay_m, 0), mid + CI.pdf_height(lay_m) / 2, mf, H.SERIF, H.SERIF_B, COSTC)
             yy = t - lh
         else:
             c.setFillColor(H.INK); c.setFont(H.SERIF_B, nf)
             for i, ln in enumerate(name):
                 c.drawString(bx + 3, t - nf - i * nf * 1.12, ln)
-            yy = CI.pdf_draw(c, lay_m, bx + 3, t - nh - 0.5, f - 1.0, H.SERIF, H.SERIF_B, COSTC)
+            yy = CI.pdf_draw(c, lay_m, bx + 3, t - nh - 0.5, mf, H.SERIF, H.SERIF_B, COSTC)
         CI.pdf_draw(c, lay_x, bx + 3, yy, f, H.SERIF, H.SERIF_B, H.META)
         if n in shared:
             c.setFillColor(H.MUTE); c.setFont(H.SERIF_I, 6.2)

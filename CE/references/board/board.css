@@ -791,9 +791,9 @@
   .dock.now{border-color:var(--order);box-shadow:inset 3px 0 0 var(--order)}
   .rl-side{gap:8px}
   .eqcard .eq{border-top:1px dashed var(--line);padding:3px 0}.eqcard .eq:first-of-type{border-top:0}
-  .eq summary,.eq .eq-r{display:flex;align-items:baseline;gap:5px;cursor:pointer;list-style:none}.eq .eq-r{cursor:default}
+  .eq summary,.eq .eq-r{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;cursor:pointer;list-style:none}.eq summary>:not(.eq-st),.eq .eq-r>:not(.eq-st){white-space:nowrap}.eq .eq-r{cursor:default}
   .eq summary::-webkit-details-marker{display:none}
-  .eq .eq-n{color:var(--dim2);font-size:10px;min-width:12px}.eq .eq-st{margin-left:auto;white-space:nowrap;font-size:12px}
+  .eq .eq-n{color:var(--dim2);font-size:10px;min-width:12px}.eq .eq-st{margin-left:auto;text-align:right;font-size:12px}
   .eq.cur{background:color-mix(in srgb,var(--order) 14%,transparent)}.eq.mine>*{font-style:normal}.eq.done{opacity:.85}
   .eq .eq-pv{display:flex;gap:3px;align-items:center;margin:2px 0 1px 17px;flex-wrap:wrap}
   .pvb{display:inline-flex;gap:2px}.pvb button,.eq-pv button{padding:0 7px;min-height:0;line-height:20px}.pvb button.on{border-color:var(--ink);font-weight:700}
@@ -1291,6 +1291,44 @@ body.mf-on[data-view="table"] .mf-ribbon .hmoney .hc{padding:2px 7px 2px 6px}
 .ds .gc-k .ds-fx{font-size:10.5px}
 .noinfra :is(#sec-infra,#refInfraTree,.tab[data-k="infra"],.kv-infra){display:none!important}
 
+/* publisher pass: scroll bars follow the theme; the rulebook's boxes in the Reference tab (wiki_markers.py) */
+:root{color-scheme:dark}
+.eg{border-left:3px solid var(--order);background:var(--panel2);padding:6px 10px;margin:8px 0;border-radius:var(--radius-sm)}
+.rfig-box{background:#f7f1e1;color:#26221c;padding:8px;margin:10px 0;border-radius:var(--radius-sm)}.rfig-box svg{max-width:100%;height:auto}
+.act{border:1px solid var(--line);border-radius:var(--radius-sm);padding:6px 10px;margin:8px 0}
+
+/* the first screen of a local game (87_newgame.js): only the card */
+body.ng-on :is(.mfp,.mf-lens,.mf-zoom,.mf-dock,.mf-ribbon,#turnStrip,#hud,#playerBar,#rlTable,#rlSeason,#rlBar,.rl-maptog,#rlPhase,#rlDock,#rlMove,#viewRealm){display:none!important}
+.ng{width:min(420px,calc(100vw - 24px));max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-top:3px solid var(--order);border-radius:var(--radius);padding:18px 20px;font-size:15px;box-shadow:0 12px 32px #0009}
+.ng h2{font-size:24px;margin:0 0 10px}
+.ng-r{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;margin:7px 0}.ng-r select{width:100%;min-width:0;font-size:14px;padding:7px 8px}
+.ng-s>span{color:var(--dim);display:flex;align-items:center;gap:7px}.ng-s i{width:11px;height:11px;border-radius:50%;flex:none}
+.ng-go{display:flex;gap:8px;margin-top:16px}.ng-start{flex:1;font-size:16px;font-weight:700;padding:10px;background:var(--order);border-color:var(--order);color:#14161c}
+/* map view: the resource strip says what each icon is */
+body.mf-on[data-view="table"] .hud .hc{display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:6px;row-gap:0;align-items:center}
+body.mf-on[data-view="table"] .hud .hc .hi{grid-row:1/3}body.mf-on[data-view="table"] .hud .hc .hl{display:block;grid-column:2;font-size:9px}body.mf-on[data-view="table"] .hud .hc .hv{grid-column:2}
+body.mf-on[data-view="table"] .hud .hc[data-pop="dom"]{grid-template-columns:auto}body.mf-on[data-view="table"] .hud .hc[data-pop="dom"]>:is(.hl,.hv){grid-column:1}
+.mf-lab{padding:0 8px;line-height:30px;font-size:12px;color:var(--ink);background:color-mix(in srgb,var(--topbar) 88%,transparent);border-radius:var(--radius-sm,4px)}
+.mf-view{position:relative}.mf-view>summary{list-style:none;cursor:pointer;display:flex;align-items:center}.mf-view>summary::-webkit-details-marker{display:none}
+.mf-view>div{position:absolute;left:0;bottom:calc(100% + 6px);display:flex;flex-direction:column;gap:4px;width:max-content}
+
+/* Setup over the map: the full-screen map covered the panel. It takes Your move's place until Turn 1 */
+body.mf-on[data-view="table"] #setupPanel:not([hidden]){position:fixed;z-index:31;right:10px;top:calc(var(--tbh,0px) + 10px);width:344px;max-height:62vh;overflow:auto;background:var(--panel);
+  border:2px solid var(--order);border-radius:var(--radius);padding:12px 14px;box-shadow:0 8px 24px #0009;font-size:14px}
+body.mf-on.setup-on[data-view="table"] #mfMove{display:none}
+#setupPanel .su-d select{font-size:14px;padding:6px 8px}
+
+/* Your move: what you have to do comes first */
+#rlDock{display:flex;flex-direction:column}#rlDock>.dock.now{order:-1}
+
+/* phone: a strip value wraps instead of losing its end */
+@media(max-width:700px){.hc .hv{white-space:normal;line-height:1.15}.hc .hv small{margin-left:0;margin-right:4px}}
+/* phone: a card that needs an answer comes before the phase card */
+@media(max-width:700px){.rl-side:has(#rlDock>.dock.now) #rlDock{order:-1}}
+/* the new game card on a phone, where the map itself is behind a button */
+body.ng-on .rl:not(.rl-mapon) .rl-felt{display:block}body.ng-on #phPill{display:none!important}
+body.setup-on #phPill{display:none!important}
+
 /* Setup over the map: the full-screen map covered the panel. It takes Your move's place until Turn 1 */
 body.mf-on[data-view="table"] #setupPanel:not([hidden]){position:fixed;z-index:31;right:10px;top:calc(var(--tbh,0px) + 10px);width:344px;max-height:62vh;overflow:auto;background:var(--panel);
   border:2px solid var(--order);border-radius:var(--radius);padding:12px 14px;box-shadow:0 8px 24px #0009;font-size:14px}
@@ -1307,6 +1345,8 @@ body.setup-on #phPill{display:none!important}
 .gd-on{outline:3px solid #f3d38a!important;outline-offset:1px;animation:gdOn 1.4s ease-in-out infinite}@keyframes gdOn{50%{outline-color:#f3d38a55}}
 @media (prefers-reduced-motion:reduce){.gd-on{animation:none}}
 @media(max-width:700px){.guidebox button{min-height:34px;padding:4px 12px;font-size:13px}}
+.ng-over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
+.ng-over~.rmap-cap,.rmap-cap:has(+.ng-over){display:none}
 /* the alpha note (DRAFT_NOTE): the foot of every view, under the panels */
 #draftNote{position:fixed;left:50%;transform:translateX(-50%);bottom:2px;z-index:19;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--panel) 72%,transparent);color:var(--ink);font-size:10.5px;line-height:1.5;white-space:nowrap;pointer-events:none}
 #draftNote:empty{display:none}

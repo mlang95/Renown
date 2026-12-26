@@ -298,22 +298,22 @@ function sideCalc(X){
   const trig=[],mtr=[],tmx=s=>{trig.push(s);mtr.push(s);};   // mtr: the datasheet's Rules in play — only what this opponent, ground, Tactic or the Battle so far changes (designer, Dec 15 2026)
   if(wk("Cleave")&&cGuard)tmx("Enemy Immune Cleave (Shield"+(eUap.mods.some(m=>m.tok==="Cleave Guard")?"":", Defensive Formation")+"): no Cleave");
   if(tmNote)tmx(tmNote);
-  if(shDest)tmx("Shield destroyed: its save, Init and tags are gone");
-  if(eShielded)tmx("Enemy Shielded"+(eShN>(BT.shielded||1)?" "+eShN:"")+": -"+eShEff+" to Strike"+(hookV&&hookV<99?" (Hook "+hookV+" ignores "+Math.min(hookV,eShN)+")":""));
+  if(shDest)tmx("Shield destroyed: its Save, Initiative and keywords are gone");
+  if(eShielded)tmx("Enemy Shielded"+(eShN>(BT.shielded||1)?" "+eShN:"")+": Strike -"+eShEff+(hookV&&hookV<99?" (Hook "+hookV+" ignores "+Math.min(hookV,eShN)+")":""));
   else if(eShN&&hookV)tmx((hookV>=99?"Negate Shielded":"Hook "+hookV)+": enemy Shielded ignored");
   if(mt.has("Immune Tactic TH")&&tacTH<0)tmx("Immune Tactic TH: Tactic "+tacTH+" ignored");
-  if(th1)trig.push("+"+th1+" to-Strike (Ministry)");
-  if(rngPlus)trig.push("+"+rngPlus+" to-Strike with Ranged");
-  if(apOwn)trig.push("Weapons "+apOwn+" AP ("+u.mods.filter(m=>/^AP -\d+$/.test(m.tok)).map(m=>m.node).join(", ")+")");
-  if(terrR)tmx((onHill(X)?"Hill (Grassland)":"Grassland")+": Ranged Weapons +1 to Strike");
+  if(th1)trig.push("Strike +"+th1+" (Ministry)");
+  if(rngPlus)trig.push("Ranged Strike +"+rngPlus);
+  if(apOwn)trig.push("Weapons: AP "+apOwn+" ("+u.mods.filter(m=>/^AP -\d+$/.test(m.tok)).map(m=>m.node).join(", ")+")");
+  if(terrR)tmx((onHill(X)?"Hill (Grassland)":"Grassland")+": Ranged Weapons gain Strike +1");
   if(hasM("Always Unwieldy"))trig.push(FAC_TERM+": always Unwieldy"+(hasM("No Immune Unwieldy")?", can't gain Immune Unwieldy":""));
   if(immBlunder&&(I<=INIT_MIN||oBlunder||tacBlunder))tmx("Immune Blunder (Standing): no Blunder");
   if(blunder)tmx("Blunder: to-Strike "+CAP+"+ before penalties"+(tacBlunder&&I>INIT_MIN?" (Tactic matchup)":oBlunder&&I>INIT_MIN?" (enemy "+oBlunder.t+" "+oBlunder.d+", first Skirmish)":""));
-  if(mire)tmx("Wetlands: Unwieldy, Immune Steady, −1 to Save");
-  if(a.strained||tundra||siegeStrains(p,a)||oStrain)tmx(strainI?"Strained −1 Init"+(a.strained?"":tundra?" (Tundra)":siegeStrains(p,a)?" (Besieged)":" (enemy "+oStrain.t+" "+oStrain.d+")"):"Immune Strained: no Init loss");
+  if(mire)tmx("Wetlands: Unwieldy, Immune Steady, Save −1");
+  if(a.strained||tundra||siegeStrains(p,a)||oStrain)tmx(strainI?"Strained: Initiative −1"+(a.strained?"":tundra?" (Tundra)":siegeStrains(p,a)?" (Besieged)":" (enemy "+oStrain.t+" "+oStrain.d+")"):"Immune Strained: no Initiative loss");
   {const ms=moraleStanding(a);if(ms)trig.push(ms.src+" Morale +"+ms.n+": Morale value −"+ms.n+" (steadier)");}
   {const mp=moralePO(a);if(mp)trig.push(mp.src+" (Public Order) Morale −"+mp.n+": Morale value +"+mp.n);}
-  if(maxI>INIT_MAX)trig.push("Init ceiling +"+maxI);
+  if(maxI>INIT_MAX)trig.push("Max Initiative +"+maxI);
   if(plan&&(!planOn||saveRaw>CAP||deadlyRaw>CAP))mtr.push(planOn?planTok+": save capped "+CAP+"+ (was "+saveRaw+"+ / Deadly "+deadlyRaw+"+)":planTok+" negated by enemy weapon");
   if(plan)trig.push(planOn?planTok+": save capped "+CAP+"+"+(saveRaw>CAP||deadlyRaw>CAP?" (was "+saveRaw+"+ / Deadly "+deadlyRaw+"+)":""):planTok+" negated by enemy weapon");
   if(artOn&&(saveRaw>ARTIC_SV||deadlyRaw>ARTIC_SV))mtr.push(ARTIC+": Save no worse than "+ARTIC_SV+"+ (was "+Math.min(saveRaw,FACES_+1)+"+ / Deadly "+Math.min(deadlyRaw,FACES_+1)+"+)");
@@ -436,9 +436,9 @@ async function pickTactic(side,t){
   render();
 }
 function mdLite(t){return esc(t||"").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>").replace(/\n/g,"<br>");}
-// long form for the side panel: "-1 Initiative, +1 to Strike" (the matrix table keeps the short codes)
-function fmtModLong(m){if(!m)return "—";const L={I:"Initiative",TH:"TH",TS:"TS"},o=[];
-  ["I","TH","TS"].forEach(k=>{if(m[k])o.push((m[k]>0?"+":"")+m[k]+" "+L[k]);});
+// long form for the side panel: "Initiative -1, Strike +1" (the matrix table keeps the short codes)
+function fmtModLong(m){if(!m)return "—";const L={I:"Initiative",TH:"Strike",TS:"Save"},o=[];
+  ["I","TH","TS"].forEach(k=>{if(m[k])o.push(L[k]+" "+(m[k]>0?"+":"")+m[k]);});
   if(m.no_combat)o.push("no combat");if(m.end)o.push("ends");if(m.strain)o.push("Strained");if(m.blunder)o.push("Blunder");return o.join(", ")||"no modifier";}
 function fmtMod(m){if(!m)return"—";const o=[];["I","TH","TS"].forEach(k=>{if(m[k])o.push(k+" "+(m[k]>0?"+":"")+m[k]);});
   if(m.no_combat)o.push("no combat");if(m.end)o.push("ends");if(m.strain)o.push("Strained");if(m.blunder)o.push("Blunder");return o.join(" ")||"·";}
@@ -924,7 +924,7 @@ let TAC_PICK=null;
 // out: "you come out ahead if they play …".
 function tacticExplainHTML(){const T=BT.tactics||[],N=BT.tacticNotes||{};if(!T.length)return "";const pick=T.includes(TAC_PICK)?TAC_PICK:T[0];
   const col=v=>v>0?"var(--income)":v<0?"var(--upkeep)":"var(--dim)",word=v=>v>0?"ahead":v<0?"behind":"even",sg=v=>v?(v>0?" +":" \u2212")+Math.abs(v):"";
-  let h='<details class="tot" id="tacEx" open><summary><b>Tactics — who comes out ahead</b> <span class="note">row = your Tactic · column = the Tactic they play · ahead = your Initiative and lower To-Hit / To-Save targets beat theirs</span></summary>';
+  let h='<details class="tot" id="tacEx" open><summary><b>Tactics — who comes out ahead</b> <span class="note">row = your Tactic · column = the Tactic they play · ahead = your Initiative and lower Strike / Save targets beat theirs</span></summary>';
   h+='<div style="overflow-x:auto"><table class="dtable tacx" style="font-size:11px"><thead><tr><th>You play ↓ · they play →</th>'+T.map(t=>'<th>'+esc(t)+'</th>').join("")+'</tr></thead><tbody>'+
     T.map(a=>'<tr'+(a===pick?' class="on"':'')+'><th><a href="#" data-tac="'+esc(a)+'">'+esc(a)+'</a></th>'+T.map(b=>{const e=tacEdge(a,b);if(!e)return '<td></td>';
       const sp=(e.m.end||e.o.end)?" ⏹":e.m.no_combat?" ∅":"";return '<td style="color:'+col(e.v)+';font-weight:700;text-align:center" title="'+esc(a+" vs "+b+" — you: "+fmtModLong(e.m)+" · they: "+fmtModLong(e.o))+'">'+word(e.v)+sg(e.v)+sp+'</td>';}).join("")+'</tr>').join("")+'</tbody></table></div>';
@@ -966,7 +966,7 @@ function renderBattle(){WHATIF.clear();
       (r.brk?' · <b style="color:var(--upkeep)">Fatigued</b> · Break check '+r.brk.n+'d10 vs '+r.brk.target+'+: '+(r.brk.dice?dieRow(r.brk.dice,r.brk.target)+' → <b>'+r.brk.lost+'</b> casualties':'<button class="bBrk" data-x="'+r.X+'" style="border-color:var(--upkeep)">roll Break check</button>')+
         ' · Fatigue token '+r.fat+' → Morale '+r.m1+'+':'')+(r.rout?' · <b style="color:var(--upkeep)">ROUTS</b>':'')+(r.wiped?' · <b>wiped out</b>':'')+'</div>').join('')+'</div>';
   const cA=sideCalc("A"),cB=sideCalc("B");
-  if(cA&&cB&&!B.id)h+='<div class="note" style="margin-bottom:6px">'+(cA.I===cB.I?'<b>Simultaneous</b> — both sides Strike with their full front line':'Strikes first: <b>'+(cA.I>cB.I?"A":"B")+'</b>')+' (I '+cA.I+' vs '+cB.I+')</div>';
+  if(cA&&cB&&!B.id)h+='<div class="note" style="margin-bottom:6px">'+(cA.I===cB.I?'<b>Simultaneous</b> — both sides Strike with their full front line':'Strikes first: <b>'+(cA.I>cB.I?"A":"B")+'</b>')+' (Initiative '+cA.I+' vs '+cB.I+')</div>';
   const vs=viewerSide(),bs=BSIDE||(vs==="A"||vs==="B"?vs:"A");
   h+='<div class="bside-nav"><button data-bs="A"'+(bs==="A"?' class="on"':'')+'>Side A</button><button data-bs="B"'+(bs==="B"?' class="on"':'')+'>Side B</button><button data-bs="AB"'+(bs==="AB"?' class="on"':'')+'>Both</button></div>';
   const sA=sideHTML("A"),sB=sideHTML("B"),cmd=bCmdHTML(),chr=chronicleHTML(),
@@ -989,7 +989,7 @@ function renderBattle(){WHATIF.clear();
 function battleGlanceHTML(){const B=battle(),cA=sideCalc("A"),cB=sideCalc("B");if(!cA||!cB)return "";const rev=B.rev&&B.rev.sk===B.sk?B.rev:null,cell=rev?TMX[rev.A+"|"+rev.B]:null;
   const col=X=>{const sd=B[X],p=sd&&sd.pid!=null?pById(sd.pid):null;return (p&&p.color)||(X==="A"?"#4a8ad8":"#c8302a");};
   const pk=X=>{const P=(PICKS||{})[X]||{};return rev?'<span class="gl-tac">'+esc(rev[X])+'</span>':P.picked?'<span class="gl-tac wait">🔒 locked</span>':'<span class="gl-tac wait">choosing…</span>';};
-  const md=(m)=>{if(!m)return "";const L=[];if(m.I)L.push((m.I>0?"+":"")+m.I+" Init");if(m.TH)L.push((m.TH>0?"+":"")+m.TH+" to Strike");if(m.TS)L.push((m.TS>0?"+":"")+m.TS+" to Save");if(m.strain)L.push("Strained");if(m.blunder)L.push("Blunder");if(m.end)L.push("ends the Battle");if(m.no_combat)L.push("no combat");return L.join(" · ");};
+  const md=(m)=>{if(!m)return "";const L=[];if(m.I)L.push("Initiative "+(m.I>0?"+":"")+m.I);if(m.TH)L.push("Strike "+(m.TH>0?"+":"")+m.TH);if(m.TS)L.push("Save "+(m.TS>0?"+":"")+m.TS);if(m.strain)L.push("Strained");if(m.blunder)L.push("Blunder");if(m.end)L.push("ends the Battle");if(m.no_combat)L.push("no combat");return L.join(" · ");};
   const troops=(X,c)=>{const a=c.a,st=+((B.start||{})[X]||0)||(+a.count||0),fallen=Math.max(0,st-(+a.count||0)),tot=Math.max(1,st),f=+c.front||0,r=+c.reserve||0,cp=Math.max(0,(+a.count||0)-f-r);
     const seg=(n,cls,t)=>n>0?'<i class="'+cls+'" style="flex:'+n+'" title="'+t+' '+n+'"></i>':'';
     return '<div class="gl-bar">'+seg(f,"f","front")+seg(r,"r","reserve")+seg(cp,"c","camp")+seg(fallen,"x","fallen")+'</div><div class="gl-cnt"><span>⚔ front '+f+'</span><span>reserve '+r+'</span><span>camp '+cp+'</span>'+(fallen?'<span class="neg">✝ '+fallen+' fallen</span>':'')+'</div>';};
@@ -998,8 +998,8 @@ function battleGlanceHTML(){const B=battle(),cA=sideCalc("A"),cB=sideCalc("B");i
       '<span class="tipk"'+dsTip("Endurance "+e+"/"+e0,"Endurance","")+'>⧗ '+"■".repeat(Math.min(e,8))+'<span class="dim">'+"□".repeat(Math.max(0,Math.min(e0,8)-e))+'</span></span>'+
       '<span class="tipk'+(cas>=pt?' neg':'')+'"'+dsTip("Casualties this Skirmish: "+cas,"Panic check",pt+" or more = Panic check")+'>☠ '+cas+'/'+pt+(cas>=pt?' Panic!':'')+'</span>'+(c.a.fatigue?'<span class="neg tipk"'+dsTip("Fatigue Tokens "+c.a.fatigue,"Fatigue Token","")+'>Fatigue '+c.a.fatigue+'</span>':'')+'</div>';};
   const side=X=>{const c=X==="A"?cA:cB;return '<div class="gl-side" style="--sc:'+col(X)+'"><div class="gl-nm"><b>'+esc(sideNm(X))+'</b> '+pk(X)+'</div>'+(cell?'<div class="gl-md note">'+esc(md(X==="A"?cell[0]:cell[1]))+'</div>':'')+troops(X,c)+sk(X,c)+'</div>';};
-  const first=cA.I===cB.I?'<div class="gl-first">⇆ <b>Simultaneous</b><span class="note">Init '+cA.I+' = '+cB.I+'</span></div>':
-    '<div class="gl-first">'+(cA.I>cB.I?'<b>'+esc(sideNm("A"))+'</b> ⇒':'⇐ <b>'+esc(sideNm("B"))+'</b>')+'<span class="note">strikes first · Init '+cA.I+' vs '+cB.I+'</span></div>';
+  const first=cA.I===cB.I?'<div class="gl-first">⇆ <b>Simultaneous</b><span class="note">Initiative '+cA.I+' each</span></div>':
+    '<div class="gl-first">'+(cA.I>cB.I?'<b>'+esc(sideNm("A"))+'</b> ⇒':'⇐ <b>'+esc(sideNm("B"))+'</b>')+'<span class="note">strikes first · Initiative '+cA.I+' vs '+cB.I+'</span></div>';
   // the exchange: each roll as dice (lit = success), with what it did
   const EV=B.gl&&B.gl.sk===B.sk?B.gl.ev:[],PV=B.gl&&B.gl.sk<B.sk&&B.gl.ev.length?B.gl:(B.glPrev&&B.glPrev.sk<B.sk?B.glPrev:null);
   const FOC_=BT.focusedThr||10;

@@ -30,7 +30,7 @@ function aiWarHome(p,q){
   const mine=aiLiveArmies(p.board),field=mine[0],theirs=aiLiveArmies(q.board)[0],home=mine.slice(1).concat(garrisonsOf(p));
   const counter=!theirs?0:!home.length?1:Math.min(...home.map(d=>aiWinChance(theirs,d)));
   const need=field?Math.round(raiseCost(p.board,field.retinue||"Levy")*AI_WAR_EFFORT.cash):0;
-  // Dec 20 2026 (designer): Siege income counts toward the war chest: q's richest Settlement's Holding income x its Siege Timer
+  // Dec 20 2026 (designer): Siege income counts toward the war chest: q's richest Settlement's Holding Income x its Siege Timer
   // (the count-downs a Siege of it collects), when siegeIncome is on
   const low=aiCashOutlook(p).low+(AI_WAR_EFFORT.siegeIncome?aiSiegeGain(p,q):0);
   // Dec 20 2026 (designer: "why don't they go kill that army if they're scared of it"): home also holds when the field Army
