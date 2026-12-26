@@ -28,6 +28,8 @@ PHASE_REFORM = _os.environ.get("RENOWN_PHASES", "1") == "1"
 # time another player gains Doubt -> only when an action or effect of yours gives it (about 50 times a game for its owner, 20,000 gold; it was 82,000). RENOWN_PILLAGE_SUMMER=1: a Pillage Extorts in Summer only (was every Season) and its Army pays no Supply.
 GOLD_CUTS = _os.environ.get("RENOWN_GOLD_CUTS", "1") == "1"
 PILLAGE_SUMMER = _os.environ.get("RENOWN_PILLAGE_SUMMER", "1") == "1"
+# Dec 26 2026 (designer: "only trigger during Summer like a Pillage"). RENOWN_SIEGE_SUMMER=1: a Siege Extorts the Settlement's Holding income only when its Siege Timer counts down in Summer (0 = every count-down, as in the RPG).
+SIEGE_SUMMER = _os.environ.get("RENOWN_SIEGE_SUMMER", "1") == "1"
 # Dec 25 2026 (designer). RENOWN_PAPAL_WALLS=1: Papal Palace's free Piety Envoys -> Siege Timer +4 against a besieger with lower Piety (first draft: +2 while its owner's Public Order is 4+).
 # RENOWN_PAPAL_LINE=1 (designer's editor draft, Dec 25 2026: the next step if Papal Palace still underperforms): new texts for Priory, Abbey and Monastery, and Papal Palace's Tithe on every other player; includes PAPAL_WALLS.
 # RENOWN_HOLDINGS_DEC25=1 (designer's editor export, Dec 25 2026, for the next run): PAPAL_LINE and new texts for Jester's Court, Forgery Workshop and Ordnance Yard.
@@ -61,7 +63,7 @@ END_AFTER_ZENITH = (_os.environ.get("RENOWN_END_ERA") or "Zenith") == "Zenith"
 DECLINE = _os.environ.get("RENOWN_DECLINE", "1") != "0" and not END_AFTER_ZENITH
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.0.13"
+VERSION = f"0.5.1.0"
 # Dec 26 2026 (designer): "some sort of footer note that makes it clear it's an alpha product & a work in progress ... extended to all the outputs". Printed at the foot of the rulebook,
 # every sheet, the wiki, the board and the map maker; "" takes it out everywhere. The lobby page (references/lobby.html) has its own copy of the line.
 DRAFT_NOTE = "Alpha draft: work in progress, subject to change"
@@ -2815,6 +2817,7 @@ SEASONAL_ECONOMY = {
     "pillage_season": "Summer",                                          # Bandit Armies' Pillage
     "pillage_seasons_player": ["Summer"] if PILLAGE_SUMMER else ["Spring", "Summer", "Fall", "Winter"],    # players' Pillage (Dec 5 2026, designer)
     "pillage_no_supply": PILLAGE_SUMMER,
+    "siege_income_seasons": ["Summer"] if SIEGE_SUMMER else None,         # a Siege's Extort (None = every count-down of its Siege Timer)
     # the game starts in this Season, at start_phase of turn 1 (None = the usual opener, STARTING_TURN_PHASE_OPENER:
     # the Envoy Phase, after Spring's Diplomacy Phase)
     "start_season": "Spring",
@@ -3156,7 +3159,7 @@ ACTIONS = {
         'domain': 'Prowess',
         'cost': 'None',
         'requires': 'Rising Prowess',   # Dec 6 2026 (designer): Standing tiers for actions
-        'effect': "Move one of your Armies up to its Speed in Territories, ending adjacent to an at-war Settlement or one of its Wards, then begin a Siege (see Siege Warfare). Each time its Siege Timer counts down, Extort that Settlement's Holding income (as Pillage).",
+        'effect': "Move one of your Armies up to its Speed in Territories, ending adjacent to an at-war Settlement or one of its Wards, then begin a Siege (see Siege Warfare). Each time its Siege Timer counts down" + (" in Summer" if SIEGE_SUMMER else "") + ", Extort that Settlement's Holding income (as Pillage).",
         'endorsed': 'Perform a Prowess action.',
         'notes': list(_PROWESS_NOTES),
     },

@@ -509,8 +509,10 @@ function absolveAll(o,E,fx){if(/^SEMINARY:/.test(String(E.id)))return;
 // fall}); each owner answers it once, that turn. The Extort takes what the Treasury holds; one that takes nothing gives no Faith. The Convert is the
 // action, Passed and paid as usual (Doubt +1).
 function poFell(b){duressStart(b);if(!D.players.some(p=>p.board!==b&&srcMatch(p.board,"fall_choice").length))return;b.poFell={t:tTurn(),n:(+(b.poFell||{}).n||0)+1};}
+function preparedWhy(q,a,E){return typeof E.net!=="number"?[]:fxOf(q,"prepared").filter(f=>{const w=String(f.action).toLowerCase();return (!w||w===String(a).toLowerCase()||w===String(actDom(a,E)).toLowerCase())&&!(E.net>f.val);})   // "" = every action (Black Hold)
+  .map(f=>q.name+" ("+f.src+"): Prepared "+(f.action?f.action+" ":"")+f.val+" (Net Authority "+E.net+" isn't higher than "+f.val+")");}
 function fallOffers(p){const x=p&&srcMatch(p.board,"fall_choice")[0];if(!x)return [];const done=PT(p).fallDone||{};
-  return D.players.filter(q=>!sameP(q,p)&&q.board.poFell&&+q.board.poFell.t===tTurn()&&+done[q.id]!==+q.board.poFell.n).map(q=>({q,x,gold:Math.min(+x.m[2],Math.max(0,+q.board.treasury||0)),convNot:convertWhyNot(p,q)}));}
+  return D.players.filter(q=>!sameP(q,p)&&q.board.poFell&&+q.board.poFell.t===tTurn()&&+done[q.id]!==+q.board.poFell.n).map(q=>({q,x,gold:Math.min(+x.m[2],Math.max(0,+q.board.treasury||0)),convNot:convertWhyNot(p,q)||preparedWhy(q,"Convert",{dom:"Piety",net:1})[0]||""}));}
 function fallTake(p,pid,how){const o=fallOffers(p).find(z=>String(z.q.id)===String(pid));if(!o||(how==="convert"&&o.convNot)||(how==="extort"&&!o.gold))return null;
   const pt=PT(p),q=o.q,n=+q.board.poFell.n;(pt.fallDone=pt.fallDone||{})[q.id]=n;
   if(how==="extort"){const t=extortGold({b:q.board},{b:p.board},+o.x.m[2],o.x.n);if(t)addFaith(q.board,+o.x.m[3]);return {how,t,msg:o.x.n+": Extort "+t.toLocaleString()+" from "+q.name+(t?"; "+q.name+" gains Faith +"+o.x.m[3]:"")};}

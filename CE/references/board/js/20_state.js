@@ -235,8 +235,10 @@ function stepRealmTimer(x,w){if(x.type==="Convert Timer"&&x.tp!=null&&siegeOn(x.
   if(x.type==="Siege Timer"){if(w&&!siegeWinterOK(x))return;const n0=+x.n||0;if(x.n>0)x.n=Math.max(0,x.n-(siegeDoubleOK(x)?2:1));siegeFatigue(x,n0-(+x.n||0));siegeIncome(x,n0-(+x.n||0));return;}if(x.n>0)x.n--;}
 // Siege income (Dec 20 2026, designer; Lay Siege text): each count-down step of a player's Siege Timer Extorts the besieged
 // Settlement's Holding income (its Pillage amount) for the besieger. Siege Works' Winter steps and Battery Park's double steps each collect.
+// Dec 26 2026 (designer): with SEASONAL_ECONOMY siege_income_seasons (Board Game: Summer), only the count-downs of those Seasons do.
+function siegePays(sea){const S=(seasonEcon()||{}).siege_income_seasons;return !S||S.includes(sea);}
 const SG_INC=[];
-function siegeIncome(t,steps){if(!(steps>0)||t.bandit||t.by==null)return;const q=pById(t.tp),by=pById(t.by),s=q&&settById(q,t.sid);if(!q||!by||!s)return;
+function siegeIncome(t,steps){if(!(steps>0)||t.bandit||t.by==null||!siegePays(curSeason()))return;const q=pById(t.tp),by=pById(t.by),s=q&&settById(q,t.sid);if(!q||!by||!s)return;
   const nm=s.name||s.tier;for(let i=0;i<steps;i++){const amt=Math.max(0,Math.floor((settEcon(q,s)||{}).pillageBase||0));if(!amt)break;
     const g=extortGold({b:q.board},{b:by.board},amt,"Siege of "+nm);SG_INC.push(by.name+" besieges "+nm+" ("+q.name+"): extort "+g.toLocaleString()+(g<amt?" (of "+amt.toLocaleString()+")":""));}}
 // Sacristy Redoubt: each count-down step of a Siege Timer on the defender's Settlement gives the sieging Army Fatigue +N
