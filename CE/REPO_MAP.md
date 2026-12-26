@@ -1,6 +1,6 @@
 # REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`)
 
-Generated 2026-12-26 · data VERSION `0.5.1.2` · HEAD `81004eb1 2026-12-26`
+Generated 2026-12-26 · data VERSION `0.5.1.2` · HEAD `9cc089b4 2026-12-26`
 
 Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to the repo root.
 
@@ -142,7 +142,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\MONUMENT_PATHS_DEC21.md` | 495 | Monument paths — worksheet for cutting one step (Dec 21 2026) |
 | `CE\PLAYSTYLE_REVIEW.md` | 105 | Playstyle reference — fit review (SIMPLE build, 2026-10-30) |
 | `CE\PRONOUN_WORDING_AUDIT.md` | 85 | "You / this player / the target" wording audit |
-| `CE\REPO_MAP.md` | 2392 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
+| `CE\REPO_MAP.md` | 2517 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
 | `CE\RULES_AUDIT.md` | 130 | Rules audit — RULES_push_simple.md (Nov 18) |
 | `CE\RULES_push.md` | 649 | Renown |
 | `CE\RULES_push_simple.md` | 796 | Renown |
@@ -675,7 +675,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\combine_docx.py` | 257 | combine_docx.py — append the Compendium after the Rules doc as one book: |
 | `CE\references\compendium_data.json` | 3273 |  |
 | `CE\references\court_mat.py` | 144 | court_mat.py - the Court Phase board (Dec 22 2026), 17 x 11 in, the Realm panel's size. |
-| `CE\references\cover.py` | 31 | cover.py — the rulebook's cover art: a stretch of map in the printed board's own style, without start zones. |
+| `CE\references\cover.py` | 45 | cover.py — the rulebook's cover art: a stretch of map in the Atlas style, drawn by the video game's own map code (as the printed map is). |
 | `CE\references\culture_sheet.py` | 73 | culture_sheet.py - the Cultures: who each one is, what it builds and what it needs for that (Letter pages, five to a page). |
 | `CE\references\display_pdf.py` | 122 | display_pdf.py — NAME_DISPLAY for every reportlab sheet (cards, tiles, equipment, combat). |
 | `CE\references\docx_tables.py` | 896 | docx_tables.py — generate Word table fragments (OOXML) from renown_data. |
@@ -1783,7 +1783,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `DECLINE_YEAR` | 3955 | int | 9 |
 | `DECLINE_TABLE` | 3956 | dict | 10 |
 | `DECLINE_START` | 3969 | int | 1 |
-| `EDICT_UNIQUE` | 3972 | bool | False |
+| `EDICT_UNIQUE` | 3972 | bool | True |
 | `EDICT_UNIQUE_RULE` | 3977 | str | "If two or more players complete the sam |
 | `IMPERIUM_PCT` | 3997 | int | 50 |
 | `MASTERMIND_TOKENS` | 4000 | int | 10 |
@@ -2283,7 +2283,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `DECLINE_YEAR` | 3453 | NoneType |  |
 | `DECLINE_TABLE` | 3454 | dict | 10 |
 | `DECLINE_START` | 3467 | int | 1 |
-| `EDICT_UNIQUE` | 3470 | bool | False |
+| `EDICT_UNIQUE` | 3470 | bool | True |
 | `EDICT_UNIQUE_RULE` | 3475 | str | "If two or more players complete the sam |
 | `IMPERIUM_PCT` | 3495 | int | 50 |
 | `MASTERMIND_TOKENS` | 3498 | int | 10 |

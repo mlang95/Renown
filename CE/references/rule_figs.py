@@ -152,17 +152,17 @@ def map_terms():
     cube = lambda c, w: (c, w - (c - (c & 1)) // 2)
     def dist(a, b):
         (q1, r1), (q2, r2) = cube(*a), cube(*b); return max(abs(q1 - q2), abs(r1 - r2), abs(q1 + r1 - q2 - r2))
-    R = rd.SETTLEMENTS["Village"]["reach"]; T = rd.SETTLEMENTS["Town"]["reach"] if False else R
-    A, B, F = (3, 4), (6, 4), (12, 2); P = getattr(rd, "PRESENCE_RANGE", 1)
+    gap = rd.SETTLE_MIN_RANGE; R = min(s["reach"] for s in rd.SETTLEMENTS.values() if 2 * s["reach"] >= gap)       # as close as Settlements may stand, and just big enough to overlap
+    A, B, F = (3, 4), (3 + gap, 4), (12, 2); P = getattr(rd, "PRESENCE_RANGE", 1)
     CA, CB = "#5b83b1", "#c08a3e"
     for w in range(rows):
         for c in range(cols):
-            x, y = pos(c, w); a, b = dist((c, w), A) <= R, dist((c, w), B) <= T
+            x, y = pos(c, w); a, b = dist((c, w), A) <= R, dist((c, w), B) <= R
             f.poly(_hex(x, y, r), fill="#ffffff", stroke=LINE, sw=0.6)
             if a: f.poly(_hex(x, y, r), fill=CA, op=0.38)
             if b: f.poly(_hex(x, y, r), fill=CB, op=0.38)
             if dist((c, w), F) <= P and (c, w) != F: f.poly(_hex(x, y, r - 1.6), stroke=INK, sw=1, dash=True)
-    for (c, w), col, nm in ((A, CA, "Village"), (B, CB, "Village")):
+    for (c, w), col in ((A, CA), (B, CB)):
         x, y = pos(c, w); f.rect(x - 4.6, y - 3, 9.2, 7, fill=col, stroke=INK, sw=0.9); f.poly([(x - 6, y - 3), (x, y - 8), (x + 6, y - 3)], fill=col, stroke=INK, sw=0.9)
     x, y = pos(*F); f.circle(x, y, 6, fill="#8e3b2f", stroke=INK, sw=0.9); f.line(x - 3, y + 3, x + 3, y - 3, "#ffffff", 1.2); f.line(x - 3, y - 3, x + 3, y + 3, "#ffffff", 1.2)
     y = rows * dy + dy / 2 + 18; items = [(CA, 0.38, "Blue's Reach"), (CB, 0.38, "Gold's Reach"), (None, 1, "Contested: in both"), ("P", 1, "an Army's Presence")]

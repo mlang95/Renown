@@ -232,7 +232,7 @@ def cover_png(path, title, sub, art=None, w=1700, h=2200):
         for ln in t.split("\n"): dr.text((w / 2, y), ln, font=F(name, size), fill=col, anchor="ms"); y += int(size * 1.35)
         y += 26 if size < 60 else 60
         if name == "EBGaramond-Italic": y += 70
-    im.save(path, optimize=True, dpi=(200, 200)); return path
+    im.save(path, quality=93, subsampling=0, optimize=True, dpi=(200, 200)); return path      # .jpg: painted ground is several MB as .png
 
 
 def _cover(bk, png):
@@ -353,7 +353,7 @@ def render(md_path, out_path, numbered=True, cover=True, title=None, art=None):
             try:
                 import cover as cv; art = cv.make(os.path.join(tmp, "art.png"), aspect=1.29, cols=20, rows=14)
             except Exception as e: print(f"  cover: no map art ({e})", file=sys.stderr)
-        _cover(bk, cover_png(os.path.join(tmp, "cover.png"), name, sub, art)); bk.section(1, newpage=True)
+        _cover(bk, cover_png(os.path.join(tmp, "cover.jpg"), name, sub, art)); bk.section(1, newpage=True)
     else:
         p = bk.par(f"{name} — {title}", base_bold=True, base_size=24)
         for t in front: bk.par(t)
