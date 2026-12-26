@@ -385,7 +385,7 @@ function escLoadHTML(p){const pb=escPB(p),G=escGear(p.board),L=escFixLoad(p.boar
     (prof2h(L.weapon)?'<label class="fld"><span class="note">Grip</span><select data-esc-l="b2h"><option value="0"'+(L.b2h?'':' selected')+'>1H</option><option value="1"'+(L.b2h?' selected':'')+'>2H</option></select></label>':'')+
     sec+sel("armor","Armor")+sel("shield","Shield")+'</div>'+
     (G.weapon2h.length>1&&no2?'<div class="note">Guige Strap: pick a 1H Main weapon and a Shield to carry a 2H weapon or pair as Secondary.</div>':'')+
-    '<div class="note">to Strike '+(rt.to_hit||"?")+'+ · Morale '+(rt.shaking||"?")+'+ · Endurance '+(rt.endurance||"?")+' · AP '+(w.ap||0)+' · Init '+((w.init||0)+(sh.init||0))+
+    '<div class="note">to Strike '+(rt.to_hit||"?")+'+ · Morale '+(rt.shaking||"?")+'+ · Endurance '+(rt.endurance||"?")+' · AP '+(w.ap||0)+' · Initiative '+((w.init||0)+(sh.init||0))+
     ' · Save '+(ar.save||"?")+'+'+(sh.save_bonus?' (shield +'+sh.save_bonus+')':'')+((w.tags||[]).length?' · '+esc(w.tags.join(", ")):'')+'</div>'+
     '<div class="esc-row"><button class="go" data-esc="lock">Lock loadout ▸</button></div>';}
 // the struggle track: players[0]'s losing node on the left, players[1]'s on the right, the tracker where it stands

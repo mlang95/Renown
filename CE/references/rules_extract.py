@@ -17,7 +17,7 @@ RULES = os.path.join(HERE, "..", "RULES_push_simple.md")
 
 HEAD_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 STEP_RE = re.compile(r"^\s*(\d+(?:\.\d+)?)\.\s+\*\*(.+?)\*\*\s*(?:[—\-:]\s*)?(.*)$")
-BLOCK_RE = re.compile(r"^\s*\{\{(TABLE|ACTIONS|LIST|COLS|GLOSSARY|TOC|INDEX)(?::[^}]*)?\}\}\s*$")
+BLOCK_RE = re.compile(r"^\s*\{\{(TABLE|ACTIONS|LIST|COLS|GLOSSARY|TOC|INDEX|FIG)(?::[^}]*)?\}\}\s*$")
 
 
 def plain(s):

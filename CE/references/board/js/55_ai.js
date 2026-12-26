@@ -248,9 +248,9 @@ function aiWarGoing(p,q){return aiMil(p)>=aiMil(q)*(1.3-0.3*aiTend(p).Prowess)&&
 function aiTreatyAccept(q,p,type){const dq=aiDoms(q),rel=aiRel(q,p),like=aiLike(q,p),wantsWar=(aiProfile(q)||{}).prowess_coded&&aiMil(q)>aiMil(p);
   if(rel<=-3)return {ok:false,why:"remembers "+p.name+" as hostile ("+rel+")"};
   if(type==="Peace Treaty")return wantsWar?{ok:false,why:"winning the war"}:{ok:true,why:aiCashOutlook(q).ok?"war isn't paying":"economy"};
-  if(type==="Trade Agreement"){const no=tradeNo(p,q);if(no)return {ok:false,why:no};if(dq.some(d=>d==="Industry"||d==="Piety"))return {ok:true,why:"trade income"};
+  if(type==="Trade Agreement"){const no=tradeNo(p,q);if(no)return {ok:false,why:no};if(dq.some(d=>d==="Industry"||d==="Piety"))return {ok:true,why:"Trade Income"};
     if(!aiCashOutlook(q).ok)return {ok:true,why:"needs income"};if(dq.includes("Cunning"))return edictTotal(p)>edictTotal(q)?{ok:false,why:p.name+" is ahead"}:{ok:true,why:"useful for now"};
-    return {ok:true,why:like?"like-minded":"trade income and Influence"};}   // trade pays both sides (gold, Influence per Trade Partner)
+    return {ok:true,why:like?"like-minded":"Trade Income and Influence"};}   // trade pays both sides (gold, Influence per Trade Partner)
   if(type==="Military Alliance"||type==="Defensive Alliance"){if(!allyPlan(p,q,type))return {ok:false,why:"already in an Alliance"};
     if(like||rel>=3)return {ok:true,why:like?"like-minded":"trusted ("+rel+")"};
     if(dq.includes("Cunning")&&aiMil(p)>aiMil(q))return {ok:true,why:"side with the stronger"};return {ok:false,why:"no reason to ally"};}
@@ -759,7 +759,7 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
         if(!A_.length?(s.camps||s.war.length||s.pr.prowess_coded||s.threat>=0.6):A_.some(a=>!aiFull(a))){e.bandits=Math.max(e.bandits||0,s.camps?0.8:0,s.bthreat);e.economy=Math.max(e.economy||0,s.camps?0.5:0);   // Bandit camps are income (their Treasury, Spoils of War) and a threat
           e.diplomacy=Math.max(e.diplomacy||0,s.war.length?1:s.threat);}}
       if(/Craft|Tax Income|Can Trade/i.test(t)||new RegExp(SUPPLY()+"\\s*-|"+UPKEEP()+"\\s*-","i").test(t))e.economy=s.econ*0.7;
-      // the first Can Trade opens Trade Agreements (trade income, Influence per Trade Partner): measured worth ~1 Edict a game
+      // the first Can Trade opens Trade Agreements (Trade Income, Influence per Trade Partner): measured worth ~1 Edict a game
       if(/Can Trade/i.test(t)&&!hasRoad(p.id)&&s.stable){e.economy=Math.max(e.economy||0,0.6+0.6*s.tn.trade);e.diplomacy=0.6;}
       if(/Faith \+/i.test(t))e.faith=0.6;
       if(/Influence|Envoy/i.test(t))e.diplomacy=0.4;
@@ -839,7 +839,7 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
       if(best){const cp=mapState().camps[best.t.B.camp]||{};
         add("Prowess","Move",{sub:best.t.v,bandit:true,garrison:true,serves:{bandits:Math.max(0.9,s.bthreat),economy:s.econ*Math.min(1,(+cp.gold||0)/4000)},why:"Garrison Battle: "+best.t.label+" ("+Math.round(100*best.w)+"% to win)"});}}
     // Pillage (Dec 5 2026): the richest Settlement any free Army can Pillage across every war, with its Move; a Pillage pays its
-    // Holding income every Season, so it is worth more the richer the target (AI weight, not a rules number: 1 at 10,000 a Season)
+    // Holding Income every Season, so it is worth more the richer the target (AI weight, not a rules number: 1 at 10,000 a Season)
     if(s.war.length&&mv.length){const kept=aiDefKeep(p),free=mv.filter(a=>!kept.has(a)&&!armySieging(p,a));let best=null;
       if(free.length)s.war.forEach(q=>{const o=pillageOpts(p,q,free)[0];if(o&&o.amt>0&&(!best||o.amt>best.o.amt))best={q,o};});
       if(best){const a=(p.board.armies||[]).find(x=>String(x.id)===best.o.v.split("|")[0]),w=aiPillageWorth(p,a,best.o.amt);

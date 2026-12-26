@@ -2833,7 +2833,7 @@ CULTURES["Astravantheliad"]["heraldry"] = {"primary": "Owl"}
 CULTURES["Kraghs"]["profile_summary"] = (
     "Out of the ruin of Draggath came the Kraghs: warbands & city-states still fighting over the "
     "last good soil of the empire they broke between them. Strength is the only law they keep. They "
-    "Declare War loudly, meet the enemy in open Battle, and Demand Tribute of whoever is left "
+    "Declare War loudly, meet the enemy in open Battle, and Pillage whoever is left "
     "standing. Their lords hold court under the Royal Pavilion, their riders learn the lance at the "
     "Marshal Tiltyard, and the Baggage Train follows wherever the banner goes. No one carves a "
     "defeat. Rising banners."
@@ -2841,8 +2841,8 @@ CULTURES["Kraghs"]["profile_summary"] = (
 CULTURES["Trusteki"]["profile_summary"] = (
     "Out of the Blight the Trusteki made the finest craft in the world. Every trade is an "
     "inheritance, refined by each generation & handed down the family line until no one outside it "
-    "can match it. They Build Holdings that outlast their builders, Improve a whole Province at a "
-    "stroke, and Repair whatever others break. The Office of Works plans it, the Customs House "
+    "can match it. They Build Holdings that outlast their builders, and Repair whatever others "
+    "break. The Office of Works plans it, the Customs House "
     "ships it, and their fleets carry it across the long winter to every shore. The world runs on "
     "Trusteki goods, and every court knows it. May your Craft never falter."
 )
@@ -2851,8 +2851,8 @@ CULTURES["Ithiss"]["profile_summary"] = (
     "drowned catacombs; some say they were only ever thieves who outgrew the dark. All agree their "
     "first act as a people was to refuse a god. In the Dreadwood there is no crown — only the "
     "Thieves' Guild and the brotherhoods, ranked by who is most feared, with the Outlaw Rookery on "
-    "the payroll. They Intercept the Caravan, Raze the Holding, Foster the Rebellion in someone "
-    "else's Outlaw Country, and were somewhere else at the time. Name your business, not yourself."
+    "the payroll. They Intercept the Caravan, Raze the Holding, Destabilize someone else's "
+    "Settlements, and were somewhere else at the time. Name your business, not yourself."
 )
 CULTURES["Lenavorites"]["profile_summary"] = (
     "The Lenavorites crossed the Sea of Ash, abandoned the gods who had abandoned them, and set "
@@ -2885,11 +2885,11 @@ CULTURES["Drakteni"]["profile_summary"] = (
     "Heathport, found mines, and made a way of life of the siege train. Drakenheart is too small "
     "for the people on it, so their craft is conquest: the Advanced Blast Furnace forges the arms, "
     "the Ordnance Yard the guns, the Ministry of Military Strategy the officers. They Lay Siege to "
-    "the Madekites, Demand Tribute of the Kraghs at Hermit's Row, and Improve for the next campaign "
+    "the Madekites, Pillage the Kraghs at Hermit's Row, and Muster for the next campaign "
     "before the last is done. Land & empire."
 )
 CULTURES["Prezish"]["profile_summary"] = (
-    "The Prezish call their harbour the Bay of Pigs and let you laugh; a merchant who is laughing "
+    "The Prezish call their harbor the Bay of Pigs and let you laugh; a merchant who is laughing "
     "is not counting. Born where Trusteki traders met fleeing Ithiss in the Marrow Shoals, they are "
     "brokers, money-lenders, smugglers — and pirates. They will offer you a Trade Agreement; "
     "refuse, and they Intercept your Caravan instead. Their Aristocratic Court takes a cut from "
@@ -2927,7 +2927,7 @@ CULTURES["Cailendroffs"]["profile_summary"] = (
 CULTURES["Sarkopekt"]["profile_summary"] = (
     "The Sarkopekt hold no homeland, only nodes — the Wharf of St. Brannoch, Ivory Isle, the Bay of "
     "Lost Hope — wherever a war needs selling. Merchant kings & border princes, they forge the arms "
-    "at the Advanced Blast Furnace, broker the contract, and field the company: Demand Tribute, and "
+    "at the Advanced Blast Furnace, broker the contract, and field the company: Negotiate a price, and "
     "if refused, win the Battle or Sabotage the army that would have. It was a Sarkopekt shipwright "
     "who sold the fleet that broke the Belvareth at Dead Waters. Their books are immaculate. Their "
     "loyalty goes to the Highest Bidder. State your contract."
@@ -2951,10 +2951,10 @@ CULTURES["Voldrastel"]["profile_summary"] = (
 
 # Center / all four
 CULTURES["Astravantheliad"]["profile_summary"] = (
-    "On Vaelohk, the centre isle, nobody is from anywhere. Families came from every corner & kept "
-    "all of it: every Astravantheliad can fight a little, trade a little, recognise the four faces "
+    "On Vaelohk, the center isle, nobody is from anywhere. Families came from every corner & kept "
+    "all of it: every Astravantheliad can fight a little, trade a little, recognize the four faces "
     "and talk their way out of most rooms — then spend a lifetime on one small problem in the "
-    "Studium Generale. They raised the Duke to sit silent at the centre, and climb toward him "
+    "Studium Generale. They raised the Duke to sit silent at the center, and climb toward him "
     "through the Senate Hall by expertise alone. Every people has kin among them, so every envoy "
     "meets them first: they Negotiate, Sign the Treaty, and know when to End it. Knowledge is "
     "power."

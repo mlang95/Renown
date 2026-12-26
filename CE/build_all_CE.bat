@@ -134,21 +134,22 @@ REM LORE_MAP : map image the book pages and the wiki Map page embed.
 REM   Blank = no map image, both still build.
 set LORE_MAP=%LORE_DIR%\map7.png
 
-REM WHAT   : maps | cards | docs | wiki | lore | boardgame | all   (boardgame = only the BOARDGAME folder below; never pushes)
+REM WHAT   : maps | cards | docs | wiki | lore | outputs | all   (outputs = only the OUTPUTS_DIR folder below; never pushes)
 if not defined WHAT set WHAT=all
 
-REM ---- BOARD GAME FOLDER -----------------------------------------------------
-REM BOARDGAME : 1 = also fill BOARDGAME_DIR with everything needed to print and play (rulebook, map, mats, cards, video game page,
-REM          CONTENTS.txt with what to print); 0 = leave the folder alone. dev only. Everything else in the build
-REM          (board, wiki, cards) keeps its own settings.
-if not defined BOARDGAME set BOARDGAME=1
-REM BOARDGAME_SHORT : 1 = the board game version, from renown_data_boardgame.py (RENOWN_GAME=boardgame): 5-Holding Monument paths,
-REM          tier gear, Settlement Upkeep, no Bandits, no Infrastructure or Wonders; 0 = the same rules as the rest of the build.
-if not defined BOARDGAME_SHORT set BOARDGAME_SHORT=1
-REM BOARDGAME_PLAYERS : 3-6, sets the map size and the number of Edict cards. BOARDGAME_PAPER : letter or A4 for the map.
-if not defined BOARDGAME_PLAYERS set BOARDGAME_PLAYERS=4
-set BOARDGAME_PAPER=letter
-set BOARDGAME_DIR=%CE_ROOT%\a_boardgame_d10
+REM ---- OUTPUTS FOLDER --------------------------------------------------------
+REM OUTPUTS : 1 = also fill OUTPUTS_DIR with the finished products (dev only; alpha gets the folder from the commit):
+REM          RPG\ and Board Game\   the printed set of each game, sorted (CONTENTS.txt says what to print), with its video game page
+REM          World book\            the lore book
+REM          Wiki\                  the wiki of both games, to open from the PC (git-ignored)
+REM          0 = leave the folder alone.
+if not defined OUTPUTS set OUTPUTS=1
+REM OUTPUTS_PLAYERS : 3-6, sets the map size and the number of Edict and Tactic cards. OUTPUTS_PAPER : letter or A4 for the map.
+if not defined OUTPUTS_PLAYERS set OUTPUTS_PLAYERS=4
+set OUTPUTS_PAPER=letter
+REM OUTPUTS_PDF : 1 = also a PDF of the Word files (rulebook, teaching guide; needs Word), 0 = the Word files only, faster.
+if not defined OUTPUTS_PDF set OUTPUTS_PDF=1
+set OUTPUTS_DIR=%CE_ROOT%\outputs
 REM MODE   : renown | escalation | both
 set MODE=both
 REM PLAYERS: table size (2-7) for card scaling
@@ -261,7 +262,7 @@ if not exist "%DATA_SRC%" (
 )
 REM Dec 4 2026: dev only - if this VERSION is already a commit ("v<VERSION> ...") or tag, raise its last number
 REM (0.5.0.21 -> 0.5.0.22) in %DATA_SRC% first. Alpha keeps the version it was promoted with.
-if /i "%CHANNEL%"=="dev" if /i not "%WHAT%"=="boardgame" %PY% bump_version.py "%DATA_SRC%" %GIT%
+if /i "%CHANNEL%"=="dev" if /i not "%WHAT%"=="outputs" %PY% bump_version.py "%DATA_SRC%" %GIT%
 copy /y "%DATA_SRC%" "renown_data.py" >nul
 
 REM sheets\ scripts import renown_data from combatv4
@@ -286,7 +287,7 @@ REM Say what is missing ONCE, up front, rather than one traceback per script.
 REM A half-ported folder is the normal state mid-migration; it should read as a
 REM checklist, not a failure.
 set MISSING=0
-for %%F in (display_pdf.py build_wiki.py build_wiki_both.py wiki_markers.py worldtxt.py docx_tables.py gen_compendium.py patch_pursuit_domains.py build_compendium.py md_to_docx.py rule_numbers.py rules_extract.py table_aids.py holding_tree_sheet.py monument_tracks_sheet.py track_cards.py combat_sheet.py spec_tree_sheet.py playstyle_reference.py pursuit_tiles.py render_tree.py layout.json svg_to_pdf.py domain_board.py infra_board.py settlement_mats.py bandit_card.py generate_cards.py card_sheet.py card_copies.py reference_sheets.py equipment_sheet.py faction_sheet.py tactic_sheet.py faq_export.py) do (
+for %%F in (display_pdf.py build_wiki.py build_wiki_both.py wiki_markers.py worldtxt.py docx_tables.py gen_compendium.py patch_pursuit_domains.py build_compendium.py md_to_docx.py rule_numbers.py rules_extract.py table_aids.py aid_kit.py player_aid.py culture_sheet.py tactic_cards.py teaching_guide.py teach_year.py rule_figs.py cover.py holding_tree_sheet.py monument_tracks_sheet.py track_cards.py combat_sheet.py spec_tree_sheet.py playstyle_reference.py pursuit_tiles.py render_tree.py layout.json svg_to_pdf.py domain_board.py infra_board.py settlement_mats.py bandit_card.py generate_cards.py card_sheet.py card_copies.py reference_sheets.py equipment_sheet.py faction_sheet.py tactic_sheet.py faq_export.py) do (
   if not exist "%SHEET_DIR%\%%F" ( echo   MISSING  references\%%F & set MISSING=1 )
 )
 if not exist "%RULES_MD%" ( echo   MISSING  %RULES_MD% & set MISSING=1 )
@@ -305,7 +306,7 @@ if "%MISSING%"=="1" (
   echo.
 )
 
-if /i "%WHAT%"=="boardgame" ( set "BOARDGAME=1" & call :boardgame & goto end )
+if /i "%WHAT%"=="outputs" ( set "OUTPUTS=1" & call :outputs & goto end )
 if /i "%WHAT%"=="maps"  goto maps
 if /i "%WHAT%"=="cards" goto cards
 if /i "%WHAT%"=="docs"  goto docs
@@ -410,7 +411,7 @@ if exist "monument_tracks_sheet.py" %PY% monument_tracks_sheet.py "%OUT_DIR%\mon
 echo   Track cards (tarot: every pool Monument card, each player's Hamlet + Infrastructure cards)...
 if exist "track_cards.py"           %PY% track_cards.py "%OUT_DIR%\track_cards.pdf" --all --data "%CE_ROOT%\%DATA_SRC%"
 popd
-call :boardgame
+call :outputs
 
 REM ============================================================================
 :wiki
@@ -445,6 +446,7 @@ if errorlevel 1 (
   goto end
 )
 popd
+if "%OUTPUTS%"=="1" robocopy "%LAB_DIR%\wiki" "%OUTPUTS_DIR%\Wiki" /MIR /NFL /NDL /NJH /NJS >nul
 if "%PUSH_WIKI%"=="0" ( echo   Built wiki - wiki push skipped. & goto pushrepo )
 if "%WIKI_REPO%"=="" ( echo   WIKI_REPO not set - wiki push skipped. & goto pushrepo )
 if not exist "%WIKI_REPO%\.git" ( echo   WIKI_REPO is not a git repo - wiki push skipped. & goto pushrepo )
@@ -558,21 +560,29 @@ endlocal
 goto :eof
 
 REM ============================================================================
-REM  :boardgame  - everything needed to print and play, into BOARDGAME_DIR (BOARDGAME=1, dev only)
+REM  :outputs  - the finished products of both games, sorted, into OUTPUTS_DIR (OUTPUTS=1, dev only)
+REM    RENOWN_GAME picks the game
 REM ============================================================================
-:boardgame
-if not "%BOARDGAME%"=="1" exit /b 0
+:outputs
+if not "%OUTPUTS%"=="1" exit /b 0
 if /i not "%CHANNEL%"=="dev" exit /b 0
-echo --- Board game folder ---
+echo --- Outputs folder ---
 if not exist "%SHEET_DIR%\export_boardgame.py" (
   echo   skipped - export_boardgame.py not found
   exit /b 0
 )
 setlocal
-if "%BOARDGAME_SHORT%"=="1" set RENOWN_GAME=boardgame
 pushd "%SHEET_DIR%"
-%PY% export_boardgame.py "%BOARDGAME_DIR%" --players %BOARDGAME_PLAYERS% --paper %BOARDGAME_PAPER% --region "%BOARD_REGION%" --seed %BOARD_SEED% --hex %BOARD_HEX%
-if errorlevel 1 echo   WARNING: the board game folder is incomplete - see FAILED above.
+set "OUT_PDF="
+if "%OUTPUTS_PDF%"=="1" set "OUT_PDF=--pdf"
+set "RENOWN_GAME="
+echo   RPG...
+%PY% export_boardgame.py "%OUTPUTS_DIR%\RPG" --players %OUTPUTS_PLAYERS% --paper %OUTPUTS_PAPER% --region "%BOARD_REGION%" --seed %BOARD_SEED% --hex %BOARD_HEX% %OUT_PDF%
+if errorlevel 1 echo   WARNING: outputs\RPG is incomplete - see FAILED above.
+set "RENOWN_GAME=boardgame"
+echo   Board Game...
+%PY% export_boardgame.py "%OUTPUTS_DIR%\Board Game" --players %OUTPUTS_PLAYERS% --paper %OUTPUTS_PAPER% --region "%BOARD_REGION%" --seed %BOARD_SEED% --hex %BOARD_HEX% %OUT_PDF%
+if errorlevel 1 echo   WARNING: outputs\Board Game is incomplete - see FAILED above.
 popd
 endlocal
 exit /b 0
@@ -658,6 +668,11 @@ if /i "%LORE_BOOK%"=="1" (
 )
 for %%F in (world.txt world_design.txt intro.txt draft.txt book.json renown_world.pdf renown_world.docx) do (
   if exist "%%F" copy /y "%%F" "%LORE_OUT%\" >nul
+)
+if "%OUTPUTS%"=="1" if /i "%CHANNEL%"=="dev" (
+  if not exist "%OUTPUTS_DIR%\World book" mkdir "%OUTPUTS_DIR%\World book"
+  if exist renown_world.pdf  copy /y renown_world.pdf  "%OUTPUTS_DIR%\World book\World book.pdf" >nul
+  if exist renown_world.docx copy /y renown_world.docx "%OUTPUTS_DIR%\World book\World book.docx" >nul
 )
 popd
 echo   Lore -^> %LORE_OUT%

@@ -80,7 +80,7 @@ def draw(c, data):
 
     def row_lines(m, starts, fs):
         r = R[m]
-        a = H.wrap(c, _D(m) + " ◆", H.SERIF_B, fs + 0.6, wM - 8)
+        a = [_D(m) + " ◆"]
         un = r.get("unlock_raw") or ""
         a2 = H.wrap(c, un, H.SERIF_I, fs - 1.0, wM - 8) if un.strip() not in ("", "-", "—") else []
         b = H.wrap(c, OBJ.get(m) or "—", H.SERIF, fs, wT)
@@ -107,7 +107,7 @@ def draw(c, data):
         c.setFillColor(H.INK); c.setFont(H.SERIF_B, 18); c.drawString(M, top - 16, "Monument Tracks")
         c.setFont(H.SERIF_I, 8.5); c.setFillColor(H.MUTE)
         c.drawRightString(PW - M, top - 9, f"{len(mons)} Monuments · pick one to build toward · " + ("Front" if pi == 1 else "Back") + " (print double-sided)")
-        c.drawRightString(PW - M, top - 19, "colour = unlock Domain · the route: that starting Holding's page in the Holding tree")
+        c.drawRightString(PW - M, top - 19, "color = unlock Domain · the route: that starting Holding's page in the Holding tree")
         c.setStrokeColor(H.INK); c.setLineWidth(1.2); c.line(M, top - 25, PW - M, top - 25)
         y = top - 34
         last = None
@@ -125,7 +125,7 @@ def draw(c, data):
             a, a2, b, b2, e, h = row_lines(m, starts, fs)
             c.setFillColor(col); c.rect(M, y - h + 2, 2.5, h - 2, stroke=0, fill=1)
             yy = y - fs
-            c.setFont(H.SERIF_B, fs + 0.6)
+            c.setFont(H.SERIF_B, min(fs + 0.6, (fs + 0.6) * (wM - 10) / max(c.stringWidth(a[0], H.SERIF_B, fs + 0.6), 1)))   # a long name shrinks to keep its diamond beside it
             for ln in a:
                 c.drawString(M + 6, yy, ln); yy -= (fs + 0.6) * 1.15
             c.setFillColor(H.UNLOCK); c.setFont(H.SERIF_I, fs - 1.0)

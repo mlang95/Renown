@@ -314,11 +314,11 @@ function renderHUD(){const el=document.getElementById("hud");if(!el)return;const
   el.innerHTML='<div class="hrow">'+
     cell("--order","Gold",fmtG(h.gold)+' <small class="'+cls(h.net)+'">'+hudSign(h.net)+'</small>',"gold","Treasury · this Season's net (income, Winter tax, trade, upkeep) — click for the breakdown")+
     cell("--influence","Influence",(left!=null?left:hudSign(h.infl).replace("\u00b1","")),"infl","Influence you have this turn"+(left!=null?" (gain "+h.infl+")":""))+
-    cell("--envoy","Envoys",h.env+'<span class="hapx"><i>'+cTag()[0]+eraActions(true)+'</i><i>P'+eraActions(false)+'</i></span>',"env","Envoys this turn · "+(RFM?councilDomNow()+" actions in the Works Phase (W)":"actions per Council Envoy (C)")+" / actions per Envoy (P)")+
-    cell("--income wide","Public Order",(h.po>0?"+":"")+h.po+' <small>'+esc(h.band)+'</small> <small class="up">F'+h.faith+'</small><small class="dn">D'+h.doubt+'</small>',"po",poTip)+
+    cell("--envoy","Envoys",h.env+(h.env?' <span class="note">× '+eraActions(false)+'</span>':''),"env","Envoys this turn × the actions each one performs")+
+    cell("--income wide","Public Order",(h.po>0?"+":"")+h.po+' <small>'+esc(h.band)+'</small> <small class="up">Faith '+h.faith+'</small> <small class="dn">Doubt '+h.doubt+'</small>',"po",poTip)+
     '<span class="hbr"></span><div class="hc wide'+(HPOP==="dom"?' on':'')+'" style="--hcol:var(--build)" data-pop="dom" title="Domain values (colour = Standing)"><span class="hl">Domains</span><span class="hv hdom">'+dom+'</span></div>'+
     cell("--battle","Armies",h.armies+(h.armyCap!=null?"/"+h.armyCap:""),"armies","Armies / Era cap")+
-    cell("--season","Settlements",h.setts+(h.settCap!=null?"/"+h.settCap:"")+' <small>W'+h.wu.u+'/'+h.wu.c+'</small>',"setts","Settlements / Era cap · Wards used / available")+
+    cell("--season","Settlements",h.setts+(h.settCap!=null?"/"+h.settCap:"")+' <small>Wards '+h.wu.u+'/'+h.wu.c+'</small>',"setts","Settlements / Era cap · Wards used / available")+
     cell("--order","Renown",h.edicts+(lead?" ★":""),"edicts","Renown earned"+(bst?" · most "+bst:""))+'</div>'+hudMoneyRow(p,h);}
 // HUD third row (designer, Dec 14 2026): each Season's gold under its tree (current outlined, next tinted, Winter's bill), the year,
 // Craft and Extort (what you collect / pay at the Extort step). Click a Season for its lines.
@@ -464,7 +464,7 @@ function renderTurnStrip(){const el=document.getElementById("turnStrip");if(!el)
   const ph=tPhase(),hp=hostP(),hc=canHost(),nx=tNext(ph);
   const me=meP(),unseated=me&&!seated().some(p=>sameP(p,me)),pre=!D.started||setupOn(),steps=pre?[]:(DATA.phaseSteps||{})[ph]||[];   // before Turn 1: no phase strip or End turn
   const cap=s=>s.length>28?s.slice(0,27).replace(/\s+\S*$/,"")+"…":s;
-  el.innerHTML=(unseated?'<button class="ts-seat" data-do="sit" data-i="'+(()=>{const m=seatMap();let i=0;while(m[i])i++;return i;})()+'">Take a seat ▸</button>':'')+
+  el.innerHTML=(unseated?newGameOn()?'<button class="ts-seat" data-goto="table">New game ▸</button>':'<button class="ts-seat" data-do="sit" data-i="'+(()=>{const m=seatMap();let i=0;while(m[i])i++;return i;})()+'">Take a seat ▸</button>':'')+
     (()=>{let on=false;try{on=!!SYNC.ready;}catch(e){}if(!on||D.started)return "";
       const rc=readyCheck(),mc=myClaimP(),rdy=mc&&isReady(mc);
       let h='<span class="ts-i" title="'+esc(rc.seat.map(p=>p.name+": "+(isReady(p)?"ready":claimOf(p)?"not ready":"unclaimed")).join("\n"))+'"><span class="note">Ready</span> <b>'+rc.n+'/'+rc.seat.length+'</b></span>';

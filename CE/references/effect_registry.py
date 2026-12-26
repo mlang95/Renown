@@ -205,7 +205,7 @@ REG = {
     "trade_partner_faith": ("clause", "hiwf", r"Faith \+(\d+) per Trade Partner with Craft (\d+)\+, and (?:each of those partners gains|those Trade Partners gain) Faith \+(\d+)"),
     # ---- economy ----
     "gold_per_craft":      ("clause", "hiwf", r"(?:In (?:Spring|Summer|Fall|Winter)[,:]\s*)?(?:Gain \+?|Gold \+)(\d+)(?: gold)? per (?:total )?Craft"),   # Dec 20 2026: may name its Season (Crossroads Market: In Spring)
-    # Esteemed Bank: "In Spring: Gold +1000 per 10000 in Treasury" — m[1] gold per m[2] in the Treasury; an "In <Season>:" lead pays in that Season only (else with Holding income)
+    # Esteemed Bank: "In Spring: Gold +1000 per 10000 in Treasury" — m[1] gold per m[2] in the Treasury; an "In <Season>:" lead pays in that Season only (else with Holding Income)
     "gold_per_treasury":   ("clause", "hiwf", r"(?:In (?:Spring|Summer|Fall|Winter)[,:]\s*)?(?:Gain \+?|Gold \+)(\d+)(?: gold)? per (\d+)(?: gold)? in (?:your )?Treasury"),
     # Exalted Basilica / Serfdom: "Gain +300 per Faith", "Gain +500 per Doubt" — m[1] gold per m[2] gained, whenever gained;
     # "per Influence" pays on the turn's Influence total each Empire Phase, every Season (designer, Dec 22 2026)

@@ -11,6 +11,8 @@ derived from structure every build, so inserting a rule renumbers everything aft
   nested item under a rule       -> 2.2.13a                              (lettered under its parent item)
   italic-only line               -> unnumbered (reminder / example / note)
   tables, {{BLOCK}} markers      -> unnumbered
+  "> " worked examples           -> unnumbered
+With PARA_NUMBERS off (the default since the publisher pass) only the headings get numbers.
 
 Build flags: {{IF:NAME}}…{{ELSE}}…{{ENDIF}} (or {{IF:!NAME}}; NAME may be a dotted path such as BANDIT_OPTIONS.spring_spawn;
 blocks nest) keeps the branch the data flag NAME picks
@@ -34,13 +36,16 @@ CLI
 """
 import os, re, sys
 
-UNNUMBERED = {"Renown", "Index"}                     # title page and back-of-book index
-APPENDICES = ("Holdings", "Equipment", "Factions")   # reference chapters, lettered A, B, C
-PROSE_ONLY = {"Introduction", "Game Synopsis"}       # flavour text: the heading is numbered, its paragraphs aren't
+UNNUMBERED = {"Renown", "Index", "Teaching Guide"}    # title page and back-of-book index
+APPENDICES = ("Rules Reference", "Glossary", "Holdings", "Equipment", "Factions")   # reference chapters, lettered A, B, C
+PROSE_ONLY = {"Introduction", "What You'll Do", "Components"}   # flavour text: the heading is numbered, its paragraphs aren't
+# Publisher pass (Dec 23 2026): False = only chapters and sections are numbered, steps keep their own 1. 2. 3., and every
+# cross-reference names the section ("5.3 (Voting)"). True = the old style, with a number on each paragraph (2.4.2.3).
+PARA_NUMBERS = False
 
 HEAD_RE  = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
 LIST_RE  = re.compile(r"^([ \t]*)([-*]|\d+\.(?:\d+\.?)*[a-z]?)\s+(.*)$")
-BLOCK_RE = re.compile(r"^\s*\{\{(TABLE|ACTIONS|LIST|COLS|GLOSSARY|TOC|INDEX)(?::[^}]*)?\}\}\s*$")
+BLOCK_RE = re.compile(r"^\s*\{\{(TABLE|ACTIONS|LIST|COLS|GLOSSARY|TOC|INDEX|FIG)(?::[^}]*)?\}\}\s*$")
 RULE_RE  = re.compile(r"\s*\{\{RULE:([a-z0-9\-]+)\}\}")
 SEE_RE   = re.compile(r"\{\{SEE:([a-z0-9\-]+)\}\}")
 ITALIC_RE = re.compile(r"^\*(?!\*)[^*].*(?<!\*)\*\.?$")   # *whole line italic* (not **bold**)
@@ -115,6 +120,7 @@ def number_md(text, mode="docx"):
     rule_ids = set()
 
     def next_rule():
+        if not PARA_NUMBERS: return sec
         l, pn, cc = heads[-1]
         heads[-1] = (l, pn, cc + 1)
         return f"{sec}.{cc + 1}"
@@ -168,7 +174,11 @@ def number_md(text, mode="docx"):
             colon = False
             out.append(raw); continue
 
+        if not PARA_NUMBERS:                              # sections only: the line stays as written, its anchors point at the section
+            out.append(anchor(raw, sec) if sec is not None else RULE_RE.sub("", raw)); continue
         numbering = sec is not None and not prose
+        if s.startswith(">"):                             # worked example: unnumbered
+            out.append(RULE_RE.sub("", raw)); colon = False; continue
         lm = LIST_RE.match(raw)
         if lm:
             ws, marker, body = lm.groups()

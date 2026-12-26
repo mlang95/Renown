@@ -1,6 +1,6 @@
 #!/usr/bin/env python
-# holding_tree_sheet.py - the settlement board's Reference > Holding tree, for print: one chart per page (landscape
-# Letter), one chart per root Holding, laid out from the same layout file the board reads (gen_settlement_board.tree_payload)
+# holding_tree_sheet.py - the settlement board's Reference > Holding tree, for print (landscape Letter): one chart per root
+# Holding, small charts sharing a page, laid out from the same layout file the board reads (gen_settlement_board.tree_payload)
 # and filled from the same records (gen_settlement_board.build): each box shows the Holding, ◆ for a Monument, its
 # unlock (Natural / Standing / Infrastructure requirement) and its effect text. Box colour = the unlock's Domain, as on
 # the board. Lines follow the builds-into / efficient links, left to right.
@@ -44,10 +44,13 @@ PW, PH = landscape(letter)
 M = 26          # margin
 CG = 22         # column gap (room for the link lines)
 RG = 6          # row gap
+HEAD = 30       # a chart's heading
+GAP = 14        # between two charts on one page
+FS = 11.0       # largest type
 
 
 def wrap(c, text, font, size, maxw):
-    words, out, cur = _D(str(text)).split(), [], ""
+    words, out, cur = [w for w in re.split(r"[ \t\r\n]+", _D(str(text))) if w], [], ""      # a no-break space keeps its words together
     for w in words:
         t = (cur + " " + w).strip()
         if c.stringWidth(t, font, size) <= maxw:
@@ -68,15 +71,18 @@ def domain_of(unlock):
     return best or next((d for d in DC if d in (unlock or "")), "")
 
 
-def box_lines(c, r, natural, w, fs):
+def box_lines(c, r, natural, w, fs, shown=()):
     """[(font, size, colour, text)] for one box, wrapped to width w."""
     out = []
-    head = _D(r["name"]) + (" ◆" if r.get("monument") else "")
+    head = _D(r["name"]) + ("\u00a0◆" if r.get("monument") else "")
     for ln in wrap(c, head, SERIF_B, fs + 1.2, w):
         out.append((SERIF_B, fs + 1.2, INK, ln))
     un = r.get("unlock_raw") or ""
     un = "" if un.strip() in ("", "-", "—") else un
-    tags = (["Natural"] if natural else []) + (["Hamlet only"] if r.get("hamlet_only") else []) + ([un] if un else []) + (["Requires " + r["mreq_raw"]] if r.get("mreq_raw") and r["mreq_raw"].strip() not in ("-", "—") else [])
+    tags = ([" or ".join(_D(x) for x in r["terrain"])] if r.get("root") and r.get("terrain") else []) + (["Natural"] if natural else []) + (["Hamlet only"] if r.get("hamlet_only") else []) + ([un] if un else []) + (["Requires " + r["mreq_raw"]] if r.get("mreq_raw") and r["mreq_raw"].strip() not in ("-", "—") else [])
+    ps = [_D(p) for p in r.get("efficient") or []]
+    if ps and not r.get("hamlet_only") and not any(p in shown for p in r["efficient"]):       # its parents are on other charts: name them
+        tags.append("Builds on " + (", ".join(ps[:-1]) + " or " if ps[1:] else "") + ps[-1])
     if tags:
         for ln in wrap(c, " · ".join(tags), SERIF_I, fs - 0.4, w):
             out.append((SERIF_I, fs - 0.4, UNLOCK, ln))
@@ -96,7 +102,7 @@ def layout(c, chart, recs, natural, fs, avail_w):
     mc = max(N[k][0] for k in ks); mr = max(N[k][1] for k in ks)
     NW = (avail_w - mc * CG) / (mc + 1)
     inner = NW - 9
-    L = {k: box_lines(c, recs[k], k in natural, inner, fs) for k in ks}
+    L = {k: box_lines(c, recs[k], k in natural, inner, fs, N) for k in ks}
     RH = [0.0] * (mr + 1)
     for k in ks:
         RH[N[k][1]] = max(RH[N[k][1]], lines_h(L[k]) + 8)
@@ -107,10 +113,26 @@ def layout(c, chart, recs, natural, fs, avail_w):
     return ks, mc, mr, NW, L, RH, RY, RY[mr] + RH[mr]
 
 
-def draw_chart(c, chart, recs, natural, edges):
+def pages(c, charts, recs, natural):
+    """[[(chart, type size)]]: a big chart fills a page at the largest type that fits; small ones share a page, in order."""
+    room, out, left = (PH - M) - (M + 4), [], 0
+    for ch in charts:
+        fs = FS
+        while True:
+            need = HEAD + layout(c, ch, recs, natural, fs, PW - 2 * M)[-1]
+            if need <= room or fs <= 4.6: break
+            fs -= 0.2
+        if out and fs == FS and need + GAP <= left:
+            out[-1].append((ch, fs)); left -= need + GAP
+        else:
+            out.append([(ch, fs)]); left = room - need
+    return out
+
+
+def draw_chart(c, chart, recs, natural, edges, top, fs, first):
+    """Draws the chart with its heading at `top`; returns the y of its lower edge."""
     title = chart["title"]
     N = chart["nodes"]
-    top = PH - M
     # header: the root's name, its Holding count and Domain counts, as the board's section heading
     ks0 = [k for k in N if k in recs]
     counts = {}
@@ -120,23 +142,20 @@ def draw_chart(c, chart, recs, natural, edges):
     c.setFillColor(INK); c.setFont(SERIF_B, 17); c.drawString(M, top - 14, _D(title))
     x = M + c.stringWidth(_D(title), SERIF_B, 17) + 10
     c.setFont(SERIF, 9.5); c.setFillColor(MUTE)
-    sub = f"{len(ks0)} Holdings"
+    sub = f"{len(ks0)} Holding" + ("s" if len(ks0) != 1 else "")
     c.drawString(x, top - 13, sub); x += c.stringWidth(sub, SERIF, 9.5) + 10
     for d in DC:
         if counts.get(d):
             c.setFillColor(HexColor(DC[d])); c.circle(x + 3, top - 10, 3, stroke=0, fill=1)
             c.setFillColor(META); t = f"{d} {counts[d]}"; c.drawString(x + 9, top - 13, t); x += c.stringWidth(t, SERIF, 9.5) + 18
-    c.setFont(SERIF_I, 7.5); c.setFillColor(MUTE)
-    c.drawRightString(PW - M, top - 13, "Renown · Holding tree · colour = unlock Domain · ◆ = Monument")
+    if first:
+        c.setFont(SERIF_I, 7.5); c.setFillColor(MUTE)
+        c.drawRightString(PW - M, top - 5, "color = unlock Domain · ◆ = Monument")
+        if COSTS: c.setFont(SERIF, 8.5); c.setFillColor(META); c.drawRightString(PW - M, top - 15, COSTS)
     c.setStrokeColor(INK); c.setLineWidth(1.2); c.line(M, top - 20, PW - M, top - 20)
 
-    avail_w, avail_h = PW - 2 * M, (top - 30) - (M + 4)
-    fs = 9.0     # largest type that fits the page; shrinks for the big charts
-    while True:
-        ks, mc, mr, NW, L, RH, RY, H = layout(c, chart, recs, natural, fs, avail_w)
-        if H <= avail_h or fs <= 4.6: break
-        fs -= 0.2
-    y0 = top - 30
+    ks, mc, mr, NW, L, RH, RY, H = layout(c, chart, recs, natural, fs, PW - 2 * M)
+    y0 = top - HEAD
     px = lambda k: (M + N[k][0] * (NW + CG), y0 - RY[N[k][1]])     # top-left corner
     hgt = lambda k: RH[N[k][1]]
     col = lambda k: HexColor(DC.get(domain_of(recs[k].get("unlock_raw")), EC))
@@ -176,13 +195,23 @@ def draw_chart(c, chart, recs, natural, edges):
             yy -= sz * 1.05
             c.setFont(font, sz); c.setFillColor(colr); c.drawString(x + 6, yy, ln)
             yy -= sz * 0.13
-    c.setFont(SERIF_I, 6.5); c.setFillColor(MUTE)
-    c.drawString(M, M - 12, f"Renown — Holding tree · {_D(title)}")
-    ver = str(G_NS.get("VERSION", ""))
-    if ver: c.drawRightString(PW - M, M - 12, "v" + ver)
+    return y0 - H
 
 
 G_NS = {}
+COSTS = ""
+
+
+def costs(recs, shown):
+    """The Build cost and Timer of each Standing, when every Holding shown follows it: one line for the whole tree."""
+    by = {}
+    for k in shown:
+        r = recs[k]; st = [x for x in ST_ORDER if x in (r.get("unlock_raw") or "")]
+        by.setdefault("Monument" if r.get("monument") else st[-1] if st else "No Standing", set()).add((r.get("build_cost"), r.get("build_time")))
+    if any(len(v) != 1 for v in by.values()): return ""
+    row = [(k, *next(iter(by[k]))) for k in ("No Standing", "Rising", "Established", "Monument") if k in by]
+    return "Cost / Build Timer:  " + "  ·  ".join(f"{k} {a:,} / {b}" for k, a, b in row)
+
 
 def build(out, data):
     global G_NS
@@ -197,15 +226,21 @@ def build(out, data):
     if not tree:
         sys.exit("holding_tree_sheet: no layout file next to gen_settlement_board.py — nothing to draw")
     recs = {k: v for k, v in recs.items() if not v.get("deprecated")}
+    global COSTS; COSTS = costs(recs, {k for ch in tree["charts"] for k in ch["nodes"] if k in recs})
     c = canvas.Canvas(out, pagesize=(PW, PH))
     c.setTitle("Renown — Holding Tree")
-    n = 0
-    for chart in tree["charts"]:
-        if not any(k in recs for k in chart["nodes"]):
-            continue
-        draw_chart(c, chart, recs, natural, tree["edges"]); c.showPage(); n += 1
+    charts = [ch for ch in tree["charts"] if any(k in recs for k in ch["nodes"])]
+    P = pages(c, charts, recs, natural); ver = str(ns.get("VERSION", ""))
+    for pg in P:
+        y = PH - M + GAP
+        for i, (ch, fs) in enumerate(pg):
+            y = draw_chart(c, ch, recs, natural, tree["edges"], y - GAP, fs, i == 0)
+        c.setFont(SERIF_I, 6.5); c.setFillColor(MUTE)
+        c.drawString(M, M - 12, "Renown — Holding tree · " + ", ".join(_D(ch["title"]) for ch, _ in pg))
+        if ver: c.drawRightString(PW - M, M - 12, "v" + ver)
+        c.showPage()
     c.save()
-    print(f"holding tree -> {out}  ({n} charts)")
+    print(f"holding tree -> {out}  ({len(charts)} charts, {len(P)} pages)")
 
 
 if __name__ == "__main__":

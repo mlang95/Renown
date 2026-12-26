@@ -1,0 +1,39 @@
+Renown v0.5.1.2, 4 players
+Alpha draft: work in progress, subject to change
+Print at actual size (100%), not "fit to page".
+
+1 Rules
+  Rulebook.docx
+  Rulebook.pdf   print: 1
+  Teaching guide.docx
+  Teaching guide.pdf   print: 1, for whoever teaches
+  Holding tree.pdf   print: 1
+  Cultures.pdf   print: 1
+  Table aids.pdf   print: Treasury Ledger: 4; the rest: 1
+
+2 Shared table
+  Map.pdf   print: 1, taped together
+  Map preview.png
+  Realm panel (2 letter pages).pdf   print: 1 of the two versions
+  Realm panel (11x17).pdf
+  Court mat (2 letter pages).pdf   print: 1 of the two versions
+  Court mat (11x17).pdf
+
+3 Cards
+  Monument track cards (tarot).pdf   print: 1
+  Edict cards (poker).pdf   print: 1 (4 players)
+  Tactic cards (poker).pdf   print: 1 (4 players)
+
+4 Each player
+  Player mat (letter pages).pdf   print: 4 sets of one version
+  Player mat (print shop, one piece).pdf
+  Player aid.pdf   print: 4, double-sided
+  Combat aid.pdf   print: 2, double-sided
+
+5 Video game
+  Renown.html
+
+Not printed here
+  D10 dice, gold (poker chips or coins), Influence tokens,
+  pieces in a color for each player (Domains, Public Order, Edicts, Forces, Settlements), small cubes for the track cards,
+  counters for Timers, Retinues, Endurance and Fatigue

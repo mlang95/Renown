@@ -3,7 +3,7 @@
 #   Staging repeats the Realm panel's Domain tracks: an Edict goes on its player's value, so each row reads highest first (ties
 #   clockwise from the Host). For each session its Edicts move to the voting spaces, with places for the base Authority, the Supports
 #   and the Opposes (Influence tokens); then each token waits on its result in that Domain's table until it resolves.
-#   Below: each Court session with its Domain's results (net Authority) and actions.
+#   Below: each Court session with its Domain's results (net Authority) and a reminder of each action (rd.ACTION_REMINDERS).
 # An Edict is a token in its player's colour.
 # <out>_letter.pdf = two portrait letter pages to tape edge to edge; <out>_11x17.pdf = the board on one page.
 # Texts, costs and thresholds come from renown_data; the steps from RULES_push_simple.md.
@@ -16,9 +16,9 @@ TH = rd.ENVOY_OUTCOME_THRESHOLDS
 ZONE = {"Condemned": "#9E2B25", "Failed": "#7d7566", "Passed": "#C6A024", "Endorsed": "#3f7a35"}
 SPAN = {"Condemned": f"{TH['Condemned']} or less", "Failed": f"{TH['Condemned'] + 1} to {TH['Failed']}",
         "Passed": f"{TH['Passed']} to {TH['Endorsed'] - 1}", "Endorsed": f"{TH['Endorsed']} or more"}
-ROWS, RH, NW = 4, 49, 14                        # voting spaces, used again each session; row pitch, number
+ROWS, RH, NW = 4, 78, 14                        # voting spaces, used again each session; row pitch, number
 GAP = 14; CW = (W - GAP) / 2                   # two columns a page
-FS_MAX, FS_MIN = 9.0, 7.4                       # results and actions: each column takes the largest size that fits
+FS_MAX, FS_MIN = 12.0, 7.4                      # results and actions: the largest size at which every column fits
 INKC = {d: ("#7d5e0c" if d == "Piety" else DB.DOMC[d]) for d in DB.DOMAINS}
 
 
@@ -55,23 +55,23 @@ def actions(d):
     for n, a in L:
         r = str(a.get("requires") or "").replace(" " + d, ""); c = cost(a)
         tag = "; ".join(x for x in (r, None if same or c in ("None", "0 gold") else c[0].upper() + c[1:]) if x)
-        rows.append((f"**{n}** ({tag}): " if tag else f"**{n}:** ") + minus(a["effect"]))
+        rows.append((f"**{n}** ({tag}): " if tag else f"**{n}:** ") + minus(rd.ACTION_REMINDERS[n]))
     return ("Actions" + (f" \u2014 {minus(same)} each" if same and same != "None" else "")), rows
 
 
 def staging(c, x, y, h):
     """The Realm panel's four Domain tracks again, in session order: an Edict goes on its player's value. h: height in all."""
-    ph = h / len(DOMS); top = DB.DOMAIN_MAX; w = W / (top + 1); th = ph - 17; mark = dict(DB.TIERS)
+    ph = h / len(DOMS); top = DB.DOMAIN_MAX; w = W / top; th = ph - 17; mark = dict(DB.TIERS)      # from 1, as on the Realm panel: every Domain starts at 1
     for j, d in enumerate(DOMS):
         t = y - j * ph; ink = HexColor(INKC[d])
         CI.pdf_icon(c, d, x, t - 12, 13); c.setFont(B, 10.5); c.setFillColor(ink); c.drawString(x + 17, t - 9, d)
         c.setFont(I, 9); c.setFillColor(MUTE); c.drawRightString(x + W, t - 9, "highest first")
         t -= 14
-        for k in range(top + 1):
-            box(c, x + k * w, t, w, th, mix(DB.DOMC[d], .10 + .40 * k / top) if k else WHITE); c.setFillColor(INK); c.setFont(B, 9); c.drawString(x + k * w + 3.5, t - 9.5, str(k))
+        for k in range(1, top + 1):
+            box(c, x + (k - 1) * w, t, w, th, mix(DB.DOMC[d], .10 + .40 * k / top)); c.setFillColor(INK); c.setFont(B, 9); c.drawString(x + (k - 1) * w + 3.5, t - 9.5, str(k))
         for k, nm in mark.items():
-            c.setStrokeColor(ink); c.setLineWidth(2); c.rect(x + k * w + 1, t - th + 1, w - 2, th - 2, stroke=1, fill=0)
-            c.setFont(B, 6.6); c.setFillColor(INK); c.drawRightString(x + (k + 1) * w - 3, t - 9, nm)
+            c.setStrokeColor(ink); c.setLineWidth(2); c.rect(x + (k - 1) * w + 1, t - th + 1, w - 2, th - 2, stroke=1, fill=0)
+            c.setFont(B, 6.6); c.setFillColor(INK); c.drawRightString(x + k * w - 3, t - 9, nm)
 
 
 def slots(c, x, y):
@@ -87,12 +87,12 @@ def slots(c, x, y):
     return y - 5 - ROWS * RH
 
 
-def column(c, d, x, y, num):
+def column(c, d, x, y, num, fs=None):
     ink = HexColor(INKC[d]); topic = rd.COURT_SESSIONS[d]
     CI.pdf_icon(c, d, x, y - 4, 16); c.setFont(B, 14); c.setFillColor(ink); c.drawString(x + 21, y, f"{num}. {d}")
     c.setFont(I, 9); c.setFillColor(MUTE); c.drawString(x + 21, y - 12, _D(topic)); c.drawRightString(x + CW, y - 12, f"highest {d} first")
     y -= 18
-    fs = next(f / 10 for f in range(int(FS_MAX * 10), int(FS_MIN * 10) - 1, -1) if f == int(FS_MIN * 10) or below(c, d, x, y, ink, f / 10, False) >= EDGE)
+    if fs is None: fs = min(next(f / 10 for f in range(int(FS_MAX * 10), int(FS_MIN * 10) - 1, -1) if f == int(FS_MIN * 10) or below(c, q, x, y, ink, f / 10, False) >= EDGE) for q in DOMS)
     return below(c, d, x, y, ink, fs) - EDGE, fs
 
 
@@ -116,7 +116,7 @@ def below(c, d, x, y, ink, FS, draw=True):
 
 def page(c, x, k):
     """k = 0 left (the first half of the steps, staging, two sessions), 1 right (the rest, the voting spaces, two sessions)."""
-    steps = [t for a, _ in RX.steps("Envoy Phase") for t in (DOMS if a == "Vote" else [re.sub(r" Phase$", "", a)])]
+    steps = [t for a, _ in RX.steps("Envoy Phase") for t in (DOMS if a == "Vote" else [re.sub(r" (Phase|Step)$", "", a)])]
     n = (len(steps) + 1) // 2; part = steps[k * n:(k + 1) * n]
     y = HT - EDGE - 10; col = HexColor("#5a4f72")
     if k == 0: c.setFont(B, 12); c.setFillColor(col); c.drawString(x, y, _D("Envoy Phase"))

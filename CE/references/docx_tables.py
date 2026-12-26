@@ -15,15 +15,28 @@ sys.path.insert(0, ".")
 import renown_data as rd
 
 FONT = "EB Garamond"
-HEAD_FILL = "D5E8F0"
+HEAD_FILL = "E7DFCC"      # header row: light parchment, dark text (prints well in black and white)
+RULE_CLR  = "B7AB90"      # table rules
 
 def _esc(t):
     return str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
-SZ = "17"   # EB Garamond 8.5pt — table cells
+SZ = "18"        # table cells, half-points (9 pt)
+BODY_SZ = "21"   # running text (10.5 pt)
 
 import re as _re
-USABLE_TWIPS = 10800   # Letter portrait, 0.5" margins -> 12240 - 720 - 720
+PAGE_TWIPS   = 10368   # Letter portrait, 0.65" margins -> 12240 - 936 - 936
+COL_GAP      = 360
+COL_TWIPS    = (PAGE_TWIPS - COL_GAP) // 2   # one of two text columns
+USABLE_TWIPS = PAGE_TWIPS                    # width the next table fills; md_to_docx sets it to COL_TWIPS for the narrow ones
+# tables that sit inside a text column in the printed rulebook; every other table spans the page
+NARROW = {"ages", "net_influence", "court_sessions", "siege_calculus", "bandit_cunning", "bandit_tactics",
+          "infra_tiers", "decline", "retinues", "holding_costs", "bandits_by_era", "bandit_armaments_hardcore", "po_modifiers", "shields", "armor"}
+INDEXED = set()      # terms (as printed) that the book's own text indexes: the glossary adds an index entry only for the others
+
+def set_width(tw=None):
+    global USABLE_TWIPS
+    USABLE_TWIPS = tw or PAGE_TWIPS
 CHAR_W   = 105         # ~twips per char, EB Garamond 8.5pt (generous, bold headers)
 CELL_PAD = 180         # left+right cell margin (90+90)
 SLACK    = 120
@@ -38,12 +51,13 @@ def xe_mark(term):
 
 def xe_field_xml(term):
     """OOXML runs for one { XE "term" } index entry (Word + LibreOffice build {{INDEX}} from these)."""
-    t = getattr(rd, "display_text", lambda x: x)(str(term)).replace('"', "'").replace(":", "\\:")
+    t = rd.display_text(str(term)).replace('"', "'").replace(":", "\\:")
+    t = _re.sub(r"^\[Domain\] (.+)$", r"\1, [Domain]", t)
     return ('<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
             f'<w:r><w:instrText xml:space="preserve"> XE "{_esc(t)}" </w:instrText></w:r>'
             '<w:r><w:fldChar w:fldCharType="end"/></w:r>')
 
-def _cell(text, bold=False, w_dxa=1000):
+def _cell(text, bold=False, w_dxa=1000, fill=None, keep=False):
     text = getattr(rd, "display_text", lambda x: x)(str(text))   # display layer (keywords, names in cells)
     xes = "".join(xe_field_xml(m) for m in XE_RE.findall(text))
     text = XE_RE.sub("", text)
@@ -62,8 +76,9 @@ def _cell(text, bold=False, w_dxa=1000):
     if not runs:
         runs = run("", bold)
     runs += xes
-    return (f'<w:tc><w:tcPr><w:tcW w:w="{w_dxa}" w:type="dxa"/></w:tcPr>'
-            f'<w:p><w:pPr><w:spacing w:before="0" w:after="0"/>'
+    shd = f'<w:shd w:val="clear" w:color="auto" w:fill="{fill}"/>' if fill else ""
+    return (f'<w:tc><w:tcPr><w:tcW w:w="{w_dxa}" w:type="dxa"/>{shd}</w:tcPr>'
+            f'<w:p><w:pPr>{"<w:keepNext/>" if keep else ""}<w:spacing w:before="0" w:after="0"/>'
             f'<w:rPr><w:rFonts w:ascii="{FONT}" w:hAnsi="{FONT}"/><w:sz w:val="{SZ}"/></w:rPr></w:pPr>'
             f'{runs}</w:p></w:tc>')
 
@@ -87,7 +102,7 @@ def _tw(text, bold=False):
     k = (text, bold)
     if k not in _TW:
         f = _font(bold)
-        pt = int(SZ) / 2
+        pt = float(SZ) / 2
         _TW[k] = (f.getlength(text) / 400 * pt * 20) if f else len(text) * CHAR_W
     return _TW[k]
 
@@ -160,20 +175,32 @@ def _col_widths(headers, rows, step=60):
 
 def _table(headers, rows, widths=None):
     dxa = list(widths) if widths else _col_widths(headers, rows)
-    bd = '<w:tblBorders>' + ''.join(
-        f'<w:{e} w:val="single" w:sz="4" w:space="0" w:color="auto"/>'
-        for e in ("top", "left", "bottom", "right", "insideH", "insideV")) + '</w:tblBorders>'
-    cm = ('<w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="90" w:type="dxa"/>'
-          '<w:bottom w:w="60" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar>')
+    bd = '<w:tblBorders>' + ''.join(                               # horizontal rules only
+        f'<w:{e} w:val="single" w:sz="{s}" w:space="0" w:color="{RULE_CLR}"/>'
+        for e, s in (("top", 8), ("bottom", 8), ("insideH", 4))) + '</w:tblBorders>'
+    cm = ('<w:tblCellMar><w:top w:w="45" w:type="dxa"/><w:left w:w="90" w:type="dxa"/>'
+          '<w:bottom w:w="45" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar>')
     look = '<w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>'
     tblpr = (f'<w:tblPr><w:tblW w:w="{USABLE_TWIPS}" w:type="dxa"/><w:jc w:val="center"/>{bd}'
              f'<w:tblLayout w:type="fixed"/>{cm}{look}</w:tblPr>')
     grid = '<w:tblGrid>' + ''.join(f'<w:gridCol w:w="{d}"/>' for d in dxa) + '</w:tblGrid>'
-    head = '<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>' + ''.join(_cell(h, True, d) for h, d in zip(headers, dxa)) + '</w:tr>'
-    body = ''.join('<w:tr><w:trPr><w:cantSplit/></w:trPr>' + ''.join(_cell(c, False, d) for c, d in zip(r, dxa)) + '</w:tr>' for r in rows)
+    head = '<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>' + ''.join(_cell(h, True, d, HEAD_FILL, True) for h, d in zip(headers, dxa)) + '</w:tr>'
+    # a table of up to 14 rows stays on one page; a longer one keeps at least two rows with its header and two on its last page
+    n = len(rows); hold = lambda i: i < n - 1 and (n <= 14 or i == 0 or i == n - 2)
+    body = ''.join('<w:tr><w:trPr><w:cantSplit/></w:trPr>' + ''.join(_cell(c, False, d, keep=hold(i)) for c, d in zip(r, dxa)) + '</w:tr>' for i, r in enumerate(rows))
     return f'<w:tbl>{tblpr}{grid}{head}{body}</w:tbl>'
 
 # ── table builders ──
+def _only_varying(head, rows, keep):
+    """Drop a column whose value is the same in every row (it says nothing in the table); `keep` = headers always kept."""
+    ks = [i for i, h in enumerate(head) if h in keep or len({r[i] for r in rows}) > 1]
+    return [head[i] for i in ks], [[r[i] for i in ks] for r in rows]
+
+def retinue_source(n):
+    """The Holdings that unlock a Retinue type ("Every player" for the one you start with)."""
+    hit = [h for h, v in rd.NODES.items() if not v.get("deprecated") and _re.search(r"Unlocks?\s+(?:[^;.]*\b)?" + _re.escape(rd.display(n)) + r"\b", rd.display_text(str(v.get("innate", ""))))]
+    return ", ".join(rd.display(h) for h in hit) or ("Every player" if n == next(iter(rd.RETINUES)) else "\u2014")
+
 def retinues():
     aura = any("aura" in x for x in rd.RETINUES.values())               # Aura column only when the data has it
     se = getattr(rd, "SEASONAL_ECONOMY", None) or {}                    # seasonal economy: Muster and Winter Supply columns; Cost = Spoils of War
@@ -182,6 +209,10 @@ def retinues():
     rows = [[n] + ([str(se["muster"].get(n, "—")), str(se["supply"].get(n, "—"))] if sea else []) + ([] if ac else [str(x.get("cost", ""))]) + [f"{x['to_hit']}+", str(x['endurance']), f"{x['shaking']}+",
              str(x.get("speed", "—"))] + ([str(x.get("aura", "—"))] if aura else []) + [str(x.get("max_size", "—")),
              "Unbreakable" if x.get("unbreakable") else "—"] for n, x in rd.RETINUES.items()]
+    if ac:
+        head = ["Retinue", "Strikes on", "Endurance", "Morale", "Speed"] + (["Aura"] if aura else []) + ["Max Size", "Keyword"]
+        head, rows = _only_varying(head, rows, {"Retinue", "Strikes on", "Endurance", "Morale"})
+        return _table(head + ["Unlocked by"], [r + [retinue_source(n)] for r, n in zip(rows, rd.RETINUES)])
     return _table(["Retinue"] + (["Muster", "Winter " + getattr(rd, "SUPPLY_TERM", "Supply"), "Spoils of War"] if sea else [] if ac else ["Cost"])
                   + ["To Strike", "Endurance", "Morale", "Speed"] + (["Aura"] if aura else []) + ["Max Size", "Keyword"], rows)
 
@@ -191,7 +222,13 @@ def settlements():
     aura = any("aura" in v for v in rd.SETTLEMENTS.values())
     mus = any(v.get("muster_limit") for v in rd.SETTLEMENTS.values())      # Dec 24 2026: no Muster Limits in the board game version (MUSTER_FULL)
     up = any(v.get("upkeep") for v in rd.SETTLEMENTS.values())             # NEW_ECON (Dec 23 2026): a Settlement's own Upkeep, also its Settle / Expand cost
-    cost = lambda n, v: str(v.get("settle_cost", v["tax_income"])) if v.get("tax_income") else "—"   # Settle / Expand: the new tier's tax income (Hamlets aren't built)
+    cost = lambda n, v: str(v.get("settle_cost", v["tax_income"])) if v.get("tax_income") else "—"   # Settle / Expand: the new tier's Tax Income (Hamlets aren't built)
+    if up and all(str(v.get("settle_cost", "")) == str(v["upkeep"]) for n, v in rd.SETTLEMENTS.items() if n != "Hamlet"):
+        # Settle / Expand cost = the new tier's Upkeep (the rules say so under the table): no Cost column
+        gar = all(v.get("garrison") for n, v in rd.SETTLEMENTS.items() if n != "Hamlet")
+        rows = [[n, f"{v['tax_income']:,}", f"{v['upkeep']:,}", str(v["build_time"]), str(v["wards"]), str(v["reach"])] + ([str(v["muster_limit"])] if mus else [])
+                + ([str(v["garrison"])] if gar else []) + [v["notes"] or "\u2014"] for n, v in rd.SETTLEMENTS.items() if n != "Hamlet"]
+        return _table(["Settlement", "Tax Income", rd.UPKEEP_TERM, "Build Timer", "Wards", "Reach"] + (["Muster Limit"] if mus else []) + (["Garrison"] if gar else []) + ["Notes"], rows)
     rows = [[str(v["tier"]), n] + ([v["sea_variant"] or "None"] if sea else []) + [str(v["tax_income"])] + ([str(v["upkeep"])] if up else []) + [cost(n, v)] + ([str(v["muster_limit"])] if mus else []) + [str(v["build_time"]), str(v["wards"]),
              str(v["reach"])] + ([str(v.get("aura", "—"))] if aura else []) + [v["notes"] or "—"]
             for n, v in rd.SETTLEMENTS.items() if n != "Hamlet"]   # Dec 19 2026 (designer): a Hamlet isn't a Settlement; it's under Your Capital
@@ -203,6 +240,14 @@ def eras():
     yt = getattr(rd, "YEAR_TRACK", False)   # Dec 16 2026: the 10-year game reads Eras by Year
     ac = any("army_cost" in v for v in rd.ERAS.values())   # Dec 20 2026: the Era's Army cost and what an Army stands for
     st = getattr(rd, "SUPPLY_TERM", "Supply")
+    if yt and ac:
+        def ed(v):                                          # Edicts gained each turn, and the actions each one performs
+            e, a = v.get("personal_envoys", 0), v.get("actions_per_envoy", 1)
+            return "\u2014" if not e or not a else f"{e}" + (f", {a} actions each" if a > 1 else "")
+        ct = not getattr(rd, "ERA_REWORK", False)            # the full game also limits Cities
+        rows = [[n, f"Year {v['year']}", str(v["armies"]), v.get("formation", "\u2014"), f"{v['army_cost']:,}", str(v.get("max_settlements", "\u2014"))] + ([str(v["cities"])] if ct else []) + [
+                 f"+{v['influence_per_turn']}", ed(v), v["unlocks"] or "\u2014"] for n, v in rd.ERAS.items()]
+        return _table(["Era", "Begins", "Max Armies", "An Army is", "Army cost", "Max Settlements"] + (["Max Cities"] if ct else []) + ["Influence", "Edicts", "New in this Era"], rows)
     rows = [[n, str(v["year"] if yt else v["renown"]), str(v["armies"])] + ([v.get("formation", "—"), f"{v['army_cost']:,}"] if ac else []) + ([] if getattr(rd, "ERA_REWORK", False) else [str(v["cities"])]) + [str(v.get("max_settlements", "—")),
              f"+{v['influence_per_turn']}"] + ([str(v["innate_diplomacy_influence"])] if da else []) + [v.get("envoys", "") or "—",
              v["unlocks"] or "—"]
@@ -216,9 +261,9 @@ def public_order():
         rows = [[str(k), name, t.replace("{n}", "X").replace("{s}", "(s)")] +
                 [str(rd.po_value(k, e)) if rd.po_value(k, e) is not None else "—" for e in eras]
                 for k, (name, t, _b) in sorted(rd.PO_BANDS.items())]
-        return _table(["PO", "State", "Effect"] + [f"X: {e}" for e in eras], rows)
+        return _table(["At", "Band", "Effect"] + [f"X: {e}" for e in eras], rows)
     rows = [[str(k), name, eff] for k, (name, eff) in sorted(rd.PUBLIC_ORDER.items())]
-    return _table(["PO", "State", "Effect"], rows)
+    return _table(["At", "Band", "Effect"], rows)
 
 def po_modifiers():
     rows = []
@@ -276,16 +321,16 @@ def net_influence():
     # Numbers come from canon; the result/effect wording is fixed rules text.
     t = rd.ENVOY_OUTCOME_THRESHOLDS
     rows = [
-        [f"{t.get('Condemned')} or less", "Condemned", "Resolve that Domain's Condemn effect"],
-        [f"{t.get('Failed')} or less",    "Failed",    "Doubt +1"],
-        [f"{t.get('Passed')}+",           "Passed",    "Perform the action's Pass effect"],
-        [f"{t.get('Endorsed')}+",         "Endorsed",  "Also perform the Endorsed effect"],
+        [f"{t['Condemned']} or less", "Condemned", "Don't perform the action. Resolve the Domain's Condemned effect."],
+        [f"{t['Condemned'] + 1} to {t['Failed']}", "Failed", "Don't perform the action. Gain Doubt +1."],
+        [f"{t['Passed']} to {t['Endorsed'] - 1}", "Passed", "Perform the action."],
+        [f"{t['Endorsed']} or more", "Endorsed", "Perform the action, then its Endorsed effect."],
     ]
-    return _table(["Net Influence", "Result", "Effect"], rows)
+    return _table(["Net Influence", "Result", "What happens"], rows)
 
 def influence_gain():
     rows = [[k, d.get("change", ""), d.get("notes", "")] for k, d in rd.INFLUENCE_GAIN.items()]
-    return _table(["Source", "Influence Change", "Notes"], rows)
+    return _table(["Source", "Influence", "Notes"], rows)
 
 def treaties():
     rows = [[n, d.get("signed_via", ""), d.get("era", ""), d.get("effect", "")]
@@ -326,30 +371,49 @@ def edicts():
     rows = [[getattr(rd, "renown_name", rd.display)(n), d.get("type", ""), d.get("requirement", "")] for n, d in rd.EDICTS.items() if not d.get("deprecated")]   # Dec 20 2026: display names (Merchant King, Emperor)
     return _table(["Achievement", "Type", "Requirement"], rows)
 
+def gear_name(n):
+    """An item's printed name; a weapon's second profile reads "Bastard Sword (2H)"."""
+    two = getattr(rd, "WEAPON_2H_PROFILES", {})
+    return rd.display(two[n]) + " (2H)" if n in two else rd.display(n)
+
 def _named_gear(head, tbl, vals):
     """Short gear list (rd.TIER_GEAR): what unlocks each item last, its tier or the Holding that names it."""
     src = rd.gear_sources()
-    rows = [[rd.display(rd.WEAPON_2H_PROFILES[n]) + " (2H)" if n in rd.WEAPON_2H_PROFILES else rd.display(n)] + vals(n, x)
+    rows = [[gear_name(n)] + vals(n, x)
             + [", ".join(rd.display(h) for h in src.get(n, [])) or ("\u2014" if n in rd.WEAPON_2H_PROFILES else "Every Army")] for n, x in tbl.items() if n]
-    return _table(head + ["Unlocked by"], rows)
+    return _table(*_only_varying(head + ["Unlocked by"], rows, set(head) - {"Keywords"} | {"Unlocked by"}))
 
 def weapons():
     if getattr(rd, "TIER_GEAR", False):
-        return _named_gear(["Weapon", "AP", "Init", "Keywords"], rd.WEAPONS, lambda n, x: [str(x["ap"]), f"{x['init']:+d}", ", ".join(rd.display_tags(x["tags"])) or "\u2014"])
-    rows = [[rd.display(n), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])), str(x["ap"]), f"{x['init']:+d}", ", ".join(getattr(rd, "display_tags", lambda t, ranged=False: list(t or []))(x["tags"], ranged=(n in rd.RANGED))) or "—"]
+        return _named_gear(["Weapon", "AP", "Initiative", "Keywords"], rd.WEAPONS, lambda n, x: [str(x["ap"]), f"{x['init']:+d}", ", ".join(rd.display_tags(x["tags"])) or "\u2014"])
+    rows = [[gear_name(n), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])), str(x["ap"]), f"{x['init']:+d}", ", ".join(getattr(rd, "display_tags", lambda t, ranged=False: list(t or []))(x["tags"], ranged=(n in rd.RANGED))) or "—"]
            for n, x in rd.WEAPONS.items()]
-    return _table(["Weapon", "Tier", "AP", "Init", "Keywords"], rows)
+    return _table(["Weapon", "Tier", "AP", "Initiative", "Keywords"], rows)
 
 def armor():
     if getattr(rd, "TIER_GEAR", False):
         return _named_gear(["Armor", "Save", "Keywords"], rd.ARMORS, lambda n, x: [f"{x['save']}+", ", ".join(x["tags"]) or "\u2014"])
     rows = [[rd.display(n), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])), f"{x['save']}+", ", ".join(x["tags"]) or "—"]
            for n, x in rd.ARMORS.items()]
-    return _table(["Armor", "Tier", "Save", "Keywords"], rows)
+    return _table(*_only_varying(["Armor", "Tier", "Save", "Keywords"], rows, {"Armor", "Tier", "Save"}))
+
+def season_parts(s):
+    """A Season's text (SEASONAL_ECONOMY effects) sorted into its phase, its gold, and what it does to Armies."""
+    fx = ((getattr(rd, "SEASONAL_ECONOMY", None) or {}).get("effects") or {}).get(s) or rd.SEASONS[s]["effect"]
+    out = {"phase": [], "gold": [], "army": []}
+    for t in [x.strip() for x in _re.split(r"(?<=[.])\s+(?=[A-Z])", fx) if x.strip()]:
+        k = "phase" if _re.search(r"\bPhase\b", t) else "gold" if _re.search(r"\b[Ii]ncome\b|^Pay\b", t) else "army"
+        out[k].append(t.rstrip("."))
+    return {k: ". ".join(v) or "\u2014" for k, v in out.items()}
+
+def season_order():
+    ks = list(rd.SEASONS); y = getattr(rd, "AGE_YEAR_SEASON", ks[0])
+    return ks[ks.index(y):] + ks[:ks.index(y)] if y in ks else ks    # cycle order, starting with the Season that turns the Year
 
 def seasons():
-    ks = list(rd.SEASONS); y = getattr(rd, "AGE_YEAR_SEASON", ks[0])
-    ks = ks[ks.index(y):] + ks[:ks.index(y)] if y in ks else ks      # cycle order, starting with the Season that turns the Year
+    ks = season_order()
+    if ((getattr(rd, "SEASONAL_ECONOMY", None) or {}).get("effects")):
+        return _table(["Season", "Season Phase", "Gold", "Armies and Sieges"], [[s] + [season_parts(s)[k] for k in ("phase", "gold", "army")] for s in ks])
     fx = ((getattr(rd, "SEASONAL_ECONOMY", None) or {}).get("effects") or {})   # seasonal economy: its Season text
     rows = [[s, rd.SEASONS[s]["name"], fx.get(s, rd.SEASONS[s]["effect"])] for s in ks]
     return _table(["Season", "Name", "Effect"], rows)
@@ -361,17 +425,17 @@ def ages():
 
 def ranged():
     if getattr(rd, "TIER_GEAR", False):
-        return _named_gear(["Ranged Weapon", "AP", "Init", "Keywords"], rd.RANGED, lambda n, x: [str(x["ap"]), f"{x['init']:+d}", ", ".join(rd.display_tags(x["tags"], ranged=True)) or "\u2014"])
+        return _named_gear(["Ranged Weapon", "AP", "Initiative", "Keywords"], rd.RANGED, lambda n, x: [str(x["ap"]), f"{x['init']:+d}", ", ".join(rd.display_tags(x["tags"], ranged=True)) or "\u2014"])
     rows = [[rd.display(n), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])), str(x["ap"]), f"{x['init']:+d}", ", ".join(getattr(rd, "display_tags", lambda t, ranged=False: list(t or []))(x["tags"], ranged=(n in rd.RANGED))) or "—"]
            for n, x in rd.RANGED.items()]
-    return _table(["Ranged Weapon", "Tier", "AP", "Init", "Keywords"], rows)
+    return _table(["Ranged Weapon", "Tier", "AP", "Initiative", "Keywords"], rows)
 
 def shields():
     if getattr(rd, "TIER_GEAR", False):
-        return _named_gear(["Shield", "Save Bonus", "Keywords"], rd.SHIELDS, lambda n, x: [f"+{x['save_bonus']}", ", ".join(x["tags"]) or "\u2014"])
+        return _named_gear(["Shield", "Save bonus", "Keywords"], rd.SHIELDS, lambda n, x: [f"+{x['save_bonus']}", ", ".join(x["tags"]) or "\u2014"])
     rows = [[rd.display(n) if n else "None", (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])) or "—", f"+{x['save_bonus']}", f"{x['init']:+d}",
              ", ".join(x["tags"]) or "—"] for n, x in rd.SHIELDS.items()]
-    return _table(["Shield", "Tier", "Save Bonus", "Init", "Keywords"], rows)
+    return _table(["Shield", "Tier", "Save bonus", "Initiative", "Keywords"], rows)
 
 def infrastructure():
     wu = (getattr(rd, "SEASONAL_ECONOMY", None) or {}).get("infra_upkeep")   # seasonal economy: the Winter Upkeep
@@ -402,6 +466,20 @@ _TAC_BASE = {"Hill": "Grassland", "Grassland": "Grassland", "Wetlands": "Wetland
              "Tundra": "Tundra", "Mountains": "Mountains", "Water": "Water"}
 
 def terrain():
+    """One row per terrain: what it does on the map, what it does in a Battle there, and the Raw Materials beside it."""
+    tac = getattr(rd, "TACTICAL_TERRAIN", {}) or {}
+    first = {_TAC_BASE.get(k, k): v.get("effect", "") for k, v in tac.items() if k not in rd.TERRAIN or k not in ("Hill",)}
+    cap = lambda x: (x[:1].upper() + x[1:] + ("" if x.endswith(".") else ".")) if x and x != "\u2014" else "\u2014"
+    rows = []
+    for t, v in rd.TERRAIN.items():
+        eff, bat = v.get("Effect", ""), first.get(t, "")
+        if t == "Hill":                                              # a Hill is Grassland for Settlements and Wards; its text is a Battle effect
+            eff, bat = f"Counts as Grassland: {rd.TERRAIN['Grassland']['Effect'][0].lower()}{rd.TERRAIN['Grassland']['Effect'][1:]}".replace(" (a Hill counts)", ""), tac.get("Hill", {}).get("effect", eff)
+        if bat.rstrip(".").lower() == eff.rstrip(".").lower(): bat = ""
+        rows.append([t, cap(eff), ", ".join(v.get("Raw Materials", []) or []) or "\u2014", cap(bat) if bat else "\u2014"])
+    return _table(["Terrain", "On the map", "Raw Materials", "In a Battle there"], rows)
+
+def _terrain_old():
     battle = {}
     for feat, fd in (getattr(rd, "TACTICAL_TERRAIN", {}) or {}).items():
         base = _TAC_BASE.get(feat, feat); note = fd.get("effect", "")
@@ -493,16 +571,13 @@ def siege_calculus(mode="Lay Siege"):
             if v.get("deprecated"): continue
             for m in _re.finditer(r"(?:Your )?Siege Timers count down ([^;.]+)", str(v.get("innate", ""))):
                 rows.append([n, m.group(1).strip(), "Holding; the besieger's Siege Timers"])
-    return _table(["Source","Timer","Note"], rows)
+    return _table(["Source","Siege Timer","Note"], rows)
 
 def _heading_xml(text, level):
-    """A heading paragraph matching md_to_docx's heading style (outline level -> TOC)."""
-    size = {1: 40, 2: 36, 3: 32, 4: 28}.get(level, 24)
-    before = {1: 240, 2: 240, 3: 160}.get(level, 120)
-    return (f'<w:p><w:pPr><w:keepNext/><w:spacing w:before="{before}" w:after="80"/>'
+    """A heading paragraph in md_to_docx's heading styles (the wiki reads the outline level)."""
+    return (f'<w:p><w:pPr><w:pStyle w:val="Heading{level}"/><w:keepNext/>'
             f'<w:outlineLvl w:val="{level - 1}"/></w:pPr>'
-            f'<w:r><w:rPr><w:rFonts w:ascii="{FONT}" w:hAnsi="{FONT}"/><w:b/><w:bCs/>'
-            f'<w:sz w:val="{size}"/></w:rPr><w:t xml:space="preserve">{_esc(getattr(rd, "display_text", lambda x: x)(text))}</w:t></w:r></w:p>')
+            f'<w:r><w:t xml:space="preserve">{_esc(getattr(rd, "display_text", lambda x: x)(text))}</w:t></w:r></w:p>')
 
 _REQ_TOK = _re.compile(r"^(Rising|Established|Sovereign)\s+(Prowess|Cunning|Piety|Industry)$", _re.I)
 _REQ_ANY = _re.compile(r"^(\d+)\s+(Rising|Established|Sovereign)$", _re.I)
@@ -530,42 +605,57 @@ def _req_key(tok):
         return (1, int(m.group(1)), _ST_RANK[m.group(2).title()])
     return (2, 0, 0)
 
+def holding_groups():
+    """[(Domain heading, [(Standing label | None, [Holding key, ...])])], every live Holding once: by the one Standing it needs, or under
+    "Several Domains" when it needs more than one."""
+    g = {}
+    for n, v in rd.NODES.items():
+        if v.get("deprecated"): continue
+        reqs = _req_groups(v.get("unlock"))
+        many = len(reqs) > 1 or any(_REQ_ANY.match(t) for t in reqs)
+        g.setdefault(("Several Domains", " + ".join(_req_label(t) for t in sorted(reqs, key=_req_key))) if many else
+                     ("No Requirement", None) if not reqs else (_REQ_TOK.match(reqs[0]).group(2).title(), _req_label(reqs[0])), []).append(n)
+    out = []
+    for dom in ["No Requirement"] + DOMAIN_ORDER + ["Several Domains"]:
+        ks = [k for k in g if k[0] == dom]
+        ks.sort(key=lambda k: _req_key(k[1]) if k[1] and "+" not in k[1] and _REQ_TOK.match(k[1]) else (3, 0, 0) if k[1] else (-1, 0, 0))
+        if dom == "Several Domains":
+            out.append((dom, [(None, sorted((n for k in ks for n in g[k]), key=lambda n: rd.display(n).lower()))]))
+        else:
+            out.append((dom, [(k[1], sorted(g[k], key=lambda n: rd.display(n).lower())) for k in ks]))
+    return [(d, x) for d, x in out if x and x[0][1]]
+
+def either(names):
+    """"A", "A or B", "A, B or C"."""
+    return " or ".join([", ".join(names[:-1])] * (len(names) > 1) + names[-1:])
+
+def is_monument(v): return v.get("type") == "Monument" or bool(v.get("monument"))
+
 def holdings():
-    """Every NODES entry, grouped by Standing requirement (a Holding with two requirements appears under both);
-    Domain sub-headings in Envoy resolution order. Monuments sit in their Standing group, marked (Monument)."""
-    simple = getattr(rd, "SIMPLE", False)
+    """Every live Holding once, grouped by the Standing it needs (holding_groups)."""
     chain = getattr(rd, "CHAIN_TERM", "Efficient")
     term = getattr(rd, "PURSUIT_TERM", ("Pursuit", "Pursuits"))[0]
-    infra = getattr(rd, "INFRA_ON", True)
-    def row(n, v, extra=None):
-        eff = v.get("efficient")
-        eff_txt = (rd.display(eff) if isinstance(eff, str) else rd.display_list(eff)) if eff else "\u2014"
-        mon = v.get("type") == "Monument" or v.get("monument")
-        name = rd.display(n) + (" (Monument)" if mon else "") + (" (Natural)" if v.get("natural") else "") + (f" (also {extra})" if extra else "")
-        if simple:
-            return [name] + ([rd.display_text(v.get("infrastructure_req", "")) or "\u2014"] if infra else []) + [eff_txt,
-                    rd.leadin_wrap(rd.display_text(v.get("innate", "") or "")) or "\u2014"]
-        return [name, rd.display_text(v.get("mastery_req", "")) or "\u2014", eff_txt,
-                rd.display_text(v.get("innate", "") or "") or "\u2014", rd.display_text(v.get("mastery", "")) or "\u2014"]
-    hdr = ([term] + (["Infrastructure Req"] if infra else []) + [chain, "Effect"] if simple
-           else [term, "Mastery Unlock", "Efficient", "Innate Effect", "Mastery Effect"])
-    groups = {}
-    for n, v in rd.NODES.items():
-        reqs = _req_groups(v.get("unlock"))
-        for t in (reqs or ["None"]):
-            others = [x for x in reqs if x != t]
-            groups.setdefault(t, []).append(row(n, v, " + ".join(others) if others else None))
-    out, last_dom = [], None
-    sortk = lambda r: _re.sub(r"\*\*", "", r[0]).lower()
-    widths = _col_widths(hdr, [r for g in groups.values() for r in g])    # one column grid for every Holding table
-    for t in sorted(groups, key=lambda t: (-1, 0, 0) if t == "None" else _req_key(t)):
-        m = _REQ_TOK.match(t)
-        dom = m.group(2).title() if m else ("No Requirement" if t == "None" else "Any Domain")
-        if dom != last_dom:
-            out.append(_heading_xml(dom, 2)); last_dom = dom
-        if t != "None":
-            out.append(_heading_xml(_req_label(t), 3))
-        out.append(_table(hdr, sorted(groups[t], key=sortk), widths=widths))
+    infra = getattr(rd, "INFRA_ON", True) and any(v.get("infrastructure_req") for v in rd.NODES.values() if not v.get("deprecated"))
+    def row(n, several):
+        v = rd.NODES[n]; eff = v.get("efficient")
+        eff_txt = either([rd.display(e) for e in ([eff] if isinstance(eff, str) else eff)]) if eff else "\u2014"
+        ter = v.get("terrain")
+        if ter and eff_txt == "\u2014": eff_txt = "On " + either([rd.display(t) for t in (ter if isinstance(ter, list) else [ter])])
+        name = f"**{rd.display(n)}**" + (" (Monument)" if is_monument(v) else "") + (" (Natural)" if v.get("natural") else "") + xe_mark(rd.display(n))
+        needs = [" + ".join(_req_label(t) for t in sorted(_req_groups(v.get("unlock")), key=_req_key))] if several else []
+        return [name] + needs + ([rd.display_text(v.get("infrastructure_req", "")) or "\u2014"] if infra else []) + [eff_txt,
+                rd.leadin_wrap(rd.display_text(v.get("innate", "") or "")) or "\u2014"]
+    out = []
+    hdr = lambda several: [term] + (["Needs"] if several else []) + (["Infrastructure"] if infra else []) + ["Builds on", "Effect"]
+    groups = holding_groups()
+    one = [row(n, False) for d, gs in groups if d != "Several Domains" for _, ns in gs for n in ns]
+    widths = _col_widths(hdr(False), one)                                # one column grid for every one-Domain table
+    for dom, gs in groups:
+        out.append(_heading_xml(dom, 2))
+        several = dom == "Several Domains"
+        for label, ns in gs:
+            if label: out.append(_heading_xml(label, 3))
+            out.append(_table(hdr(several), [row(n, several) for n in ns], widths=None if several else widths))
     return "".join(out)
 
 def tactic_matrix():
@@ -581,8 +671,8 @@ def tactic_matrix():
         if me.get("TS"): bits.append(f"Save {me['TS']:+d}")
         if me.get("strain"): bits.append("Strained")
         if me.get("blunder"): bits.append(rd.BLUNDER)
-        return ", ".join(bits) or "—"
-    return _table(["Your Tactic ↓  vs →"] + list(T), [[a] + [cell(a, b) for b in T] for a in T])
+        return ", ".join(bits) or "\u2014"
+    return _table(["Your Tactic \u2193  Theirs \u2192"] + list(T), [["**" + a + "**"] + [cell(a, b) for b in T] for a in T])
 
 def trade_rules():
     t = rd.TRADE_RULES
@@ -607,66 +697,74 @@ REGISTRY = {
     "holdings": holdings, "tactic_matrix": tactic_matrix, "trade_rules": trade_rules, "decline": decline,
 }
 
-# ── {{ACTIONS:Domain}} — render every ACTIONS entry of a domain as prose ──
-# Mirrors the authored "## <Domain> Actions" layout so the action text stops
-# living in two places. Returns a run of <w:p> paragraphs (not a table).
+# ── running text: paragraphs with **bold** leads ──
+def _run(text, bold=False, ital=False, size=None, color=None):
+    style = ("<w:b/><w:bCs/>" if bold else "") + ("<w:i/><w:iCs/>" if ital else "") + (f'<w:color w:val="{color}"/>' if color else "")
+    return (f'<w:r><w:rPr><w:rFonts w:ascii="{FONT}" w:hAnsi="{FONT}"/>{style}'
+            f'<w:sz w:val="{size or BODY_SZ}"/></w:rPr><w:t xml:space="preserve">{_esc(text)}</w:t></w:r>')
+
+def _rich(text, size=None):
+    """Runs of a text that may hold **bold** and index marks; names pass through the display layer."""
+    text = rd.display_text(str(text)); out = ""
+    for j, chunk in enumerate(XE_RE.split(text)):
+        if j % 2: out += xe_field_xml(chunk); continue
+        pos = 0
+        for m in _BOLD.finditer(chunk):
+            if m.start() > pos: out += _run(chunk[pos:m.start()], size=size)
+            out += _run(m.group(1), True, size=size); pos = m.end()
+        if pos < len(chunk): out += _run(chunk[pos:], size=size)
+    return out
+
+def _p(runs_xml, before=0, after=40, left=0, first=0, keep_next=False, keep=True, style=None, tabs="", bar=""):
+    ps = f'<w:pStyle w:val="{style}"/>' if style else ""
+    k = ("<w:keepNext/>" if keep_next else "") + ("<w:keepLines/>" if keep else "")
+    ind = (f'<w:ind w:left="{left}" ' + (f'w:hanging="{-first}"' if first < 0 else f'w:firstLine="{first}"') + '/>') if left or first else ""
+    tb = f'<w:tabs><w:tab w:val="right" w:pos="{tabs}"/></w:tabs>' if tabs else ""
+    return f'<w:p><w:pPr>{ps}{k}{bar}{tb}<w:spacing w:before="{before}" w:after="{after}"/>{ind}</w:pPr>{runs_xml}</w:p>'
+
+# ── {{ACTIONS:Domain}} — every action of a Domain: name, cost and need, effect, Endorsed effect, notes ──
+def action_common(domain):
+    """{"cost": .., "endorsed": ..} for whatever every action of a Domain shares: said once under the heading, not on each action."""
+    acts = [a for a in rd.ACTIONS.values() if a.get("domain") == domain]; out = {}
+    for k in ("cost", "endorsed"):
+        vals = {str(a.get(k) or "None") for a in acts}
+        if len(acts) > 1 and len(vals) == 1: out[k] = vals.pop()
+    return out
+
+def action_common_text(domain):
+    c = action_common(domain); d = "" if domain == "Diplomacy" else f"{domain} "
+    bits = ([f"**Cost** of every {d}action: {'none' if c['cost'] == 'None' else c['cost']}."] if "cost" in c and domain != "Diplomacy" else [])
+    if c.get("endorsed", "None") != "None": bits.append(f"**Endorsed** effect of every {d}action: {c['endorsed'].rstrip('.')}.")
+    return " ".join(bits)
+
+def action_parts(name):
+    """An action as [(kind, text)]: meta (cost and Standing, unless every action of the Domain shares them), text, step, endorsed, note."""
+    a, c = rd.ACTIONS[name], action_common(rd.ACTIONS[name].get("domain")); cost, req, end = str(a.get("cost") or "None"), a.get("requires"), a.get("endorsed")
+    meta = ([f"**Cost:** {'none' if cost == 'None' else cost}"] if "cost" not in c else []) + ([f"**Requires** {req}"] if req else [])
+    steps = getattr(rd, "ACTION_STEPS", {}).get(name)
+    out = [("meta", "; ".join(meta))] if meta else []
+    out += [("text", steps[0])] + [("step", x) for x in steps[1:]] if steps else [("text", a.get("effect", ""))] + [("note", x) for x in a.get("notes") or []]
+    if end and "endorsed" not in c: out.append(("endorsed", f"**Endorsed:** {end}"))
+    return out
+
 # each Domain's actions carry its color (title, side bar and the section's heading), so a section is found at a glance (Dec 24 2026, designer)
 ACTION_COLOR = {"Prowess": ("9E2B25", "9E2B25"), "Cunning": ("1C1C20", "1C1C20"), "Piety": ("7E5F08", "C6A024"), "Industry": ("2E5A8C", "2E5A8C"), "Diplomacy": ("4F6B3A", "6F8F52")}   # (letters, bar)
 def _bar(domain, space=6):
     c = ACTION_COLOR.get(domain); return f'<w:pBdr><w:left w:val="single" w:sz="24" w:space="{space}" w:color="{c[1]}"/></w:pBdr>' if c else ""
 
-def _p(runs_xml, before=0, after=40, ind=0, keep_next=False, bar=""):
-    pind = f'<w:ind w:left="{ind}" w:hanging="{ind}"/>' if ind else ''
-    keep = ("<w:keepNext/>" if keep_next else "") + "<w:keepLines/>"
-    return (f'<w:p><w:pPr>{keep}{bar}<w:spacing w:before="{before}" w:after="{after}"/>{pind}'
-            f'<w:rPr>{_FONT_RPR}</w:rPr></w:pPr>{runs_xml}</w:p>')
-
-def _run(text, bold=False, ital=False, color=None):
-    style = ("<w:b/><w:bCs/>" if bold else "") + ("<w:i/><w:iCs/>" if ital else "") + (f'<w:color w:val="{color}"/>' if color else "")
-    return (f'<w:r><w:rPr><w:rFonts w:ascii="{FONT}" w:hAnsi="{FONT}"/>{style}'
-            f'<w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">{_esc(text)}</w:t></w:r>')
-
-def _bullet(runs_xml, after=20, keep_next=False, bar=""):
-    keep = ("<w:keepNext/>" if keep_next else "") + "<w:keepLines/>"
-    return ('<w:p><w:pPr><w:pStyle w:val="ListBullet"/>'
-            f'{keep}{bar}<w:spacing w:before="0" w:after="{after}"/>'
-            '<w:ind w:left="360" w:hanging="180"/>'
-            f'<w:rPr>{_FONT_RPR}</w:rPr></w:pPr>{runs_xml}</w:p>')
-
-def _action_block(name, a):
-    # Emit the block's paragraphs with keep_next set on every paragraph except the
-    # final one, so an action never splits across a column or page break.
-    dt_ = getattr(rd, "display_text", lambda x: x)   # display layer (Dec 16 2026: action blocks skipped it)
-    name = getattr(rd, "display", lambda x: x)(name)
-    a = {**a, "effect": dt_(a.get("effect", ""))}
-    end = dt_(a.get("endorsed", ""))
-    notes = [dt_(n) for n in a.get("notes", [])]
-    cost = dt_(a.get("cost", "None"))
-    req = dt_(a.get("requires", ""))
-    meta = _run("Cost: ", bold=True) + _run(cost)
-    if req:
-        meta += _run("      Requires: ", bold=True) + _run(req)
-    bar = _bar(a.get("domain")); out = []
-    out.append(_p(_run(name, bold=True, color=ACTION_COLOR.get(a.get("domain"), (None,))[0]), before=120, after=20, keep_next=True, bar=bar))
-    out.append(_p(meta, after=20, keep_next=True, bar=bar))
-    last_is_effect = not end and not notes
-    out.append(_p(_run("Effect: ", bold=True) + _run(a.get("effect", "")),
-                  after=20, keep_next=not last_is_effect, bar=bar))
-    if end:
-        out.append(_p(_run("Endorsed: ", bold=True) + _run(end),
-                      after=20, keep_next=bool(notes), bar=bar))
-    for j, note in enumerate(notes):
-        out.append(_bullet(_run(note), keep_next=(j < len(notes) - 1), bar=_bar(a.get("domain"), 15)))
-    return "".join(out)
+def _action_block(name):
+    """A short action stays in one piece; a long one may break after its first lines."""
+    parts = action_parts(name); whole = sum(len(t) for _, t in parts) < 650
+    dom = rd.ACTIONS[name].get("domain"); b, b2 = _bar(dom), _bar(dom, 9)   # a bullet hangs 60 twips in: its bar sits 3 pt further out
+    out = _p(_run(rd.display(name), bold=True, size=24, color=ACTION_COLOR.get(dom, ("7A2E22",))[0]) + xe_field_xml(name), before=140, after=10, keep_next=True, bar=b)
+    for i, (kind, t) in enumerate(parts):
+        nxt = i < len(parts) - 1 and (whole or kind == "meta" or i == 0)
+        out += (_p(_rich(t), after=40, left=260, first=-200, keep_next=nxt, style="ListBullet", bar=b2) if kind in ("step", "note") else _p(_rich(t), after=40, keep_next=nxt, bar=b))
+    return out
 
 def actions(domain):
-    items = [(n, a) for n, a in rd.ACTIONS.items() if a.get("domain") == domain]
-    out = []
-    for i, (n, a) in enumerate(items, 1):
-        # prepend the ordinal into the bolded title
-        block = _action_block(f"{i}. {n}", a)
-        out.append(block)
-    return "".join(out)
+    head = action_common_text(domain)
+    return (_p(_rich(head), after=60) if head else "") + "".join(_action_block(n) for n, a in rd.ACTIONS.items() if a.get("domain") == domain)
 
 # ── {{VAL:dotted.path}} — resolve one scalar out of renown_data ──
 # Path syntax: NAME or NAME.key or NAME.key.subkey. dict keys and (rarely) list
@@ -688,9 +786,7 @@ def list_block(name):
     seq = getattr(rd, name)
     if not isinstance(seq, (list, tuple)):
         raise KeyError(f"LIST '{name}' is not a list/tuple")
-    return "".join(
-        f'<w:p><w:pPr><w:pStyle w:val="ListBullet"/><w:rPr>{_FONT_RPR}</w:rPr></w:pPr>'
-        f'{_run(str(item))}</w:p>' for item in seq)
+    return "".join(_p(_rich(item), after=50, left=260, first=-200, style="ListBullet") for item in seq)
 
 def get(name):
     if name not in REGISTRY:
@@ -719,8 +815,33 @@ def glossary_categories():
     return [(title, [str(t) for t in terms if str(t) in g])
             for title, terms in getattr(rd, "GLOSSARY_CATEGORIES", [])]
 
+def glossary_all():
+    """[(printed term, definition)] of every glossary entry, alphabetical by the name players read."""
+    disp = getattr(rd, "display_text", lambda x: x)
+    seen = {}
+    skip = set(getattr(rd, "GLOSSARY_UNPRINTED", ()))   # Dec 24 2026: explained by a table already
+    for k, v in rd.GLOSSARY.items():
+        if str(k) in skip: continue
+        seen.setdefault(disp(str(k)), (str(k), v))
+    key = lambda t: _re.sub(r"[^a-z0-9 ]", "", t.lower())
+    return [(t, see_definition(*seen[t])) for t in sorted(seen, key=key)]
+
+def glossary_paragraphs(title="All"):
+    """The glossary for print: letter headings, one hanging paragraph per term, each term an index entry."""
+    if title != "All": return glossary_category(title)
+    out, letter = [], None
+    for t, d in glossary_all():
+        c = next((q for q in t.upper() if q.isalnum()), "")
+        c = c if c.isalpha() else "0\u20139"
+        if c != letter:
+            letter = c; out.append(_p(_run(c, bold=True, size=28, color="7A2E22"), before=120, after=20, keep_next=True))
+        out.append(_p(_run(t, bold=True, size=19) + ("" if t in INDEXED else xe_field_xml(t)) + _run(" \u2014 ", size=19) + _rich(rd.leadin_wrap(d) if hasattr(rd, "leadin_wrap") else d, size=19), after=36, left=160, first=-160, keep=len(d) < 420))
+    return "".join(out)
+
 def glossary_category(title):
     """{{GLOSSARY:Category}} — one category as a Term | Definition table; each term is an index entry."""
+    if title == "All":
+        return _table(["Term", "Definition"], [[t + xe_mark(t), d] for t, d in glossary_all()])
     cats = dict(glossary_categories())
     if title not in cats:
         raise KeyError(f"no glossary category '{title}'. available: {list(cats)}")
@@ -747,7 +868,7 @@ def see_definition(term, full):
         print(f"  docx_tables: GLOSSARY_SEE '{term}' -> '{aid}' unresolved; printing the full definition", file=sys.stderr)
         return full
     short = short.strip()
-    return f"{short}{'' if short.endswith(('.', ')')) else '.'} See {r[0]} ({r[1]})."
+    return f"{short}{'' if short.endswith(('.', ')')) else '.'} See {r[1]} ({r[0]})."
 
 def definition(term):
     """The definition string for a term (case-insensitive); '' if unknown."""

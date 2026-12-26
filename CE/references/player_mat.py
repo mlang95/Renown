@@ -1,14 +1,15 @@
 #!/usr/bin/env python
 # player_mat.py - MOCK-UP (Nov 29 2026): the player playmat for Monument track cards (track_cards.py; card slots take
 # its card size, 80 x 140 mm since Dec 5 2026). Each mat sizes itself to what it holds (rounded up to the half inch).
-#   Page 1  Player mat: the first town (Capital: tier ladder + a Ward card slot per tier) and its Hamlet card, with the
-#           Public Order track along the bottom. Infrastructure line cards, gold chips, Influence and Envoys sit beside
-#           the mat when used (designer, Dec 5 2026).
+#   Page 1  Player mat: the first town (Capital: tier ladder + a Ward card slot per tier) and its Hamlet card, with a box
+#           for each Force along the bottom (publisher pass, Dec 23 2026: Public Order is tracked on the Realm panel, and a
+#           Force's Retinues, Endurance and Muster Timer had no place). Infrastructure line cards, gold chips, Influence
+#           and Envoys sit beside the mat when used (designer, Dec 5 2026).
 #   Page 2  Settlements mat: four further Settlements, each like the capital - tier ladder Village -> City + 3 Ward slots.
 # Domain Standings stay on the shared Domain board; gold is poker chips. Everything printed comes from renown_data.
 # Usage:  python player_mat.py [out.pdf]   -> out.pdf (each mat on one page, full size) and out_tiled.pdf (the same mats
 #         tiled onto letter sheets for home printing; Dec 5 2026)
-import io, math, os, sys, importlib.util
+import io, math, os, re, sys, importlib.util
 import ce_paths
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("renown_data", os.path.join(HERE, "..", ce_paths.DATA_FILE))
@@ -46,24 +47,29 @@ def ladder(c, x, ytop, w, tiers, h=40):
     n = len(tiers); g = (w - n * CW) / (n - 1) if n > 1 else 0
     for i, t in enumerate(tiers):
         d = rd.SETTLEMENTS[t]; cx = x + i * (CW + g)
+        SLOTS.append((cx, ytop - h - 12, cx + CW, ytop + 28))        # the ladder and the title above it stay with their slots
         c.setFillColor(HexColor(TIER_COL.get(d["tier"], "#6b6257"))); c.roundRect(cx, ytop - h, CW, h, 4, stroke=0, fill=1)
-        c.setFillColor(WHITE); c.setFont(H.SERIF_B, 10); c.drawString(cx + 7, ytop - 14, _D(t))
-        c.setFont(H.SERIF, 7)
-        c.drawString(cx + 7, ytop - 25, f"Tax {d['tax_income']:,}" + (f" · {rd.UPKEEP_TERM} {d['upkeep']:,}" if d.get("upkeep") else "") + (f" · Muster {d['muster_limit']}" if d.get("muster_limit") else "") + f" · Reach {d['reach']}")
-        c.drawString(cx + 7, ytop - 34, f"{d['wards']} Ward" + ("s" if d["wards"] != 1 else ""))
+        c.setFillColor(WHITE); c.setFont(H.SERIF_B, 11.5); c.drawString(cx + 7, ytop - 14, _D(t))
+        c.setFont(H.SERIF, 8.6)
+        c.drawString(cx + 7, ytop - 25.5, f"Tax {d['tax_income']:,}" + (f" · {rd.UPKEEP_TERM} {d['upkeep']:,}" if d.get("upkeep") else "") + f" · Reach {d['reach']}" + f" · {d['wards']} Ward" + ("s" if d["wards"] != 1 else ""))
+        c.drawString(cx + 7, ytop - 35.5, (f"Muster Limit {d['muster_limit']} · " if d.get("muster_limit") else "") + (f"Garrison {d['garrison']} · " if getattr(rd, "GARRISON_GROWS", False) else "") + f"Siege Timer {d['siege_timer']}")
         c.setStrokeColor(WHITE); c.setLineWidth(0.8); c.circle(cx + CW - 12, ytop - h / 2, 6, stroke=1, fill=0)
 
 
+SLOTS = []                            # (x0, y0, x1, y1) of every card slot drawn: the letter sheets are cut between them
+
+
 def slot(c, x, ytop, tag, note=None):
+    SLOTS.append((x, ytop - CH, x + CW, ytop))
     c.setFillColor(SLOTBG); c.setStrokeColor(SLOTLINE); c.setLineWidth(0.9); c.setDash(4, 3)
     c.roundRect(x, ytop - CH, CW, CH, 8, stroke=1, fill=1); c.setDash()
     c.setFont(H.SERIF_B, 7); tw = c.stringWidth(tag.upper(), H.SERIF_B, 7)
     c.setFillColor(FRAME); c.roundRect(x + 8, ytop - 20, tw + 10, 12, 3, stroke=0, fill=1)
     c.setFillColor(WHITE); c.drawString(x + 13, ytop - 16.5, tag.upper())
-    c.setFillColor(MUTE); c.setFont(H.SERIF_I, 8)
+    c.setFillColor(MUTE); c.setFont(H.SERIF_I, 10)
     c.drawCentredString(x + CW / 2, ytop - CH / 2, "track card")
     if note:
-        c.setFont(H.SERIF_I, 6.5); c.drawCentredString(x + CW / 2, ytop - CH / 2 - 11, note)
+        c.setFont(H.SERIF_I, 8.5); c.drawCentredString(x + CW / 2, ytop - CH / 2 - 12, note)
 
 
 def group_title(c, x, y, title, sub):
@@ -118,30 +124,37 @@ def infra_block(c, x, ytop, w, h):
             c.setStrokeColor(SLOTLINE); c.setLineWidth(0.7); c.rect(lx + lw - 13, by + bh - 13, 9, 9, stroke=1, fill=0)
 
 
-def po_track(c, x, ytop, w):
-    lo, hi = min(rd.PUBLIC_ORDER), max(rd.PUBLIC_ORDER)
-    c.setFillColor(INK); c.setFont(H.SERIF_B, 12); c.drawString(x, ytop - 12, "Public Order")
-    c.setFont(H.SERIF_I, 7.5); c.setFillColor(MUTE)
-    c.drawString(x + 86, ytop - 12, "each Faith +1, each Doubt −1 · X by Era: " + " / ".join(rd.ERAS))
-    y0 = ytop - 46; n = hi - lo + 1; cw = w / n
-    for i, val in enumerate(range(lo, hi + 1)):
-        cx = x + i * cw
-        fill = "#9E2B25" if val < 0 else ("#efe9db" if val == 0 else ("#B48A1E" if val >= 6 else "#5f7360"))
-        c.setFillColor(HexColor(fill)); c.setStrokeColor(SLOTLINE); c.setLineWidth(0.5)
-        c.rect(cx, y0, cw, 26, stroke=1, fill=1)
-        c.setFont(H.SERIF_B, 10); c.setFillColor(WHITE if val != 0 else INK); c.drawCentredString(cx + cw / 2, y0 + 9, str(val))
-        if val in rd.PUBLIC_ORDER:
-            nm, eff = rd.PUBLIC_ORDER[val][:2]
-            if val in getattr(rd, "PO_BANDS", {}) and "{n}" in rd.PO_BANDS[val][1]:
-                eff = rd.PO_BANDS[val][1].replace("{n}", "X").replace("{s}", "(s)") + " (X: " + "/".join(str(rd.po_value(val, e)) for e in rd.ERAS) + ")"
-            below = max([k for k in rd.PUBLIC_ORDER if k < val] or [lo - 1]) + 1
-            above = min([k for k in rd.PUBLIC_ORDER if k > val] or [hi + 1]) - 1
-            left, right = (below if val <= 0 else val), (above if val >= 0 else val)
-            mid = x + (left - lo) * cw + cw * (right - left + 1) / 2
-            c.setFont(H.SERIF_B, 7); c.setFillColor(INK); c.drawCentredString(mid, y0 - 10, nm)
-            c.setFont(H.SERIF, 6.2); c.setFillColor(MUTE)
-            for j, t in enumerate(wrap(c, eff, H.SERIF, 6.2, cw * (right - left + 1) - 6)[:3]):
-                c.drawCentredString(mid, y0 - 19 - j * 7, t)
+def force_slots():
+    """[(Era or Standing that opens it, ...)] for every Force a player can ever hold: each Era's Max Forces, then the Standings that raise it."""
+    out, n = [], 0
+    for e, v in rd.ERAS.items():
+        out += [e] * (v["armies"] - n); n = max(n, v["armies"])
+    for d, b in rd.DOMAIN_BOARD.items():
+        for s, v in (b.items() if isinstance(b, dict) else []):
+            m = re.search(r"Max Armies \+(\d+)", str(v)); out += [f"{s} {d}"] * (int(m.group(1)) if m else 0)
+    return out
+
+
+FORCE_H = 92
+def forces(c, cols, ytop):
+    """A box under each card column for each Force: spaces for its Retinues, Endurance and Muster Timer, and for Strained and Blocked. Public Order is tracked on the Realm panel."""
+    x = cols[0]; c.setFillColor(INK); c.setFont(H.SERIF_B, 15); c.drawString(x, ytop - 12, _D("Armies"))
+    c.setFont(H.SERIF_I, 8.5); c.setFillColor(MUTE); c.drawString(x + c.stringWidth(_D("Armies"), H.SERIF_B, 15) + 8, ytop - 12, "number each Force on the map to match")
+    L = force_slots(); y = ytop - 20; h = FORCE_H - 20; w = cols[-1] + CW - x
+    if len(L) > len(cols): bw = (w - 9 * (len(L) - 1)) / len(L); cols = [x + i * (bw + 9) for i in range(len(L))]
+    else: bw = CW
+    labs = ["Retinues", "Endurance", "Muster Timer", "Strained", "Blocked"]
+    for i, opens in enumerate(L):
+        bx = cols[i]
+        c.setFillColor(SLOTBG); c.setStrokeColor(SLOTLINE); c.setLineWidth(.9); c.roundRect(bx, y - h, bw, h, 6, stroke=1, fill=1)
+        c.setFillColor(HexColor(TIER_COL[3])); c.circle(bx + 14, y - 13, 9, stroke=0, fill=1); c.setFillColor(WHITE); c.setFont(H.SERIF_B, 11); c.drawCentredString(bx + 14, y - 16.8, str(i + 1))
+        c.setFillColor(MUTE); c.setFont(H.SERIF_I, 9); c.drawString(bx + 28, y - 16, _D(opens))
+        gx = 5; sw = (bw - 16 - gx * (len(labs) - 1)) / len(labs); sh = 28
+        for j, t in enumerate(labs):
+            sx = bx + 8 + j * (sw + gx); c.setFillColor(WHITE); c.setStrokeColor(FRAME); c.setLineWidth(.7); c.roundRect(sx, y - 26 - sh, sw, sh, 3, stroke=1, fill=1)
+            fs = 7.6
+            while c.stringWidth(t, H.SERIF, fs) > sw + 3: fs -= .1
+            c.setFillColor(INK); c.setFont(H.SERIF, fs); c.drawCentredString(sx + sw / 2, y - 26 - sh - 9, t)
 
 
 def token_zone(c, x, ytop, w, h, title, sub, round_=False):
@@ -158,9 +171,9 @@ def token_zone(c, x, ytop, w, h, title, sub, round_=False):
 
 def page_mat(c):
     """The player mat: the first town (Capital tier ladder + a Ward card slot per tier) and its Hamlet (a slot per Hamlet
-    Ward: the Hamlet card, then pool cards), with the Public Order track along the bottom."""
+    Ward: the Hamlet card, then pool cards), with the player's Forces along the bottom."""
     M, g, gh = 24, 12, 24                       # margin, gap between slots, gap between Capital and Hamlet
-    po_h = 84                                   # Public Order track: title, cells, band labels
+    po_h = FORCE_H
     d = rd.SETTLEMENTS.get("Hamlet"); extra = getattr(rd, "CAPITAL_EXTRA_WARDS", 0)   # NEW_ECON (Dec 23 2026): no Hamlet, the capital's extra Wards instead
     cap_w = 4 * CW + 3 * g
     ham_w = d["wards"] * CW + (d["wards"] - 1) * g if d else extra * CW + (extra - 1) * g
@@ -186,17 +199,16 @@ def page_mat(c):
     if not d:
         group_title(c, hx, ytop, "Capital", f"{extra} more Wards, open from the start")
         for i in range(extra): slot(c, hx + i * (CW + g), sy, "Capital Ward")
-        return po_track(c, x0, M + po_h, body_w)
+        return forces(c, [x0 + i * (CW + g) for i in range(4)] + [hx + i * (CW + g) for i in range(extra)], M + po_h)
     group_title(c, hx, ytop, "Hamlet", "Natural Holdings only")
     c.setFillColor(HexColor(TIER_COL[0])); c.roundRect(hx, ytop - 50, ham_w, 40, 4, stroke=0, fill=1)
-    c.setFillColor(WHITE); c.setFont(H.SERIF_B, 10); c.drawString(hx + 9, ytop - 24, "Hamlet")
-    c.setFont(H.SERIF, 7); c.drawString(hx + 9, ytop - 35, f"Tax {d['tax_income']:,}" + (f" · Muster {d['muster_limit']}" if d.get("muster_limit") else "") + f" · Reach {d['reach']} · {d['wards']} Wards · pays again in Fall")
+    c.setFillColor(WHITE); c.setFont(H.SERIF_B, 11.5); c.drawString(hx + 9, ytop - 24, "Hamlet")
+    c.setFont(H.SERIF, 8.6); c.drawString(hx + 9, ytop - 35.5, f"{d['wards']} Wards · {"no tax or Reach" if getattr(rd, "MUSTER_FULL", False) else "no tax, Reach or Muster Limit"} · its Holding Income is paid again in Fall")
     slot(c, hx, sy, "Hamlet card", "your own · a cube per Ward")
     for i in range(1, d["wards"]):
         slot(c, hx + i * (CW + g), sy, "Hamlet Ward", "a pool card, if a Ward grows elsewhere")
 
-    # bottom: Public Order
-    po_track(c, x0, M + po_h, body_w)
+    forces(c, [x0 + i * (CW + g) for i in range(4)] + [hx + i * (CW + g) for i in range(d["wards"])], M + po_h)
 
 
 def settlement_board(c, x, ytop, n):
@@ -204,7 +216,7 @@ def settlement_board(c, x, ytop, n):
     slot per tier (each opens at its tier)."""
     g = 12
     w = 3 * CW + 2 * g
-    group_title(c, x, ytop, f"Settlement {n}", "name: ____________________ · a Ward per tier")
+    group_title(c, x, ytop, f"Settlement {n}", "name: __________________")
     tiers = ["Village", "Town", "City"]
     ladder(c, x, ytop - 10, w, tiers)
     sy = ytop - 10 - 40 - 10
@@ -232,7 +244,8 @@ def page_settlement(c):
 
 
 # --- home printing: each mat tiled onto letter sheets (designer, Dec 5 2026) -------------------------------------
-# The mat is split into equal pieces that do not overlap, one per sheet, centred in the printable area. The print stops
+# The mat is split into pieces that do not overlap, one per sheet, centred in the printable area, cut in the gaps between
+# card slots so that no slot is split (publisher pass, Dec 24 2026; equal pieces cut through them). The print stops
 # at each piece's edge, so the pieces butt together once the white border is trimmed. No cut marks (designer: they cut
 # the sheets themselves). Sheets are labelled A1, A2 ... (rows top to bottom, columns left to right).
 SHEET_EDGE = 0.4 * 72        # unprinted edge of each letter sheet (most printers need about 0.25 in)
@@ -252,30 +265,42 @@ class _OnSheet:
 
 
 def _mat_size(page):
-    p = _OnSheet(canvas.Canvas(io.BytesIO())); page(p)
-    return p.size
+    SLOTS.clear(); p = _OnSheet(canvas.Canvas(io.BytesIO())); page(p)
+    return p.size, list(SLOTS)
 
 
-def tile_layout(W, H):
-    """(sheet size, columns, rows) splitting a W x H mat into equal pieces on the fewest letter sheets (portrait on a
-    tie)."""
+def _cuts(size, spans, room):
+    """Where to cut one side: the fewest pieces that fit in room, each cut midway between two card slots (equal pieces if
+    no such cut fits)."""
+    run = []
+    for a, b in sorted(set(spans)):
+        if run and a <= run[-1][1]: run[-1][1] = max(b, run[-1][1])
+        else: run.append([a, b])
+    gaps = [(p[1] + q[0]) / 2 for p, q in zip(run, run[1:])]; out = [0]
+    while size - out[-1] > room:
+        ok = [g for g in gaps if out[-1] < g <= out[-1] + room]
+        if not ok: n = math.ceil(size / room); return [size * i / n for i in range(n + 1)]
+        out.append(ok[-1])
+    return out + [size]
+
+
+def tile_layout(W, H, slots):
+    """(sheet size, cuts across, cuts up) splitting a W x H mat on the fewest letter sheets (portrait on a tie)."""
     best = None
     for sw, sh in (letter, letter[::-1]):
-        nx = math.ceil(W / (sw - 2 * SHEET_EDGE)); ny = math.ceil(H / (sh - 2 * SHEET_EDGE))
-        if best is None or nx * ny < best[1] * best[2]:
-            best = ((sw, sh), nx, ny)
+        xs = _cuts(W, [(a, b) for a, _, b, _ in slots], sw - 2 * SHEET_EDGE); ys = _cuts(H, [(a, b) for _, a, _, b in slots], sh - 2 * SHEET_EDGE)
+        if best is None or (len(xs) - 1) * (len(ys) - 1) < (len(best[1]) - 1) * (len(best[2]) - 1): best = ((sw, sh), xs, ys)
     return best
 
 
 def tile_pages(c, page, name):
     """Draw the mat page() across letter sheets on canvas c; returns the number of sheets."""
-    MW, MH = _mat_size(page)
-    (sw, sh), nx, ny = tile_layout(MW, MH)
-    pw, ph = MW / nx, MH / ny                          # one piece
-    px, py = (sw - pw) / 2, (sh - ph) / 2            # where a piece sits on its sheet
+    (MW, MH), slots = _mat_size(page)
+    (sw, sh), xs, ys = tile_layout(MW, MH, slots); nx, ny = len(xs) - 1, len(ys) - 1
     for j in range(ny):
         for i in range(nx):
-            mx, my = i * pw, MH - (j + 1) * ph        # the piece's lower-left corner on the mat
+            mx, my = xs[i], ys[ny - 1 - j]; pw, ph = xs[i + 1] - mx, ys[ny - j] - my        # the piece's lower-left corner on the mat, and its size
+            px, py = (sw - pw) / 2, (sh - ph) / 2            # where it sits on its sheet
             c.setPageSize((sw, sh))
             c.saveState()
             clip = c.beginPath(); clip.rect(px, py, pw, ph); c.clipPath(clip, stroke=0, fill=0)

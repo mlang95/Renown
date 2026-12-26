@@ -26,8 +26,9 @@ settlement-board web app are all generated from one Python data file.
 | File | Role |
 |---|---|
 | `renown_data_d10.py` | **edit this.** Build copies it to `renown_data.py` (DIE=d10). `renown_data_d8.py` / `renown_data_CE.py` / `Combatv4/renown_data.py` are other variants / stale copies |
-| `renown_data_boardgame.py` | **edit this for the board game version** (5-Holding Monument paths, tier gear, no Bandits / Infrastructure / Hamlets; printed into `a_boardgame_d10/`). `RENOWN_GAME=boardgame` makes every script's `import renown_data` read it. A change meant for both versions is made in both files. The old switches in d10 (`RENOWN_SHORT_PATHS`, `RENOWN_NEW_ECON`, `RENOWN_TIER_GEAR`) are the draft it was merged from (Dec 23 2026) |
+| `renown_data_boardgame.py` | **edit this for the board game version** (5-Holding Monument paths, tier gear, no Bandits / Infrastructure / Hamlets; printed into `outputs/Board Game/`). `RENOWN_GAME=boardgame` makes every script's `import renown_data` read it. A change meant for both versions is made in both files. The old switches in d10 (`RENOWN_SHORT_PATHS`, `RENOWN_NEW_ECON`, `RENOWN_TIER_GEAR`) are the draft it was merged from (Dec 23 2026) |
 | `RULES_push_simple.md` | rules prose (SIMPLE=1). Numbers/tables come from data via markers — never type a number the data holds |
+| `TEACHING_GUIDE.md` | the Teaching guide's prose, same markers plus `{{TEACH:x}}` (worked out in `references/teaching_guide.py`; its first Year is played out by `teach_year.py`) |
 | `renown_data.py` | build output copy; same content as d10 after a build |
 | `worldbuilding/renown_worldlore.py` | lore source (CE keeps its own lore copy; drift from Combatv3 is intended) |
 
@@ -47,16 +48,21 @@ Display layer: `NAME_DISPLAY` / `ALIASES` / `TERM_ENVOY_SCORE` rename what playe
 | `{{GLOSSARY:Category}}` | `GLOSSARY_CATEGORIES` (in data) |
 | `{{TERM:x}}` / `{{IDX:x}}` | inline definition / index entry |
 | `{{TOC}}` / `{{INDEX}}` / `{{COLS:n}}` | print furniture |
+| `{{FIG:name}}` | picture drawn from data by `references/rule_figs.py` |
+| `{{IF:NAME}}` … `{{ELSE}}` … `{{ENDIF}}` | text for one of the two games: shown when that data value (dotted path) is on |
+| `> ` lines | example box |
 | `{{RULE:id}}` / `{{SEE:id}}` | rule anchor / cross-ref — numbered by `references/rule_numbers.py` (headings auto-anchor by slug); `GLOSSARY_SEE` points glossary rows at them |
 The Compendium is retired: its chapters render inside Rules.docx.
 
 ## Main pipelines (`references/` unless noted)
 | Output | Script |
 |---|---|
-| Rules.docx | `md_to_docx.py` + `docx_tables.py` |
+| `outputs/` (dev; the commit carries it to alpha) | the finished products, refilled by every dev build (`OUTPUTS=1`; `build_all_CE.bat` with `WHAT=outputs` does only this): `RPG/` and `Board Game/` = the printed set of each game, made by `export_boardgame.py` (its `JOBS` list says which script makes which file; `CONTENTS.txt` says what to print), `World book/`, `Wiki/` (offline copy, git-ignored). `!renown` posts from here (`renown_push.py` in the bot's repo) |
+| Rulebook, Teaching guide | `md_to_docx.py` + `docx_tables.py` + `cover.py` + `rule_figs.py`; `teaching_guide.py`. PDFs by Word (`word_pdf.ps1`), with `print_font.py` lending it a font it can embed |
 | Wiki | `build_wiki_both.py`: runs `build_wiki.py` + `wiki_markers.py` for the RPG (full game, d10 data; the site's top level) and the Board Game (`boardgame/`), with a switch on every page |
 | Settlement board | `gen_settlement_board.py` → `settlement_board.html` (RPG) and `settlement_board_boardgame.html` (Board Game, `RENOWN_GAME=boardgame`), served by `server.py` (stdlib, SQLite; each lobby game is one or the other, `games.game`). Page source: `board/board.css`, `board/body.html`, `board/js/*.js` (concatenated in name order into one script). Rules-text patterns the board acts on: `effect_registry.py` (matched at build time → `DATA.efx`) |
-| Cards / sheets / boards | `generate_cards.py`, `domain_board.py`, `infra_board.py`, `settlement_mats.py`, `bandit_card.py`, … |
+| Printed set: sheets, mats, cards | `aid_kit.py` (shared look) → `player_aid.py`, `combat_sheet.py`, `table_aids.py`, `culture_sheet.py`, `holding_tree_sheet.py`, `court_mat.py`, `realm_panel.py`, `player_mat.py`, `edict_cards.py`, `tactic_cards.py`, `track_cards.py`, `infra_board.py`, `bandit_card.py` |
+| Older RPG sheets (`lab_out/d10_simple`; `!renown extras`) | `generate_cards.py`, `domain_board.py`, `infra_board.py`, `settlement_mats.py`, `bandit_card.py`, … |
 | Simulation | `Combatv4/` — `vectorized_combat_d10.py`, `batch_engine.py`, `loadouts.py`, `dice_config.py` (not `renown_combat*.py`) |
 | Game simulator | `Simulator/` — `run_sim.bat` (settings) → `sim_runner.js` (all-AI games: the built settlement board run headless under Node, `engine/sim_core.js` drives it) → `analyse_sim.py` (tables, `report.html`, end screens) → `lab_out/sim/<TAG>/` (git-ignored) |
 

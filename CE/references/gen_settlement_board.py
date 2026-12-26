@@ -781,7 +781,7 @@ def _board_template():
                  if f.endswith(".js") and not f.startswith("parity_"))
     return ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            '<title>Renown — Settlement Board Emulator</title>\n<style>\n/*__FONTS__*/\n' + rd("board.css") +
+            '<title>Renown</title>\n<style>\n/*__FONTS__*/\n' + rd("board.css") +
             '</style>\n</head>\n<body>\n' + rd("body.html") +
             '<script>/*__MAPGEN__*/</script>\n<script>\n' + js + '</script>\n</body>\n</html>\n')
 
@@ -823,8 +823,8 @@ def check_rules(ns, rules_path):
     add("Army max Retinues", ns.get("ARMY_MAX_RETINUES", "?"),
         "templated" if "{{VAL:ARMY_MAX_RETINUES}}" in txt else find(r"camp reaches\s*(\d+)"))
 
-    # Trade income per Craft (templated in rules)
-    add("Trade income / Craft", ns.get("TRADE_RULES", {}).get("income_per_craft", "?"),
+    # Trade Income per Craft (templated in rules)
+    add("Trade Income / Craft", ns.get("TRADE_RULES", {}).get("income_per_craft", "?"),
         "templated" if "{{VAL:TRADE_RULES.income_per_craft}}" in txt else None)
 
     # Domain standing thresholds (tool logic vs rules words three/six/ten)
@@ -866,6 +866,7 @@ def check_rules(ns, rules_path):
         cur = ns
         for seg in path.split('.'):
             if isinstance(cur, dict) and seg in cur: cur = cur[seg]
+            elif isinstance(cur, (list, tuple)) and seg.isdigit() and int(seg) < len(cur): cur = cur[int(seg)]
             else: return False
         return True
     def tbl_ok(name):
@@ -889,7 +890,7 @@ def check_rules(ns, rules_path):
     cats = {str(t) for t, _ in ns.get("GLOSSARY_CATEGORIES", [])}
     import rule_numbers as _rn   # a category inside a switched-off {{IF}} block isn't printed, so it isn't checked
     for p in sorted(set(re.findall(r"\{\{GLOSSARY:([^}]+)\}\}", _rn.conditionals(txt)))):
-        if p.strip() not in cats: rows.append(("GLOSSARY " + p, "—", "no category", "MISMATCH"))
+        if p.strip() not in cats | {"All"}: rows.append(("GLOSSARY " + p, "—", "no category", "MISMATCH"))
     gk = {str(k).lower() for k in ns.get("GLOSSARY", {})}
     for p in sorted(set(re.findall(r"\{\{TERM:([^}]+)\}\}", txt))):
         if p.strip().lower() not in gk: rows.append(("TERM " + p, "—", "not in GLOSSARY", "MISMATCH"))
@@ -905,7 +906,8 @@ def check_rules(ns, rules_path):
     # board plumbing: phase rule sections the board reads by heading
     for h in ("Empire Phase", council_heading(ns), "Envoy Phase", "Rest Phase",
               "The Skirmish Steps", "Beginning a Battle", "Ending a Battle") + (("Diplomacy Phase",) if ns.get("ENVOY_PHASE_SPRING") or ns.get("COUNCIL_DOMAIN_SPRING") == "Diplomacy" else ()):
-        if not re.search(r"^#+\s*" + re.escape(h) + r"\s*$", txt, re.M):
+        disp = ns.get("display_text", lambda x: x)                 # the rules may write the printed name ("Court Phase" for the Envoy Phase)
+        if not re.search(r"^#+\s*(?:" + re.escape(h) + "|" + re.escape(disp(h)) + r")\s*$", txt, re.M):
             rows.append(("heading '" + h + "'", "board reads", "missing", "MISMATCH"))
 
     w = max(len(r[0]) for r in rows)
@@ -933,13 +935,14 @@ def council_heading(ns):
     return "Works Phase" if ns.get("PHASE_REFORM") else "Council Phase"
 
 def rules_section(rules_path, heading, ns):
-    """Return the markdown body under an exact '### heading' line, {{VAL:x}} resolved from data."""
+    """The markdown body under a heading, written as in the data or as players read it ("Court Phase" = the Envoy Phase); {{VAL:x}} resolved from data."""
+    names = {heading, ns.get("display_text", lambda x: x)(heading)}
     if not rules_path or not os.path.exists(rules_path):
         return ""
     import rule_numbers as _rn; lines = _rn.conditionals(open(rules_path, encoding="utf-8").read()).splitlines()
     out, on = [], False
     for ln in lines:
-        if ln.strip().lstrip("#").strip() == heading and ln.lstrip().startswith("#"):
+        if ln.strip().lstrip("#").strip() in names and ln.lstrip().startswith("#"):
             on = True; continue
         if on and ln.lstrip().startswith("#"):
             break
@@ -949,7 +952,10 @@ def rules_section(rules_path, heading, ns):
     def sub(m):
         v = _val(ns, m.group(1).strip())
         return str(v) if v is not None else m.group(0)
-    return re.sub(r"\{\{VAL:([^}]+)\}\}", sub, txt)
+    txt = re.sub(r"\{\{VAL:([^}]+)\}\}", sub, txt)
+    # {{TERM:x}}: the term and its glossary definition, as the rulebook prints it
+    gl = {k: v for k, v in (ns.get("GLOSSARY") or {}).items()}
+    return re.sub(r"\{\{TERM:([^}]+)\}\}", lambda m: f"**{m.group(1).strip()}** \u2014 {gl.get(m.group(1).strip(), '')}".rstrip(" \u2014"), txt)
 
 def phase_steps(body):
     """Top-level list items of a phase's rules section -> [[label, line]]; label = bold lead, else the line itself."""
@@ -1306,7 +1312,7 @@ def main():
                       "fx": envoy_fx(v.get("mechanic", "")), "body": ns["faction_body"](k) if "faction_body" in ns else v.get("mechanic", ""),
                       "mname": v.get("mechanic_name", ""), "summary": v.get("summary", "")}
                   for k, v in {**ns.get("FACTIONS", {}), **ns.get("DEPRECATED_FACTIONS", {})}.items()},
-        cultures={k: {"type": v.get("type", ""), "domains": list(v.get("domains", [])), "archetype": v.get("archetype", ""), "monuments": list(v.get("monuments", [])),
+        cultures={k: {"type": v.get("type", ""), "domains": list(v.get("domains", [])), "archetype": v.get("archetype", ""), "arch": (ns["archetype_text"] if isinstance(ns, dict) else ns.archetype_text)(v.get("archetype", "")), "monuments": list(v.get("monuments", [])),
                       "wonders": list(v.get("wonders", [])), "mechanics": list(v.get("mechanic_name", [])),
                       "factions": list(v.get("factions", [])), "actions": list(v.get("actions", [])),
                       "radar": dict(v.get("radar", {}))} for k, v in ns.get("CULTURES", {}).items()},

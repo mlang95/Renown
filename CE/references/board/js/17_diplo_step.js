@@ -132,7 +132,7 @@ function diploStepHTML(p){if(!dsOn())return "";const S=DS(),W=dsWho();if(!W.leng
     const E=dsEnds(me);if(E.length)h+='<div class="lbl">End Treaty <span class="note">(no answer needed; uses an action)</span></div><div class="tb-row">'+E.map((e,i)=>'<button data-do="dsEndT" data-i="'+i+'" data-who="'+id+'">'+(e.q?'end '+esc(e.t)+' with '+esc(e.q.name):'leave the '+esc(e.t))+'</button>').join("")+'</div>';
     h+='<div class="tb-row"><button data-do="dsPass" data-who="'+id+'">pass — done for this step</button></div>';}
   if(!done){const W_=dsWarTargets(me);if(W_.length)h+='<div class="lbl">Declare War <span class="note">(no answer needed; uses an action)</span></div><div class="tb-row">'+W_.map(q=>'<button data-do="dsWar" data-q="'+q.id+'" data-who="'+id+'">war on '+esc(q.name)+'</button>').join("")+'</div>';}
-  return dockCard(head,h+dsEmbHTML(me),"now");}
+  return dockCard(head,h+dsEmbHTML(me),done&&!(srcMatch(me.board,"embassy_fail").length&&dsEmbDue(me))?"":"now");}
 DO.dsSel=el=>{const id=el.dataset.who;DS_SEL[id]=DS_SEL[id]||{};DS_SEL[id][el.dataset.k]=el.value;if(el.tagName!=="INPUT")renderTable();};
 DO.dsSend=el=>{const p=pOf(el),sel=DS_SEL[el.dataset.who]||{},q=pById(sel.to);if(!p||!q||!canAct(p))return;
   if(sel.type==="Negotiate"){const k="ds:"+p.id+":"+q.id,d=negDraft(k),pr=negProblems(p,q,d);if(pr.length){flash(pr[0]);return;}

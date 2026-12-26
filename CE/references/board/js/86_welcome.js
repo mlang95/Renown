@@ -41,7 +41,7 @@ function seatCard(p){const cl=claimOf(p),me=mine(p),c=cultureOf(p.board),mc=myCl
     :mc?'<span class="note">open</span>':'<button class="wl-go" data-wl="take" data-p="'+esc(p.id)+'">Take seat</button>';
   return '<div class="wl-seat'+(me?" mine":cl?" taken":"")+'" style="--pc:'+esc(p.color)+'">'+
     '<div class="wl-her">'+(heraldOf(p,52)||pTok(p,40))+'</div><div class="wl-sn">'+esc(p.name)+'</div>'+
-    '<div class="note">'+(c?esc(c)+' · '+esc(CUL[c].archetype||""):esc(CUL_SELF))+'</div>'+
+    '<div class="note">'+(c?esc(c)+' · '+esc(CUL[c].arch||""):esc(CUL_SELF))+'</div>'+
     (p.board.faction?'<div class="note">'+esc(p.board.faction)+'</div>':'')+
     '<div class="wl-act">'+act+'</div></div>';}
 function seatView(){const g=WEL.game||{},me=myClaimP(),add=!D.started&&!escOn()&&D.players.length<7&&(ADMIN||canHost());
@@ -56,7 +56,7 @@ function culDetail(n,p,ed){const b=p.board,chosen=(cultureOf(b)||"")===n,H=herit
   const pick='<button class="wl-go" data-wl="choose"'+(ed&&!chosen?"":" disabled")+'>'+(chosen?"✓ "+esc(n||CUL_SELF):"Choose "+esc(n||CUL_SELF))+'</button>';
   if(!n)return '<div class="wl-dh">'+culHer("",p,44)+'<div><h3>'+esc(CUL_SELF)+'</h3></div>'+pick+'</div>'+her;
   const c=CUL[n],T=(CUL_TYPES.find(t=>t[0]===c.type)||[,c.type])[1];
-  return '<div class="wl-dh">'+culHer(n,p,44)+'<div><h3>'+esc(n)+'</h3><span class="note">'+esc(T)+' · '+esc(c.archetype||"")+'</span> '+domDots(c.domains)+'</div>'+pick+'</div>'+
+  return '<div class="wl-dh">'+culHer(n,p,44)+'<div><h3>'+esc(n)+'</h3><span class="note">'+esc(T)+' · '+esc(c.arch||"")+'</span> '+domDots(c.domains)+'</div>'+pick+'</div>'+
     (CSUM[n]?'<p class="wl-sum">'+esc(CSUM[n])+'</p>':'')+
     '<div class="wl-dgrid"><div>'+radarSVG(c.radar,DOMC[(c.domains||[])[0]]||"var(--ink)")+
       '<h4>Actions</h4><div class="wl-chips">'+(c.actions||[]).map(a=>'<span>'+esc(a)+'</span>').join("")+'</div></div>'+
@@ -64,7 +64,7 @@ function culDetail(n,p,ed){const b=p.board,chosen=(cultureOf(b)||"")===n,H=herit
       ((c.wonders||[]).length?'<h4>Wonders</h4>'+c.wonders.map(w=>row(w,WSUM[w])).join(""):'')+'</div></div>'+her;}
 function profileView(){const p=pById(WEL.pid);if(!p)return seatView();const ed=canEdit(p),cur=WEL.cul;
   const card=n=>'<button class="wl-cul'+(n===cur?" on":"")+((cultureOf(p.board)||"")===n?" mine":"")+'" data-wl="cul" data-c="'+esc(n)+'">'+culHer(n,p,26)+
-    '<span><b>'+esc(n||CUL_SELF)+'</b><span class="note">'+(n?esc(CUL[n].archetype||""):"")+'</span></span>'+(n?domDots(CUL[n].domains):"")+'</button>';
+    '<span><b>'+esc(n||CUL_SELF)+'</b><span class="note">'+(n?esc(CUL[n].arch||""):"")+'</span></span>'+(n?domDots(CUL[n].domains):"")+'</button>';
   const groups=CUL_TYPES.map(([t,l])=>{const L=Object.keys(CUL).filter(n=>CUL[n].type===t);return L.length?'<div class="wl-gl note">'+l+'</div>'+L.map(card).join(""):"";}).join("");
   return '<div class="wl-head"><button data-wl="seats" title="seats">←</button><span class="wl-her">'+pTok(p,28)+'</span>'+
       '<input id="wlName" class="keepval" value="'+esc(p.name)+'"'+(ed?"":" disabled")+' aria-label="name">'+
