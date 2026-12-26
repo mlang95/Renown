@@ -14,7 +14,7 @@ import re
 import time
 import numpy as np
 import dice_config as _dc_dwr   # DW_REROLL_RIPOSTE (Dual Wield test switch)
-from dice_config import (FACES, FOCUSED_THR, ROUT_THR, CAP_THR, AUTO_PASS_FLOOR,
+from dice_config import (FACES, FOCUSED_THR, proc_thr, ROUT_THR, CAP_THR, AUTO_PASS_FLOOR,
                          PARRY_BASE, RECOVER_BASE, DEADLY_AP, parse_bonuses)
 from dice_config import NO_FALL_BACK, clamp_init, init_limits, blunder_at
 import os as _os_pt
@@ -114,6 +114,9 @@ class StaticArmy:
     """Bundles a Loadout's static-per-run stats for the inner loop."""
     def __init__(self, loadout, is_attacker):
         ld = loadout
+        if str(ld.armor or "").startswith("SG "):   # simple equipment kit: rebuild its items in this process (spawned workers)
+            import renown_data_d10 as _rdsg
+            _rdsg.simple_gear_register(ld.weapon, ld.armor, ld.shield, ld.ranged)
         ret = RETINUES[ld.retinue]
         self.size_start = ld.size
         self.to_hit = ret["to_hit"]
@@ -124,6 +127,8 @@ class StaticArmy:
             endurance_bonus += 1
         # NOTE: Royal Pavilion's Immune Strained no longer grants +1 endurance (reverted in v2).
         self.endurance_start = ret["endurance"] + endurance_bonus
+        _se = next((t for t in ld.extra_tags if str(t).startswith("StartEnd:")), None)      # lab only (combat_report real()): an Army that starts the Battle tired
+        if _se: self.endurance_start = int(_se.split(":")[1])
         # Ministry of Military Strategy innate: maximum initiative ceiling raised to the data's INITIATIVE_MAX_MINISTRY
         # (tag id "MaxInit3" kept from when that was 3).
         _lo, _cap, _cap_min = init_limits()
@@ -567,7 +572,7 @@ def _crit_floor(tags):
         m = re.match(r"^Crit \+(\d+)$", str(t))
         if m:
             plus += int(m.group(1))
-    return (min(floors) if floors else FOCUSED_THR) - plus
+    return (min(floors) if floors else proc_thr(tags)) - plus
 
 
 def _roll_strikes_vec(rng, n, target_th, front_line, atk_tags, defender_has_shield_flag,
@@ -1003,9 +1008,9 @@ def resolve_equipment(ld_a, ld_b):
 
 def _can_parry(tags):
     """Same rule as batch_engine._precompute_regen_parry: Parry or Improved Parry, and never while an
-    Awkward weapon is equipped (unless Immune Awkward, Fighting School). Florentine no longer grants Parry
+    Unbalanced weapon is equipped. Florentine no longer grants Parry
     (List Yard is Established Prowess, which already does)."""
-    return ((PARRY in tags) or ("Improved Parry" in tags)) and (NO_PARRY not in tags or "Immune Awkward" in tags) and CRUDE not in tags
+    return ((PARRY in tags) or ("Improved Parry" in tags)) and CRUDE not in tags
 
 
 def _regen_threshold(def_tags, atk_tags=None):
@@ -1121,12 +1126,12 @@ def _best_response_table(tab, me_static, opp_static, me_first, opp_first):
             # Outrider decision model doesn't over-avoid low-init states.
             my_th = me_to_hit - int(a_TH[my_tac, opp_tac]) + me_tbh_from_opp + me_th_self
             if my_tripped:
-                my_th = max(my_th, CAP_THR)
+                my_th = CAP_THR   # Blunder: CAP_THR+ regardless of modifiers
             my_kills = FRONT * p_hit(my_th) * p_fail_save(opp_save_vs_me - me_ap)
             # opponent expected kills on me
             op_th = opp_to_hit - int(b_TH[my_tac, opp_tac]) + opp_tbh_from_me + opp_th_self
             if op_tripped:
-                op_th = max(op_th, CAP_THR)
+                op_th = CAP_THR
             op_kills = FRONT * p_hit(op_th) * p_fail_save(me_save_vs_opp - opp_ap)
             score = my_kills - op_kills
             if score > best_score:
@@ -1940,8 +1945,9 @@ def run_matchup_vec(ld_a, ld_b, n_runs=100, max_skirmishes=20, seed=None, altern
         a_th_pre = np.where(a_tripped, np.maximum(a_th_pre, CAP_THR), a_th_pre)
         b_th_pre = np.where(b_tripped, np.maximum(b_th_pre, CAP_THR), b_th_pre)
         # Worsening mods apply after the cap; the result is capped at CAP_THR+ again (no auto-miss).
-        a_target_th = np.minimum(a_th_pre + a_th_worsen, CAP_THR)
-        b_target_th = np.minimum(b_th_pre + b_th_worsen, CAP_THR)
+        # Dec 19 2026 (designer): Blunder is CAP_THR+ regardless of modifiers; otherwise no floor (past CAP_THR+ it can't Strike).
+        a_target_th = np.where(a_tripped, CAP_THR, a_th_pre + a_th_worsen)
+        b_target_th = np.where(b_tripped, CAP_THR, b_th_pre + b_th_worsen)
         # Save targets. Gilded Foundry mastery: incoming AP -1 (effective save improves by 1)
         # We model this by reducing the effective AP applied to the save target.
         # (Planishing no longer reduces AP; it caps the save target at 6+ inside _roll_saves_vec.)

@@ -194,11 +194,11 @@ button.ghost:hover{background:var(--edge)}
       <input class="num" type="number" id="vPlayers" min="2" max="7" value="4"></span>
       <input type="range" id="players" min="2" max="7" value="4"></label>
     <label><span class="lb"><b>Width</b>
-      <input class="num" type="number" id="vW" min="10" max="80" value="26"></span>
-      <input type="range" id="width" min="14" max="48" value="26"></label>
+      <input class="num" type="number" id="vW" min="10" max="80" value="20"></span>
+      <input type="range" id="width" min="14" max="48" value="20"></label>
     <label><span class="lb"><b>Height</b>
-      <input class="num" type="number" id="vH" min="10" max="70" value="21"></span>
-      <input type="range" id="height" min="12" max="40" value="21"></label>
+      <input class="num" type="number" id="vH" min="10" max="70" value="20"></span>
+      <input type="range" id="height" min="12" max="40" value="20"></label>
     <p class="note">Player count resizes the board to suit it. Lock the size to
       keep your own, or type any value — the boxes accept numbers past the
       slider range.</p>
@@ -281,12 +281,9 @@ const RES = STYLE.resources;
 const resBadge = (k) => `<circle cx="${STYLE.badge[0]}" cy="${STYLE.badge[1]}" r="${STYLE.badge[2]}" `
   + `fill="${STYLE.badge_fill}" stroke="${STYLE.ink}" stroke-width="2"/>` + RES[k].icon;
 const TERRAINS = ['plains','forest','wetland','tundra','mountain','water'];
-/* Board size per player count. Roughly 140 hexes a player at a 1.23 aspect:
-   settlement clearings and roads cost the same per player at any scale, so a
-   fixed hexes-per-player ratio keeps the terrain mix steady rather than
-   letting a small board get crowded out by its own infrastructure. */
-const BOARD = { 2: [19, 15], 3: [23, 18], 4: [26, 21],
-                5: [29, 24], 6: [32, 26], 7: [35, 28] };
+/* Board size per player count: renown_data BOARD_SIZES (about 100 hexes a
+   player), the table the game board, the sims and the printed map use. */
+const BOARD = (typeof RenownRules !== 'undefined' && RenownRules.board_sizes) || {};
 let colors = Object.assign({}, BASE);
 let current = null, overrides = {};
 
@@ -717,7 +714,7 @@ function drawTerrainRef() {
   h += '</table>';
   if (TERRAIN_REF.tactical_global && TERRAIN_REF.tactical_global.length)
     h += `<p class="gl">${TERRAIN_REF.tactical_global.join(' ')}</p>`;
-  h += `<p class="gl">Renown v${TERRAIN_REF.version}</p>`;
+  h += `<p class="gl">Renown v${TERRAIN_REF.version}${TERRAIN_REF.note ? " · " + TERRAIN_REF.note : ""}</p>`;
   $('terrainBody').innerHTML = h;
 }
 

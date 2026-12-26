@@ -29,7 +29,7 @@ RESHAPED MORALE MODEL (canonical):
 SHAKE_CAP (field cap) is passed in so both engines share the same constant.
 """
 import numpy as np
-from dice_config import (FACES, FOCUSED_THR, ROUT_THR, CAP_THR, AUTO_PASS_FLOOR,
+from dice_config import (ROUT_ON_TOKEN, FATIGUE_MORALE, FACES, FOCUSED_THR, ROUT_THR, CAP_THR, AUTO_PASS_FLOOR,
                          PARRY_BASE, RECOVER_BASE, DEADLY_AP)
 
 
@@ -43,7 +43,7 @@ PANIC_THRESHOLD = int(_os_pt.environ.get("RENOWN_PANIC_THRESHOLD", getattr(_rd_p
 def _morale_target(shaking, fat, shake_bonus, zealot_mask=None, morale_cap_mask=None):
     """Pre-token shake target (same value panic and break both read this skirmish)."""
     shaking_arr = np.asarray(shaking)
-    target = (shaking_arr + np.asarray(fat).astype(np.int64) - np.asarray(shake_bonus)).astype(np.int64)
+    target = (shaking_arr + FATIGUE_MORALE * np.asarray(fat).astype(np.int64) - np.asarray(shake_bonus)).astype(np.int64)   # Dec 23 2026: each token was worth 1 here, whatever the data said
     # Zealot: morale target cannot be modified at all — locked at base `shaking` (fatigue tokens
     # and shake_bonus/Abbey do nothing). Applied before any other modifier.
     if zealot_mask is not None:
@@ -97,7 +97,7 @@ def resolve_side_morale(rng, n, roller, shake_cap,
       size,end,fat : current per-run state (size mutated & returned).
       active,ending : per-run masks (ending = battle ended via tactic this skirmish).
       net_combat : net COMBAT casualties this skirmish (combat_lost - heal, >=0).
-      shaking,shake_bonus : base shake target params (target = shaking + fat - shake_bonus).
+      shaking,shake_bonus : base shake target params (target = shaking + FATIGUE_MORALE x fat - shake_bonus).
       unbreakable_mask : Immune Break (skips break TEST; still routs at >=ROUT_THR).
       morale_cap_mask  : Unshakable (target capped at 6; takes tests, never routs).
       steadfast_mask  : Immune Panic (skips panic entirely).
@@ -174,6 +174,9 @@ def resolve_side_morale(rng, n, roller, shake_cap,
     break_rout = exhausted & (target >= ROUT_THR)
     if steadfast_firstpass_mask is not None and break_used is not None:
         break_rout = break_rout & (~free_pass)   # the rallied first check does not rout
+    # ...and at once when this Skirmish's Fatigue token (added by the caller) takes the Morale to ROUT_THR (steps 7-8 of a Skirmish)
+    if ROUT_ON_TOKEN:
+        break_rout = break_rout | (exhausted & (_morale_target(shaking, np.asarray(fat) + 1, shake_bonus, zealot_mask, morale_cap_mask) >= ROUT_THR))
     routs = active & (break_rout | panic_rout) & (size > 0) & (~ending)
     rout_loss = np.where(routs, size, 0)
     cas_rout_total = cas_rout_total + rout_loss

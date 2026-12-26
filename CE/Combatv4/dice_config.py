@@ -74,12 +74,26 @@ def _knob(name, default):
     
 # ── Core dice settings ───────────────────────────────────────────────────────
 FACES           = _knob("FACES", 10)                    # die size for every combat roll
-FOCUSED_THR     = _knob("FOCUSED_THR", FACES)           # Focused fires on this natural result or higher
 ROUT_THR        = _knob("ROUT_THR", FACES + 1)          # modified Morale target >= this Routs
+_TIER_GEAR      = os.environ.get("RENOWN_GAME") == "boardgame" or os.environ.get("RENOWN_SHORT_PATHS", "0") == "1" and os.environ.get("RENOWN_TIER_GEAR", "0") == "1"   # the board game version (data: TIER_GEAR)
+FOCUSED_THR     = _knob("FOCUSED_THR", 8 if _TIER_GEAR else FACES)     # Focused fires on this natural result or higher (Dec 24 2026, designer: 8+ for every trigger in the board game version)
+DEADLY_THR      = _knob("DEADLY_THR", 8 if _TIER_GEAR else FOCUSED_THR)      # Deadly triggers on this natural result or higher (Dec 23 2026, designer: 8+ in the board game version)
+CLEAVE_THR      = _knob("CLEAVE_THR", 8 if _TIER_GEAR else FOCUSED_THR)      # Cleave: the same (a weapon with both uses the lower one)
+RIPOSTE_THR     = _knob("RIPOSTE_THR", FOCUSED_THR)     # a Parry of this natural result or higher Ripostes
+POISON_THR      = _knob("POISON_THR", FOCUSED_THR)      # Poison: a Save of this natural result or higher fails, and only this Heals the wound
+DEADLY_PARRY_THR = _knob("DEADLY_PARRY_THR", FOCUSED_THR)   # the best a Parry against a Deadly Strike can be
+DEADLY_PARRY_MOD = _knob("DEADLY_PARRY_MOD", 1 if _TIER_GEAR else 0)   # Dec 24 2026 (designer), board game version: a Deadly Strike's Parry is this much worse, instead of the limit above (0 = that limit)
+DEADLY_HEAL_MOD  = _knob("DEADLY_HEAL_MOD", 1 if _TIER_GEAR else 0)    # the same ruling: a Deadly Strike can be Healed, at this much worse (0 = never)
+SHIELDED_VALUE  = _knob("SHIELDED_VALUE", 2 if _TIER_GEAR else 1)            # what plain "Shielded" takes off the attacker's Strike roll (Dec 23 2026, designer: the board game version has one value, 2)
 CAP_THR         = _knob("CAP_THR", FACES)               # worst printable target (the "6+" ceiling on d6)
 AUTO_PASS_FLOOR = _knob("AUTO_PASS_FLOOR", 2)           # target below this auto-passes; None deletes the rule
 FATIGUE_STRIKE  = _knob("FATIGUE_STRIKE", 2)            # per-token Strike penalty (magnitude)
 FATIGUE_MORALE  = _knob("FATIGUE_MORALE", 2)            # per-token Morale penalty (magnitude)
+
+
+def proc_thr(tags):
+    """The natural Strike result a weapon's Deadly / Cleave triggers on, before any "Crit +N"."""
+    return min([FOCUSED_THR] + ([DEADLY_THR] if "Deadly" in tags else []) + ([CLEAVE_THR] if "Cleave" in tags else []))
 
 
 # ── Derived helpers ──────────────────────────────────────────────────────────
@@ -113,12 +127,15 @@ def _env_str(name, default):
 # Tournament only: 1 = no army picks the Fall Back Tactic (a weapon limited to Fighting Formation / Fall Back,
 # e.g. the Arquebus, then always plays Fighting Formation). 0 = Fall Back allowed from the second Skirmish.
 NO_FALL_BACK = str(os.environ.get("RENOWN_NO_FALL_BACK", "1")).strip() not in ("0", "", "false", "False")
+# Rout timing (Dec 23 2026, lab brought in line with RULES Skirmish steps 7-8 and the board): a side Routs in the Skirmish whose Fatigue
+# token takes its Morale to ROUT_THR or worse. 0 = the old lab timing (it Routed at its next check, one Skirmish later).
+ROUT_ON_TOKEN = str(os.environ.get("RENOWN_ROUT_ON_TOKEN", "1")).strip() not in ("0", "false", "False")
 # Dual Wield (Nov 10 2026): a rerolled Parry can't Riposte (the rule, default 0); 1 = the old rule (a rerolled Parry can Riposte)
 DW_REROLL_RIPOSTE = str(os.environ.get("RENOWN_DW_REROLL_RIPOSTE", "0")).strip() not in ("0", "", "false", "False")
 # Florentine (Nov 19 2026 trial). "floor" = while Dual Wielding, Parry can't be worse than FOCUSED_THR-1 (9+ on d10),
 # Deadly Strikes included, and the Army has Riposte +1; no reroll. "reroll" = the Nov 10 rule (a failed Parry is rerolled once).
 FLORENTINE_MODE = _env_str("RENOWN_FLORENTINE", "floor").lower()
-DW_PARRY_FLOOR = FOCUSED_THR - 1 if FLORENTINE_MODE == "floor" else 0   # 0 = reroll rule
+DW_PARRY_FLOOR = _knob("DW_PARRY_FLOOR", 8 if _TIER_GEAR else FOCUSED_THR - 1) if FLORENTINE_MODE == "floor" else 0   # 0 = reroll rule
 # Initiative rules (defaults from the data: INIT_CAP_BEFORE_PENALTIES / INIT_FLOOR; env overrides for tests).
 #   INIT_CAP_FIRST 1 = bonuses are capped at the maximum BEFORE penalties apply; 0 = sum everything, then cap.
 #   INIT_FLOOR     1 = Initiative can't go below INITIATIVE_MIN;      0 = no lower limit (Blunder is still <= INITIATIVE_MIN).
@@ -169,3 +186,19 @@ def clamp_init(total, neg, cap, np):
 DEADLY_MODE = _env_str("RENOWN_DEADLY_MODE", _RUN.get("deadly_mode", "set"))  # "set" (Version D): Deadly Strike = AP -DEADLY_AP, Parry only Focused, no Recover; "additional" = old rule
 UNSTOPPABLE_MOD    = _knob("UNSTOPPABLE_MOD", 2)         # +N to the defender's Parry target when the attacker is Unstoppable
 IMPROVED_PARRY_MOD = _knob("IMPROVED_PARRY_MOD", 1)      # -N to the defender's own Parry target with Improved Parry
+
+
+def _own_numba_cache():
+    """numba files a compiled kernel under its source file only, while the kernels have these values compiled into them: a run with other
+    values would silently reuse the old ones (Dec 24 2026: it did, for every knob read inside a kernel). So each set of values, and each
+    version of this rule, gets a cache folder of its own."""
+    import hashlib, sys
+    vals = sorted((k, v) for k, v in globals().items() if k.isupper() and isinstance(v, (int, str, bool, type(None))) and k not in ("SOURCE", "NUMBA_KEY"))
+    key = hashlib.md5(repr(vals).encode()).hexdigest()[:10]
+    root = os.environ.get("NUMBA_CACHE_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "__pycache__")
+    d = root if os.path.basename(root).startswith("nb_") else os.path.join(root, "nb_" + key)
+    if os.path.basename(d) != "nb_" + key: d = os.path.join(os.path.dirname(d), "nb_" + key)      # a child process with other values
+    os.environ["NUMBA_CACHE_DIR"] = d
+    if "numba" in sys.modules: sys.modules["numba"].config.CACHE_DIR = d
+    return key
+NUMBA_KEY = _own_numba_cache()

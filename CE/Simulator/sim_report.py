@@ -2,12 +2,15 @@
 
 Written from games.jsonl alone (streamed one game at a time), after the layout of SIM_REPORT_2026-12-07.md:
   0 Headlines (flags from quick_check's bands)   1 How games end        2 Cultures            3 Where Renown comes from
-  4 Timeline                                     5 Domains              6 Economy             7 War and Companies
+  4 Timeline                                     5 Domains              6 Economy             7 War and Forces
   8 Bandits                                      9 Edicts and voting   10 Monuments and Wonders 11 Holdings
  12 Ages and maps                               13 Diagnostics
 With --base, every comparable figure shows base -> this run, and the timeline charts draw the base run as a second line.
 Win index: each game's win is shared by its winners (1/k each) and scaled by the player count, so a fair seat scores 1.00.
 Names go through the data's display layer (Company, Sellswords, Renown, Edict). Rows the records don't support are left out.
+report.html is an interactive page (Dec 22 2026): report_pack.py packs every game and seat row of the run and its base into it, and report/core.js
++ app.js redraw every view in the browser for the games and players picked in the filter row. Only the sections in WHOLE are fixed tables.
+report.md keeps all the sections above as text. report/check_report.js <report.html> <run folder> checks the page's sums against the CSVs.
 analyse_sim.py calls write() after its CSV / parquet outputs; run this file on its own to rebuild only the report.
 """
 import sys, os, re, json, html, math, argparse, statistics as st, collections as C
@@ -65,7 +68,8 @@ def norm_ledger(k):
 
 # ---------------------------------------------------------------- one pass over a run
 def digest(run):
-    run = Path(run)
+    from report_pack import in_play, near_held, own_gold, per_craft
+    run = Path(run); per = per_craft(board_data(run))
     R = dict(name=run.name, games=0, seats=[], game=[], tl=C.defaultdict(lambda: C.defaultdict(float)), tl_n=C.Counter(),
              ledger=C.Counter(), gsrc=C.Counter(), extort_pp=C.Counter(), extort_bandit=C.Counter(), spawns=C.Counter(),
              battles=C.Counter(), sieges=C.Counter(), treaties=C.Counter(), env=C.defaultdict(C.Counter), env_act=C.defaultdict(C.Counter),
@@ -147,11 +151,13 @@ def digest(run):
                 src = re.sub(r"^(Passed|Endorsed) ", "", re.sub(r"^Pillage of .*", "Pillage", str(src)))
                 if frm == "camp" or to == "camp": R["extort_bandit"][(("from camps" if frm == "camp" else "to camps"), src)] += amt
                 elif isnum(frm) and isnum(to): R["extort_pp"][src] += amt
-            for t, pid, k, v in rec.get("ledger", []):
+            ledger, gsrc = in_play(rec)
+            for t, pid, k, v in ledger:
                 if str(k).startswith("~"): continue
                 R["ledger"][norm_ledger(str(k))] += v
-            for t, pid, sea, d in rec.get("gsrc", []):
-                for h, v in (d or {}).items(): R["gsrc"][h] += v
+            held_at = near_held(rec["turns"]) if per else {}
+            for t, pid, sea, d in gsrc:
+                for h, v in own_gold(d, sea, held_at.get((t, pid), []), per).items(): R["gsrc"][h] += v
             for t, pid, src, act, out in rec.get("envoys", []):
                 d0 = str(src).split(" ")[0]
                 if d0 in DK: R["env"][d0][out] += 1; R["env_act"][d0][act or "(none)"] += (out in ("Passed", "Endorsed"))
@@ -262,13 +268,16 @@ def digest(run):
                 for y, d in yr.items():   # the Year's Renown leader(s): did they finish top / on the winning side?
                     if pid in d and d[pid] == max(d.values()):
                         L = R["lead"][y]; L[0] += 1; L[1] += score.get(pid) == top; L[2] += won
-                for a in last.get("army") or []:   # Companies at the end: Retinue and equipment tiers
+                for a in last.get("army") or []:   # Forces at the end: Retinue and equipment tiers
                     if not (+a.get("count", 0) or 0): continue
                     R["equip"]["Retinue"][D(a.get("retinue", ""))] += 1
-                    R["equip"]["Weapon tier"][(RD.WEAPONS.get(a.get("weapon")) or {}).get("tier") or "none"] += 1
+                    # a Ranged Weapon carried with a Crude melee weapon counts as Ranged (that is what the Force fights with); otherwise the melee weapon's tier
+                    wt = (RD.WEAPONS.get(a.get("weapon")) or {}).get("tier") or "none"
+                    if a.get("ranged") in RD.RANGED and wt in ("none", "Crude"): wt = "Ranged"
+                    R["equip"]["Weapon tier"][wt] += 1; R["equip"]["Weapon"][D(a.get("ranged") if wt == "Ranged" else a.get("weapon") or "none")] += 1
                     R["equip"]["Armour tier"][(RD.ARMORS.get(a.get("armor")) or {}).get("tier") or "none"] += 1
                     R["equip"]["Shield tier"][(RD.SHIELDS.get(a.get("shield")) or {}).get("tier") or "none"] += 1
-                    R["equip"]["w:" + p["culture"]][(RD.WEAPONS.get(a.get("weapon")) or {}).get("tier") or "none"] += 1
+                    R["equip"]["w:" + p["culture"]][wt] += 1
                 R["seats"].append(S)
                 for r in rs:
                     t = r["t"]; L = R["tl"][t]; R["tl_n"][t] += 1
@@ -290,8 +299,13 @@ def digest(run):
 
 # ---------------------------------------------------------------- the data a run was played with (its board.html)
 def board_data(run):
-    f = Path(run) / "board.html"
-    if not f.exists(): return None
+    run = Path(run); f = run / "board.html"
+    if not f.exists(): f = run.parent / f"board_{run.name}.html"   # a batch run on a frozen board kept beside its folder
+    if not f.exists():   # the page the run names in its settings, as long as it hasn't been rebuilt since
+        try:
+            c = json.loads((run / "config.json").read_text(encoding="utf8")); here = Path(__file__).resolve().parent; f = next(x for x in (here / c["board"], here.parent / c["board"]) if x.exists())
+            if abs(f.stat().st_mtime * 1000 - c["boardMtime"]) > 2000: return None
+        except Exception: return None
     h = f.read_text(encoding="utf8", errors="ignore"); i = h.find("const DATA = ")
     if i < 0: return None
     try: return json.JSONDecoder().raw_decode(h, i + len("const DATA = "))[0]
@@ -476,7 +490,11 @@ def hbars(items, title, ref=None, reflab="", fx=fnum, w=560, base=None):
 
 # ---------------------------------------------------------------- the report
 def write(run, base=None, out=None):
-    run = Path(run); A = digest(run); B = digest(Path(base)) if base else None
+    run = Path(run)
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(2) as ex:   # each run is read twice (digest for report.md, rows for the page): side by side
+        pk = [ex.submit(packed, str(r)) if r else None for r in (run, base)]
+        A = digest(run); B = digest(Path(base)) if base else None; blobs = [x.result() if x else "" for x in pk]
     S, G = A["seats"], A["game"]; ns, ng = len(S), len(G)
     if not ng: print("no games in", run); return
     doc = Doc(); md = doc.md
@@ -590,7 +608,7 @@ def write(run, base=None, out=None):
                      fpct(pct(sum(s["treasury"] < 0 for s in v), len(v))), mean(s["po"] for s in v), mean(s["companies"] for s in v),
                      mean(len(s["mons_end"]) for s in v), fpct(100 * mean(s["atwar"] for s in v)), esc(STANCE.get(c, "")), esc(v[0]["archetype"])])
     body = table([("Culture", "l"), ("Seats", "r"), ("Win index", "r"), ("Top seat", "r"), ("Renown", "r"), ("End Treasury", "r"), ("In debt", "r"),
-                  ("Public Order", "r"), ("Companies", "r"), ("Monuments", "r"), ("At War", "r"), ("Bandits", "l"), ("Archetype", "l")], rows, md=md)
+                  ("Public Order", "r"), ("Forces", "r"), ("Monuments", "r"), ("At War", "r"), ("Bandits", "l"), ("Archetype", "l")], rows, md=md)
     body += hbars(sorted(wis.items(), key=lambda x: -x[1]), "Win index by culture (1.00 = fair share)", ref=1.0, reflab="fair",
                   base={c: wi(v) for c, v in bcult.items()} if B else None)
     if len(pcs) > 1:
@@ -647,7 +665,7 @@ def write(run, base=None, out=None):
     if rk:
         body += "<p>Top seats' Renown rank at the end of Year 5: " + ", ".join(f"{k}{'st' if k == 1 else 'nd' if k == 2 else 'rd' if k == 3 else 'th'} {pct(v, sum(rk.values())):.0f}%" for k, v in sorted(rk.items())) + ".</p>"
     met = [("Renown", "renown"), ("Holdings", "holdings"), ("Settlements", "settlements"), ("Monuments", None), ("End Treasury", "treasury"),
-           ("Public Order (mean)", "po"), ("Companies (mean)", "companies"), ("At War (share of turns)", "atwar"), ("Influence on Oppose", "oppose")]
+           ("Public Order (mean)", "po"), ("Forces (mean)", "companies"), ("At War (share of turns)", "atwar"), ("Influence on Oppose", "oppose")]
     win = [s for s in S if s["win_index"] > 0]; lose = [s for s in S if s["win_index"] == 0]
     rows = []
     for lab, k in met:
@@ -660,7 +678,7 @@ def write(run, base=None, out=None):
     # ---- 4 timeline
     eras = sorted(A["era_start"].items(), key=lambda x: x[1]); vl = [(t, e) for e, t in eras if t > 1]
     cols = [("Turn", "r")] + ([("Year", "r")] if years else []) + [("Era", "l"), ("Renown", "r"), ("Holdings", "r"), ("Settlements", "r"), ("Treasury", "r"),
-            ("Public Order", "r"), ("In debt", "r"), ("Companies", "r"), ("Monuments", "r"), ("At War", "r"), ("In an Alliance", "r"), ("Camps on the map", "r"), ("Seats left", "r")]
+            ("Public Order", "r"), ("In debt", "r"), ("Forces", "r"), ("Monuments", "r"), ("At War", "r"), ("In an Alliance", "r"), ("Camps on the map", "r"), ("Seats left", "r")]
     rows = []
     for t in [1] + [m for m in marks]:
         if not tn[t]: continue
@@ -674,7 +692,7 @@ def write(run, base=None, out=None):
     grid = []
     for k, ttl, fy, f in (("renown", "Renown per seat", fnum, lambda v: v), ("treasury", "Treasury per seat", fnum, lambda v: v),
                           ("debt", "Seats in debt (%)", lambda v: f"{v:.0f}%", lambda v: 100 * v), ("holdings", "Holdings per seat", fnum, lambda v: v),
-                          ("companies", "Companies per seat", fnum, lambda v: v), ("po", "Public Order", fnum, lambda v: v),
+                          ("companies", "Forces per seat", fnum, lambda v: v), ("po", "Public Order", fnum, lambda v: v),
                           ("allied", "Seats in an Alliance (%)", lambda v: f"{v:.0f}%", lambda v: 100 * v), ("atwar", "Seats At War (%)", lambda v: f"{v:.0f}%", lambda v: 100 * v)):
         sr = [("this run", ser(A, k, f), 1)] + ([("base", ser(B, k, f), 2)] if B else [])
         grid.append(line_chart(sr, ttl, vlines=vl, fy=fy))
@@ -746,7 +764,7 @@ def write(run, base=None, out=None):
     rows.append(["Attacker wins (player battles)", fpct(pct(bt["player_att_won"], bt["player"]))])
     tr = A["treaties"]; rows.append(["Treaties signed", ", ".join(f"{esc(D(k))} {v/ng:.2f}" for k, v in tr.most_common())])
     if A["sieges"]: rows.append(["Sieges by outcome", ", ".join(f"{esc(k)} {v/ng:.2f}" for k, v in A["sieges"].most_common())])
-    rows.append(["Companies per player-turn", (cmp(mean(s["companies"] for s in S), bval(lambda b: mean(s["companies"] for s in b["seats"]))), 0)])
+    rows.append(["Forces per player-turn", (cmp(mean(s["companies"] for s in S), bval(lambda b: mean(s["companies"] for s in b["seats"]))), 0)])
     rows.append(["Supply per player-turn", (cmp(mean(s["supply"] for s in S), bval(lambda b: mean(s["supply"] for s in b["seats"]))), 0)])
     body = table([("Per game", "l"), ("Value", "r")], rows, sort=False, md=md)
     mg = C.defaultdict(list)
@@ -755,22 +773,24 @@ def write(run, base=None, out=None):
     body += "<h3>By map</h3>" + table([("Map", "l"), ("Games", "r"), ("Renown per seat", "r"), ("Last Alliance Standing", "r"), ("Player battles", "r"), ("Bandit battles", "r"), ("Wars", "r")], rows, md=md)
     eq = A["equip"]
     if eq:
-        tiers = ["none", "Crude", "Cast", "Wrought", "Forged", "Crafted"]
+        tiers = ["none", "Crude", "Cast", "Wrought", "Forged", "Crafted", "Ranged"]; th = lambda x: "Ranged Weapon" if x == "Ranged" else esc(getattr(RD, "display_tier", D)(x)) if x != "none" else x
         rows = []
         for k in ("Weapon tier", "Armour tier", "Shield tier"):
             t_ = sum(eq[k].values()) or 1
             rows.append([k] + [fpct(pct(eq[k].get(x, 0), t_)) for x in tiers])
-        body += "<h3>Companies at the end: equipment tiers</h3>" + table([("", "l")] + [(x, "r") for x in tiers], rows, sort=False, md=md)
+        body += "<h3>Forces at the end: equipment tiers</h3>" + table([("", "l")] + [(th(x), "r") for x in tiers], rows, sort=False, md=md)
+        t_ = sum(eq["Weapon"].values()) or 1
+        body += "<p>Weapons: " + ", ".join(f"{esc(k)} {pct(v, t_):.0f}%" for k, v in eq["Weapon"].most_common()) + ".</p>"
         t_ = sum(eq["Retinue"].values()) or 1
         body += "<p>Retinues: " + ", ".join(f"{esc(k)} {pct(v, t_):.0f}%" for k, v in eq["Retinue"].most_common()) + ".</p>"
         rows = []
         for c in sorted(cult, key=lambda c: -wis[c]):
             w_ = eq.get("w:" + c) or C.Counter(); t_ = sum(w_.values())
             if t_: rows.append([esc(c), t_ / max(1, len(cult[c]))] + [fpct(pct(w_.get(x, 0), t_)) for x in tiers])
-        body += "<h3>Weapon tier by culture</h3>" + table([("Culture", "l"), ("Companies per seat at end", "r")] + [(x, "r") for x in tiers], rows, md=md)
-    doc.section("war", "7. War and Companies", body)
+        body += "<h3>Weapon tier by culture</h3>" + table([("Culture", "l"), ("Forces per seat at end", "r")] + [(th(x), "r") for x in tiers], rows, md=md)
+    doc.section("war", "7. War and Forces", body)
 
-    # ---- 7b the Decline, by temperament (AI_TEMPERAMENT war 3+ keeps its Companies)
+    # ---- 7b the Decline, by temperament (AI_TEMPERAMENT war 3+ keeps its Forces)
     rows = []
     for lab, grp in (("Aggressive (war 3+)", [s for s in S if s["aggr"]]), ("Others", [s for s in S if not s["aggr"]])):
         g2 = [s for s in grp if s["comp_pre"] is not None]
@@ -784,9 +804,37 @@ def write(run, base=None, out=None):
                      (cmp(f(g2, "dec_bat"), f(bg, "dec_bat") if bg else None), 0), fpct(100 * f(g2, "dec_war")),
                      fpct(pct(sum(s["treasury"] < 0 for s in g2), len(g2))), div_cell(wi(g2), 1.0, 0.8)])
     if rows:
-        body = table([("Seats", "l"), ("n", "r"), ("Companies before Collapse", "r"), ("At the end", "r"), ("Player battles in the Decline", "r"),
+        body = table([("Seats", "l"), ("n", "r"), ("Forces before Collapse", "r"), ("At the end", "r"), ("Player battles in the Decline", "r"),
                       ("At War in the Decline", "r"), ("In debt at end", "r"), ("Win index", "r")], rows, sort=False, md=md)
-        doc.section("decline", "7b. The Decline", body, "From the Collapse Era to the end. Aggressive = AI_TEMPERAMENT war 3 or more (they keep their Companies; others thin to one unless threatened).")
+        doc.section("decline", "7b. The Decline", body, "From the Collapse Era to the end. Aggressive = AI_TEMPERAMENT war 3 or more (they keep their Forces; others thin to one unless threatened).")
+
+    # ---- 7c wars and conquest (Dec 21 2026: war_report.py — the war gates, target response and conquest payoff, base -> this run)
+    try:
+        import war_report as WR
+        pro = {c for c, v in (getattr(RD, "CULTURES", {}) or {}).items() if "Prowess" in ((v or {}).get("domains") or [])}
+        wa = WR.digest(run, pro); wb = WR.digest(Path(base), pro) if base else None
+        if wa and wa["W"]:
+            fx = lambda v, k: fpct(v) if k == "pct" else fnum(v)
+            rb = dict((n, v) for n, v, _ in WR.rows(wb)) if wb else {}
+            body = table([("Measure", "l"), ("Value", "r")], [[esc(n), (cmp(v, rb.get(n), lambda x, k=k: fx(x, k)), v)] for n, v, k in WR.rows(wa)], sort=False, md=md)
+            ba, bb = WR.bands(wa), (WR.bands(wb) if wb else None)
+            for key, lab in (("year", "Year declared"), ("lead", "Attacker's Retinue lead at declaration"), ("bthreat", "Attacker's home Bandit threat at declaration")):
+                old = {l: (n, c) for l, n, c in bb[key]} if bb else {}
+                body += f"<h3>Wars ending in a Capture, by {esc(lab.lower())}</h3>" + table(
+                    [(lab, "l"), ("Wars", "r"), ("Capture", "r")],
+                    [[esc(l), (cmp(n, old.get(l, (None,))[0]), n), (cmp(c, old.get(l, (None, None))[1], fpct), c)] for l, n, c in ba[key]], sort=False, md=md)
+            ga, gb = WR.seat_groups(wa), ({l: (n, w) for l, n, w in WR.seat_groups(wb)} if wb else {})
+            body += "<h3>Win index by conquest</h3>" + table([("Seats", "l"), ("n", "r"), ("Win index", "r")],
+                [[esc(l), (cmp(n, gb.get(l, (None,))[0]), n), div_cell(w, 1.0, 0.8, cmp(w, gb.get(l, (None, None))[1]))] for l, n, w in ga], sort=False, md=md)
+            fa, fb = wa["foot"], (wb["foot"] if wb else C.Counter())
+            if fa or fb:
+                body += "<h3>Outmatched at war: what the AI lifted (per game)</h3>" + table([("Lift", "l"), ("Per game", "r")],
+                    [[esc(k), (cmp(fa[k] / wa["games"], (fb[k] / wb["games"]) if wb else None), fa[k])] for k in sorted(set(fa) | set(fb), key=lambda k: -fa[k])], sort=False, md=md)
+            doc.section("wars", "7c. Wars and conquest", body,
+                        "Per war: attacker a declares on b. Capture = a captures one of b's Settlements within 16 turns. Target response over the next 8 turns. "
+                        "Lead = a's live Retinues minus b's. Win index: 1.00 = fair share of wins.")
+    except Exception as e:
+        print("7c wars section skipped:", e)
 
     # ---- 8 bandits
     sp = A["spawns"]
@@ -880,6 +928,30 @@ def write(run, base=None, out=None):
         rows.append([esc(D(m)), esc(RD.display_text(str(RD.NODES[m].get("unlock", "")))), fpct(pct(A["mon_games"][m], ng)), fnum(med(A["mon_turns"][m]), 0) if A["mon_turns"][m] else "—",
                      fpct(pct(len(hs), ns)), div_cell(wi(hs), 1.0, 0.8) if len(hs) >= 10 else "—", esc(", ".join(c for c, _ in A["mon_builders"][m].most_common(2)))])
     body += "<h3>Each Monument</h3>" + table([("Monument", "l"), ("Unlock", "l"), ("Built in games", "r"), ("Median turn", "r"), ("Held at end (seats)", "r"), ("Holders' win index", "r"), ("Main builders", "l")], rows, md=md)
+    # Dec 20 2026 (designer): Monuments by win index and culture density
+    #   same-culture lift: holders' win index minus non-holders' of the same culture, averaged over holders (takes out culture strength)
+    #   spread: effective number of cultures (inverse Simpson on each culture's holding rate per seat; 1 = one culture, max = all cultures)
+    #   listed: share of holders whose culture lists the Monument (CULTURES[c]["monuments"])
+    lists = {c: set((v or {}).get("monuments", [])) for c, v in (getattr(RD, "CULTURES", {}) or {}).items()}
+    rows = []
+    for m in (m for m in MONS if not RD.NODES[m].get("deprecated")):
+        hs = [s for s in S if m in s["mons_end"]]
+        if not hs: continue
+        lift = []
+        for s_ in hs:
+            rest = [x["win_index"] for x in cult[s_["culture"]] if m not in x["mons_end"]]
+            if rest: lift.append(s_["win_index"] - mean(rest))
+        rate = {c: sum(1 for x in hs if x["culture"] == c) / len(v) for c, v in cult.items() if v}
+        tot = sum(rate.values()); eff = 1 / sum((r / tot) ** 2 for r in rate.values() if r) if tot else 0
+        top = sorted(((c, r) for c, r in rate.items() if r), key=lambda x: -x[1])[:3]
+        lis = sorted(c for c, L in lists.items() if m in L)
+        rows.append([esc(D(m)), len(hs), fpct(pct(len(hs), ns)), div_cell(wi(hs), 1.0, 0.8) if len(hs) >= 10 else "—",
+                     div_cell(mean(lift), 0.0, 0.5, f"{mean(lift):+.2f}") if len(lift) >= 10 else "—", f"{eff:.1f}",
+                     " · ".join(f"{esc(c)} {100 * r:.0f}%" for c, r in top), fpct(pct(sum(1 for x in hs if x["culture"] in lis), len(hs))) if lis else "—", esc(", ".join(lis)) or "—"])
+    rows.sort(key=lambda r: -(r[4][1] if isinstance(r[4], tuple) else -1e9))
+    body += ("<h3>Monuments by win index and culture spread</h3>" + table([("Monument", "l"), ("Held", "r"), ("Seats", "r"), ("Holders' win index", "r"), ("Same-culture lift", "r"),
+             ("Cultures (effective)", "r"), ("Top cultures: share of their seats holding it", "l"), ("Held by a listing culture", "r"), ("Listed by", "l")], rows, md=md)
+             + f"<p class=note>Same-culture lift: holders' win index less non-holders' of the same culture. Cultures (effective): how many cultures build it, weighted by how often (1 = one culture, {len(cult)} = all evenly).</p>")
     rows = []
     for c in sorted(cult, key=lambda c: -wis[c]):
         v = cult[c]; cnt = C.Counter(m for s in v for m in s["mons_end"])
@@ -1007,75 +1079,44 @@ def write(run, base=None, out=None):
     sub = (f"{ng} games · players {', '.join(map(str, pcs))} · {len(maps)} map(s) · up to {turns} turns"
            + (f" ({turns // 4} Years)" if years else "") + f" · {sum(g['ms'] for g in G)/1000:,.0f}s of simulation")
     if B: sub += f" · base: <b>{esc(B['name'])}</b> ({len(bG)} games), shown as <span class=base>base</span> → this run"
-    nav = "".join(f'<a href="#{sid}">{esc(t)}</a>' for sid, t, _ in doc.secs)
-    endl = ""
-    ed = run / "endscreens"
+    ed = run / "endscreens"; endl = ""
     if ed.exists():
         fs = sorted(ed.glob("game_*.html"))[:20]
-        if fs: endl = '<p class=note>End screens: ' + " ".join(f'<a href="endscreens/{f_.name}">{f_.stem.replace("game_", "")}</a>' for f_ in fs) + "</p>"
-    page = f"""<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Renown sim — {esc(run.name)}</title><style>{CSS}</style></head><body><div class=viz-root>
-<nav><div class=brand>Renown sim</div>{nav}</nav><main><header><h1>{esc(run.name)}</h1><p class=sub>{sub}</p>{endl}</header>
-{''.join(s for _, _, s in doc.secs)}</main></div><div id=tip></div><script>{JS}</script></body></html>"""
-    dh = getattr(RD, "display_html", None)
+        if fs: endl = '<p class=sub>End screens: ' + " ".join(f'<a href="endscreens/{f_.name}">{f_.stem.replace("game_", "")}</a>' for f_ in fs) + "</p>"
+    dh = getattr(RD, "display_html", None) or (lambda x: x)
+    static = re.sub(r"(<h2>)\d+[a-z]?\. ", r"\1", dh("".join(b_ for sid, _, b_ in doc.secs if sid in WHOLE)))
     out = Path(out) if out else run / "report.html"
-    out.write_text(dh(page) if dh else page, encoding="utf8")
+    out.write_text(interactive(run, blobs, dh(sub), endl, static, vl), encoding="utf8")
     mdtxt = f"# Simulator run {run.name}\n\n{re.sub(r'<[^>]+>', '', sub)}\n\n" + "\n".join(md)
     (out.parent / "report.md").write_text(getattr(RD, "display_md", lambda x: x)(mdtxt), encoding="utf8")
     print(f"report: {out}")
     return out
 
-CSS = """
-.viz-root{color-scheme:light;--plane:#f9f9f9;--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.10);
---s1:#257de0;--s2:#f47230;--mid:#efefef;--warn:#fbb315;--warnink:#0b0b0b}
-@media (prefers-color-scheme:dark){.viz-root{color-scheme:dark;--plane:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;
---ring:rgba(255,255,255,.10);--s1:#338ced;--s2:#e76624;--mid:#383838}}
-*{box-sizing:border-box}body{margin:0;background:var(--plane)}
-.viz-root{display:flex;min-height:100vh;background:var(--plane);color:var(--ink);font:14px/1.5 system-ui,"Segoe UI",sans-serif}
-nav{position:sticky;top:0;align-self:flex-start;height:100vh;overflow:auto;width:210px;flex:none;padding:18px 10px;border-right:1px solid var(--ring)}
-nav .brand{font-weight:700;margin:0 8px 12px}nav a{display:block;padding:5px 8px;border-radius:6px;color:var(--ink2);text-decoration:none;font-size:13px}
-nav a:hover{background:var(--surface);color:var(--ink)}
-main{flex:1;min-width:0;padding:22px 32px 80px;max-width:1260px}header h1{margin:0;font-size:24px}.sub{color:var(--ink2);margin:4px 0 0}
-section{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:16px 20px;margin:18px 0}
-h2{font-size:18px;margin:0 0 6px}h3{font-size:14px;margin:18px 0 6px}.note{color:var(--ink2);font-size:12.5px;margin:2px 0 10px}
-.base{color:var(--ink2)}.sub{color:var(--ink2)}span.sub{font-size:11.5px}
-ul.heads{margin:6px 0;padding-left:18px}ul.heads li{margin:5px 0}ul.heads li.flag{list-style:none;margin-left:-18px}
-.st{display:inline-block;background:var(--warn);color:var(--warnink);font-size:11px;font-weight:600;border-radius:4px;padding:0 6px;margin-right:4px}
-.tw{overflow-x:auto}table.t{border-collapse:collapse;font-size:12.5px;margin:4px 0 8px;font-variant-numeric:tabular-nums}
-table.t th,table.t td{padding:4px 9px;border-bottom:1px solid var(--grid);white-space:nowrap}table.t td.l{white-space:normal;max-width:520px}
-table.t th{color:var(--ink2);font-weight:600;font-size:12px;text-align:right;position:sticky;top:0;background:var(--surface)}
-table.t .l{text-align:left}table.t .r{text-align:right}table.sortable th{cursor:pointer}table.sortable th:hover{color:var(--ink)}
-table.small{font-size:11.5px}
-.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:18px}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:6px 18px;margin-top:10px}
-figure.fig{margin:8px 0}svg.chart{width:100%;max-width:640px;height:auto;display:block}
-.ct{font-size:12px;font-weight:600;fill:var(--ink)}.tk{font-size:10px;fill:var(--ink2)}.bl{font-size:11px;fill:var(--ink)}.bv{font-size:10.5px;fill:var(--ink2)}
-.grid{stroke:var(--grid);stroke-width:1}.axis{stroke:var(--axis);stroke-width:1}.base0{stroke:var(--axis);stroke-dasharray:3 3}
-.vl{stroke:var(--axis);stroke-dasharray:2 3}.vlt{font-size:9.5px;fill:var(--ink2)}.el{font-size:10px;fill:var(--ink2)}
-.ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.ln.s1{stroke:var(--s1)}.ln.s2{stroke:var(--s2);stroke-dasharray:5 3}
-.bar.s1{fill:var(--s1)}.btick{stroke:var(--s2);stroke-width:2.5}.ref{stroke:var(--ink2);stroke-dasharray:3 3}
-.hit{fill:transparent}.cross{stroke:var(--ink2);stroke-width:1;opacity:0;pointer-events:none}
-.legend{display:flex;gap:14px;font-size:11.5px;color:var(--ink2);margin:2px 0}.lg{display:inline-flex;align-items:center;gap:5px}
-.sw{display:inline-block;width:14px;height:3px;border-radius:2px}.sw.s1{background:var(--s1)}.sw.s2{background:var(--s2)}.sw.tickk{width:3px;height:12px;background:var(--s2)}
-#tip{position:fixed;pointer-events:none;display:none;white-space:pre;background:var(--surface,#fff);color:var(--ink,#191919);border:1px solid rgba(0,0,0,.15);
-border-radius:6px;padding:6px 9px;font:12px/1.4 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.15);z-index:9}
-@media (prefers-color-scheme:dark){#tip{background:#191919;color:#efefef;border-color:#474747}}
-@media (max-width:900px){nav{display:none}main{padding:14px}}
-"""
-JS = r"""
-const tip=document.getElementById('tip');
-document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');
-  document.querySelectorAll('.cross').forEach(c=>c.style.opacity=0);
-  if(!t){tip.style.display='none';return;}
-  tip.textContent=t.getAttribute('data-tip');tip.style.display='block';
-  const x=Math.min(innerWidth-tip.offsetWidth-8,e.clientX+14),y=Math.min(innerHeight-tip.offsetHeight-8,e.clientY+14);tip.style.left=x+'px';tip.style.top=y+'px';
-  const cx=t.getAttribute('data-cx');if(cx){const c=t.ownerSVGElement&&t.ownerSVGElement.querySelector('.cross');if(c){c.setAttribute('x1',cx);c.setAttribute('x2',cx);c.style.opacity=.6;}}});
-document.querySelectorAll('table.sortable').forEach(tb=>{tb.querySelectorAll('th').forEach((th,i)=>th.addEventListener('click',()=>{
-  const rows=[...tb.tBodies[0].rows],asc=th.dataset.s!=='a';tb.querySelectorAll('th').forEach(h=>delete h.dataset.s);th.dataset.s=asc?'a':'d';
-  const v=r=>{const c=r.cells[i];if(!c)return '';const s=c.dataset.v;const n=parseFloat(s);return isNaN(n)?(s||c.textContent):n;};
-  rows.sort((a,b)=>{const x=v(a),y=v(b);return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y)))*(asc?1:-1);});
-  rows.forEach(r=>tb.tBodies[0].appendChild(r));}));});
-"""
+# ---------------------------------------------------------------- the interactive page: Simulator/report/{core,app}.js + app.css over the packed rows
+WHOLE = ("changed", "decline", "wars", "bandits", "infra", "diagnostics")   # sections without a live version: shown on "Whole-run tables"
+
+def packed(r):
+    """a run's rows (report_pack) as gzip + base64"""
+    import base64, gzip, report_pack
+    bd = board_data(r) or {}   # the Monuments of the board this run was played on: a base run can hold ones this build has cut
+    p = report_pack.pack(r, D, norm_ledger, MONS | {k for k, v in (bd.get("records") or {}).items() if v.get("monument")}, per=report_pack.per_craft(bd))
+    return base64.b64encode(gzip.compress(json.dumps(p, separators=(",", ":")).encode("utf8"), 9)).decode()
+
+def interactive(run, blobs, sub, endl, static, eras):
+    """report.html: every game and seat row gzipped into the page, so the filter row can recompute each view in the browser"""
+    live = lambda k: not RD.NODES[k].get("deprecated")
+    T = {t: D(t) for t in ("Army", "Armies", "Supply")}; T.update(Edict=D("Envoy"), Edicts=D("Envoys"))
+    meta = dict(sub=sub + endl, terms=T, eras=[[t, D(e)] for t, e in eras], mons=sorted(D(k) for k in MONS if live(k)),
+                holds=sorted(D(k) for k in RD.NODES if k not in MONS and live(k)), unlock={D(k): D(unlock_dom(k)) for k in MONS})
+    src = lambda f: (HERE / "report" / f).read_text(encoding="utf8")
+    js = lambda o: json.dumps(o, ensure_ascii=False).replace("</", "<\\/")
+    return f"""<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Renown sim — {esc(run.name)}</title><style>{src("app.css")}</style></head><body><div class=viz-root>
+<div id=bar></div><div class=body><nav id=nav></nav><main><header><h1>{esc(run.name)}</h1><p class=sub id=sub></p></header><div id=view><p>Loading…</p></div></main></div><div id=tip></div></div>
+<template id=static>{static}</template>
+<script type="application/octet-stream" id=pack-run>{blobs[0]}</script><script type="application/octet-stream" id=pack-base>{blobs[1]}</script>
+<script>window.META={js(meta)};</script><script>{src("core.js")}
+{src("app.js")}</script></body></html>"""
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("run"); ap.add_argument("--base"); ap.add_argument("--out"); a = ap.parse_args()

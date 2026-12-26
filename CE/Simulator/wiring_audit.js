@@ -40,9 +40,13 @@ const hitText = m => typeof m === "string" ? m : Array.isArray(m) ? m[0] : (m &&
 const overlap = (a, b) => { const P = s => norm(s).toLowerCase().replace(/[,:;.]/g, ""); a = P(a); b = P(b); return !!a && !!b && (a.includes(b) || b.includes(a)); };
 const words = s => new Set(norm(s).toLowerCase().split(/[^a-z']+/).filter(x => x.length >= 5 && !/^(gains?|armies|army|your|their|retinues?)$/.test(x)));
 const rows = [];
-function check(kind, name, clause, atom, fxMap, armyToks, fxList) {
+// clauses that finish a sentence a registry pattern or parsed effect already covers, or a keyword the board reads by its glossary text
+// ([clause, the registry key / parsed effect the piece must have]); each is played out in wire_test.js
+const CONT = [[/^(?:gain )?Sea Lanes$/, "shipyard"], [/^(?:gain )?Corsair Fleet$/, "sail_water"], [/^it Fails instead$/, "fx:condFail"], [/^Extorts from a Black Market don't trigger Black Market$/, "black_market"],
+  [/^Its player declares the action and target now$|^must perform them if it passes$/, "whisper_declare"]];
+function check(kind, name, clause, atom, fxMap, armyToks, fxList, pack) {
   const c = norm(clause); if (!c) return;
-  const why = [], aiOnly = [];
+  const why = pack ? ["gear package"] : [], aiOnly = [];
   // the piece's parsed Envoy / Domain effects (innate_fx / mastery_fx / fx: fxOf(p, k) in the rules code)
   for (const f of fxList || []) if (f && f.t && overlap(f.t, c)) { (KEYS.has(f.k) ? why : aiOnly).push("fx:" + f.k); break; }
   if (atom && atom.cat && CATS.has(atom.cat) && atom.cat !== "other" && (atom.flat || atom.season || atom.scale)) why.push("atom:" + atom.cat);
@@ -50,20 +54,27 @@ function check(kind, name, clause, atom, fxMap, armyToks, fxList) {
     if (k.startsWith("_") && !SPECIAL.has(k)) continue;
     for (const m of fxMap[k]) if (overlap(hitText(m), c)) { (k.startsWith("_") || KEYS.has(k) ? why : aiOnly).push("registry:" + k); break; }
   }
+  const gw = [[/^(?:Pierce \+|AP [-\u2212])\d+$/, /^AP -/], [/^Ranger$/, /^dual-equip$/]].find(g => g[0].test(c));   // gear words (RENOWN_TIER_GEAR=1) and the token each becomes
+  if (gw && armyToks) { const t = armyToks.find(x => gw[1].test(x)); if (t) why.push("combat:" + t); }
   if (armyToks && armyToks.length) { const W = words(c); const t = armyToks.find(x => [...words(x)].some(y => W.has(y)));
     if (t) why.push("combat:" + t); else if (!why.length && COMBAT.test(c)) why.push("combat (piece has tokens: " + armyToks.slice(0, 3).join(" / ") + ")"); }
+  if (!why.length) for (const [re, k] of CONT) if (re.test(c) && (k.startsWith("fx:") ? (fxList || []).some(f => f.k === k.slice(3)) : (fxMap || {})[k])) { why.push("continues " + k); break; }
+  if (!why.length && /^May gain one Sovereign Domain effect/.test(c) && jsFiles.some(f => !AI_FILE(f) && /DO\.studiumChoose=/.test(fs.readFileSync(path.join(jsDir, f), "utf8")))) why.push("DO.studiumChoose");
   let js = [];
   if (!why.length) js = REGS.filter(r => r.re.test(c)).sort((a, b) => b.lit - a.lit).slice(0, 2);
   const status = why.length ? "wired" : js.length ? "js" : "UNWIRED";
   rows.push({ kind, name, disp: X.disp[name] || name, c, status, why: why.join(", "), ai: aiOnly.join(", "), js: js.map(r => "`/" + r.src.slice(0, 70) + "/` " + r.at).join(" · ") });
 }
+// gear packages (RENOWN_SHORT_PATHS=1): read by simple_gear_spec into DATA.simpleGear.nodes, not by an atom or a pattern
+const PACK = JSON.parse(vm.runInContext(`JSON.stringify((DATA.simpleGear||{}).packages?DATA.simpleGear.nodes:{})`, w.ctx || w.context || w));
+const PACK_RE = /^(?:[A-Z][A-Za-z' ]*\((?:\d+|\d+\)|\d+, ?\d+\)|Save \d+\)|Pierce \+\d+\)|Initiative [+-]\d+\)|optional: Shielded \d+(?:, Initiative -\d+\))?)|\d+\)|Initiative -\d+\)|Save \+\d+|(?:gain )?Shielded \d+|Pierce \+\d+|Ward \d+)$/;
 const clauses = t => norm(t).split(/;\s*|\.\s+(?=[A-Z])/).map(s => s.replace(/\.$/, "").trim()).filter(Boolean);
 // Holdings: innate + mastery atoms
 for (const [n, r] of Object.entries(X.rec)) {
   if (r.deprecated) continue;
   const fx = Object.assign({}, X.efx["h:" + n] || {}), fxm = Object.assign({}, X.efx["hm:" + n] || {}, X.efx["h:" + n] || {});
   const army = X.army[n] || { innate: [], mastery: [] };
-  (r.innate || []).forEach(a => check("Holding", n, a.text, a, fx, army.innate, r.innate_fx));
+  (r.innate || []).forEach(a => check("Holding", n, a.text, a, fx, army.innate, r.innate_fx, !!PACK[n] && PACK_RE.test(norm(a.text).trim())));
   (r.mastery || []).forEach(a => check("Holding (mastery)", n, a.text, a, fxm, army.mastery, r.mastery_fx));
 }
 for (const [n, r] of Object.entries(X.infra)) (r.atoms || []).forEach(a => check("Infrastructure", n, a.text, a, X.efx["i:" + n] || X.efx["h:" + n] || {}, (X.army[n] || {}).innate, r.fx));

@@ -1,0 +1,8 @@
+Wrote C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/cards\pursuit_cards.pdf  (373 cards, 42 page(s))
+Wrote C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/cards\faction_cards.pdf  (58 cards, 7 page(s))
+Wrote C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/cards\tactic_cards.pdf  (14 cards, 2 page(s))
+
+renown: 3 deck(s) -> C:\Users\Matt\OneDrive\Desktop\Game\CE\lab_out\short_outputs\cards
+  pursuits   C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/cards\pursuit_cards.pdf
+  factions   C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/cards\faction_cards.pdf
+  tactics    C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/cards\tactic_cards.pdf

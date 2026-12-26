@@ -1,6 +1,6 @@
 // ---- AI: Beacon Towers' reactive Prowess action (Dec 3 2026; at-War March trigger since the designer's rewrite) ------------------
 // "Whenever an at-War player performs a March action, you may perform a Prowess action" (marchTriggers; the older "non-allied Army
-// ends a Prowess action within your Province" wording goes through moveEndTriggers): the board
+// ends a Prowess action in your Reach" wording goes through moveEndTriggers): the board
 // only posted a note (moveEndTriggers -> BEACON_Q), so an AI holder never took it. After each Army move (and Pillage / Muster) an AI
 // seat whose Beacon Towers fired performs one Prowess action now with aiMove (defend: attack the intruder if the odds hold, else
 // position). Once per turn per seat (its choice: the "may"), and never from inside another Beacon reaction (no ping-pong).

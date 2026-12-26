@@ -1,0 +1,23 @@
+84 games · players 3,4 · 21 map(s) · 40 turns · 3 workers → ../lab_out/sim/cun_before
+  4/84 games · 0 errors · 471s elapsed · ~9420s left
+  8/84 games · 0 errors · 676s elapsed · ~6419s left
+  12/84 games · 0 errors · 1033s elapsed · ~6197s left
+  16/84 games · 0 errors · 1259s elapsed · ~5349s left
+  20/84 games · 0 errors · 1624s elapsed · ~5196s left
+  24/84 games · 0 errors · 1884s elapsed · ~4711s left
+  28/84 games · 0 errors · 2096s elapsed · ~4191s left
+  32/84 games · 0 errors · 2363s elapsed · ~3841s left
+  36/84 games · 0 errors · 2519s elapsed · ~3358s left
+  40/84 games · 0 errors · 2699s elapsed · ~2969s left
+  44/84 games · 0 errors · 2963s elapsed · ~2694s left
+  48/84 games · 0 errors · 3177s elapsed · ~2383s left
+  52/84 games · 0 errors · 3598s elapsed · ~2214s left
+  56/84 games · 0 errors · 3888s elapsed · ~1944s left
+  60/84 games · 0 errors · 4164s elapsed · ~1666s left
+  64/84 games · 0 errors · 4403s elapsed · ~1376s left
+  68/84 games · 0 errors · 4630s elapsed · ~1089s left
+  72/84 games · 0 errors · 4852s elapsed · ~809s left
+  76/84 games · 0 errors · 5150s elapsed · ~542s left
+  80/84 games · 0 errors · 5328s elapsed · ~266s left
+  84/84 games · 0 errors · 5581s elapsed · ~0s left
+done: 84 games, 0 errors, 5581s → ..\lab_out\sim\cun_before\games.jsonl

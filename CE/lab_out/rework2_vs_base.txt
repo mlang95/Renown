@@ -1,0 +1,2 @@
+report: ..\lab_out\sim\dec19_era_rework2\report.html
+252 games, 756 seats -> ..\lab_out\sim\dec19_era_rework2\report.html ; 12 end screens in ..\lab_out\sim\dec19_era_rework2\endscreens

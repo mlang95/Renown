@@ -1,0 +1,22 @@
+420 games · players 2,3,4,5,6 · 21 map(s) · 40 turns · 14 workers → ../lab_out/sim/batch_dec20b
+  21/420 games · 0 errors · 193s elapsed · ~3668s left
+  42/420 games · 0 errors · 314s elapsed · ~2824s left
+  63/420 games · 0 errors · 460s elapsed · ~2608s left
+  84/420 games · 0 errors · 617s elapsed · ~2466s left
+  105/420 games · 0 errors · 911s elapsed · ~2733s left
+  126/420 games · 0 errors · 1208s elapsed · ~2818s left
+  147/420 games · 0 errors · 1442s elapsed · ~2679s left
+  168/420 games · 0 errors · 1754s elapsed · ~2630s left
+  189/420 games · 0 errors · 2222s elapsed · ~2716s left
+  210/420 games · 0 errors · 2695s elapsed · ~2695s left
+  231/420 games · 0 errors · 3156s elapsed · ~2582s left
+  252/420 games · 0 errors · 3699s elapsed · ~2466s left
+  273/420 games · 0 errors · 4535s elapsed · ~2442s left
+  294/420 games · 0 errors · 5221s elapsed · ~2237s left
+  315/420 games · 0 errors · 6010s elapsed · ~2003s left
+  336/420 games · 0 errors · 6741s elapsed · ~1685s left
+  357/420 games · 0 errors · 8153s elapsed · ~1439s left
+  378/420 games · 0 errors · 9289s elapsed · ~1032s left
+  399/420 games · 0 errors · 10524s elapsed · ~554s left
+  420/420 games · 0 errors · 11588s elapsed · ~0s left
+done: 420 games, 0 errors, 11588s → ..\lab_out\sim\batch_dec20b\games.jsonl

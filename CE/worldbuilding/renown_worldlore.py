@@ -1960,7 +1960,7 @@ FALSE_RELIGION_ENGINE = {
                            "INDULGENCES rather than coin. Their wage is credit against a debt they "
                            "never chose, issued by the people paying them, and it can only ever "
                            "offset a running deficit. You cannot save indulgences into freedom. "
-                           "Serfdom with the ledger kept in salvation — and the labour costs the "
+                           "It is serfdom with the ledger kept in salvation — and the labour costs the "
                            "church nothing, because the currency is manufactured at will. The tithe "
                            "is the retail business; the bound labour is the real one.\n"
                            "  THE ABSOLVED — local wealth (merchants, minor lords, anyone with "
@@ -2842,7 +2842,7 @@ CULTURES["Trusteki"]["profile_summary"] = (
     "Out of the Blight the Trusteki made the finest craft in the world. Every trade is an "
     "inheritance, refined by each generation & handed down the family line until no one outside it "
     "can match it. They Build Holdings that outlast their builders, Improve a whole Province at a "
-    "stroke, and Repair whatever others break. The Office of Works plans it, the Port Authority "
+    "stroke, and Repair whatever others break. The Office of Works plans it, the Customs House "
     "ships it, and their fleets carry it across the long winter to every shore. The world runs on "
     "Trusteki goods, and every court knows it. May your Craft never falter."
 )
@@ -2893,7 +2893,7 @@ CULTURES["Prezish"]["profile_summary"] = (
     "is not counting. Born where Trusteki traders met fleeing Ithiss in the Marrow Shoals, they are "
     "brokers, money-lenders, smugglers — and pirates. They will offer you a Trade Agreement; "
     "refuse, and they Intercept your Caravan instead. Their Aristocratic Court takes a cut from "
-    "both sides of every deal, and the Polish House draws every eye, which is rather the point. "
+    "both sides of every deal, and the Lapidary House draws every eye, which is rather the point. "
     "Nothing crosses the water without them knowing. Come, let's talk numbers."
 )
 CULTURES["Shassolin"]["profile_summary"] = (
@@ -2901,7 +2901,7 @@ CULTURES["Shassolin"]["profile_summary"] = (
     "end of the Strait of Sorrow. Ithiss drifting east out of the Dreadwood found them there, & the "
     "abandoned faith took on the newcomers' guile. Together they found a new prophet — the last "
     "true one, who alone may carry a message to Esselantheum. They Send Missionaries, Tithe the "
-    "converts, and keep the poor in Serfdom, paid in indulgences. Settlements that refuse them are "
+    "converts, and keep the poor on the Serf Demesne, paid in indulgences. Settlements that refuse them are "
     "Destabilized; some find their wells fouled. The Shassolin believe they hold the strings. The "
     "Prophet hears you."
 )

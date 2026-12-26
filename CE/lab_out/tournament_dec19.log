@@ -1,1 +1,48 @@
-waiting for sim Fri Dec 18 18:24:10 EST 2026
+restarted Sat, Dec 19, 2026 14:02:51
+
+1. MODULE RESOLUTION
+  [PASS] renown_data -> renown_data_d10.py  — got renown_data_d10.py
+  [PASS] vectorized_combat -> vectorized_combat_d10.py  — got vectorized_combat_d10.py
+  [PASS] combat_kernel -> combat_kernel_d10.py  — got combat_kernel_d10.py
+  [PASS] combat_morale -> combat_morale_d10.py  — got combat_morale_d10.py
+  [PASS] combat_primitives -> combat_primitives_d10.py  — got combat_primitives_d10.py
+  [PASS] renown_combat -> renown_combat_d10.py
+  [PASS] loadouts inside CE tree  — C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+  [PASS] batch_engine inside CE tree  — C:\Users\Matt\OneDrive\Desktop\Game\CE\Combatv4
+  [PASS] nothing loaded from outside CE
+
+2. DICE CONFIG  (d10 | Focused 10+ | Rout 11+ | cap 10+ | Fatigue -2/-2 | auto-pass 2 | Parry 8+ | Recover 8+ | Deadly set 10 | Unstoppable +2 | ImpParry -1 | src defaults)
+  [PASS] renown_data is the d10 build  — renown_data_d10.py v0.5.0.11
+  [PASS] renown_data.FACES matches dice_config  — 10 vs 10
+
+3. DATA VALUES  (structural — these do not hard-code your tuning)
+  [PASS] retinue thresholds within 2..FACES
+      retinues: Levy 6+/6+, Man-at-Arms 5+/5+, Marines 5+/4+, Sergeant 3+/4+, Knight Templar 4+/3+
+  [PASS] armor ladder monotonic by tier  — Cloth 10+, Gambeson 8+, Leather 7+, Chainmail 6+, Full Plate 4+, Gothic Plate 4+
+  [PASS] armor saves within 2..FACES
+      shields: Buckler +1/+0, Targe +1/-1, Kite +2/-1, Tower +2/-2, Heater +3/-1
+  [PASS] one Recover base rung  — {'Recover 8': ['Apothecary']}
+      Recover ladder: Recover +1 (Hospitaller, Infirmary), Recover 8 (Apothecary)
+  [PASS] Arquebus spelled correctly  — found ['Arquebus']
+  [PASS] Arquebus gated on Artillery Park  — ['Artillery Park']
+  [PASS] Arquebus tactic restriction present  — ['Fighting Formation', 'Fall Back']
+  [PASS] Focused glossary matches FOCUSED_THR  — An Unmodified 10.
+  [PASS] no stray '6+' in combat glossary
+      AP by tier (informational): Crude 0-1 | Cast 1-2 | Wrought 1-4 | Forged 2-10 | Crafted 3-5
+
+4. PROBABILITY SANITY
+  [PASS] p_success(10)  — 0.100 expected 0.100
+  [PASS] p_success(2)  — 0.900 expected 0.900
+  [PASS] p_success(11)  — 0.000 expected 0.000
+  [PASS] auto-pass floor
+
+5. SMOKE RUN
+  [PASS] loadouts constructed  — Man-at-Arms/Chainmail vs Levy/Gambeson
+  [PASS] matchup ran  — dict
+       {'a_wins': 198, 'b_wins': 1, 'mut_wipe': 1, 'indecisive': 0, 'avg_skirm': 4.095, 'avg_a_rem': 15.04, 'avg_b_rem': 0.005, 'a_shield_destroyed_rate': 0.0, 'b_shield_destroyed_rate': 0.0, 'a_ended_by_fallback_rate': 0.0, 'b_ended_by_fallback_rate': 0.0, 'avg_a_killed_combat': 7.34, 'avg_a_killed_shake': 2.26, 'avg_a_killed_waver': 0.36, 'avg_a_killed_rout': 0.0, 'avg_a_killed_flee': 0.0, 'avg_b_kille
+  [WARN] 'Levy Hall' -> 'Levy Hall', but 'Levy Hall' is itself an alias key (chain)
+  [WARN] 'The Tunnellers' -> 'Tunnellers', but 'Tunnellers' is itself an alias key (chain)
+  [WARN] 'Tunnellers' -> 'Tunnellers', but 'Tunnellers' is itself an alias key (chain)
+  [info] display aliases: 156 phrase/synonym entries not tied to an id (expected)
+
+ALL CHECKS PASSED

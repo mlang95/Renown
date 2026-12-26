@@ -88,126 +88,9 @@ def _htable(headers, rows):
 def _ul(items):
     return "<ul>" + "".join(f"<li>{_inline(x)}</li>" for x in items) + "</ul>"
 
-# ── {{TABLE:name}} renderers — mirror docx_tables.py shapes ──
-def _t_public_order():
-    # X = the band's value in each Era (PO_BANDS / ERAS po_scale_*); bands without a number show "—"
-    if hasattr(rd, "PO_BANDS"):
-        eras = list(rd.ERAS)
-        rows = [[str(k), name, t.replace("{n}", "X").replace("{s}", "(s)")] +
-                [str(rd.po_value(k, e)) if rd.po_value(k, e) is not None else "—" for e in eras]
-                for k, (name, t, _b) in sorted(rd.PO_BANDS.items())]
-        return _htable(["PO", "State", "Effect"] + [f"X: {e}" for e in eras], rows)
-    rows = [[str(k), name, eff] for k, (name, eff) in sorted(rd.PUBLIC_ORDER.items())]
-    return _htable(["PO", "State", "Effect"], rows)
-
-def _t_po_modifiers():
-    rows = []
-    for sign in ("faith", "doubt"):
-        for src, cond in rd.PO_MODIFIERS.get(sign, {}).items():
-            rows.append([f"{sign.title()} +1", src, cond])
-    return _htable(["Type", "Source", "Condition"], rows)
-
-def _standing_headers():
-    """Domain-board header row; tier numbers from STANDING_THRESHOLDS, rank from STANDING_RANK."""
-    st = getattr(rd, "STANDING_THRESHOLDS", {"Untested": 1, "Rising": 3, "Established": 6, "Sovereign": 10})
-    rk = getattr(rd, "STANDING_RANK", {})
-    r = lambda t: ""   # Dec 2 2026: no "· Rank N"; each Standing's cell writes its Authority / Max Influence step
-    return ["Domain", "Untested" + r("Untested")] + [f"{t} ({st[t]}){r(t)}" for t in ("Rising", "Established", "Sovereign")]
-
-def _t_domain_board():
-    b = rd.DOMAIN_BOARD
-    order = ["Untested", "Rising", "Established", "Sovereign"]
-    u = getattr(rd, "STANDING_RANK", {}).get("Untested", 1)
-    rows = [[d, f"{d} Authority {u}; {d} Max Influence {u}."] + [rd.leadin_wrap(b[d].get(t, "")) for t in ("Rising", "Established", "Sovereign")]   # labels bold
-            for d in ["Industry", "Prowess", "Cunning", "Piety"]]
-    return _htable(_standing_headers(), rows)
-
-def _t_net_influence():
-    t = rd.ENVOY_OUTCOME_THRESHOLDS
-    rows = [
-        [f"{t.get('Condemned')} or less", "Condemned", "Resolve that Domain's Condemn effect"],
-        [f"{t.get('Failed')} or less",    "Failed",    "Gain Doubt 1"],
-        [f"{t.get('Passed')}+",           "Passed",    "Perform the action's Pass effect"],
-        [f"{t.get('Endorsed')}+",         "Endorsed",  "Also perform the Endorsed effect"],
-    ]
-    return _htable(["Net Influence", "Result", "Effect"], rows)
-
-def _t_influence_gain():
-    return _htable(["Source", "Influence Change", "Notes"],
-                   [[k, d.get("change", ""), d.get("notes", "")] for k, d in rd.INFLUENCE_GAIN.items()])
-
-def _t_bandit_growth():
-    return _htable(["Era", "Retinues Gained per Turn"],
-                   [[k, str(v)] for k, v in rd.BANDIT_GROWTH_PER_ERA.items()])
-
-def _t_bandit_cunning():
-    return _htable([f"d{rd.BANDIT_FACES}", "Cunning Action"],
-                   [[(f"{lo}" if lo == hi else f"{lo}\u2013{hi}"), a]
-                    for lo, hi, a in rd.die_table_ranges(rd.BANDIT_CUNNING_TABLE)])
-
-def _t_bandit_tactics():
-    return _htable([f"d{rd.BANDIT_FACES}", "Tactic"],
-                   [[(f"{lo}" if lo == hi else f"{lo}\u2013{hi}"), a]
-                    for lo, hi, a in rd.die_table_ranges(rd.BANDIT_TACTIC_TABLE)])
-
-def _t_bandit_armaments():
-    return _htable(["Era", "Armament"],
-                   [[k, v] for k, v in rd.BANDIT_EQUIPMENT_PER_ERA.items()])
-
-def _t_bandit_armaments_hardcore():
-    return _htable(["Era", "Armament"],
-                   [[k, v] for k, v in getattr(rd, "HARDCORE_BANDIT_EQUIPMENT_PER_ERA", {}).items()])
-
-def _t_treaties():
-    return _htable(["Treaty", "Signed Via", "Era", "Effect"],
-                   [[n, d.get("signed_via", ""), d.get("era", ""), d.get("effect", "")] for n, d in rd.TREATIES.items()])
-
-def _t_edicts():
-    return _htable(["Achievement", "Type", "Requirement"],
-                   [[n, d.get("type", ""), d.get("requirement", "")] for n, d in rd.EDICTS.items()])
-
-def _t_seasons():
-    return _htable(["Season", "Name", "Effect"],
-                   [[k, v.get("name", ""), ((getattr(rd,"SEASONAL_ECONOMY",None) or {}).get("effects") or {}).get(k, v.get("effect", ""))] for k, v in rd.SEASONS.items()])
-
-def _t_eras():
-    items = sorted(rd.ERAS.items(), key=lambda kv: kv[1].get("renown", 0))
-    return _htable(["Era", "Season", "Armies", "Cities", "Influence/Turn", "Envoys", "Unlocks"],
-                   [[n, d.get("renown", ""), d.get("armies", ""), d.get("cities", ""),
-                     d.get("influence_per_turn", ""), d.get("envoys", ""), d.get("unlocks", "")] for n, d in items])
-
-def _t_settlements():
-    items = sorted(rd.SETTLEMENTS.items(), key=lambda kv: kv[1].get("tier", 0))
-    sea = any(d.get("sea_variant") for _, d in items)
-    aura = any("aura" in d for _, d in items)
-    return _htable(["Settlement", "Tax", "Muster", "Wards", "Reach"] + (["Aura"] if aura else []) + ["Build"] + (["Sea Variant"] if sea else []) + ["Notes"],
-                   [[n, d.get("tax_income", ""), d.get("muster_limit", ""), d.get("wards", ""),
-                     d.get("reach", "")] + ([d.get("aura", "\u2014")] if aura else []) + [d.get("build_time", "")] + ([d.get("sea_variant") or "\u2014"] if sea else []) +
-                    [d.get("notes", "")] for n, d in items])
-
-def _t_terrain():
-    return _htable(["Terrain", "Effect", "Raw Materials"],
-                   [[t, d.get("Effect", "") or "\u2014", ", ".join(d.get("Raw Materials", [])) or "\u2014"]
-                    for t, d in rd.TERRAIN.items()])
-
-def _t_infrastructure():
-    TIER_ORD = {t: i for i, t in enumerate(getattr(rd, "INFRA_TIERS", ["Primitive", "Developed", "Sophisticated"]))}
-    items = sorted(rd.INFRASTRUCTURE.items(), key=lambda kv: (TIER_ORD.get(kv[1].get("tier"), 9), kv[0]))
-    return _htable(["Build", "Tier", getattr(rd, "UPKEEP_TERM", "Upkeep"), "Build Time", "Requirement", "Effect"],
-                   [[n, d.get("tier", ""), d.get("upkeep", ""), d.get("build_time", ""),
-                     d.get("requirement", ""), rd.leadin_wrap(d.get("empire_bonus", ""))] for n, d in items])
-
-TABLE_RENDER = {
-    "public_order": _t_public_order, "po_modifiers": _t_po_modifiers, "domain_board": _t_domain_board,
-    "net_influence": _t_net_influence, "influence_gain": _t_influence_gain, "bandit_growth": _t_bandit_growth,
-    "treaties": _t_treaties, "edicts": _t_edicts, "seasons": _t_seasons, "eras": _t_eras,
-    "settlements": _t_settlements, "terrain": _t_terrain, "infrastructure": _t_infrastructure,
-    "bandit_cunning": _t_bandit_cunning, "bandit_tactics": _t_bandit_tactics,
-    "bandit_armaments": _t_bandit_armaments,
-    "bandit_armaments_hardcore": _t_bandit_armaments_hardcore,
-}
-for _k in ("eras", "terrain", "settlements", "infrastructure"):        # shapes changed in docx_tables (Compendium columns folded in): read them from there
-    TABLE_RENDER.pop(_k, None)
+# ── {{TABLE:name}} ──
+# One source for every table: docx_tables.py builds it for print, and the wiki and the game's Reference tab read the same rows back
+# (_docx_table_fallback), so a value can't be right in one and wrong in another (Dec 24 2026: the hand-kept copies here had drifted).
 
 def _render_actions(domain):
     rows = []
@@ -289,9 +172,7 @@ def block_html(line):
         except Exception as e:
             return f"<p><em>[glossary: {html.escape(str(e))}]</em></p>"
     if kind == "TABLE":
-        r = TABLE_RENDER.get(arg)
-        if r: return r()
-        fb = _docx_table_fallback(arg)             # tables only docx_tables knows: reuse its rows
+        fb = _docx_table_fallback(arg)
         return fb if fb is not None else f"<p><em>[unknown table: {html.escape(arg)}]</em></p>"
     if kind == "ACTIONS":
         return _render_actions(arg)
@@ -299,6 +180,47 @@ def block_html(line):
         src = _LIST_SRC.get(arg)
         return _ul(src()) if src else f"<p><em>[unknown list: {html.escape(arg)}]</em></p>"
     return None
+
+
+def to_html(md, inline, head):
+    """Rules markdown, inline markers already resolved, as HTML: for the wiki's pages and the video game's Reference tab.
+    head(level, text) writes a heading; numbered steps become <ol>, "> " lines an example box."""
+    L, out, i, stack = md.split("\n"), [], 0, []          # stack = open lists: [indent, "ul" | "ol"]
+    def close(to=0):
+        while len(stack) > to: out.append(f"</li></{stack.pop()[1]}>")
+    cells = lambda r: [c.strip() for c in r.strip().strip("|").split("|")]
+    while i < len(L):
+        ln = L[i].rstrip(); i += 1
+        if not ln.strip():
+            nx = next((q for q in L[i:] if q.strip()), "")             # a blank line inside a list doesn't end it
+            if not (stack and re.match(r"^\s*([-*]|\d+\.)\s+", nx)) or re.match(r"^1\.\s", nx): close()
+            continue
+        m = re.match(r"^(#{1,6})\s+(.*)$", ln)
+        if m: close(); out.append(head(len(m.group(1)), m.group(2).strip())); continue
+        bh = block_html(ln)
+        if bh is not None: close(); out.append(bh); continue
+        if ln.startswith(">"):
+            close(); box = [ln[1:].strip()]
+            while i < len(L) and L[i].startswith(">"): box.append(L[i][1:].strip()); i += 1
+            out.append("<aside class='eg'>" + "".join(f"<p>{inline(x)}</p>" for x in box if x) + "</aside>"); continue
+        if "|" in ln and i < len(L) and re.match(r"^\s*\|?[\s:\-|]+\|[\s:\-|]*$", L[i].rstrip()) and "-" in L[i]:
+            close(); h, rows = cells(ln), []; i += 1
+            while i < len(L) and "|" in L[i] and L[i].strip(): rows.append(cells(L[i])); i += 1
+            out.append("<table class='pursuits'><thead><tr>" + "".join(f"<th>{inline(c)}</th>" for c in h) + "</tr></thead><tbody>"
+                       + "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table>"); continue
+        m = re.match(r"^(\s*)([-*]|\d+\.)\s+(.*)$", ln)
+        if m:
+            ind, tag = len(m.group(1).replace("\t", "    ")), "ol" if m.group(2)[0].isdigit() else "ul"
+            opened = f"<ol start='{m.group(2)[:-1]}'>" if tag == "ol" and m.group(2) != "1." else f"<{tag}>"
+            while len(stack) > 1 and ind < stack[-1][0]: close(len(stack) - 1)
+            if stack and ind <= stack[-1][0]:
+                if stack[-1][1] == tag: out.append("</li>")
+                else: close(len(stack) - 1); out.append(opened); stack.append([ind, tag])
+            else: out.append(opened); stack.append([ind, tag])
+            out.append("<li>" + inline(m.group(3))); continue
+        close(); out.append("<p>" + inline(ln.strip()) + "</p>")
+    close()
+    return "\n".join(out)
 
 
 if __name__ == "__main__":

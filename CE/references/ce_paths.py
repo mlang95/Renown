@@ -34,6 +34,7 @@ import os
 import sys
 
 CE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_FILE = "renown_data_boardgame.py" if os.environ.get("RENOWN_GAME") == "boardgame" else "renown_data_d10.py"   # the file `import renown_data` reads
 V4_DIR = os.path.join(CE_DIR, "Combatv4")
 SHIM_DIR = os.path.join(V4_DIR, "shims")
 OUT_DIR = os.path.join(CE_DIR, "lab_out")
@@ -112,8 +113,8 @@ def assert_d10():
     if getattr(rd, "FACES", None) != dc.FACES:
         problems.append(f"renown_data.FACES={getattr(rd, 'FACES', None)} vs dice_config.FACES={dc.FACES}")
     # VERSION is plain since Dec 2026 (no "-d10" suffix): identify the build by its data file.
-    if os.path.basename(getattr(rd, "__file__", "")) not in ("renown_data_d10.py", "renown_data.py"):
-        problems.append(f"renown_data loaded from {getattr(rd, '__file__', None)!r} (expected renown_data_d10.py)")
+    if os.path.basename(getattr(rd, "__file__", "")) not in (DATA_FILE, "renown_data.py"):
+        problems.append(f"renown_data loaded from {getattr(rd, '__file__', None)!r} (expected {DATA_FILE})")
     if rd.ARMORS["Cloth"]["save"] != 10:
         problems.append(f"Cloth save={rd.ARMORS['Cloth']['save']} (expected 10)")
     if rd.RETINUES["Levy"]["to_hit"] != 6:

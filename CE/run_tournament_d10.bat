@@ -56,8 +56,14 @@ REM POOL: holding_first = Holdings first, gear from their text, balanced per (Re
 REM       balanced      = gear first, full legal gear cross, balanced per (Retinue x TI)     [TI_MIN/TI_MAX, PER_CELL]
 REM       generator     = every Holding combination within TI (archetype_pool)              [TI_MIN/TI_MAX, STRATIFY per TI]
 set POOL=holding_first
+REM         simple_gear = simple equipment (RENOWN_SIMPLE_GEAR=1): Holding sets only, each build's kit from their stat lines
+if "%POOL%"=="simple_gear" (set RENOWN_SIMPLE_GEAR=1) else (set RENOWN_SIMPLE_GEAR=0)
+REM         short_paths = the 5-Holding Monument paths draft (RENOWN_SHORT_PATHS=1): one build per weapon a Holding set gives
+if "%POOL%"=="short_paths" (set RENOWN_SHORT_PATHS=1) else (set RENOWN_SHORT_PATHS=0)
 set TI_MIN=5
-set TI_MAX=22
+set TI_MAX=24
+REM WARDS_MAX: holding_first only — drop builds that occupy more Wards than this (MPC). Blank = no cap. (Dec 20 2026: 4)
+set WARDS_MAX=4
 REM PER_CELL vs STRATIFY: both cap how many builds go into the pool; which one is read depends on POOL.
 REM   PER_CELL  (holding_first, balanced): max builds per (Retinue x TI) cell, i.e. per Retinue at each TI value.
 REM             Pool size <= 4 Retinues x PER_CELL x (TI_MAX - TI_MIN + 1). Low TI cells often hold fewer builds
@@ -147,7 +153,15 @@ if not "%POOL_CSV%"=="" set COMMON=%COMMON% --csv "%POOL_CSV%"
 if "%ALLOW_STALE%"=="1" (set RENOWN_ALLOW_STALE=1) else (set RENOWN_ALLOW_STALE=)
 if "%POOL_CACHE%"=="0" (set RENOWN_POOL_CACHE=0) else (set RENOWN_POOL_CACHE=1)
 if "%POOL%"=="holding_first" (
-  %PY% run_tournament_d10.py %DICE% --holding-first --ti-min %TI_MIN% --ti-max %TI_MAX% --per-cell %PER_CELL% --balance %BALANCE% %COMMON%
+  if "%WARDS_MAX%"=="" (
+    %PY% run_tournament_d10.py %DICE% --holding-first --ti-min %TI_MIN% --ti-max %TI_MAX% --per-cell %PER_CELL% --balance %BALANCE% %COMMON%
+  ) else (
+    %PY% run_tournament_d10.py %DICE% --holding-first --ti-min %TI_MIN% --ti-max %TI_MAX% --per-cell %PER_CELL% --balance %BALANCE% --max-wards %WARDS_MAX% %COMMON%
+  )
+) else if "%POOL%"=="simple_gear" (
+  %PY% run_tournament_d10.py %DICE% --simple-gear --ti-min %TI_MIN% --ti-max %TI_MAX% --per-cell %PER_CELL% %COMMON%
+) else if "%POOL%"=="short_paths" (
+  %PY% run_tournament_d10.py %DICE% --simple-gear --ti-min %TI_MIN% --ti-max %TI_MAX% --per-cell %PER_CELL% %COMMON%
 ) else if "%POOL%"=="balanced" (
   %PY% run_tournament_d10.py %DICE% --balanced --ti-min %TI_MIN% --ti-max %TI_MAX% --per-cell %PER_CELL% %COMMON%
 ) else (

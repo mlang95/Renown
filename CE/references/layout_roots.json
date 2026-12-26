@@ -237,6 +237,195 @@
   ]
  },
  {
+  "title": "Inn",
+  "anchor": "Inn",
+  "mode": "root",
+  "nodes": {
+   "Inn": [
+    0,
+    1
+   ],
+   "Stable": [
+    1,
+    1
+   ],
+   "Forgotten Catacombs": [
+    1,
+    2
+   ],
+   "Secret Cellar": [
+    1,
+    3
+   ],
+   "Courier Network": [
+    1,
+    0
+   ],
+   "Saddlery": [
+    2,
+    1
+   ],
+   "Toxicarium": [
+    2,
+    2
+   ],
+   "Smuggler's Nook": [
+    2,
+    3
+   ],
+   "Caravanery": [
+    2,
+    0
+   ],
+   "Avenery": [
+    3,
+    1
+   ],
+   "Charnel House": [
+    3,
+    2
+   ],
+   "Rogue Network": [
+    3,
+    3
+   ],
+   "Toll House": [
+    3,
+    0
+   ],
+   "Farriery": [
+    4,
+    1
+   ],
+   "Plague Pit": [
+    4,
+    2
+   ],
+   "Syndicate Hub": [
+    4,
+    3
+   ],
+   "Beacon Towers": [
+    4,
+    0
+   ],
+   "Black Market": [
+    4,
+    4
+   ],
+   "Marshal Tiltyard": [
+    5,
+    1
+   ],
+   "Ossuary Crypt": [
+    5,
+    2
+   ],
+   "Outlaw Rookery": [
+    5,
+    3
+   ],
+   "Outrider Intercept Post": [
+    5,
+    0
+   ],
+   "Thieves' Guild": [
+    5,
+    4
+   ]
+  },
+  "edges": [
+   [
+    "Saddlery",
+    "Avenery"
+   ],
+   [
+    "Toll House",
+    "Beacon Towers"
+   ],
+   [
+    "Rogue Network",
+    "Black Market"
+   ],
+   [
+    "Courier Network",
+    "Caravanery"
+   ],
+   [
+    "Toxicarium",
+    "Charnel House"
+   ],
+   [
+    "Inn",
+    "Courier Network"
+   ],
+   [
+    "Avenery",
+    "Farriery"
+   ],
+   [
+    "Inn",
+    "Forgotten Catacombs"
+   ],
+   [
+    "Farriery",
+    "Marshal Tiltyard"
+   ],
+   [
+    "Plague Pit",
+    "Ossuary Crypt"
+   ],
+   [
+    "Syndicate Hub",
+    "Outlaw Rookery"
+   ],
+   [
+    "Beacon Towers",
+    "Outrider Intercept Post"
+   ],
+   [
+    "Charnel House",
+    "Plague Pit"
+   ],
+   [
+    "Smuggler's Nook",
+    "Rogue Network"
+   ],
+   [
+    "Stable",
+    "Saddlery"
+   ],
+   [
+    "Inn",
+    "Secret Cellar"
+   ],
+   [
+    "Secret Cellar",
+    "Smuggler's Nook"
+   ],
+   [
+    "Inn",
+    "Stable"
+   ],
+   [
+    "Rogue Network",
+    "Syndicate Hub"
+   ],
+   [
+    "Black Market",
+    "Thieves' Guild"
+   ],
+   [
+    "Caravanery",
+    "Toll House"
+   ],
+   [
+    "Forgotten Catacombs",
+    "Toxicarium"
+   ]
+  ]
+ },
+ {
   "title": "Furnace",
   "anchor": "Furnace",
   "mode": "root",
@@ -599,195 +788,6 @@
   ]
  },
  {
-  "title": "Inn",
-  "anchor": "Inn",
-  "mode": "root",
-  "nodes": {
-   "Inn": [
-    0,
-    1
-   ],
-   "Stable": [
-    1,
-    1
-   ],
-   "Forgotten Catacombs": [
-    1,
-    2
-   ],
-   "Secret Cellar": [
-    1,
-    3
-   ],
-   "Courier Network": [
-    1,
-    0
-   ],
-   "Saddlery": [
-    2,
-    1
-   ],
-   "Toxicarium": [
-    2,
-    2
-   ],
-   "Smuggler's Nook": [
-    2,
-    3
-   ],
-   "Caravanery": [
-    2,
-    0
-   ],
-   "Avenery": [
-    3,
-    1
-   ],
-   "Charnel House": [
-    3,
-    2
-   ],
-   "Rogue Network": [
-    3,
-    3
-   ],
-   "Toll House": [
-    3,
-    0
-   ],
-   "Farriery": [
-    4,
-    1
-   ],
-   "Plague Pit": [
-    4,
-    2
-   ],
-   "Syndicate Hub": [
-    4,
-    3
-   ],
-   "Beacon Towers": [
-    4,
-    0
-   ],
-   "Black Market": [
-    4,
-    4
-   ],
-   "Marshal Tiltyard": [
-    5,
-    1
-   ],
-   "Ossuary Crypt": [
-    5,
-    2
-   ],
-   "Outlaw Rookery": [
-    5,
-    3
-   ],
-   "Outrider Intercept Post": [
-    5,
-    0
-   ],
-   "Thieves' Guild": [
-    5,
-    4
-   ]
-  },
-  "edges": [
-   [
-    "Saddlery",
-    "Avenery"
-   ],
-   [
-    "Toll House",
-    "Beacon Towers"
-   ],
-   [
-    "Rogue Network",
-    "Black Market"
-   ],
-   [
-    "Courier Network",
-    "Caravanery"
-   ],
-   [
-    "Toxicarium",
-    "Charnel House"
-   ],
-   [
-    "Inn",
-    "Courier Network"
-   ],
-   [
-    "Avenery",
-    "Farriery"
-   ],
-   [
-    "Inn",
-    "Forgotten Catacombs"
-   ],
-   [
-    "Farriery",
-    "Marshal Tiltyard"
-   ],
-   [
-    "Plague Pit",
-    "Ossuary Crypt"
-   ],
-   [
-    "Syndicate Hub",
-    "Outlaw Rookery"
-   ],
-   [
-    "Beacon Towers",
-    "Outrider Intercept Post"
-   ],
-   [
-    "Charnel House",
-    "Plague Pit"
-   ],
-   [
-    "Smuggler's Nook",
-    "Rogue Network"
-   ],
-   [
-    "Stable",
-    "Saddlery"
-   ],
-   [
-    "Inn",
-    "Secret Cellar"
-   ],
-   [
-    "Secret Cellar",
-    "Smuggler's Nook"
-   ],
-   [
-    "Inn",
-    "Stable"
-   ],
-   [
-    "Rogue Network",
-    "Syndicate Hub"
-   ],
-   [
-    "Black Market",
-    "Thieves' Guild"
-   ],
-   [
-    "Caravanery",
-    "Toll House"
-   ],
-   [
-    "Forgotten Catacombs",
-    "Toxicarium"
-   ]
-  ]
- },
- {
   "title": "Courtyard",
   "anchor": "Courtyard",
   "mode": "root",
@@ -965,7 +965,7 @@
   ]
  },
  {
-  "title": "Animal Husbandry",
+  "title": "Pasture",
   "anchor": "Animal Husbandry",
   "mode": "root",
   "nodes": {
@@ -1653,10 +1653,6 @@
     1,
     4
    ],
-   "Forestry": [
-    1,
-    5
-   ],
    "Herb Garden": [
     1,
     0
@@ -1733,10 +1729,6 @@
    ],
    [
     "Bakery",
-    "Mill"
-   ],
-   [
-    "Forestry",
     "Mill"
    ],
    [

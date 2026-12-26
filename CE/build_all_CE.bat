@@ -82,7 +82,7 @@ REM CLAIMS : 1 = players read "Claim" for Envoy (press a Prowess Claim, Court Ph
 REM          Display only. Read by renown_data via RENOWN_CLAIMS (default 1 when unset).
 set CLAIMS=1
 set RENOWN_CLAIMS=%CLAIMS%
-REM COMPANIES : 1 = players read "Company" for Army (a Company, Max Companies +1, Bandit Company); 0 = "Army".
+REM COMPANIES : 1 = players read "Force" for Army (a Force, Max Forces +1, Bandit Force); 0 = "Army". (Was "Company" until Dec 20 2026.)
 REM          Display only. Read by renown_data via RENOWN_COMPANIES (default 1 when unset).
 set COMPANIES=1
 set RENOWN_COMPANIES=%COMPANIES%
@@ -90,6 +90,10 @@ REM HERITAGES : 1 = Heritages in play (setup pick on the board and in sims; Heri
 REM          Read by renown_data via RENOWN_HERITAGES (default 0 when unset).
 set HERITAGES=0
 set RENOWN_HERITAGES=%HERITAGES%
+REM WAR_RULES : 1 = the Board Game's war and scoring rules in the RPG (Declare War in Court, War Weariness costs Renown, own-Renown scoring,
+REM          a Vassal can't win); 0 = the older RPG rules. Read by renown_data_d10 via RENOWN_WAR_RULES (default 1 when unset).
+if not defined WAR_RULES set WAR_RULES=1
+set RENOWN_WAR_RULES=%WAR_RULES%
 
 REM EDICT_UNIQUE : 1 = each Domain / Monument / Wonder counts toward an Edict once per game (first player only),
 REM          0 = once per player. Read by renown_data via the RENOWN_EDICT_UNIQUE environment variable.
@@ -100,6 +104,14 @@ REM          2 = the 10-year game: same Eras, Decline from the Collapse turn (33
 REM          Under test (Dec 15 2026). Read by renown_data via RENOWN_SHORT_GAME.
 if not defined SHORT_GAME set SHORT_GAME=2
 set RENOWN_SHORT_GAME=%SHORT_GAME%
+REM DECLINE : 1 = the Decline runs from the Collapse Era (default); 0 = no Decline, the game still lasts 10 Years.
+REM END_ERA : Zenith = the 10-year game ends after Zenith's last Winter (Year 8, turn 32), with no Collapse Era; Collapse = all 10 Years;
+REM          blank = Zenith for the board game version, Collapse for the full game.
+REM          Under test (Dec 23 2026). Read by renown_data via RENOWN_DECLINE and RENOWN_END_ERA.
+if not defined DECLINE set DECLINE=1
+set RENOWN_DECLINE=%DECLINE%
+if not defined END_ERA set END_ERA=
+set RENOWN_END_ERA=%END_ERA%
 
 REM LAB_DIR is tagged by variant so trials stay side-by-side.
 set LAB_DIR=%CE_ROOT%\%DIR_LAB%\%DIE%
@@ -122,8 +134,21 @@ REM LORE_MAP : map image the book pages and the wiki Map page embed.
 REM   Blank = no map image, both still build.
 set LORE_MAP=%LORE_DIR%\map7.png
 
-REM WHAT   : maps | cards | docs | wiki | lore | all
-set WHAT=all
+REM WHAT   : maps | cards | docs | wiki | lore | boardgame | all   (boardgame = only the BOARDGAME folder below; never pushes)
+if not defined WHAT set WHAT=all
+
+REM ---- BOARD GAME FOLDER -----------------------------------------------------
+REM BOARDGAME : 1 = also fill BOARDGAME_DIR with everything needed to print and play (rulebook, map, mats, cards, video game page,
+REM          CONTENTS.txt with what to print); 0 = leave the folder alone. dev only. Everything else in the build
+REM          (board, wiki, cards) keeps its own settings.
+if not defined BOARDGAME set BOARDGAME=1
+REM BOARDGAME_SHORT : 1 = the board game version, from renown_data_boardgame.py (RENOWN_GAME=boardgame): 5-Holding Monument paths,
+REM          tier gear, Settlement Upkeep, no Bandits, no Infrastructure or Wonders; 0 = the same rules as the rest of the build.
+if not defined BOARDGAME_SHORT set BOARDGAME_SHORT=1
+REM BOARDGAME_PLAYERS : 3-6, sets the map size and the number of Edict cards. BOARDGAME_PAPER : letter or A4 for the map.
+if not defined BOARDGAME_PLAYERS set BOARDGAME_PLAYERS=4
+set BOARDGAME_PAPER=letter
+set BOARDGAME_DIR=%CE_ROOT%\a_boardgame_d10
 REM MODE   : renown | escalation | both
 set MODE=both
 REM PLAYERS: table size (2-7) for card scaling
@@ -198,8 +223,9 @@ set AUTO_LFS_BIG=1
 
 REM ---- BOARD (print-and-tape start map) --------------------------------------
 set BUILD_BOARD=1
-set BOARD_W=13
-set BOARD_H=16
+REM BOARD_W / BOARD_H : empty = the size for BOARD_PLAYERS in renown_data BOARD_SIZES (the table the video game uses); numbers = your own size
+set BOARD_W=
+set BOARD_H=
 set BOARD_PLAYERS=2
 set BOARD_SEED=56
 REM BOARD_REGION : regional preset (gen.js, same board as the map app for this seed code); empty = legacy mapgen.generate
@@ -208,7 +234,6 @@ set BOARD_HEX=20
 set BOARD_PAPER=A4
 REM BOARD_RES : 1 = stamp raw-material toppers, 0 = terrain only
 set BOARD_RES=0
-set BOARD_OUT=%LAB_DIR%\board_%BOARD_W%x%BOARD_H%_%BOARD_PLAYERS%p.pdf
 
 REM ---- TACTICAL BOARD (one-sheet skirmish map) -------------------------------
 set BUILD_TACTICAL=1
@@ -236,7 +261,7 @@ if not exist "%DATA_SRC%" (
 )
 REM Dec 4 2026: dev only - if this VERSION is already a commit ("v<VERSION> ...") or tag, raise its last number
 REM (0.5.0.21 -> 0.5.0.22) in %DATA_SRC% first. Alpha keeps the version it was promoted with.
-if /i "%CHANNEL%"=="dev" %PY% bump_version.py "%DATA_SRC%" %GIT%
+if /i "%CHANNEL%"=="dev" if /i not "%WHAT%"=="boardgame" %PY% bump_version.py "%DATA_SRC%" %GIT%
 copy /y "%DATA_SRC%" "renown_data.py" >nul
 
 REM sheets\ scripts import renown_data from combatv4
@@ -261,7 +286,7 @@ REM Say what is missing ONCE, up front, rather than one traceback per script.
 REM A half-ported folder is the normal state mid-migration; it should read as a
 REM checklist, not a failure.
 set MISSING=0
-for %%F in (display_pdf.py build_wiki.py wiki_markers.py worldtxt.py docx_tables.py gen_compendium.py patch_pursuit_domains.py build_compendium.py md_to_docx.py rule_numbers.py rules_extract.py table_aids.py holding_tree_sheet.py monument_tracks_sheet.py track_cards.py combat_sheet.py spec_tree_sheet.py playstyle_reference.py pursuit_tiles.py render_tree.py layout.json svg_to_pdf.py domain_board.py infra_board.py settlement_mats.py host_sheet.py generate_cards.py card_sheet.py card_copies.py reference_sheets.py equipment_sheet.py faction_sheet.py tactic_sheet.py faq_export.py) do (
+for %%F in (display_pdf.py build_wiki.py build_wiki_both.py wiki_markers.py worldtxt.py docx_tables.py gen_compendium.py patch_pursuit_domains.py build_compendium.py md_to_docx.py rule_numbers.py rules_extract.py table_aids.py holding_tree_sheet.py monument_tracks_sheet.py track_cards.py combat_sheet.py spec_tree_sheet.py playstyle_reference.py pursuit_tiles.py render_tree.py layout.json svg_to_pdf.py domain_board.py infra_board.py settlement_mats.py bandit_card.py generate_cards.py card_sheet.py card_copies.py reference_sheets.py equipment_sheet.py faction_sheet.py tactic_sheet.py faq_export.py) do (
   if not exist "%SHEET_DIR%\%%F" ( echo   MISSING  references\%%F & set MISSING=1 )
 )
 if not exist "%RULES_MD%" ( echo   MISSING  %RULES_MD% & set MISSING=1 )
@@ -280,6 +305,7 @@ if "%MISSING%"=="1" (
   echo.
 )
 
+if /i "%WHAT%"=="boardgame" ( set "BOARDGAME=1" & call :boardgame & goto end )
 if /i "%WHAT%"=="maps"  goto maps
 if /i "%WHAT%"=="cards" goto cards
 if /i "%WHAT%"=="docs"  goto docs
@@ -300,6 +326,10 @@ if not exist "%MAP_DIR%\build_mapapp.py" (
   REM CE_ROOT holds the live renown_data.py (copied from DATA_SRC above);
   REM CODE_DIR's renown_data.py is an old standalone copy.
   %PY% build_mapapp.py --data "%CE_ROOT%"
+  REM the map app and presets of the board game version, for its board page and wiki
+  setlocal & set "RENOWN_GAME=boardgame"
+  %PY% build_mapapp.py --data "%CE_ROOT%"
+  endlocal
   popd
 )
 if /i "%WHAT%"=="maps" goto end
@@ -331,6 +361,8 @@ REM Compendium retired: its chapters (Holdings, Equipment, Factions, Tactic Matr
 REM inside Rules.docx from {{TABLE:}} / {{GLOSSARY:Category}} markers. gen/build_compendium.py are no longer called.
 echo   Rules - with Holdings, Equipment, Factions, glossary, index...
 if exist "md_to_docx.py"            %PY% md_to_docx.py "%RULES_MD%" "%LAB_DIR%\Rules.docx"
+REM Word builds the contents page and the index (without Word on this PC they build when the file is opened)
+if exist "word_pdf.ps1"             powershell -NoProfile -ExecutionPolicy Bypass -File word_pdf.ps1 -Docx "%LAB_DIR%\Rules.docx" -Pdf "%TEMP%\renown_rules.pdf"
 echo   Combat quick-reference sheet...
 if exist "combat_sheet.py"          %PY% combat_sheet.py "%OUT_DIR%\combat_sheet.pdf"
 echo   Specialization trees...
@@ -357,12 +389,18 @@ if exist "settlement_mats.py"       %PY% settlement_mats.py "%OUT_DIR%\settlemen
 echo   Holding trees by root...
 if "%SIMPLE%"=="1" if exist "gen_layout_roots.py" ( %PY% gen_layout_roots.py layout_roots.json & %PY% render_tree.py layout_roots.json "holding_trees_by_root.svg" )
 echo   Settlement board emulator (HTML)...
-if exist "gen_settlement_board.py" %PY% gen_settlement_board.py --data "%CE_ROOT%\%DATA_SRC%" --out "settlement_board.html" %BOARD_RULES%
+if exist "gen_settlement_board.py" %PY% gen_settlement_board.py --data "%CE_ROOT%\%DATA_SRC%" --out "settlement_board.html" --other "settlement_board_boardgame.html" %BOARD_RULES%
+REM the Board Game's page and Holding trees: the lobby (server.py), the page's own switch and the wiki offer both games
+setlocal & set "RENOWN_GAME=boardgame"
+echo   Settlement board emulator, Board Game (HTML)...
+if exist "gen_layout_roots.py"      ( %PY% gen_layout_roots.py layout_roots_short.json & %PY% render_tree.py layout_roots_short.json "holding_trees_by_root_boardgame.svg" )
+if exist "gen_settlement_board.py" %PY% gen_settlement_board.py --data "%CE_ROOT%\renown_data_boardgame.py" --out "settlement_board_boardgame.html" --other "settlement_board.html" %BOARD_RULES%
+endlocal
 echo   FAQ (ask-the-bot)...
 if not exist "%CE_ROOT%\ask-the-bot" mkdir "%CE_ROOT%\ask-the-bot"
 if exist "faq_export.py"            %PY% faq_export.py "%CE_ROOT%\ask-the-bot\renown_faq.txt"
-echo   Host sheet...
-if exist "host_sheet.py"            %PY% host_sheet.py "%OUT_DIR%\host_sheet.pdf"
+echo   Bandit card...
+if exist "bandit_card.py"           %PY% bandit_card.py "%OUT_DIR%\bandit_card.pdf"
 echo   Table aids (turn aid + the year, envoy flow, session 0 setup, ledger, monument tracks)...
 if exist "table_aids.py"            %PY% table_aids.py "%OUT_DIR%\table_aids.pdf"
 echo   Holding tree (print version of the board's Reference ^> Holding tree)...
@@ -372,6 +410,7 @@ if exist "monument_tracks_sheet.py" %PY% monument_tracks_sheet.py "%OUT_DIR%\mon
 echo   Track cards (tarot: every pool Monument card, each player's Hamlet + Infrastructure cards)...
 if exist "track_cards.py"           %PY% track_cards.py "%OUT_DIR%\track_cards.pdf" --all --data "%CE_ROOT%\%DATA_SRC%"
 popd
+call :boardgame
 
 REM ============================================================================
 :wiki
@@ -398,7 +437,8 @@ if not exist "%RULES_MD%" (
 rmdir /s /q "%LAB_DIR%\wiki" 2>nul
 REM build_wiki searches ..\mapgen for renown-maps.html and copies it in as
 REM maps.html; it notes and skips if the app was never built.
-%PY% build_wiki.py %RULES_MD% "%LAB_DIR%\wiki"
+REM both games: the RPG at the top, the Board Game in wiki\boardgame, one switch on every page
+%PY% build_wiki_both.py %RULES_MD% "%LAB_DIR%\wiki"
 if errorlevel 1 (
   echo   Wiki build FAILED - skipping repo push.
   popd
@@ -518,6 +558,26 @@ endlocal
 goto :eof
 
 REM ============================================================================
+REM  :boardgame  - everything needed to print and play, into BOARDGAME_DIR (BOARDGAME=1, dev only)
+REM ============================================================================
+:boardgame
+if not "%BOARDGAME%"=="1" exit /b 0
+if /i not "%CHANNEL%"=="dev" exit /b 0
+echo --- Board game folder ---
+if not exist "%SHEET_DIR%\export_boardgame.py" (
+  echo   skipped - export_boardgame.py not found
+  exit /b 0
+)
+setlocal
+if "%BOARDGAME_SHORT%"=="1" set RENOWN_GAME=boardgame
+pushd "%SHEET_DIR%"
+%PY% export_boardgame.py "%BOARDGAME_DIR%" --players %BOARDGAME_PLAYERS% --paper %BOARDGAME_PAPER% --region "%BOARD_REGION%" --seed %BOARD_SEED% --hex %BOARD_HEX%
+if errorlevel 1 echo   WARNING: the board game folder is incomplete - see FAILED above.
+popd
+endlocal
+exit /b 0
+
+REM ============================================================================
 REM  :board  - print-and-tape start map PDF into lab_out
 REM ============================================================================
 :board
@@ -530,6 +590,16 @@ if not exist "%MAP_DIR%\build_board.py" (
 set BOARD_FLAGS=
 if /i "%BOARD_RES%"=="0" set BOARD_FLAGS=--no-resources
 if not "%BOARD_REGION%"=="" set BOARD_FLAGS=%BOARD_FLAGS% --region "%BOARD_REGION%"
+pushd "%CE_ROOT%"
+if "%BOARD_W%"=="" (
+  %PY% -c "import renown_data as r; print(*r.BOARD_SIZES[%BOARD_PLAYERS%])" > "%TEMP%\renown_size.txt"
+  for /f "usebackq tokens=1,2" %%a in ("%TEMP%\renown_size.txt") do (
+    set BOARD_W=%%a
+    set BOARD_H=%%b
+  )
+)
+popd
+set BOARD_OUT=%LAB_DIR%\board_%BOARD_W%x%BOARD_H%_%BOARD_PLAYERS%p.pdf
 pushd "%MAP_DIR%"
 %PY% build_board.py %BOARD_W% %BOARD_H% --seed %BOARD_SEED% --hex %BOARD_HEX% --paper %BOARD_PAPER% --param players=%BOARD_PLAYERS% %BOARD_FLAGS% --out "%BOARD_OUT%"
 popd

@@ -32,13 +32,24 @@ function aiVoteShare(q,o,dom,nOwn){const E0={owner:o,dom,council:false},v=aiVote
   const room=Math.max(0,inflPool(q)-hi),x=room>=tie+want?want:room*want/(tie+want);
   return {a:v.a,x:x<0.5?0:x};}
 {const _pc=aiPassChance;aiPassChance=function(p,dom){if(!AI_ENVOY_ODDS.on)return _pc(p,dom);
-  let net=innateInf(p,dom,false),canOpp=0;const E0={owner:p,dom,council:false},n=Math.max(1,personalEnvoys(p));
+  let net=innateInf(p,dom,false)+aiAuthPlus(p,dom),canOpp=0;const E0={owner:p,dom,council:false},n=Math.max(1,personalEnvoys(p)),opp=[];
   D.players.forEach(q=>{if(sameP(q,p)||!seated().includes(q))return;const cap=Math.max(1,voteCap(q,dom,false)),blk=opposeBlock(q,E0);if(!blk)canOpp++;
-    if(aiOn(q)){const v=aiVoteShare(q,p,dom,n);net+=v.a==="S"?v.x:v.a==="O"?-v.x:0;return;}
-    if(!blk&&(effPair(p.id,q.id).war||aiRel(p,q)<=-3))net-=cap;else if(aiFriend(p,q))net+=1;});
+    if(aiOn(q)){const v=aiVoteShare(q,p,dom,n);net+=v.a==="S"?v.x:v.a==="O"?-v.x:0;if(v.a==="O"&&v.x>0)opp.push({q,x:v.x});return;}
+    if(!blk&&(effPair(p.id,q.id).war||aiRel(p,q)<=-3)){net-=cap;opp.push({q,x:cap});}else if(aiFriend(p,q))net+=1;});
+  // Dec 19 2026 (designer): the seat's own tools against that Opposition, which the Envoy choice didn't see before.
+  // Clandestine Councilor: one opposer with a lower value in its Domain Abstains (aiIntrigue aims it at that opposer).
+  // Jester's Court: the first Oppose on the seat's Envoy is reduced (by its value, at most that Oppose).
+  // Execution Dock (short paths): an opposer's first Oppose of the phase counts more; it lands on one Envoy, so 1 in n of this seat's
+  opp.forEach(o=>{const u=fxOf(o.q,"oppUp").filter(f=>!f.dom||f.dom===dom).reduce((a,f)=>a+f.val*(f.q||1),0)/n;if(u){net-=u;o.x+=u;}});
+  if(opp.length){opp.sort((a,b)=>b.x-a.x);
+    const cs=standingHit(p.board,"intrigue_silence");if(cs){const sd=cs.m[1],mine=(p.board.domains||{})[sd]||0,i=opp.findIndex(o=>((o.q.board.domains||{})[sd]||0)<mine);
+      if(i>=0){net+=opp[i].x;opp.splice(i,1);}}
+    const jv=fxOf(p,"jester").filter(f=>+f.n===1&&(!f.dom||f.dom===dom)).reduce((a,f)=>a+(+f.val||0),0);if(jv&&opp.length)net+=Math.min(jv,opp[0].x);}
   net=Math.round(net*10)/10;
   let c=aiOddsC(net);
   if(!canOpp&&net>=ETH.Passed)c=Math.max(c,1);
+  // Forgery Workshop: a Failed Cunning Envoy may be sent again (a Cunning culture takes it, 59e_ai_extras.js): a second chance
+  if(dom==="Cunning"&&srcMatch(p.board,"forge_retry").length&&aiDoms(p).includes("Cunning")){const q=Math.min(1,c);c+=(1-q)*q;}
   return {net,c};};}
 {const _int=aiIntents;aiIntents=function(p){const out=_int(p);if(!AI_ENVOY_ODDS.on)return out;const po=+p.board.po||0;
   return out.filter(x=>{if(x.net==null)return true;const c=aiOddsC(x.net);if(c>=AI_ENVOY_ODDS.hold||po-1>(x.floor??-99))return true;
@@ -50,13 +61,29 @@ function aiVoteShare(q,o,dom,nOwn){const E0={owner:o,dom,council:false},v=aiVote
 // Opposed the Piety seats' Envoys and drew 15% of all Missionaries). Now that Oppose is cast only when the Envoy's expected Net
 // without this voter (its Authority plus the other AI voters' shares, aiVoteShare) would drop to a lower outcome with it:
 // Endorsed to Passed, or Passed to Failed. AI_ENVOY_ODDS.pivot: 0 = always cast it, as before.
+// Dec 19 2026 (designer): Dark Scriptorium gives an opposer Doubt +N. An AI voter Opposes such a seat's Envoy only At War (w 4+)
+// or while that Doubt keeps its Public Order above 0; otherwise it Abstains.
+{const _vw0=aiVoteWant;aiVoteWant=function(p,E){const r=_vw0(p,E);if(!r||r.a!=="O"||!E||!E.owner||(+r.w||0)>=4)return r;
+  const n=srcMatch(E.owner.board,"oppose_doubt").reduce((a,x)=>a+(+x.m[1]||0),0);if(!n)return r;
+  if((+p.board.po||0)-n>0)return Object.assign({},r,{why:r.why+" (Doubt +"+n+")"});
+  return {a:"A",x:0,w:0,why:"Opposing "+E.owner.name+" costs Doubt +"+n+" (Public Order "+(+p.board.po||0)+")"};};}
 const aiOutcomeBand=n=>n<=ETH.Condemned?0:n<=ETH.Failed?1:n<ETH.Endorsed?2:3;
 let AI_PIVOT_BUSY=false;
 {const _vw=aiVoteWant;aiVoteWant=function(p,E){const r=_vw(p,E);
   if(!AI_ENVOY_ODDS.on||!AI_ENVOY_ODDS.pivot||AI_PIVOT_BUSY||!r||r.a!=="O"||!/^default:/.test(r.why||"")||!E||!E.owner||E.council)return r;
-  AI_PIVOT_BUSY=true;try{const o=E.owner,dom=E.dom,n=Math.max(1,personalEnvoys(o));let net=innateInf(o,dom,false);
+  AI_PIVOT_BUSY=true;try{const o=E.owner,dom=E.dom,n=Math.max(1,personalEnvoys(o));let net=innateInf(o,dom,false)+aiAuthPlus(o,dom);
     D.players.forEach(q=>{if(sameP(q,p)||sameP(q,o)||!seated().includes(q)||!aiOn(q))return;const v=aiVoteShare(q,o,dom,n);net+=v.a==="S"?v.x:v.a==="O"?-v.x:0;});
     const x=Math.min(Math.max(1,voteCap(p,dom,false)),Math.ceil((+r.x||0)*aiArch(p).vote));
     if(aiOutcomeBand(net-x)<aiOutcomeBand(net))return r;
     return {a:"A",x:0,w:0,why:"no Oppose: "+x+" wouldn't change "+o.name+"'s "+dom+" Envoy (expected Net "+Math.round(net*10)/10+")"};}
   finally{AI_PIVOT_BUSY=false;}};}
+// Kingmaker (Dec 19 2026): with the Edict open to it, an AI that isn't hostile to the owner Supports just enough to carry an Envoy another
+// player has Opposed past Failed, and an AI already Opposing adds just enough to Condemn one another player Opposes — each a token
+{const _vwK=aiVoteWant;aiVoteWant=function(p,E){const r=_vwK(p,E);
+  try{if(!EDICTS["Political Mastermind"]||!r||!E||!E.owner||E.council||sameP(p,E.owner)||edictClosed(p.board,"Political Mastermind"))return r;
+    if(!(E.votes||[]).some(v=>v.a==="O"&&+v.eff>0&&v.who&&!sameP(v.who,p)))return r;
+    const cap=Math.max(1,voteCap(p,E.dom||"Prowess",false)),net=(+E.innate||0)+(+E.sup||0)-(+E.opp||0),tok=+p.board.kingTok||0,need=+EDICTS["Political Mastermind"].tokens||10;
+    if((r.a==="A"||r.a==="S")&&!aiFoe(p,E.owner)&&net<=ETH.Failed){const x=ETH.Failed+1-net;if(x>=1&&x<=cap)return {a:"S",x:Math.max(x,r.a==="S"?+r.x||0:0),w:Math.max(+r.w||0,2),why:"Political Mastermind: carry "+E.owner.name+"'s Edict ("+tok+"/"+need+")"};}
+    if(r.a==="O"&&net>ETH.Condemned&&net<=ETH.Failed){const x=net-ETH.Condemned;if(x<=cap)return Object.assign({},r,{x:Math.max(+r.x||0,x),why:r.why+" · Political Mastermind: Condemn ("+tok+"/"+need+")"});}
+  }catch(e){}
+  return r;};}

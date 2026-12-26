@@ -84,7 +84,7 @@ function hudPopFill(){const pop=document.getElementById("hudPop");if(!pop||!HPOP
   else if(k==="armies")body=((p.board.armies||[]).map(a=>'<div class="hp-r"><span>'+esc(a.label||("Army "+a.id))+'</span><b>'+esc(a.retinue||"")+' ×'+(a.count||0)+(a.muster&&a.muster.n>0?' · Muster '+a.muster.t:'')+'</b></div>').join("")||'<div class="note">No Armies.</div>')+
     (h.armyCap!=null?'<div class="hp-r tot"><span>'+esc(currentEra())+' Era allows</span><b>'+h.armies+'/'+h.armyCap+'</b></div>':'')+eraPopRow("armies");
   else if(k==="setts")body=(h.settCap!=null?'<div class="hp-r tot"><span>'+esc(currentEra())+' Era allows</span><b>'+h.setts+'/'+h.settCap+'</b></div>':'')+eraPopRow("max_settlements")+eraPopRow("cities","Cities");
-  else if(k==="edicts"){const bst=Math.max(0,...D.players.map(edictTotal));body=D.players.map(q=>'<div class="hp-r"><span>'+tName(q)+'</span><b>'+edictTotal(q)+(edictTotal(q)===bst&&bst?' ★':'')+'</b></div>').join("");}
+  else if(k==="edicts"){const bst=Math.max(0,...D.players.map(edictTotal));body=D.players.map(q=>'<div class="hp-r"><span>'+tName(q)+(renownNote(q)?' <span class="note">'+esc(renownNote(q))+'</span>':'')+'</span><b>'+edictTotal(q)+(edictTotal(q)===bst&&bst?' ★':'')+'</b></div>').join("");}
   const go={gold:"board:summary",infl:"table",env:"table",po:"board:summary",craft:"board:summary",dom:"reference#refStanding",armies:"board:board",setts:"board:board",edicts:"table#rlEdicts",year:"board:summary",extort:"board:summary"}[k]||(k.startsWith("sea:")?"board:summary":null);
   pop.innerHTML='<div class="hp-h"><b>'+T[k]+'</b> <span class="note">'+esc(p.name)+'</span>'+(go?' <a href="#" data-goto="'+go+'" data-nav="1">go ▸</a>':'')+'<button class="tb-mini" data-hpx="1" data-nav="1">✕</button></div><div class="hp-body">'+body+'</div>';
   const B=pop.querySelector(".hp-body");(HPOP_NODES[k]||[]).forEach(id=>{const n=document.getElementById(id);if(n){B.appendChild(n);if(n.tagName==="DETAILS")n.open=true;}});
@@ -104,6 +104,6 @@ function renderChrome(){const rb=document.getElementById("roBadge");
   if(rb){const sp=spectating(),lk=lockOn()&&!myClaimP(),lb=lockOn()&&D.view==="board"&&!mine(D.players[D.active]);
     rb.hidden=!(sp||lk||lb);rb.innerHTML=sp?'read-only · '+esc((D.players[D.active]||{}).name||"")+' <button data-do="unspectate" data-nav="1" class="tb-mini">back to yours</button>':lk?'spectator · read-only':lb?'read-only · '+esc((D.players[D.active]||{}).name||""):'';}
   const pill=document.getElementById("phPill");if(pill){const ph=tPhase(),hc=canHost(),nx=tNext(ph);
-    pill.innerHTML='<b>'+esc(T_PHL[ph].replace(" Phase",""))+'</b> <span class="note">T'+tTurn()+' · '+esc(curSeason())+'</span>'+
-      (hc?(ph==="rest"?'<button data-do="endturn">End turn</button>':'<button data-do="phase" data-ph="'+nx+'">'+esc(T_PHL[nx].replace(" Phase",""))+' ▸</button>'):'');}
+    pill.innerHTML='<b>'+esc(phShort(ph))+'</b> <span class="note">T'+tTurn()+' · '+esc(curSeason())+'</span>'+
+      (hc?(ph==="rest"?'<button data-do="endturn">End turn</button>':'<button data-do="phase" data-ph="'+nx+'">'+esc(phShort(nx))+' ▸</button>'):'');}
   if(HPOP)hudPopFill();}

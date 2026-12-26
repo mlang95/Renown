@@ -1,0 +1,8 @@
+{
+  "_about": "Moot Hill trial (Dec 22 2026): --plans all --plans-file Simulator/plans_moot.json --plan-deal culture. Each three-Domain culture's matching Monument, and all four for Astravantheliad, on half their seats. Studium Generale too, for the two cultures that list it: University carries one Holding, and unplanned seats give it to War College.",
+  "Vehmic Court":     { "target": "Vehmic Court",     "cultures": ["Cailendroffs", "Astravantheliad"] },
+  "Condotta House":   { "target": "Condotta House",   "cultures": ["Sarkopekt", "Astravantheliad"] },
+  "Pardoner's Hall":  { "target": "Pardoner's Hall",  "cultures": ["Ossensteins", "Astravantheliad"] },
+  "Prince-Bishopric": { "target": "Prince-Bishopric", "cultures": ["Voldrastel", "Astravantheliad"] },
+  "Studium Generale": { "target": "Studium Generale", "cultures": ["Ossensteins", "Astravantheliad"] }
+}

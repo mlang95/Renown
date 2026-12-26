@@ -219,6 +219,25 @@ def exchange():
     for x in range(17): px(c, x, 7, "k")
     for x0, ch in ((1, "c"), (15, "a")): put(c, ["k", "k", "k"], x0, 3); px(c, x0 + 1, 3, ch); px(c, x0 + 1, 4, ch)
     return rows(c)
+MARKETCROSS = ['..k..........', '.kbbbk...k...', '..k.....ksk..', 'kbbbk..ksssZk', '..k.....ksk..', '..k.....kZk..', '..k....ktttk.', 'vvvvvvvvvvvvv']   # Dec 20 2026: crossroads: fingerpost, waystone cross, the cross-road (v paving)
+def markethall():
+    """Market Hall (Dec 20 2026): stone arcade, timber-framed hall, owner's roof, gilt turret"""
+    c = cv(17, 15)
+    put(c, ["kyk", "kyk"], 7, 0)
+    for j, (x0, w) in enumerate(((5, 7), (3, 11), (1, 15), (0, 17))):
+        for i in range(w): px(c, x0 + i, 2 + j, "k" if i in (0, w - 1) else ("P" if i >= w * .7 else "p"))
+    for x in range(17): px(c, x, 6, "k")
+    for y in (7, 8):
+        for x in range(17): px(c, x, y, "k" if x in (0, 16) else ("b" if x % 4 == 0 else ("W" if x >= 12 else "w")))
+    for x in range(17): px(c, x, 9, "k")
+    for y in range(10, 14):
+        for x in range(17):
+            if x in (0, 16): ch = "k"
+            elif x % 4 == 0: ch = "T" if x >= 12 else "t"
+            else: ch = "d" if y >= 11 else ("T" if x >= 12 else "t")
+            px(c, x, y, ch)
+    for x in range(17): px(c, x, 14, "k")
+    return rows(c)
 FOUNTAIN = ["....s....", "...ksk...", ".kkkekkk.", "kteeeeeTk", "kTeeeeeTk", ".kTTTTTk."]
 PIECES = {"chapel": chapel, "cathedral": cathedral, "basilica": basilica, "well": well, "townhall": townhall, "library": library,
           "magistrate": magistrate, "tribunal": tribunal, "musterfield": musterfield, "barracks": barracks,
@@ -380,6 +399,12 @@ def build(spr, ns):
             piece[k] = ([[round(y - 6, 2), "mg", None, None]] if pc == "musterfield" else []) + [[round(y, 2), pc] + list(at_bottom(S[pc], x, y + 2))]
     fx = lambda dx: [round(py + 1, 2), "fountain"] + list(at_bottom(FOUNTAIN, CX + dx, py + 3))
     fountain = {"solo": fx(0), "bld": fx(0), "side": fx(5)}
+    S["marketcross"], S["markethall"] = MARKETCROSS, markethall()
+    for k in inf:   # Dec 20 2026: the market line's piece in the plaza's place, keyed by data key
+        pk = {"Crossroads Market": "marketcross", "Market Hall": "markethall"}.get(disp.get(k, k))
+        if pk:
+            mx = lambda dx: [round(py + 1, 2), pk] + list(at_bottom(S[pk], CX + dx, py + 3))
+            fountain[k] = {"solo": mx(0), "bld": mx(0), "side": mx(6)}
     kids = {}
     for k, v in inf.items():
         rq = v.get("requirement")
@@ -391,6 +416,6 @@ def build(spr, ns):
             while kids.get(x): x = kids[x][0]; Lk.append(x)
             iline.append(Lk)
     miss = sorted(set(A.HSLOT) - set(disp.get(k, k) for k in inf))
-    if miss: print("  WARN pixel hex: Settlement places name no printed Infrastructure: " + ", ".join(miss))
+    if miss and inf: print("  WARN pixel hex: Settlement places name no printed Infrastructure: " + ", ".join(miss))
     return {"W": W, "H": H, "L": L, "S": S, "centre": centre, "houses": houses, "piece": piece, "alt": alt, "slot": slot,
             "fountain": fountain, "keys": keys, "iline": iline, "nofountain": ["Village"]}

@@ -33,6 +33,8 @@ table.tacticmatrix tbody th{background:var(--th);font-family:Georgia,serif;text-
 table.tacticmatrix td{white-space:nowrap;font-size:11px}
 .gate{color:var(--mut);font-size:12px}
 ul.cols{columns:2;font:14px sans-serif;list-style:none;padding:0}ul.cols li{margin:3px 0;break-inside:avoid}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.filters input,.filters select,.filters button{height:36px;padding:0 10px;font:14.5px sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:7px}
+tr[hidden]{display:none}aside.eg{margin:1em 0;padding:9px 15px;border-left:4px solid var(--accent);background:var(--panel)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:1em}
 .card{display:flex;flex-direction:column;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:9px;text-decoration:none;color:var(--ink)}
 .card:hover{border-color:var(--accent);box-shadow:0 3px 10px rgba(91,46,142,.1)}.card .ct{font-weight:700;font-size:16px}.card .cn{color:var(--mut);font-size:13px;font-family:sans-serif}
@@ -80,6 +82,10 @@ figure.lore-map figcaption{font:12px sans-serif;color:var(--mut);margin-top:.5em
 .topbtns{position:fixed;top:0;right:0;z-index:31;height:43px;display:flex;align-items:center;gap:3px;padding-right:8px}
 .topbtns button{height:32px;min-width:34px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;font-size:15px;cursor:pointer;line-height:1}
 .topbtns button:hover{border-color:var(--accent)}
+.gamesw{display:flex;margin-right:6px;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--panel);font:700 13px sans-serif}
+.gamesw>*{padding:0 11px;height:30px;line-height:30px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.gamesw a:hover{background:var(--hover)}.gamesw .on{background:var(--accent);color:var(--panel)}
+@media(max-width:760px){.gamesw{margin-right:3px;font-size:12px}.gamesw>*{padding:0 7px}}
 .topbtns button.on{background:var(--accent);color:var(--panel);border-color:var(--accent)}
 body.game-mode .navgroup:not([data-group^=rules]):not([data-group=reference]){display:none}
 html.game-pending .navgroup:not([data-group^=rules]):not([data-group=reference]){display:none}

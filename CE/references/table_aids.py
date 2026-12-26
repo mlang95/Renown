@@ -13,7 +13,7 @@
 # Every step and paragraph is read from RULES_push_simple.md (rules_extract), every number and table from
 # renown_data; nothing is typed here that the rules or the data hold.
 # Usage:  python table_aids.py [out.pdf]     (default: cards/table_aids.pdf)
-import os, sys, math
+import io, os, sys, math
 import display_pdf; display_pdf.install()   # NAME_DISPLAY on every drawn/measured string (before reportlab imports)
 from display_pdf import D as _D
 from reportlab.pdfgen import canvas
@@ -26,7 +26,7 @@ import ce_paths; ce_paths.install(verbose=False)   # renown_data -> renown_data_
 import renown_data as rd
 import rules_extract as RX
 
-# ---- fonts (EB Garamond; Helvetica fallback), palette as host_sheet / playstyle_reference ----
+# ---- fonts (EB Garamond; Helvetica fallback), palette as bandit_card / playstyle_reference ----
 SERIF, SERIF_B, SERIF_I = "Helvetica", "Helvetica-Bold", "Helvetica-Oblique"
 for face, fn in [("EBG", "EBGaramond-Regular.ttf"), ("EBG-B", "EBGaramond-Bold.ttf"), ("EBG-I", "EBGaramond-Italic.ttf")]:
     for base in ("/root/.fonts", "fonts", "."):
@@ -163,7 +163,15 @@ def nonempty(lines):
 def page_turn(c):
     pw, ph = letter
     top = header(c, pw, ph, "Turn Aid", "one per player · the Host goes first in every clockwise order")
-    w = pw - 2 * M
+    # shrunk just enough to end above the footer (Dec 26 2026: with the Season phases written out the last rows ran off the page)
+    k = 1.0
+    while k > 0.7 and top - (top - _turn_body(canvas.Canvas(io.BytesIO(), pagesize=letter), top, (pw - 2 * M) / k)) * k < M + 2: k -= 0.01
+    c.saveState(); c.translate(M * (1 - k), top * (1 - k)); c.scale(k, k); _turn_body(c, top, (pw - 2 * M) / k); c.restoreState()
+    footer(c, pw, "Turn Aid")
+    c.showPage()
+
+def _turn_body(c, top, w):
+    """The page's boxes from top down, w wide; returns where the lowest one ends."""
 
     def turn(c, x, y, w):
         for i, (n, b) in enumerate(RX.steps("The Turn"), 1):
@@ -202,7 +210,7 @@ def page_turn(c):
         if not found:      # pre-reform rules: the step names its own section
             return para(c, x, y, w, " ".join(nonempty(RX.section(p2, True))), size=7.2)
         for _, sea, sec, txt in sorted(found, key=lambda f: f[0]):
-            keep = [s for s in re.split(r"(?<=\.)\s+", txt) if not re.match(r"(Like a Works action|Works actions aren't)", s)]
+            keep = [s for s in re.split(r"(?<=\.)\s+", txt) if not re.match(r"(It isn't an Envoy|They aren't Envoys)", s)]
             y -= 2; y = label(c, x, y, f"{sea} — {sec}" if sea else sec)
             y = para(c, x, y, w, " ".join(keep), size=7.0)
         return y
@@ -236,11 +244,10 @@ def page_turn(c):
         rows = [[s, SEASON_FX.get(s, rd.SEASONS[s].get("effect", ""))] for s in order]
         return table(c, x, y, w, ["Season", "Season effect"], rows, size=6.9, weights=[0.42, 2.6])
     if yl > yr:
-        box(c, M, yl, cw, "The Year · a Season per turn, the Rest Phase advances it", year)
+        yl = box(c, M, yl, cw, "The Year · a Season per turn, the Rest Phase advances it", year)
     else:
-        box(c, xr, yr, cw, "The Year · a Season per turn, the Rest Phase advances it", year)
-    footer(c, pw, "Turn Aid")
-    c.showPage()
+        yr = box(c, xr, yr, cw, "The Year · a Season per turn, the Rest Phase advances it", year)
+    return min(yl, yr)
 
 
 # ---------------- 2. Envoy Flow ----------------
@@ -306,7 +313,7 @@ def _lead_sentences(txt, soft=100):
     'isn't voted' sentence every Season-phase section repeats is skipped (the phase column says it once)."""
     out = []
     for snt in re.split(r"(?<=\.)\s+", txt.strip()):
-        if re.match(r"(Like a Works action|Works actions aren't)", snt):
+        if re.match(r"(It isn't an Envoy|They aren't Envoys)", snt):
             continue
         if out and len(" ".join(out)) >= soft:
             break
@@ -431,7 +438,7 @@ def page_resources(c):
 def page_legend(c):
     """The card icon legend (card_legend.py), printed with the aids."""
     import card_legend as CL
-    CL.draw(c, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "renown_data_d10.py"), title="Renown · Legend (card icons)")
+    CL.draw(c, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ce_paths.DATA_FILE), title="Renown · Legend (card icons)")
 
 
 # ---------------- 3. The Year ----------------
@@ -550,6 +557,11 @@ def page_setup(c):
     xr = M + cw + gap
     yr = box(c, xr, top, cw, "Player Setup (each player)", checks([split_item(i) for i in RX.items("Player Setup")]))
 
+    if not getattr(rd, "BANDIT_OPTIONS", {}).get("bandits", True):   # no Bandits: no Wild Outlaw Country step and nothing to choose
+        footer(c, pw, "Session 0 Setup")
+        c.showPage()
+        return
+
     def choices(c, x, y, w):
         hc = nonempty(RX.section("Hardcore", True))
         checkbox(c, x, y)
@@ -632,7 +644,7 @@ def build(out):
         c.setPageSize(size)
         pg(c)
     import monument_tracks_sheet as MT          # 5-6: Monument Tracks, front & back
-    MT.draw(c, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "renown_data_d10.py"))
+    MT.draw(c, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ce_paths.DATA_FILE))
     c.save()
     print("table aids ->", out)
 

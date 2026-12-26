@@ -82,8 +82,8 @@ def draw_panel(c, x, ytop, tiers, title, subtitle, head_col, legend, connector=F
         c.roundRect(cx + 2, ly - LADDER_H, cellw - 4, LADDER_H, 4, stroke=0, fill=1)
         c.setFont(SERIF_B, 9); c.setFillColor(Color(1, 1, 1)); c.drawString(cx + 8, ly - 12, t)
         c.setFillColor(Color(1, 1, 1, 0.9)); c.setFont(SERIF, 6.6)
-        c.drawString(cx + 8, ly - 22, f"Tax {d.get('tax_income')}  Mus {d.get('muster_limit')}")
-        c.drawString(cx + 8, ly - 31, f"Reach {d.get('reach')}  Build {d.get('build_time')}t")
+        c.drawString(cx + 8, ly - 22, f"Tax {d.get('tax_income')}" + (f"  {rd.UPKEEP_TERM} {d['upkeep']}" if d.get('upkeep') else ""))   # Dec 23 2026: Settlements pay the Upkeep
+        c.drawString(cx + 8, ly - 31, (f"Mus {d['muster_limit']}  " if d.get("muster_limit") else "") + f"Reach {d.get('reach')}  Build {d.get('build_time')}t")
         c.setStrokeColor(Color(1, 1, 1, 0.7)); c.setLineWidth(0.8)
         c.circle(cx + cellw - 12, ly - LADDER_H + 11, 5, stroke=1, fill=0)
         if i < n - 1:
@@ -109,6 +109,7 @@ def draw_panel(c, x, ytop, tiers, title, subtitle, head_col, legend, connector=F
     return w, h
 
 def draw_hamlet(c, x, ytop):
+    if "Hamlet" not in rd.SETTLEMENTS: return   # NEW_ECON (Dec 23 2026): no Hamlet
     d = rd.SETTLEMENTS["Hamlet"]; wards = d.get("wards", 3)
     cols = min(3, wards); rows = math.ceil(wards/cols); P = 12
     w = cols*SLOT_W + (cols-1)*SLOT_GAP + 2*P
@@ -180,7 +181,7 @@ def _ladder_strip(c, x, y, w, tiers, h=52):
         c.roundRect(cx + 2, y - h, cw - 4, h, 4, stroke=0, fill=1)
         c.setFont(SERIF_B, 9.5); c.setFillColor(Color(1, 1, 1)); c.drawString(cx + 9, y - 14, t)
         c.setFillColor(Color(1, 1, 1, 0.9)); c.setFont(SERIF, 7)
-        c.drawString(cx + 9, y - 26, f"Tax {d.get('tax_income')}   Muster {d.get('muster_limit')}")
+        c.drawString(cx + 9, y - 26, f"Tax {d.get('tax_income')}" + (f"   {rd.UPKEEP_TERM} {d['upkeep']}" if d.get('upkeep') else "") + (f"   Muster {d['muster_limit']}" if d.get("muster_limit") else ""))
         c.drawString(cx + 9, y - 37, f"Reach {d.get('reach')}   Build {d.get('build_time')}t")
         if i < n - 1 and tiers[i] != "Hamlet" and tiers[i+1] != "Hamlet":
             c.setFillColor(_c("#8a8072")); c.setFont(SERIF_B, 12)
@@ -230,7 +231,7 @@ def build_board(out):
     c.setFont(SERIF_I, 8.5); c.setFillColor(MUTE)
     c.drawRightString(x + w, y - 12, "wards unlock left to right \u00b7 ward count = tier")
     y -= 22
-    _ladder_strip(c, x, y, w, ["Hamlet", "Village", "Town", "City", "Metropolis"], h=48)
+    _ladder_strip(c, x, y, w, [t for t in ("Hamlet", "Village", "Town", "City", "Metropolis") if t in rd.SETTLEMENTS], h=48)
     y -= 48 + 20
 
     def panel(px, ptop, tiers):

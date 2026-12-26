@@ -33,7 +33,7 @@ from renown_data import (
     STEADY, STRAIN, TWO_H, UNBREAKABLE, UNSTOPPABLE, UNWIELDY,
     IMMUNE_DESTROY_SHIELD, IMMUNE_STRAIN, IMMUNE_UNWIELDY,
 )
-from dice_config import RECOVER_BASE, parse_bonuses, blunder_at
+from dice_config import RECOVER_BASE, SHIELDED_VALUE, parse_bonuses, blunder_at
 Loadout = namedtuple("Loadout",
     "name retinue weapon shield armor ranged has_tiltyard size extra_tags upkeep_per_retinue playstyle tiltyard_mastery pursuits military_pursuit_count domain_count weapon_2h ranged2")
 Loadout.__new__.__defaults__ = (None, True, frozenset(), 0, 0, None, None)  # playstyle, tiltyard_mastery, pursuits, mpc, domain_count, weapon_2h, ranged2
@@ -97,6 +97,7 @@ ARMOR_LABEL = {
     "Chainmail": "Chain",
     "Full Plate": "FullPlate",
     "Gothic Plate": "Gothic",
+    "Cuirass": "Cuirass",
 }
 SHIELD_LABEL = {
     "Buckler Shield": "Buckler",
@@ -679,6 +680,9 @@ def compute_pursuit_cost(pursuits):
             domain[d] = max(domain[d], thr)
     counts = _Counter(t for p in known for t in _SIM[p]["tags"])
     tags = set()
+    ap = sum(int(t[3:]) * c for t, c in counts.items() if _re.fullmatch(r"AP -\d+", t))   # Pierce / Finery add up, as on the board
+    counts = _Counter({t: c for t, c in counts.items() if not _re.fullmatch(r"AP -\d+", t)})
+    if ap: tags.add(f"AP {ap}")
     for t, c in counts.items():
         if t.startswith(_INFO_PREFIX) or t in _INFO_EXACT or t.startswith("Recover "):
             continue
@@ -794,6 +798,7 @@ def _load_loadouts_from_csv(csv_path):
             shield = row.get("shield", "") or None
             ranged = row.get("ranged", "") or None
             armor = row["armor"]
+            rd.simple_gear_register(weapon, armor, shield, ranged)   # simple equipment kits (names hold their values)
             ty_raw = str(row.get("has_tiltyard", row.get("tiltyard", "False"))).strip().lower()   # saved pools write has_tiltyard
             has_tiltyard = ty_raw in ("true", "1", "yes")
             size = DEFAULT_ARMY_SIZE
@@ -868,7 +873,7 @@ def _cp_shielded(t):
     best = 0
     for x in t:
         if x == "Shielded":
-            best = max(best, 1)
+            best = max(best, SHIELDED_VALUE)
         elif str(x).startswith("Shielded "):
             try:
                 best = max(best, int(str(x).split()[1]))
@@ -1063,7 +1068,7 @@ def archetype_pool(min_pursuit_cost=5, max_pursuit_cost=10, csv_path=None, max_m
             is_two_of_same = (weapon in dual_wield_weapons and ranged is None and ty)
             SHIELD_LADDER = ["Heater Shield", "Tower Shield", "Kite Shield",
                              "Targe Shield", "Buckler Shield"]
-            ARMOR_LADDER = ["Gothic Plate", "Full Plate", "Chainmail", "Leather", "Gambeson", "Cloth"]
+            ARMOR_LADDER = ["Gothic Plate", "Full Plate", "Cuirass", "Chainmail", "Leather", "Gambeson", "Cloth"]
             armor_opts = [next((a for a in ARMOR_LADDER if a in ARMORS and armor_satisfied(a, pursuits)),
                                "Cloth")]
             # the Blunder check counts the armour's keywords too (Full Plate: Init -1), as the engine does
@@ -1467,8 +1472,6 @@ def _token_used(tok, ld, need, gear):
         return sh is not None
     if tok == IMMUNE_UNWIELDY:
         return UNWIELDY in gear
-    if tok == "Immune Awkward":
-        return NO_PARRY_KW in gear
     if tok == rd.FLORENTINE:
         return DUAL_WIELD in set(ld.extra_tags or []) or guige_pair(getattr(ld, "weapon_2h", None))
     if tok == rd.GUIGE_STRAP:
@@ -1619,10 +1622,10 @@ def optimal_playstyle_pool(base_pool):
 #   STRONG  a weapon keyword named in the text as something the Holding improves
 #           (Royal Pavilion: "Deadly, & Cleave also trigger Focused Strikes ...") -> the build's
 #           weapon (melee or ranged) must carry at least one of them.
-#   SOFT    "Immune <weapon drawback>" (Fighting School: Immune Unwieldy, List Yard: Immune Awkward)
+#   SOFT    "Immune <weapon drawback>" (Fighting School: Immune Unwieldy)
 #           -> a weapon with that drawback is preferred (the build paid to remove it).
-#   PARRY   Parry / Improve Parry / Riposte while the weapon is Awkward (can't Parry, rules NO_PARRY)
-#           and the build lacks Immune Awkward -> that weapon is dropped when another option exists.
+#   PARRY   Parry / Improve Parry / Riposte while the weapon is Unbalanced (can't Parry)
+#           -> that weapon is dropped when another option exists.
 #   FLORENTINE  "two of the same 1H Melee Weapon" (List Yard) -> the doubled-weapon Dual Wield config.
 # A Holding set whose STRONG keywords no unlocked weapon carries is dropped (the build would have no
 # reason to own that Holding at that tier; a set with a higher weapon tier covers it).
@@ -1656,7 +1659,7 @@ def holding_synergy(name):
 
 def synergy_profile(pursuits):
     """What a Holding set wants from its gear: {'strong': {kw: [holdings]}, 'soft': {...},
-    'parry': bool, 'immune_awkward': bool, 'florentine': None | 'strong' | 'soft'}.
+    'parry': bool, 'florentine': None | 'strong' | 'soft'}.
     A Holding that is in the set only because another Holding's Mastery Chain line runs through it
     contributes SOFT preferences only (the build didn't take it for its own effect)."""
     P = set(pursuits)
@@ -1676,7 +1679,6 @@ def synergy_profile(pursuits):
         flor = "strong" if any(not _needed_by_line(h, P) for h in flh) else "soft"
     return {"strong": strong, "soft": soft,
             "parry": bool(tags & _PARRY_TOKENS) or any(t.startswith("Parry") for t in tags),
-            "immune_awkward": "Immune Awkward" in tags,
             "florentine": flor}
 
 
@@ -1712,14 +1714,13 @@ def synergy_score(ld, prof=None):
         meets = False
     score = 2 * len(mk & want) + rw * len((rk - mk) & want) + len(mk & soft) + (len((rk - mk) & soft) if ranged_only else 0)
     _wk = mk if not ranged_only else rk
-    if prof["parry"] and ((NO_PARRY_KW in _wk and not prof["immune_awkward"]) or CRUDE_KW in _wk):   # Crude: no immunity
+    if prof["parry"] and CRUDE_KW in _wk:
         score -= 2
     if prof["florentine"] == "soft":
         score += 1 if dw else 0
     return meets, score
 
 
-NO_PARRY_KW = getattr(rd, "NO_PARRY", "Awkward")
 CRUDE_KW = rd.UNBALANCED   # the no-Parry-ever keyword (data UNBALANCED)
 
 
@@ -1777,7 +1778,7 @@ def _deal_by(builds, n, field, rng):
     return picked
 
 
-def holding_first_pool(ti_min=6, ti_max=16, per_cell=40, max_monuments=None, seed=2026,
+def holding_first_pool(ti_min=6, ti_max=16, per_cell=40, max_monuments=None, seed=2026, max_wards=None,
                        keep="best", balance=None, verbose=True):
     """Tournament pool built Holdings-first.
     1. Every Holding set from archetype_pool's enumeration (weapon/armor tier stop x Retinue unlock x any
@@ -1823,6 +1824,8 @@ def holding_first_pool(ti_min=6, ti_max=16, per_cell=40, max_monuments=None, see
                 dropped_idle += 1
                 continue
             ld = ld._replace(military_pursuit_count=_ward_count(set(P)), extra_tags=frozenset(ld.extra_tags))
+            if max_wards is not None and ld.military_pursuit_count > max_wards:   # Dec 20 2026 (designer): Ward cap, before the per-cell sampling
+                continue
             out_cells[(ld.retinue, ti)].append(ld)
     out = []
     for key in sorted(out_cells):
@@ -1841,6 +1844,123 @@ def holding_first_pool(ti_min=6, ti_max=16, per_cell=40, max_monuments=None, see
         print("  per TI:", dict(sorted(_C(len(b.pursuits) for b in out).items())))
     return out
 
+
+
+def named_gear_kits(P):
+    """Short paths with the short gear list (RENOWN_TIER_GEAR=1): every (weapon, shield, armor, ranged, weapon_2h, two of same) a
+    Holding set can Equip, in its best armor. A 1H weapon goes with each unlocked Shield, a 2H weapon (or a 2H profile, when there is
+    no Shield) without; Ranger adds a Ranged Weapon, Guige Strap a 2H weapon beside the Shield, Florentine a pair of 1H weapons.
+    Weapon notes (no Tower Shield, no Ranged weapon, no Florentine) are kept."""
+    toks = _tokens(P)
+    armor = min((a for a in ARMORS if not ARMORS[a]["tier"] or "armor:" + ARMORS[a]["tier"] in toks),
+                key=lambda a: (ARMORS[a]["save"], "Init -1" in ARMORS[a]["tags"]))
+    sh = [s for s in SHIELDS if s and "shield:" + SHIELDS[s]["tier"] in toks]
+    melee = [w for w in WEAPONS if "anytier:" + w in toks or (w not in rd.CAVALRY_WEAPONS and w not in rd.WEAPON_2H_PROFILES and w != "Farm Tools"
+                                                              and "tier:" + WEAPONS[w]["tier"] in toks)] or ["Farm Tools"]
+    rng = [r for r in RANGED if "ranged:" + r in toks]
+    two = [w for w in melee if "2H" in WEAPONS[w]["tags"]]
+    guige, flor, dual = rd.GUIGE_STRAP in toks, rd.FLORENTINE in toks, "dual-equip" in toks
+    out = [("Farm Tools", None, armor, r, None, False) for r in rng if ONE_SHOT not in RANGED[r]["tags"]]
+    for w in melee:
+        note, sets = WEAPONS[w].get("note", ""), []
+        no = lambda x: bool(_re.search(r"(?:\bno\b|Cannot)[^.;]*" + x, note, _re.I))
+        ok = [s for s in sh if not (s == "Tower Shield" and no("Tower Shield"))]
+        if w in two: sets = [(w, None, False)]
+        elif ok: sets = [(w, s, False) for s in ok]
+        else: sets = [(WEAPONS[w].get("profile_2h") or w, None, False)]
+        if flor and w not in two and w != "Farm Tools" and not no("Florentine"): sets.append((w, None, True))
+        for wn, s, pair in sets:
+            out.append((wn, s, armor, None, None, pair))
+            if dual and not no("Ranged"): out += [(wn, s, armor, r, None, pair) for r in rng]
+            if guige and s and w not in DUAL_PROFILE: out += [(wn, s, armor, None, t, False) for t in two]
+    return out
+
+def simple_gear_pool(ti_min=6, ti_max=16, per_cell=40, max_monuments=None, seed=2026, max_wards=None,
+                     trials=6000, verbose=True):
+    """Tournament pool for simple equipment (RENOWN_SIMPLE_GEAR=1): no gear choice. Holding sets are grown at random
+    from the Holdings that touch combat (a stat line, an engine keyword, or a Retinue unlock), each step closed over
+    its line (prereq_closure); every set within TI is a build. The Retinue is the strongest the set unlocks; the kit is
+    rd.simple_gear_kit. Builds that fight the same (Retinue, kit, keywords) at the same TI are kept once.
+    Sampled per (Retinue, TI) cell like holding_first_pool."""
+    import random as _random, hashlib as _hl
+    from collections import defaultdict, Counter as _C
+    named = getattr(rd, "TIER_GEAR", False)
+    if not (named or getattr(rd, "SIMPLE_GEAR", False)):
+        raise SystemExit("simple_gear_pool needs the data built with RENOWN_SIMPLE_GEAR=1")
+    rng = _random.Random(seed)
+    def _engine(tags):
+        return {t for t in tags if not (str(t).startswith(_INFO_PREFIX) or t in _INFO_EXACT)}
+    relevant = sorted(n for n, h in _SIM.items() if not rd.NODES.get(n, {}).get("deprecated")
+                      and (named and any(str(t).startswith(("anytier:", "tier:", "ranged:", "armor:", "shield:")) for t in h["tags"])
+                           or not named and rd.simple_gear_spec(rd.NODES.get(n, {}).get("innate", "")) or _engine(h["tags"])
+                           or any(str(t).startswith("retinue:") for t in h["tags"])))
+    sets = set()
+    for _ in range(trials):
+        P, order = set(), relevant[:]
+        rng.shuffle(order)
+        for h in order:
+            Q = prereq_closure(P | {h})
+            if len(Q) > ti_max or not _pursuit_set_is_valid(Q):
+                continue
+            if max_monuments is not None and sum(1 for m in _POOL_MONUMENTS if m in Q) > max_monuments:
+                continue
+            P = Q
+            if len(P) >= ti_min:
+                sets.add(frozenset(P))
+    dmax = getattr(rd, "DOMAIN_MAX", None)
+    cells, seen, dropped_domain = defaultdict(list), set(), 0
+    for P in sorted(sets, key=lambda x: (len(x), sorted(x))):
+        _, domain, tags = compute_pursuit_cost(P)
+        if dmax is not None and domain_spend(domain) > dmax:
+            dropped_domain += 1
+            continue
+        mpc = _ward_count(set(P))
+        if max_wards is not None and mpc > max_wards:
+            continue
+        ret = derive_retinue_from_pursuits(P)
+        for w, s, a, r, w2, pair in (named_gear_kits(P) if named else ()):
+            # Florentine (with Dual Wield) marks an Army using a pair, Guige Strap one that carries the 2H weapon, as in archetype_pool
+            tg = frozenset(t for t in tags if (w2 or t != rd.GUIGE_STRAP) and (pair or t != rd.FLORENTINE)) | ({DUAL_WIELD} if pair else set())
+            key = (ret, w, a, s, r, w2, tg, len(P))
+            if key in seen: continue
+            seen.add(key)
+            h8 = _hl.md5("|".join(sorted(P)).encode()).hexdigest()[:6]
+            cells[(ret, len(P))].append(Loadout(
+                name=f"{ret} " + "/".join(x for x in (r, ("2x " if pair else "") + w if w != "Farm Tools" or not r else None, s, w2, a) if x) + " [" + ",".join(sorted(_engine(tg))) + f"]|T{len(P)}#{h8}",
+                retinue=ret, weapon=w, shield=s, armor=a, ranged=r, has_tiltyard=False, size=DEFAULT_ARMY_SIZE, extra_tags=tg, weapon_2h=w2,
+                upkeep_per_retinue=0, playstyle=None, tiltyard_mastery=True, pursuits=frozenset(P), military_pursuit_count=mpc,
+                domain_count=int(sum(domain.values()))))
+        if named: continue
+        # Short paths (RENOWN_SHORT_PATHS=1): one build per weapon the set can pick, with and without the Tower Shield
+        for k in (rd.package_kits(P, ret) if getattr(rd, "SHORT_PATHS", False) else [rd.simple_gear_kit(P, ret)]):
+            w, a, s = rd.simple_gear_names(k)
+            r = rd.package_ranged_name(k)
+            if r and rd.ONE_SHOT not in rd.PACKAGE_RANGED[k["name"]] or r and k["name"] in rd.PACKAGE_PAIR and not k["paired"]:
+                w = "Farm Tools"   # a Ranged Weapon carried alone
+            rd.simple_gear_register(w, a, s, r)
+            et = frozenset(UNWIELDY if t == "Always Unwieldy" else t for t in tags)
+            key = (ret, w, a, s, r, et, len(P))
+            if key in seen:
+                continue
+            seen.add(key)
+            kw = sorted(t for t in _engine(et))
+            h8 = _hl.md5("|".join(sorted(P)).encode()).hexdigest()[:6]
+            name = f"{ret} " + (f"{k['name'] or 'Arms'} " if "name" in k else "") + f"AP{k['ranged'][1] if r else k['ap']} I{(k['ranged'][2] if r else k['init']) + k['mod']} Sv{k['save'] - k.get('sv', 0)}" + (" Ward" if k["ward"] else "") \
+                   + (f" Sh{k['sh']}" if k["sh"] else "") + (" Tower" if k.get("tower") else "") + (" [" + ",".join(kw) + "]" if kw else "") + f"|T{len(P)}#{h8}"
+            cells[(ret, len(P))].append(Loadout(
+                name=name, retinue=ret, weapon=w, shield=s, armor=a, ranged=r, has_tiltyard=False,
+                size=DEFAULT_ARMY_SIZE, extra_tags=et, upkeep_per_retinue=0, playstyle=None, tiltyard_mastery=True,
+                pursuits=frozenset(P), military_pursuit_count=mpc, domain_count=int(sum(domain.values()))))
+    out = []
+    for key in sorted(cells):
+        b = cells[key]
+        out.extend(rng.sample(b, per_cell) if per_cell and len(b) > per_cell else b)
+    if verbose:
+        print(f"simple_gear_pool: {len(relevant)} combat Holdings, {len(sets):,} Holding sets -> {len(out):,} builds "
+              f"({dropped_domain:,} sets needing more than DOMAIN_MAX {dmax} Domain Points dropped)")
+        print("  per retinue:", dict(_C(b.retinue for b in out)))
+        print("  per TI:", dict(sorted(_C(len(b.pursuits) for b in out).items())))
+    return out
 
 def pool_frame(pool):
     """One row per build with the columns the build views read (TI, domain points, core Holdings, synergy)."""

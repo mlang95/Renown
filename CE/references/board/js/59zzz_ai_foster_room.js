@@ -2,7 +2,7 @@
 // a player whose Outlaw Country has no open Territory left (counting the Foster Rebellions already queued for them). Checked when
 // the action is performed, so a plan made earlier in the turn, or the "any legal action" fallback, can't slip one through.
 // AI behaviour only: a human may still choose it (the board flags, doesn't lock).
-function aiFosterRoom(q){if(!q||banOpt("outlaw_grows")||!mapState().grid)return true;
+function aiFosterRoom(q){if(!q||!banOpt("bandits")||banOpt("outlaw_grows")||!mapState().grid)return true;
   const tg=String(q.id),queued=(BST().foster||[]).filter(x=>x.pid===tg).length;   // Foster Rebellion places its camp at once (Dec 4 2026)
   // ... but every seat picks its actions before the round resolves: Foster Rebellions already chosen against q this turn and not yet
   // resolved hold a Territory each

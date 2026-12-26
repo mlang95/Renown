@@ -33,7 +33,7 @@ function aiEdictLeader(p){const C=aiEC(),L=aiLeader();if(!C.on||!L||sameP(L.q,p)
     if(ed){c.score*=C.repairMul;c.why=(c.why||"")+" · its Renown is off while Damaged ×"+C.repairMul;}});
   const Ld=C.war?aiEdictLeader(p):null;
   if(Ld&&aiTOn()){const q=Ld.q,x=effPair(p.id,q.id),T=aiTemper(p);
-    const ok=!x.war&&!x.nap&&!(+x.truce>0)&&!actRestrict(p,"Declare War",q).length&&aiEraAllows("Declare War")&&aiWarEdge(p,q)>=AI_WAR_EDGE&&aiWarHomeOk(p,q);
+    const ok=!x.war&&!(+x.truce>0)&&!actRestrict(p,"Declare War",q).length&&aiEraAllows("Declare War")&&aiWarEdge(p,q)>=AI_WAR_EDGE&&aiWarHomeOk(p,q);
     if(ok){const i=L.findIndex(c=>c.act==="Declare War"),why="war on the leader "+q.name+" (+"+Ld.lead+" Renown, "+Math.round(100*aiWarEdge(p,q))+"% to beat their best)";
       if(i>=0){if(String(L[i].tgt)!==String(q.id))L[i]=Object.assign({},L[i],{tgt:String(q.id),why});}
       else if(T.war>0&&aiWarReady(p,T)){const serves={diplomacy:0.9*T.war/5,edicts:0.6},pc=aiPassChance(p,"Prowess")||{c:1,net:0};

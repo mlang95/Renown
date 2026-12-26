@@ -34,6 +34,7 @@ import os
 import sys
 
 CE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_FILE = "renown_data_boardgame.py" if os.environ.get("RENOWN_GAME") == "boardgame" else "renown_data_d10.py"   # the file `import renown_data` reads
 V4_DIR = os.path.join(CE_DIR, "Combatv4")
 SHIM_DIR = os.path.join(V4_DIR, "shims")
 OUT_DIR = os.path.join(CE_DIR, "lab_out")
@@ -98,7 +99,7 @@ def install(verbose: bool = True) -> str:
     os.makedirs(OUT_DIR, exist_ok=True)
 
     if verbose:
-        print("ce_paths: data     =", os.path.join(data_dir, "renown_data_d10.py"))
+        print("ce_paths: data     =", os.path.join(data_dir, DATA_FILE))
         print("ce_paths: search order")
         for p in _ORDER:
             print("   ", p)
@@ -140,8 +141,8 @@ def assert_d10():
     if getattr(rd, "FACES", None) != dc.FACES:
         problems.append(f"renown_data.FACES={getattr(rd, 'FACES', None)} vs dice_config.FACES={dc.FACES}")
     # VERSION is plain since Dec 2026 (no "-d10" suffix): identify the build by its data file.
-    if os.path.basename(getattr(rd, "__file__", "")) not in ("renown_data_d10.py", "renown_data.py"):
-        problems.append(f"renown_data loaded from {getattr(rd, '__file__', None)!r} (expected renown_data_d10.py)")
+    if os.path.basename(getattr(rd, "__file__", "")) not in (DATA_FILE, "renown_data.py"):
+        problems.append(f"renown_data loaded from {getattr(rd, '__file__', None)!r} (expected {DATA_FILE})")
 
     lo = dc.AUTO_PASS_FLOOR if dc.AUTO_PASS_FLOOR is not None else 1
     for n, v in rd.RETINUES.items():

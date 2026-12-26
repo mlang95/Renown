@@ -1,0 +1,23 @@
+252 games · players 2,3,4 · 21 map(s) · 40 turns · 7 workers → ../lab_out/sim/dec19_era_base
+  12/252 games · 0 errors · 208s elapsed · ~4154s left
+  24/252 games · 0 errors · 390s elapsed · ~3707s left
+  36/252 games · 0 errors · 551s elapsed · ~3303s left
+  48/252 games · 0 errors · 651s elapsed · ~2768s left
+  60/252 games · 0 errors · 784s elapsed · ~2509s left
+  72/252 games · 0 errors · 949s elapsed · ~2371s left
+  84/252 games · 0 errors · 1145s elapsed · ~2289s left
+  96/252 games · 0 errors · 1445s elapsed · ~2348s left
+  108/252 games · 0 errors · 1743s elapsed · ~2323s left
+  120/252 games · 0 errors · 2064s elapsed · ~2271s left
+  132/252 games · 0 errors · 2389s elapsed · ~2172s left
+  144/252 games · 0 errors · 2703s elapsed · ~2027s left
+  156/252 games · 0 errors · 3069s elapsed · ~1889s left
+  168/252 games · 0 errors · 3373s elapsed · ~1687s left
+  180/252 games · 0 errors · 3938s elapsed · ~1575s left
+  192/252 games · 0 errors · 4476s elapsed · ~1399s left
+  204/252 games · 0 errors · 4975s elapsed · ~1171s left
+  216/252 games · 0 errors · 5492s elapsed · ~915s left
+  228/252 games · 0 errors · 5978s elapsed · ~629s left
+  240/252 games · 0 errors · 6530s elapsed · ~326s left
+  252/252 games · 0 errors · 6974s elapsed · ~0s left
+done: 252 games, 0 errors, 6974s → ..\lab_out\sim\dec19_era_base\games.jsonl

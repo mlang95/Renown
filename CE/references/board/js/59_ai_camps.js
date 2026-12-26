@@ -28,7 +28,7 @@ function aiMyCamps(p){const M=mapState(),own=terrOwners(),mine=new Set(outlawOf(
   if(cm.some(x=>x.n>=(+BAN.cunningMin||10)))lift(L.find(c=>c.act==="Improve"&&/^i:(Wooden|Stone) Walls$/.test(c.sub||"")),AI_CAMP.walls,"Walls against Bandit Cunning");
   return L.sort((x,y)=>y.score-x.score);};}
 // a leash: an Army hunts camps in its own Province, or within AI_CAMP.leash hexes of one of its Settlements — not across the map
-// while its own camps grow (camps in your Controlled Territory are Local Unrest: Doubt each turn)
+// while its own camps grow (camps in your Reach are Local Unrest: Doubt each turn)
 AI_CAMP.leash=6;
 {const _mt=aiMoveTargets;aiMoveTargets=function(p){const S_=mapSetts().filter(x=>String(x.cell.player)===String(p.id)).map(x=>hk(x.k));
   return _mt(p).filter(t=>t.n==null||t.mine||S_.some(s=>hexDist(s,hk(t.k))<=AI_CAMP.leash));};}
@@ -61,6 +61,6 @@ function aiSoften(p,dry){const T=aiSoftenTargets(p);if(!T.size)return "";const M
   if(!L.some(c=>c.act==="Move"&&!c.shelter&&!c.garrison)&&aiSoften(p,true)){const big=Math.max(...cm.map(x=>x.n));
     const serves={bandits:1},c={dom:"Prowess",act:"Move",cost:0,doubt:0,bandit:true,soften:true,serves,score:top*(big>=20?1.0:0.8),prio:"bandits",net:0,why:"wear down a camp ("+big+") — a full Army that would otherwise stand idle"};
     L.push(c);}
-  lift(L.find(c=>c.act==="Build"&&c.sub==="b:Rogue Network"),AI_CAMP.top,"Rogue Network: the camps in its Province turn on others");   // Dec 6 2026: the redirect moved from Outlaw Rookery
+  lift(L.find(c=>c.act==="Build"&&c.sub==="b:Rogue Network"),AI_CAMP.top,"Rogue Network: the camps in its Reach turn on others");   // Dec 6 2026: the redirect moved from Outlaw Rookery
   if(cm.some(x=>x.n>=(+BAN.cunningMin||10)))lift(L.find(c=>c.act==="Build"&&c.sub==="b:Chandlery"),AI_CAMP.walls,"Chandlery: Bolstered 1");
   return L.sort((x,y)=>y.score-x.score);};}

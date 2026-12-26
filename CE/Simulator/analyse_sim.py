@@ -7,9 +7,10 @@ Writes into the run folder:
   seats.csv        one row per player per game (culture, faction, archetype, result, economy, military, diplomacy, faith, edicts, build order)
   turns.parquet    every player's snapshot every turn (the time series behind the charts)
   ledger.csv       gold / Faith / Doubt flows by game, player and reason
-  report.html      the cross-game report, written by sim_report.py (headlines, endings, cultures, Renown sources, timeline, Domains, economy,
-                   war, Bandits, Edicts, Monuments, Holdings, Ages and maps, diagnostics); with --base, base -> this run throughout
-  report.md        the same tables as text
+  report.html      the cross-game report, written by sim_report.py: a filter row (player count, map, Age, culture, Holdings, Domains, result ...) over
+                   live views (overview, what wins, how games go, cultures, Monuments and Holdings, Renown, Domains, economy, war, Edicts, games);
+                   with --base, compared with the base run under the same filters
+  report.md        the whole run's tables as text
   endscreens/      one end-of-game screen per game (first N games), RTS style
 """
 import sys, json, math, io, html, argparse, collections, re
@@ -19,6 +20,21 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import os
+
+def _game_of(run):
+    """"boardgame" for a run played on the Board Game's page (named in its settings), so the names and Monuments come from the right game"""
+    import re
+    here = Path(__file__).resolve().parent
+    try:
+        b = json.loads((Path(run) / "config.json").read_text(encoding="utf8"))["board"]
+        for p in (Path(run) / "board.html", here / b, here.parent / b):
+            if p.exists():
+                m = re.search(r'"game": *"(\w+)"', p.read_text(encoding="utf8", errors="ignore")); return m[1] if m else None
+    except Exception: pass
+if "RENOWN_GAME" not in os.environ:
+    _g = next((g for g in map(_game_of, [x for x in sys.argv[1:] if Path(x).is_dir()]) if g), None)
+    if _g == "boardgame": os.environ["RENOWN_GAME"] = _g
 
 # NAME_DISPLAY: chart text (matplotlib draws it as paths in the SVG) and page text go through the same display layer
 # as the rules, wiki, board and sheets. Engine ids in the CSV / parquet outputs stay canonical.
@@ -56,7 +72,7 @@ def load(run):
             ledger += [dict(game=gid, t=t, pid=pid, cat=k, v=v) for t, pid, k, v in R["ledger"]]
             envoys += [dict(game=gid, t=t, pid=pid, dom=d, act=a, out=o) for t, pid, d, a, o in R["envoys"]]
             for b in R["battles"]:
-                b = dict(b); b["game"] = gid; b["tactics"] = json.dumps(b["tactics"]); b["A"] = json.dumps(b["A"]); b["B"] = json.dumps(b["B"]); battles.append(b)
+                b = dict(b); b["game"] = gid; b["tactics"] = json.dumps(b["tactics"]); b["A"] = json.dumps(b["A"]); b["B"] = json.dumps(b["B"]); b["kitA"] = json.dumps(b.get("kitA")); b["kitB"] = json.dumps(b.get("kitB")); battles.append(b)
             events += [dict(e, game=gid) for e in R["events"]]
             flags += [dict(game=gid, t=t, pid=pid, act=a, flag=fl) for t, pid, a, fl in R.get("flags", [])]
             stuck += [dict(s, game=gid) for s in R.get("stuck", [])]

@@ -14,8 +14,8 @@ args = [a for i, a in enumerate(_av) if not a.startswith("--") and not (i and _a
 hard_only = "--hard-only" in sys.argv
 MIN = int(sys.argv[sys.argv.index("--min") + 1]) if "--min" in sys.argv else 15
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import importlib.util
-_spec = importlib.util.spec_from_file_location("rd", os.path.join(os.path.dirname(__file__), "..", "renown_data_d10.py"))
+import importlib.util, ce_paths
+_spec = importlib.util.spec_from_file_location("rd", os.path.join(os.path.dirname(__file__), "..", ce_paths.DATA_FILE))
 RD = importlib.util.module_from_spec(_spec); _o = sys.stdout; sys.stdout = open(os.devnull, "w")
 try: _spec.loader.exec_module(RD)
 finally: sys.stdout = _o

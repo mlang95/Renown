@@ -116,8 +116,21 @@ for r in sorted(roots, key=lambda r: (-len(desc(r)), r)):
     charts.append({"title": rd.display(r) if hasattr(rd, "display") else r, "anchor": r, "mode": "root",
                    "nodes": pos, "edges": edges})
     print(f"{r}: {len(pos)} holdings" + (f" (+ side track {side})" if side else "") + (f", zag {zag}" if zag else ""))
+# Dec 24 2026 (designer): a Monument whose routes all start elsewhere (the board game's Manor House) takes the charts that lead only to it:
+# one chart, a row per root, the Monument at the end of all of them
+for m in [n for n in KEEP if n in N and not any(m2 != n and n in desc(m2) and not desc(m2) - {n} for m2 in N)]:
+    into = [c for c in charts if c.get("mode") == "root" and m not in c["nodes"] and any(m in kids[x] for x in c["nodes"]) and all(k in c["nodes"] or k == m for x in c["nodes"] for k in kids[x])]
+    if not into: continue
+    kept = [c for c in kept if m not in c["nodes"]]; charts = [c for c in charts if c not in into]
+    pos, edges, top, last = {}, [], 0, 0
+    for c in sorted(into, key=lambda c: c["title"]):
+        for n, (x, y) in c["nodes"].items(): pos[n] = [x, y + top]; last = max(last, x)
+        top += 1 + max(y for _, y in c["nodes"].values()); edges += c["edges"]
+    pos[m] = [last + 1, (top - 1) // 2]; edges += [[x, m] for x in pos if x != m and m in kids[x]]
+    kept.append({"title": rd.display(m) if hasattr(rd, "display") else m, "anchor": m, "mode": "monument", "nodes": pos, "edges": edges})
 for c in kept:
     charts.append(c); print(f"{c['title']}: {len(c['nodes'])} holdings (kept from Monument charts)")
 print("left the root charts:", sorted(own))
 out = sys.argv[1] if len(sys.argv) > 1 else "layout_roots.json"
-json.dump(charts, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1); print("wrote", out)
+for o in [out] + (["layout_roots_short.json"] if getattr(rd, "SHORT_PATHS", False) and os.path.basename(out) == "layout_roots.json" else []):   # the short-paths draft keeps its own copy
+    json.dump(charts, open(o, "w", encoding="utf-8"), ensure_ascii=False, indent=1); print("wrote", o)

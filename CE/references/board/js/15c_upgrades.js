@@ -43,7 +43,7 @@ function lensApply(){const sv=document.querySelector("#rlMap svg.rmap");if(!sv)r
 // ---- since your last turn: what touched you, from the turn log, until you dismiss it (per device, per game) ----
 // the seat this device plays: the claimed seat when seats are locked, else the active one (hotseat); a spectator has none
 function mySeat(){return lockOn()?(myClaimP()||null):meP();}
-function seenKey(){const me=mySeat();return "renown_seen:"+location.pathname+":"+(me?me.id:"");}
+function seenKey(){const me=mySeat();return "renown_seen:"+location.pathname+(GUIDE_PAGE?"#guide":"")+":"+(me?me.id:"");}
 // what was seen: {t: the turn of the last "got it", h: hashes of that turn's items already shown} (an old plain turn number still reads)
 function seenGet(){let v=null;try{v=localStorage.getItem(seenKey());}catch(e){}if(v==null)return null;try{const o=JSON.parse(v);return typeof o==="number"?{t:o,h:null}:o;}catch(e){return null;}}
 function seenSet(o){try{localStorage.setItem(seenKey(),JSON.stringify(o));}catch(e){}}

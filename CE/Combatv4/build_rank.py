@@ -62,7 +62,7 @@ def _kw(name, fallback):
     except Exception:
         return fallback
 SIGNATURE_KW = ["Deadly", "Cleave", "Unstoppable", "Destroy Shield", "Negate Shielded", "Steady", "Unwieldy",
-                "One-Shot", "2H", _kw("NO_PARRY", "Awkward"), _kw("UNBALANCED", "Unbalanced")]   # keyword names from the data
+                "One-Shot", "2H", _kw("UNBALANCED", "Unbalanced")]   # keyword names from the data
 
 
 def builds(S, include_domain=True):

@@ -35,8 +35,6 @@ def entry(key, answer):
     delimiter is never clobbered. (Links in the answer are preserved.)"""
     return f"{key} | {str(answer).replace('|', '/')}"
 
-# Which wiki page each escalation node lives on (all on the combat pursuits page).
-ESC_NODES = rd.get_data("escalation")
 
 def build(out_path):
     lines = []
@@ -69,10 +67,10 @@ def build(out_path):
                      f"once a year in {_se.get('trade_season', '?')}. "
                      f"Tax only in {tr.get('tax_season','Winter')}. "
                      f"Requirements: {tr.get('requirements','')}.")
-    lines.append("scope | Each Holding and Infrastructure has a Scope: Settlement (one per Settlement — Raw Materials), "
-                 "Empire (one per player), Realm (one per game — Monuments and Wonders).")
+    lines.append("scope | Each Holding" + (" and Infrastructure" if getattr(rd, "INFRA_ON", True) else "") + " has a Scope: Settlement (one per Settlement — Raw Materials), "
+                 "Empire (one per player), Realm (one per game — Monuments" + (" and Wonders" if getattr(rd, "INFRA_ON", True) else "") + ").")
     _tu = getattr(rd, "TIER_UNLOCK", {})
-    _ladder = " -> ".join(f"{t} ({_tu.get(t) or 'start'})" for t in rd.TIERS) if _tu else ""
+    _ladder = " -> ".join(f"{t} ({_tu.get(t) or 'start'})" for t in rd.TIERS) if _tu and not getattr(rd, "SHORT_PATHS", False) else ""
     if _ladder:
         lines.append("tiers | " + wlink("Tier ladder", "reference-tables.html") + ": " + _ladder + ".")
 
@@ -84,37 +82,47 @@ def build(out_path):
                      f"{r.get('endurance')}, Morale {r.get('shaking')}+, cost {r.get('cost')}.{kw}")
 
     # 4) weapons / ranged (stats + keywords)
+    NAMED = getattr(rd, "TIER_GEAR", False)   # gear unlocked by name: the Holdings in place of the Tier
+    _src = {n: "unlocked by " + ", ".join(h) if h else "every Army" for n, h in rd.gear_sources().items()} if NAMED else {}
+    SHORT = getattr(rd, "SHORT_PATHS", False) and not NAMED   # short Monument paths: gear is written on Holdings, there are no equipment tables
+    WEAPONS, RANGED, SHIELDS, ARMORS = ({}, {}, {}, {}) if SHORT else (rd.WEAPONS, rd.RANGED, rd.SHIELDS, rd.ARMORS)
+    if SHORT:
+        by = {}
+        for rows in rd.package_rows().values():
+            for g, h in rows: by.setdefault(g, []).append(h)
+        for g, hs in by.items():
+            lines.append(f"{g} | " + wlink(g, "equipment-ref.html") + ": given by " + ", ".join(hs) + ".")
     def _wline(n, w, kind):
         tags = ", ".join(w.get("tags") or []) or "none"
         return (f"{n} | " + wlink(n, "equipment-ref.html") +
-                f" {kind} ({w.get('tier','')}). AP {w.get('ap','')}, "
+                f" {kind} ({_src.get(n) or w.get('tier','')}). AP {w.get('ap','')}, "
                 f"Init {w.get('init',0):+d}. Keywords: {tags}.")
-    for n, w in rd.WEAPONS.items():
+    for n, w in WEAPONS.items():
         lines.append(_wline(n, w, "Melee weapon"))
-    for n, w in rd.RANGED.items():
+    for n, w in RANGED.items():
         lines.append(_wline(n, w, "Ranged weapon"))
-    for n, sh in rd.SHIELDS.items():
+    for n, sh in SHIELDS.items():
         if not n: continue
         tags = ", ".join(sh.get("tags") or []) or "none"
         lines.append(f"{n} | " + wlink(n, "equipment-ref.html") +
-                     f" Shield ({sh.get('tier','')}). Save +{sh.get('save_bonus','')}, "
+                     f" Shield ({_src.get(n) or sh.get('tier','')}). Save +{sh.get('save_bonus','')}, "
                      f"Init {sh.get('init',0):+d}. Keywords: {tags}.")
-    for n, a in rd.ARMORS.items():
+    for n, a in ARMORS.items():
         tags = ", ".join(a.get("tags") or []) or "none"
         lines.append(f"{n} | " + wlink(n, "equipment-ref.html") +
-                     f" Armor ({a.get('tier','')}). Save {a.get('save','')}+. Keywords: {tags}.")
+                     f" Armor ({_src.get(n) or a.get('tier','')}). Save {a.get('save','')}+. Keywords: {tags}.")
 
     # 4b) tier category lists
     TIERS = ["Crude", "Cast", "Wrought", "Forged", "Crafted"]
-    for tier in TIERS:
-        melee  = [n for n, w in rd.WEAPONS.items() if w.get("tier") == tier]
-        ranged = [n for n, w in rd.RANGED.items() if w.get("tier") == tier]
+    for tier in ([] if NAMED else TIERS):
+        melee  = [n for n, w in WEAPONS.items() if w.get("tier") == tier]
+        ranged = [n for n, w in RANGED.items() if w.get("tier") == tier]
         members = melee + ranged
         if members:
             lines.append(f"{tier.lower()} weapons | " + wlink(f"{tier} tier", "equipment-ref.html") +
                          f" ({len(members)}): " + ", ".join(members))
-        sh = [n for n, s in rd.SHIELDS.items() if n and s.get("tier") == tier]
-        ar = [n for n, a in rd.ARMORS.items() if a.get("tier") == tier]
+        sh = [n for n, s in SHIELDS.items() if n and s.get("tier") == tier]
+        ar = [n for n, a in ARMORS.items() if a.get("tier") == tier]
         if members or sh or ar:
             lines.append(f"{tier.lower()} gear | {tier} tier: weapons [{', '.join(members) or 'none'}], "
                          f"shields [{', '.join(sh) or 'none'}], armor [{', '.join(ar) or 'none'}].")
@@ -122,37 +130,38 @@ def build(out_path):
         lines.append("weapon tiers | " + wlink("Equipment", "equipment-ref.html") +
                      ": " + _ladder + ". Ask e.g. 'wrought weapons' for a tier's list.")
 
-    # 5) factions
-    for n, fac in rd.FACTIONS.items():
-        if isinstance(fac, dict):
-            feel = fac.get("feel", ""); diff = fac.get("difficulty", ""); stg = fac.get("strength", "")
-            mech = " ".join(str(rd.faction_body(n) if hasattr(rd, "faction_body") else fac.get("mechanic", "")).split())
-            meta = f"Faction ({diff} difficulty, {stg} strength, {feel})." if diff else "Faction."
-            lines.append(entry(n, wlink(n, "factions.html") + f" {meta} {mech}"))
-        elif fac:
-            lines.append(f"{n} | " + wlink(n, "factions.html") + f" Faction. {' '.join(str(fac).split())}")
+    if getattr(rd, "HERITAGES", False):   # Heritages in play (build toggle)
+        # 5) factions
+        for n, fac in rd.FACTIONS.items():
+            if isinstance(fac, dict):
+                feel = fac.get("feel", ""); diff = fac.get("difficulty", ""); stg = fac.get("strength", "")
+                mech = " ".join(str(rd.faction_body(n) if hasattr(rd, "faction_body") else fac.get("mechanic", "")).split())
+                meta = f"Faction ({diff} difficulty, {stg} strength, {feel})." if diff else "Faction."
+                lines.append(entry(n, wlink(n, "factions.html") + f" {meta} {mech}"))
+            elif fac:
+                lines.append(f"{n} | " + wlink(n, "factions.html") + f" Faction. {' '.join(str(fac).split())}")
 
-    # 5b) faction category lists
-    def _facs_by(field, value):
-        return [n for n, f in rd.FACTIONS.items()
-                if isinstance(f, dict) and str(f.get(field, "")).lower() == value.lower()]
-    for lvl in ("Low", "Medium", "High"):
-        d = _facs_by("difficulty", lvl)
-        if d:
-            lines.append(f"{lvl.lower()} difficulty factions | {len(d)} factions: " + ", ".join(d))
-        st = _facs_by("strength", lvl)
-        if st:
-            lines.append(f"{lvl.lower()} strength factions | {len(st)} factions: " + ", ".join(st))
-    lines.append("easy factions | See 'low difficulty factions'.")
-    lines.append("hard factions | See 'high difficulty factions'.")
-    lines.append("strong factions | See 'high strength factions'.")
-    lines.append("powerful factions | See 'high strength factions'.")
-    lines.append("weak factions | See 'low strength factions'.")
-    lines.append("factions | " + wlink(str(len(rd.FACTIONS)) + " factions", "factions.html") +
-                 ". Filter by 'low/medium/high difficulty factions' or "
-                 "'low/medium/high strength factions', or ask a faction by name.")
+        # 5b) faction category lists
+        def _facs_by(field, value):
+            return [n for n, f in rd.FACTIONS.items()
+                    if isinstance(f, dict) and str(f.get(field, "")).lower() == value.lower()]
+        for lvl in ("Low", "Medium", "High"):
+            d = _facs_by("difficulty", lvl)
+            if d:
+                lines.append(f"{lvl.lower()} difficulty factions | {len(d)} factions: " + ", ".join(d))
+            st = _facs_by("strength", lvl)
+            if st:
+                lines.append(f"{lvl.lower()} strength factions | {len(st)} factions: " + ", ".join(st))
+        lines.append("easy factions | See 'low difficulty factions'.")
+        lines.append("hard factions | See 'high difficulty factions'.")
+        lines.append("strong factions | See 'high strength factions'.")
+        lines.append("powerful factions | See 'high strength factions'.")
+        lines.append("weak factions | See 'low strength factions'.")
+        lines.append("factions | " + wlink(str(len(rd.FACTIONS)) + " factions", "factions.html") +
+                     ". Filter by 'low/medium/high difficulty factions' or "
+                     "'low/medium/high strength factions', or ask a faction by name.")
 
-    # 6) pursuits (name | innate / mastery effect) — escalation pursuits point at the combat page
+    # 6) pursuits (name | innate / mastery effect)
     for n, node in rd.NODES.items():
         inn = (node.get("innate") or "").strip()
         mas = (node.get("mastery") or "").strip()
@@ -162,8 +171,7 @@ def build(out_path):
         if node.get("infrastructure_req"): parts.append("Requires: " + node["infrastructure_req"])
         if parts:
             txt = " ".join(" / ".join(parts).split()).replace("|", "/").replace("**", "")
-            page = "escalation-pursuits.html" if n in ESC_NODES else "pursuits.html"
-            lines.append(f"{n} | " + wlink(n, page) + f" Pursuit ({node.get('type','')}). {txt}")
+            lines.append(f"{n} | " + wlink(n, "pursuits.html") + f" Pursuit ({node.get('type','')}). {txt}")
 
     # 7) eras
     era_names = list(rd.ERAS.keys()) if hasattr(rd, "ERAS") else []
@@ -183,8 +191,8 @@ def build(out_path):
     # 8) settlements
     for n, st in (rd.SETTLEMENTS.items() if hasattr(rd, "SETTLEMENTS") else []):
         lines.append(entry(n, wlink(n, "settlements-ref.html") +
-                     f" Settlement (tier {st.get('tier')}). Tax {st.get('tax_income')}, "
-                     f"muster {st.get('muster_limit')}, build {st.get('build_time')}, "
+                     f" Settlement (tier {st.get('tier')}). Tax {st.get('tax_income')}, " + (f"{rd.UPKEEP_TERM} {st['upkeep']}, " if st.get('upkeep') else "") +
+                     (f"muster {st['muster_limit']}, " if st.get('muster_limit') else "") + f"build {st.get('build_time')}, "
                      f"wards {st.get('wards')}, reach {st.get('reach')}. "
                      f"{st.get('notes','')}"))
     if hasattr(rd, "SETTLEMENTS"):
@@ -248,8 +256,8 @@ def build(out_path):
         bonus = " ".join(str(inf.get("empire_bonus","")).split()).replace("**","").replace("|","/")
         lines.append(f"{n} | " + wlink(n, "infrastructure-ref.html") +
                      f" Infrastructure ({inf.get('tier','')}). Upkeep {inf.get('upkeep')} "
-                     f"({inf.get('upkeep_frequency','')}), build {inf.get('build_time','')}. {bonus}")
-    if hasattr(rd, "INFRASTRUCTURE"):
+                     f"({inf.get('upkeep_frequency','')}{', for each Settlement' if getattr(rd, 'INFRA_PER_SETTLEMENT', False) and inf.get('tier') != 'Wondrous' else ''}), build {inf.get('build_time','')}. {bonus}")
+    if getattr(rd, "INFRA_ON", True) and hasattr(rd, "INFRASTRUCTURE"):
         lines.append("infrastructure | " + wlink("Infrastructure", "infrastructure-ref.html") +
                      ": " + ", ".join(rd.INFRASTRUCTURE.keys()) + ". Wonders are its Wondrous tier: " +
                      ", ".join(getattr(rd, "WONDERS", {}).keys()) + ".")
@@ -272,20 +280,20 @@ def build(out_path):
                  f"in the Season step of each {_se.get('trade_season', '?')}. One signed in the Diplomacy Phase "
                  f"first pays the next {_se.get('trade_season', '?')}.")
     lines.append("turn structure | " + wlink("The Turn", "rules-the-turn.html") +
-                 ": four phases, then pass the Host. 1) Empire Phase: Timers, Empire Phase start effects "
-                 "(incl. Domain Standing effects), the Season (its effect, income and Extorts; Winter pays the year's bill), "
-                 "Bandit Mechanics, Influence & Envoys, Public Order. "
+                 ": four phases, then pass the Host. 1) Empire Phase: Timers, Effects, Build "
+                 "(a Build or Repair action), the Season (its effect, income and Extorts; Winter pays the year's bill), "
+                 + ("Bandit Mechanics, " if getattr(rd, "BANDIT_OPTIONS", {}).get("bandits", True) else "Insurrection, ") + "Influence & Envoys, Public Order" + (", Equip. " if getattr(rd, "EQUIP_PHASE", False) else ". ")
                  + ("2) The Season's phase (Dec 7 2026 layout, counts from the data): "
-                    f"Spring Diplomacy Phase (Diplomacy offers), then Piety Phase ({getattr(rd, 'PIETY_PHASE_ACTIONS', '?')} Piety action each); "
-                    f"Summer Works Phase ({getattr(rd, 'WORKS_PHASE_ACTIONS', '?')} Works actions each, Industry); "
-                    f"Fall Muster Phase ({getattr(rd, 'MUSTER_PHASE_ACTIONS', '?')} Muster action each); "
-                    f"Winter Cunning Phase ({getattr(rd, 'CUNNING_PHASE_ACTIONS', '?')} Cunning action each); "
+                    "Spring Diplomacy Phase (Diplomacy offers)" + (f", then Piety Phase ({getattr(rd, 'PIETY_PHASE_ACTIONS', '?')} Piety action each)" if getattr(rd, "PIETY_CUNNING_PHASES", True) else "") + "; "
+                    f"Summer Works Phase ({getattr(rd, 'WORKS_PHASE_ACTIONS', '?')} Industry action{'s' if getattr(rd, 'WORKS_PHASE_ACTIONS', 1) != 1 else ''} each); "
+                    f"Fall Muster Phase ({getattr(rd, 'MUSTER_PHASE_ACTIONS', '?')} Muster action each); " +
+                    (f"Winter Cunning Phase ({getattr(rd, 'CUNNING_PHASE_ACTIONS', '?')} Cunning action each); " if getattr(rd, "PIETY_CUNNING_PHASES", True) else "Winter none; ") +
                     "no Envoy or vote, each action Passes. "
-                    "3) Envoy Phase: Domain Envoys (Prowess -> Cunning -> Piety -> Industry). " if getattr(rd, "PHASE_REFORM", False) else
+                    "3) Envoy Phase: a Court session per Domain (" + " -> ".join(rd.COURT_SESSIONS) + "), all votes in one before the next, after one Forum and the Intrigue Phase; then all resolve in that order. " if getattr(rd, "PHASE_REFORM", False) else
                     "2) Council Phase: Council vote on a Domain; "
                     "each player performs one action of that Domain. 3) Envoy Phase: Diplomacy Envoys "
                     "first, then Domain Envoys (Prowess -> Cunning -> Piety -> Industry). ") +
-                 "4) Rest Phase: cleanup, Armies recover Endurance, Sally Forth, change Season and the Season count, spend one Domain Point, pass the Host. "
+                 "4) Rest Phase: cleanup, Armies recover Endurance, Sally Forth, Intercept, change Season and the Season count, spend one Domain Point, pass the Host. "
                  "Battles resolve the moment their action or Timer does.")
     lines.append("turn order | See 'turn structure'.")
     _mv = rd.ACTIONS.get("Battle", {}).get("effect", "") if hasattr(rd, "ACTIONS") else ""
@@ -294,45 +302,6 @@ def build(out_path):
                  "A Battle is fought as a series of Skirmishes until one side is wiped out, "
                  "Routs, or successfully Falls Back.")
     lines.append("combat | See 'how to attack'.")
-
-    # ── 16) ESCALATION CAMPAIGN (data-driven from escalation.ranks + rules) ──
-    ESC = "escalation"
-    lines.append("escalation | " + wlink("Escalation Campaign", "escalation.html") +
-                 ": a fast, battle-driven mode for 2+ players. Start with 25 Levy + Crude gear; "
-                 "every Battle is fought at army size 25. Win VP each turn, then unlock a Standing "
-                 "and Build one Pursuit. See 'escalation rules', 'escalation pursuits', "
-                 "'tactic matrix', and the Combat Keywords.")
-    lines.append("escalation rules | " + wlink("Escalation Battle Rules", "escalation-rules.html") +
-                 ": setup, turn sequence, victory points, and the 12-step Skirmish walkthrough.")
-    lines.append("escalation campaign | See 'escalation'.")
-    lines.append("escalation setup | " + wlink("Escalation setup", "escalation-rules.html") +
-                 ": each player starts with 25 Levy retinues, Farm Tools, Cloth armor, no shield; "
-                 "all Domains Untested; 0 VP.")
-    lines.append("escalation pursuits | " + wlink("Combat Pursuits", "escalation-pursuits.html") +
-                 ": the pursuits available in Escalation, grouped by Domain, with their unlock "
-                 "standing and rank effects.")
-    lines.append("escalation victory | " + wlink("VP", "escalation-rules.html") +
-                 ": Decisive Win +3, Minor Victory (enemy Fell Back) +2, successful Fall Back +1, "
-                 "any other loss 0. Edicts (Sovereign Standing or mastered Monument) score VP too.")
-    lines.append("victory points | See 'escalation victory'.")
-    lines.append("vp | See 'escalation victory'.")
-    lines.append("starting forces | " + wlink("Escalation setup", "escalation-rules.html") +
-                 ": 25 Levy, Farm Tools, Cloth armor, no shield. Re-equip freely before each Battle "
-                 "with anything unlocked.")
-
-    # per-node escalation entries from ranks (keyed 'escalation <name>' to avoid
-    # colliding with the full-game pursuit entry of the same name)
-    for n, node in ESC_NODES.items():
-        e = node.get("escalation", {}) or {}
-        ranks = e.get("ranks", {}) or {}
-        standing = e.get("standing", node.get("unlock", ""))
-        r1 = (ranks.get(1, "") or "").strip()
-        r2 = (ranks.get(2, "") or "").strip()
-        body = f"Unlock: {standing}."
-        if r1: body += f" Rank 1 (Innate): {r1}."
-        if r2: body += f" Rank 2 (Mastery): {r2}."
-        link = wlink(n, "escalation-pursuits.html")
-        lines.append(entry(f"escalation {n}", f"{link} (Escalation). {body}"))
 
     # ── 17) ACTIONS (data-driven from rd.ACTIONS) ──
     if hasattr(rd, "ACTIONS"):
@@ -389,12 +358,14 @@ def build(out_path):
             lines.append(entry(f"{track.lower()} upkeep",
                          wlink(f"{track} upkeep", "economy-ref.html") + f": {desc}"))
         lines.append(entry("upkeep", wlink("Upkeep", "economy-ref.html") +
-                     ": three separate tracks — Pursuit (fixed by type), Army (retinue count x cost - "
-                     "reductions), and Infrastructure (per-settlement). See 'pursuit upkeep', "
-                     "'army upkeep', 'infrastructure upkeep'."))
+                     (": three separate tracks — Pursuit (fixed by type), Army (retinue count x cost - "
+                      "reductions), and Infrastructure (per-settlement). See 'pursuit upkeep', "
+                      "'army upkeep', 'infrastructure upkeep'." if getattr(rd, "INFRA_ON", True) else
+                      ": two separate tracks — Pursuit (fixed by type) and Army (retinue count x cost - reductions). "
+                      "See 'pursuit upkeep', 'army upkeep'.")))
     if hasattr(rd, "COSTS"):
         lines.append(entry("costs", wlink("Costs", "economy-ref.html") +
-                     ": Cunning/Industry actions cost 2000 gold; Piety costs Doubt 1; Prowess and "
+                     ": Cunning/Industry actions cost 2000 gold; Piety costs Doubt +1; Prowess and "
                      "Diplomacy are free. Tax = 500/tier/turn (Winter). Trade = 100 x Craft per agreement."))
         for k in ("Sack", "Tax per tier", "Trade Income"):
             if k in rd.COSTS:
@@ -429,17 +400,17 @@ def build(out_path):
     with open(eq_path, "w", newline="", encoding="utf-8") as ef:
         w = csv.writer(ef)
         w.writerow(["Item", "Type", "Tier", "AP_or_Save", "Init", "Keywords"])
-        for n, d in rd.WEAPONS.items():
+        for n, d in WEAPONS.items():
             w.writerow([n, "Melee", d.get("tier",""), d.get("ap",""), d.get("init",""),
                         ", ".join(d.get("tags") or [])])
-        for n, d in rd.RANGED.items():
+        for n, d in RANGED.items():
             w.writerow([n, "Ranged", d.get("tier",""), d.get("ap",""), d.get("init",""),
                         ", ".join(d.get("tags") or [])])
-        for n, d in rd.SHIELDS.items():
+        for n, d in SHIELDS.items():
             if not n: continue
             w.writerow([n, "Shield", d.get("tier",""), "+%s" % d.get("save_bonus",""),
                         d.get("init",""), ", ".join(d.get("tags") or [])])
-        for n, d in rd.ARMORS.items():
+        for n, d in ARMORS.items():
             w.writerow([n, "Armor", d.get("tier",""), "%s+" % d.get("save",""), "",
                         ", ".join(d.get("tags") or [])])
     print(f"wrote equipment table -> {eq_path}")

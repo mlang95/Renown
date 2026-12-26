@@ -28,6 +28,7 @@ def main():
     try:
         from svglib.svglib import svg2rlg
         from reportlab.pdfgen import canvas
+        import display_pdf; display_pdf.install_note()
         from reportlab.lib.pagesizes import letter, A4, landscape, portrait as _portrait
         from reportlab.graphics import renderPDF
     except Exception:

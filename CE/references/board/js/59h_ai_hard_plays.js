@@ -35,10 +35,10 @@ aiHardPlay=function(p,k){if(!p||!aiHard(p))return false;const C=aiPlayCfg();retu
 // A hard seat not on the side ahead treats that side's players as foes once its lead reaches checkLead + (5 − kingbreak) / 2 Edicts
 // (kingbreak 5: 2 ahead; kingbreak 1: 4 ahead): its votes Oppose their Envoys (55 aiVoteWant), and its wars, Sacred War and Cunning
 // marks may pick them (aiFoe callers). Friendship no longer shields them; an ally is never a foe.
-function aiSideKey(q){const t=topSuz(q.id);return diplo().member[t]||("solo:"+t);}
+function aiSideKey(q){const t=topSuz(q.id);return (!(+RC.ALLIANCE_BONUS_RENOWN)&&diplo().member[t])||("solo:"+t);}
 let AI_SIDE_C={k:null,v:null};
 function aiSides(){const now=tTurn()+"|"+tPhase();if(AI_SIDE_C.k===now)return AI_SIDE_C.v;const S={};
-  D.players.forEach(q=>{const k=aiSideKey(q);S[k]=(S[k]||0)+edictTotal(q);});AI_SIDE_C={k:now,v:S};return S;}
+  sideScores().forEach(x=>{S[x.k]=x.edicts;});AI_SIDE_C={k:now,v:S};return S;}
 function aiSideLead(p){const S=aiSides(),mine=aiSideKey(p),top=Object.keys(S).sort((a,b)=>S[b]-S[a])[0];
   return top&&top!==mine?{k:top,lead:S[top]-(S[mine]||0)}:null;}
 {const _foe=aiFoe;aiFoe=function(p,q){const r=_foe(p,q);if(r||!aiHardPlay(p,"check")||sameP(p,q)||alliedP(p,q))return r;
@@ -65,9 +65,7 @@ function aiSWTarget(p){const C=aiPlayCfg(),T=aiTemper(p),hunt=aiCapHunt(p);
   return seated().filter(q=>!sameP(q,p)&&!AA["Sacred War"].elig(p,q)&&!actRestrict(p,"Sacred War",q).length&&!isVassal(q.id))
     .map(q=>{const o=hunt?aiCapitalOdds(p,q):null,e=aiWarEdge(p,q);return {q,why:aiFoe(p,q),e:o?Math.max(e,o.win):e,s:o?o.score:e};})
     .filter(x=>x.why&&x.e>=C.swEdge&&aiWarHomeOk(p,x.q)).sort((x,y)=>y.s-x.s)[0]||null;}   // home holds (59g_ai_war_effort.js)
-{const _run=AA["Sacred War"].run;AA["Sacred War"].run=function(c){_run(c);const x=topPair(c.o,c.q);if(x)x.swBy=String(c.o.id);
-  // "then immediately perform a Prowess action with one of your Armies": an AI seat moves on its new enemy at once
-  if(aiOn(c.o)){let m="";try{m=aiMove(c.o);}catch(e){m="";}if(m&&!/^no /.test(m))c.log(c.o.name+" (Sacred War): "+m);}};}
+{const _run=AA["Sacred War"].run;AA["Sacred War"].run=function(c){_run(c);const x=topPair(c.o,c.q);if(x)x.swBy=String(c.o.id);};}   // its Prowess action: warThenAct (10_table.js)
 
 {const _cand=aiCandidates;aiCandidates=function(p){const L=_cand(p);if(!aiHard(p)||!aiPlayCfg().on)return L;
   const C=aiPlayCfg(),b=p.board,surv=aiSurvival(p).ok,T=aiTemper(p),po=+b.po||0,mul=(c,m,why)=>{c.score*=m;c.why=(c.why||"")+" · "+why+" ×"+m.toFixed(2);};

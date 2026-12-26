@@ -6,6 +6,7 @@
 # the board. Lines follow the builds-into / efficient links, left to right.
 # Usage:  python holding_tree_sheet.py [out.pdf] [--data ../renown_data_d10.py]
 import os, sys, re
+import ce_paths
 import display_pdf; display_pdf.install()   # NAME_DISPLAY on every drawn/measured string (before reportlab imports)
 from display_pdf import D as _D
 from reportlab.pdfgen import canvas
@@ -209,7 +210,7 @@ def build(out, data):
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:]]
-    data = os.path.join(HERE, "..", "renown_data_d10.py")
+    data = os.path.join(HERE, "..", ce_paths.DATA_FILE)
     if "--data" in args:
         i = args.index("--data"); data = args[i + 1]; del args[i:i + 2]
     out = args[0] if args else os.path.join("cards", "holding_tree.pdf")

@@ -1,0 +1,25 @@
+resume: 267 games kept
+153 games · players 2,3,4,5,6 · 21 map(s) · 40 turns · 14 workers → ../lab_out/sim/batch_dec21e
+  7/153 games · 0 errors · 282s elapsed · ~5876s left
+  14/153 games · 0 errors · 422s elapsed · ~4188s left
+  21/153 games · 0 errors · 600s elapsed · ~3769s left
+  28/153 games · 0 errors · 741s elapsed · ~3308s left
+  35/153 games · 0 errors · 914s elapsed · ~3080s left
+  42/153 games · 0 errors · 1125s elapsed · ~2973s left
+  49/153 games · 0 errors · 1235s elapsed · ~2622s left
+  56/153 games · 0 errors · 1333s elapsed · ~2310s left
+  63/153 games · 0 errors · 1487s elapsed · ~2124s left
+  70/153 games · 0 errors · 1744s elapsed · ~2067s left
+  77/153 games · 0 errors · 2037s elapsed · ~2010s left
+  84/153 games · 0 errors · 2217s elapsed · ~1821s left
+  91/153 games · 0 errors · 2508s elapsed · ~1709s left
+  98/153 games · 0 errors · 2626s elapsed · ~1474s left
+  105/153 games · 0 errors · 2900s elapsed · ~1325s left
+  112/153 games · 0 errors · 3185s elapsed · ~1166s left
+  119/153 games · 0 errors · 3406s elapsed · ~973s left
+  126/153 games · 0 errors · 3714s elapsed · ~796s left
+  133/153 games · 0 errors · 4006s elapsed · ~602s left
+  140/153 games · 0 errors · 4211s elapsed · ~391s left
+  147/153 games · 0 errors · 4454s elapsed · ~182s left
+  153/153 games · 0 errors · 4538s elapsed · ~0s left
+done: 153 games, 0 errors, 4538s → ..\lab_out\sim\batch_dec21e\games.jsonl

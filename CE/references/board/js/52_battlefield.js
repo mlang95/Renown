@@ -41,7 +41,7 @@ function bfTerrain(){const B=battle();
     return {key:"",kind,tile:B.terrain,fill:kind==="hill"?tLighten(PAL.plains,1.16):(PAL[kind]||PAL.plains)};}
   const M=mapState(),g=M.grid,k=sideHex(B.B)||sideHex(B.A);if(!g||!k)return null;
   const hx=decodeGrid(g).hex[k];if(!hx)return null;const PAL=mapPal(g),kind=hx.hill?"hill":hx.t;
-  const tile=hx.hill?"Hill":kind==="plains"?"Open Field":Object.keys(BT_KIND).find(n=>BT_KIND[n]===kind)||null;
+  const tile=hx.hill?"Hill":kind==="plains"?"Grassland":Object.keys(BT_KIND).find(n=>BT_KIND[n]===kind)||null;
   return {key:k,kind,tile,fill:hx.hill?tLighten(PAL.plains,1.16):(PAL[kind]||PAL.plains)};}
 function bfSideInfo(X){const B=battle(),sd=B[X],c=sideCalc(X);if(!c)return null;const a=c.a,FM=BT.frontMax||10,RM=BT.reserveMax??5;
   const pl=sd.kind==="bandit"?null:D.players.find(p=>String(p.id)===String(sd.pid));

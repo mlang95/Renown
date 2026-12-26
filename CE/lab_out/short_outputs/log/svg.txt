@@ -1,0 +1,6 @@
+rendered 2 charts -> C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/holding_trees_by_root_p1.svg
+rendered 3 charts -> C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/holding_trees_by_root_p2.svg
+rendered 3 charts -> C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/holding_trees_by_root_p3.svg
+rendered 3 charts -> C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/holding_trees_by_root_p4.svg
+pages: ['C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/holding_trees_by_root_p1.svg', 'C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/holding_trees_by_root_p2.svg', 'C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/holding_trees_by_root_p3.svg', 'C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/holding_trees_by_root_p4.svg']
+pdf: C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/holding_trees_by_root.pdf

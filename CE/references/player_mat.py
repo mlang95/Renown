@@ -9,8 +9,9 @@
 # Usage:  python player_mat.py [out.pdf]   -> out.pdf (each mat on one page, full size) and out_tiled.pdf (the same mats
 #         tiled onto letter sheets for home printing; Dec 5 2026)
 import io, math, os, sys, importlib.util
+import ce_paths
 HERE = os.path.dirname(os.path.abspath(__file__))
-_spec = importlib.util.spec_from_file_location("renown_data", os.path.join(HERE, "..", "renown_data_d10.py"))
+_spec = importlib.util.spec_from_file_location("renown_data", os.path.join(HERE, "..", ce_paths.DATA_FILE))
 rd = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(rd); sys.modules["renown_data"] = rd
 import display_pdf; display_pdf.install()
 from display_pdf import D as _D
@@ -48,7 +49,7 @@ def ladder(c, x, ytop, w, tiers, h=40):
         c.setFillColor(HexColor(TIER_COL.get(d["tier"], "#6b6257"))); c.roundRect(cx, ytop - h, CW, h, 4, stroke=0, fill=1)
         c.setFillColor(WHITE); c.setFont(H.SERIF_B, 10); c.drawString(cx + 7, ytop - 14, _D(t))
         c.setFont(H.SERIF, 7)
-        c.drawString(cx + 7, ytop - 25, f"Tax {d['tax_income']:,} · Muster {d['muster_limit']} · Reach {d['reach']}")
+        c.drawString(cx + 7, ytop - 25, f"Tax {d['tax_income']:,}" + (f" · {rd.UPKEEP_TERM} {d['upkeep']:,}" if d.get("upkeep") else "") + (f" · Muster {d['muster_limit']}" if d.get("muster_limit") else "") + f" · Reach {d['reach']}")
         c.drawString(cx + 7, ytop - 34, f"{d['wards']} Ward" + ("s" if d["wards"] != 1 else ""))
         c.setStrokeColor(WHITE); c.setLineWidth(0.8); c.circle(cx + CW - 12, ytop - h / 2, 6, stroke=1, fill=0)
 
@@ -106,7 +107,8 @@ def infra_block(c, x, ytop, w, h):
             c.setFillColor(col); c.rect(lx, by, 3, bh, stroke=0, fill=1)
             c.setFillColor(INK); c.setFont(H.SERIF_B, fs + 1); c.drawString(lx + 7, by + bh - 10, _D(name))
             up = v.get("upkeep") or 0
-            meta = f"{v['tier']} · {rd.INFRA_TIER_COST.get(v['tier'], 0):,} · {v['build_time']}t" + (f" · Up {up:,}" if up else "")
+            per = " each Settlement" if getattr(rd, "INFRA_PER_SETTLEMENT", False) and v["tier"] != "Wondrous" else ""
+            meta = f"{v['tier']} · {rd.INFRA_TIER_COST.get(v['tier'], 0):,}{per} · {v['build_time']}t" + (f" · Up {up:,}{per}" if up else "")
             c.setFillColor(MUTE); c.setFont(H.SERIF_I, fs - 0.8); c.drawString(lx + 7, by + bh - 18, meta)
             c.setFillColor(META); c.setFont(H.SERIF, fs)
             yy = by + bh - 26
@@ -159,9 +161,9 @@ def page_mat(c):
     Ward: the Hamlet card, then pool cards), with the Public Order track along the bottom."""
     M, g, gh = 24, 12, 24                       # margin, gap between slots, gap between Capital and Hamlet
     po_h = 84                                   # Public Order track: title, cells, band labels
-    d = rd.SETTLEMENTS["Hamlet"]
+    d = rd.SETTLEMENTS.get("Hamlet"); extra = getattr(rd, "CAPITAL_EXTRA_WARDS", 0)   # NEW_ECON (Dec 23 2026): no Hamlet, the capital's extra Wards instead
     cap_w = 4 * CW + 3 * g
-    ham_w = d["wards"] * CW + (d["wards"] - 1) * g
+    ham_w = d["wards"] * CW + (d["wards"] - 1) * g if d else extra * CW + (extra - 1) * g
     body_w = cap_w + gh + ham_w
     PW = _half_in(2 * M + body_w)
     PH = _half_in(M + 44 + 60 + CH + 24 + po_h + M)
@@ -181,10 +183,14 @@ def page_mat(c):
         slot(c, x0 + i * (CW + g), sy, f"{t} Ward")
     # Hamlet: its stats, the player's Hamlet card (a cube per Hamlet Ward) and a slot for each further Hamlet Ward
     hx = x0 + cap_w + gh
+    if not d:
+        group_title(c, hx, ytop, "Capital", f"{extra} more Wards, open from the start")
+        for i in range(extra): slot(c, hx + i * (CW + g), sy, "Capital Ward")
+        return po_track(c, x0, M + po_h, body_w)
     group_title(c, hx, ytop, "Hamlet", "Natural Holdings only")
     c.setFillColor(HexColor(TIER_COL[0])); c.roundRect(hx, ytop - 50, ham_w, 40, 4, stroke=0, fill=1)
     c.setFillColor(WHITE); c.setFont(H.SERIF_B, 10); c.drawString(hx + 9, ytop - 24, "Hamlet")
-    c.setFont(H.SERIF, 7); c.drawString(hx + 9, ytop - 35, f"Tax {d['tax_income']:,} · Muster {d['muster_limit']} · Reach {d['reach']} · {d['wards']} Wards · pays again in Fall")
+    c.setFont(H.SERIF, 7); c.drawString(hx + 9, ytop - 35, f"Tax {d['tax_income']:,}" + (f" · Muster {d['muster_limit']}" if d.get("muster_limit") else "") + f" · Reach {d['reach']} · {d['wards']} Wards · pays again in Fall")
     slot(c, hx, sy, "Hamlet card", "your own · a cube per Ward")
     for i in range(1, d["wards"]):
         slot(c, hx + i * (CW + g), sy, "Hamlet Ward", "a pool card, if a Ward grows elsewhere")

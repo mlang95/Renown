@@ -680,7 +680,7 @@ def set_standing(rank):
     if new:
         STAND.clear(); STAND.update(new)
 DOMS = ("Industry", "Prowess", "Cunning", "Piety")
-NUM = r"([+\-\u2212]\d[\d,]*)"
+NUM = r"([+\-\u2212]\d+(?:,\d{3})*)"      # not a comma that ends a clause
 # stat word -> icon, and whether a positive number is good for the holder (None: neither, the number stays ink-coloured)
 # (word, icon, colour): True = a positive number helps the holder, False = a positive number hurts, None = no colour,
 # "always" = helps the holder either way (designer, Dec 5 2026: Siege Timer -1 speeds your sieges, +1 slows sieges on you;
@@ -733,13 +733,13 @@ def _clause(text, seasons):
             good = True if gp == "always" else None if gp is None else ((not v.startswith(("-", "\u2212"))) == gp)
             return [("n", v, good), ("i", ic, f"{word} {v}")]
         split((r"(?<!Max )" if word == "Influence" else "") + r"\b" + word + " " + NUM, f)
-    split(r"\bExtort (\d[\d,]*)", lambda m: [("i", "extort", f"Extort {m.group(1)}"), ("n", m.group(1), True)])
+    split(r"\bExtort (\d+(?:,\d{3})*)", lambda m: [("i", "extort", f"Extort {m.group(1)}"), ("n", m.group(1), True)])
     return toks
 
 
 # ---------------------------------------------------------------- PDF (reportlab)
 GOOD, BAD = "#1f6a25", "#a51d16"            # numbers on parchment
-GOOD_DK, BAD_DK = "#9be29f", "#ff9a90"      # numbers on a dark Domain band
+GOOD_DK, BAD_DK = "#c2f5c0", "#ffd0c8"      # numbers on a dark Domain band
 
 
 def pdf_icon(c, name, x, y, h):

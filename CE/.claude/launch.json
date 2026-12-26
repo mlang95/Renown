@@ -353,6 +353,34 @@
         "RENOWN_GAMES": "C:/Users/Matt/AppData/Local/Temp/claude/s/506272383979/scratchpad/skipg"
       },
       "port": 8793
+    },
+    {
+      "name": "board-econ",
+      "runtimeExecutable": "C:\\Users\\Matt\\anaconda3\\envs\\kotr\\python.exe",
+      "runtimeArgs": [
+        "references/server.py"
+      ],
+      "env": {
+        "PORT": "8795",
+        "RENOWN_BOARD_HTML": "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE\\lab_out\\sim\\board_econ.html",
+        "RENOWN_DB": "C:\\Users\\Matt\\AppData\\Local\\Temp\\claude\\s\\506272383979\\scratchpad\\econb\\renown.db",
+        "RENOWN_GAMES": "C:\\Users\\Matt\\AppData\\Local\\Temp\\claude\\s\\506272383979\\scratchpad\\econb\\games"
+      },
+      "port": 8795
+    },
+    {
+      "name": "ce-static",
+      "runtimeExecutable": "C:\\Users\\Matt\\anaconda3\\envs\\kotr\\python.exe",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8796",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "C:\\Users\\Matt\\OneDrive\\Desktop\\Game\\CE"
+      ],
+      "port": 8796
     }
   ]
 }

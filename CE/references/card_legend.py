@@ -4,6 +4,7 @@
 # listed: the text is scanned exactly as track_cards.py prints it (card_icons.runs), so the legend follows the data.
 # Usage (from references/, PYTHONPATH = CE):  python card_legend.py [out.pdf] [--data ../renown_data_d10.py]
 import os, sys
+import ce_paths
 import holding_tree_sheet as H
 from holding_tree_sheet import _D
 import track_cards as T
@@ -47,6 +48,7 @@ def draw(c, data, title="Renown · Card icons"):
     """Draw the legend as one letter page on canvas c (table_aids.py prints it too). Returns the stat icon count."""
     toks = scan(data)
     icons = {t[1] for t in toks if t[0] == "i"}
+    _ns = T.load(data)[0]; NEW_ECON = bool(_ns.get("NEW_ECON")); HOLD_UP = any((_ns.get("HOLDING_UPKEEP") or {}).values())
     reqs = {(t[1], t[2]) for t in toks if t[0] == "req"}
     samples = {}                                    # first number + icon pair of each colour, as printed on a card
     for a, b in zip(toks, toks[1:]):
@@ -93,7 +95,7 @@ def draw(c, data, title="Renown · Card icons"):
     def unlock(x, yb):
         w = CI.pdf_icon(c, "Industry", x, yb, IH)
         return w + 2 + CI.pdf_pips(c, 2, x + w + 2, yb, IH)
-    grid([(unlock, "Unlock"), (ic("gold"), "Build cost"), (ic("build_timer"), "Build time"), (ic("upkeep"), "Upkeep")], 4)
+    grid([(unlock, "Unlock"), (ic("gold"), "Build cost"), (ic("build_timer"), "Build time")] + ([(ic("upkeep"), "Upkeep")] if HOLD_UP else []), 4)   # Dec 23 2026: Holdings pay no Upkeep
 
     # unlock: Domain crests and Standing pips
     section("Unlock: Domain and Standing")
@@ -132,7 +134,7 @@ def draw(c, data, title="Renown · Card icons"):
         c.setStrokeColor(T.RED); c.setLineWidth(0.9); c.setDash(2.5, 1.8); c.line(x, yb + IH / 2, x + 30, yb + IH / 2); c.setDash(); return 30
     def tracks(x, yb):
         c.setFillColor(H.MUTE); c.setFont(H.SERIF_I, 9); c.drawString(x, yb + IH / 2 - 3, "+2 tracks"); return c.stringWidth("+2 tracks", H.SERIF_I, 9)
-    grid([(cube, "Cube: the highest Holding built"), (natural, "Green edge: Natural"),
+    grid([(cube, "Cube: the highest Holding built"), *([] if NEW_ECON else [(natural, "Green edge: Natural")]),
           (shaded, "Shaded: shared with other cards"), (tracks, "also on 2 other cards"),
           (branch, "Branches here: the Holdings below are shared")], 2)
 
@@ -142,7 +144,7 @@ def draw(c, data, title="Renown · Card icons"):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    data = os.path.join(H.HERE, "..", "renown_data_d10.py")
+    data = os.path.join(H.HERE, "..", ce_paths.DATA_FILE)
     if "--data" in args:
         i = args.index("--data"); data = args[i + 1]; del args[i:i + 2]
     out = args[0] if args else os.path.join("cards", "card_legend.pdf")

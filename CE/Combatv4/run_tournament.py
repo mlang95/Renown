@@ -147,6 +147,9 @@ def main():
     ap.add_argument("--holding-first", action="store_true",
                     help="pool = loadouts.holding_first_pool: Holdings first, gear from their text, "
                          "balanced per (Retinue x TI)")
+    ap.add_argument("--simple-gear", action="store_true",
+                    help="pool = loadouts.simple_gear_pool: simple equipment (needs RENOWN_SIMPLE_GEAR=1), "
+                         "Holding sets only, the kit from their stat lines, balanced per (Retinue x TI)")
     ap.add_argument("--balanced", action="store_true",
                     help="pool = balanced_validation_pool: gear first, full legal gear cross, balanced per (Retinue x TI)")
     ap.add_argument("--ti-min", type=int, default=6, help="min TI (Holdings per build)")
@@ -159,6 +162,7 @@ def main():
                     help="holding-first: how each (Retinue x TI) cell is sampled. 'none' = uniform; "
                          "'weapon' = slots dealt evenly across the weapons the cell can field; "
                          "'weapon_kit' = across weapon x kit (each shield, Dual Wield, none).")
+    ap.add_argument("--max-wards", type=int, default=None, help="holding_first: drop builds that occupy more Wards than this (MPC)")
     ap.add_argument("--max-monuments", type=int, default=None,
                     help="holding-first: cap Monuments per build (default: no cap, as in the game)")
     ap.add_argument("--stratify", default="all",
@@ -218,11 +222,17 @@ def main():
             print("  ALLOW_STALE=1: running it anyway.\n")
         else:
             print("  pool matches the current data (Holding keywords and gear unlocks)")
+    elif args.simple_gear:
+        pool_kind = "simple_gear"
+        pool = loadouts.simple_gear_pool(ti_min=args.ti_min, ti_max=args.ti_max, per_cell=per_cell,
+                                         max_monuments=args.max_monuments, max_wards=args.max_wards)
+        if not args.no_save_pool:
+            pool_csv = save_pool(pool, os.path.join(args.out, f"loadouts_sg_{args.ti_min}_{args.ti_max}{cap}"))
     elif args.holding_first:
         pool_kind = "holding_first"
         _bal = None if args.balance == "none" else args.balance
         _fp = pool_fingerprint("holding_first", ti_min=args.ti_min, ti_max=args.ti_max, per_cell=per_cell,
-                               balance=_bal, max_monuments=args.max_monuments)
+                               balance=_bal, max_monuments=args.max_monuments, max_wards=args.max_wards)
         _cache_dir = os.path.join(os.path.dirname(os.path.abspath(args.out)), "_pool_cache")
         _cache = os.path.join(_cache_dir, f"hf_{args.ti_min}_{args.ti_max}{cap}_{_fp}")
         if os.environ.get("RENOWN_POOL_CACHE", "1") != "0" and os.path.exists(_cache + ".csv"):
@@ -230,7 +240,7 @@ def main():
             print(f"  pool cache hit {_fp}: {len(pool)} builds from {_cache}.csv (same tree, gear rules and settings)")
         else:
             pool = loadouts.holding_first_pool(ti_min=args.ti_min, ti_max=args.ti_max, per_cell=per_cell, balance=_bal,
-                                               max_monuments=args.max_monuments)
+                                               max_monuments=args.max_monuments, max_wards=args.max_wards)
             if os.environ.get("RENOWN_POOL_CACHE", "1") != "0":
                 os.makedirs(_cache_dir, exist_ok=True)
                 save_pool(pool, _cache)

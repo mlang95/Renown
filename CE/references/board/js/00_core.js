@@ -22,7 +22,7 @@ const FAC_TERM=(DATA.factionTerm||["Faction","Factions"])[0],FAC_TERMS=(DATA.fac
 const RET_NORM={"Sergeants":"Sergeant","Knight's Templar":"Knight Templar","Knights Templar":"Knight Templar","Man at Arms":"Man-at-Arms"};
 function retinueSupply(t){if(typeof EQ==="undefined"||!EQ.retinues)return t;const ST=((DATA.rulesConst||{}).SUPPLY_TERM)||"Supply";
   return t.replace(/(Unlocks? (.+?) for Muster)(?! \()/g,(m,a,n)=>{const k=RET_NORM[n.trim()]||n.trim(),r=EQ.retinues[k]||EQ.retinues[k.replace(/s$/,"")];
-    return r&&r.cost!=null?a+" ("+ST+" "+r.cost+" per Army)":m;});}
+    const ec=typeof eraArmyCost==="function"?eraArmyCost():null;return ec==null&&r&&r.cost!=null?a+" ("+ST+" "+r.cost+" per Army)":m;});}
 function dispScore(t){if(!t)return t;
   return retinueSupply(String(t)).replace(/\b([Nn]et|[Ii]nnate|[Ss]tarting|Envoy's net|Envoy's|action's) Influence\b/g,"$1 "+SCORE)
     .replace(/\bAuthority(\**\s?)([+\-\u2212\u00b1]\s?\d+|[+\-\u2212\u00b1]?X\b)/g,SCORE+"$1$2");}
@@ -47,7 +47,9 @@ function presRof(p){return presR()+(p&&p.board?srcMatch(p.board,"presence_plus")
 const PO=DATA.publicOrder||{};
 // Public Order bands in the current Era (negative bands scale with ERAS po_scale_neg; positive with po_scale_pos)
 function POB(k){const t=(DATA.poByEra||{})[currentEra()];return (t&&t[String(k)])||PO[String(k)];}
-function poNum(k){const e=POB(k),m=e&&String(e[1]).match(/(\d+)/);return m?+m[1]:0;}
+// a band's effects, one by one ("Influence +1; Speed +1; …", Dec 24 2026)
+function poClauses(k){const e=POB(k);return Array.isArray(e)?String(e[1]||"").split(/\s*;\s*/).filter(Boolean):[];}
+function poCamps(k){const e=POB(k),m=/(\d+)\s+Bandit Camps?\b/i.exec(String((e&&e[1])||""));return m?+m[1]:1;}   // "spawn a Bandit Camp" = 1. Dec 23 2026: read the first number in the text, so "at -10: spawn a Bandit Camp" was 10
 const LIM=DATA.limits||{};
 const UPRISING_CD=(LIM.uprisingCd??0),PO_MIN=(LIM.poMin??-5),PO_MAX=(LIM.poMax??10),INIT_MIN=(LIM.initMin??-2),INIT_MAX=(LIM.initMax??2),
       INIT_CAP_FIRST=!!LIM.initCapFirst,INIT_FLOOR=LIM.initFloor!==false,   // bonuses capped before penalties · Initiative floored at INIT_MIN

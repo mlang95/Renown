@@ -17,7 +17,7 @@ After ANY edit to a kernel here, wipe the numba cache before trusting results:
     rmdir /s /q C:\\numba_cache
 """
 import numpy as np
-from dice_config import (FACES, FOCUSED_THR, ROUT_THR, CAP_THR, AUTO_PASS_FLOOR,
+from dice_config import (FACES, FOCUSED_THR, RIPOSTE_THR, POISON_THR, DEADLY_PARRY_THR, DEADLY_PARRY_MOD, DEADLY_HEAL_MOD, ROUT_THR, CAP_THR, AUTO_PASS_FLOOR,
                          PARRY_BASE, RECOVER_BASE, DEADLY_AP)
 
 
@@ -184,9 +184,9 @@ def _saves_kernel3(rolls, parry_rolls, regen_rolls,
       Deadly strikes resolve at deadly_save_clip (normal target worsened by Deadly's AP -5;
       Planishing caps both at CAP_THR).
     parry_thr: per-run Parry threshold (base PARRY_BASE/-1 + 2*Unstoppable + ranged/Deflect, capped CAP_THR; Fatigue no longer applies).
-      Deadly strikes can only be Parried on a Focused roll (>= FOCUSED_THR).
+      Deadly strikes: DEADLY_PARRY_MOD worse, or (0) only Parried on >= DEADLY_PARRY_THR.
     regen_thr: per-run Recover threshold (0 = none; base + Serrated, capped CAP_THR; Fatigue no longer applies).
-      Deadly strikes can only be Recovered on a Focused roll (>= FOCUSED_THR), or never when
+      Deadly strikes: DEADLY_HEAL_MOD worse; at 0 only on >= FOCUSED_THR, or never when
       deadly_no_recover (DEADLY_MODE 'set').
     riposte_on5: Riposte +1 — a Parry roll of FOCUSED_THR-1 that parries also Ripostes (per run).
     parry_reroll / parry_rolls2: Dual Wield — a failed Parry roll is rerolled once, from parry_rolls2
@@ -229,7 +229,7 @@ def _saves_kernel3(rolls, parry_rolls, regen_rolls,
                 pthr_eff = CAP_THR if (pthr + 1) > CAP_THR else (pthr + 1)
             elif is_deadly:
                 # Nov 9 2026: at best a Focused roll; a normal target already past it (11+ = can't Parry) still applies
-                pthr_eff = FOCUSED_THR if pthr < FOCUSED_THR else pthr
+                pthr_eff = pthr + DEADLY_PARRY_MOD if DEADLY_PARRY_MOD > 0 else (DEADLY_PARRY_THR if pthr < DEADLY_PARRY_THR else pthr)
             else:
                 pthr_eff = pthr
             if prr and dw_floor > 0 and pthr_eff > dw_floor:   # Florentine: Parry can't be worse than dw_floor+
@@ -242,7 +242,7 @@ def _saves_kernel3(rolls, parry_rolls, regen_rolls,
                     pr = parry_rolls2[r, d]
                     rr2 = True
                 if pr >= pthr_eff:
-                    if (not is_half) and rip_on and (reroll_riposte or not rr2) and (pr >= FOCUSED_THR or ((rip5 or (prr and dw_floor > 0)) and pr >= FOCUSED_THR - 1 and pthr_eff <= FOCUSED_THR - 1)):
+                    if (not is_half) and rip_on and (reroll_riposte or not rr2) and (pr >= RIPOSTE_THR or ((rip5 or (prr and dw_floor > 0)) and pr >= RIPOSTE_THR - 1 and pthr_eff <= RIPOSTE_THR - 1)):
                         rip += 1
                     continue
             # ── Armor save (Halfsword strikes allow NO save) ──
@@ -255,7 +255,7 @@ def _saves_kernel3(rolls, parry_rolls, regen_rolls,
                 failed = (roll < tgt)
                 if ap and not is_deadly:
                     failed = False
-                if poi and roll >= FOCUSED_THR:
+                if poi and roll >= POISON_THR:
                     failed = True
                     poison_kill = True
             if not failed:
@@ -268,7 +268,7 @@ def _saves_kernel3(rolls, parry_rolls, regen_rolls,
                     pr = parry_rolls2[r, d]
                     rr2 = True
                 if pr >= pthr_eff:
-                    if (not is_half) and rip_on and (reroll_riposte or not rr2) and (pr >= FOCUSED_THR or ((rip5 or (prr and dw_floor > 0)) and pr >= FOCUSED_THR - 1 and pthr_eff <= FOCUSED_THR - 1)):
+                    if (not is_half) and rip_on and (reroll_riposte or not rr2) and (pr >= RIPOSTE_THR or ((rip5 or (prr and dw_floor > 0)) and pr >= RIPOSTE_THR - 1 and pthr_eff <= RIPOSTE_THR - 1)):
                         rip += 1
                     continue
             # ── Recover (Halfsword: -1 to Recover, i.e. thr+1) ──
@@ -280,11 +280,14 @@ def _saves_kernel3(rolls, parry_rolls, regen_rolls,
                         rec += 1
                         continue
                 elif is_deadly:
-                    if (not deadly_no_recover) and rr >= FOCUSED_THR:
+                    dthr = rthr + DEADLY_HEAL_MOD
+                    if poison_kill and dthr < POISON_THR:   # Poisoned as well: both limits hold
+                        dthr = POISON_THR
+                    if (DEADLY_HEAL_MOD > 0 and rr >= dthr) or (DEADLY_HEAL_MOD == 0 and (not deadly_no_recover) and rr >= FOCUSED_THR):
                         rec += 1
                         continue
                 elif poison_kill:
-                    if rr >= FOCUSED_THR:        # Poison wounds: Recover only on a Focused roll
+                    if rr >= POISON_THR:        # Poison wounds: Recover only on a Focused roll
                         rec += 1
                         continue
                 elif rr >= rthr:

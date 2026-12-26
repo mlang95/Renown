@@ -22,6 +22,7 @@ Print at 100% / "actual size" — never "fit to page".
 import csv
 import re
 import display_pdf; display_pdf.install()   # NAME_DISPLAY on every drawn/measured string (before reportlab imports)
+display_pdf.install_note(4)   # under the cards' cut line
 from display_pdf import D as _D
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch
@@ -132,7 +133,7 @@ def _wrap_with_bold_prefix(prefix, body, font_reg, font_bold, size, max_w):
             cur = [(word, True)]
             cur_w = ww
 
-    # Body words (regular; lead-in labels such as "Empire Phase start:" bold)
+    # Body words (regular; lead-in labels such as "Each Empire Phase:" bold)
     from renown_data import leadin_split
     for word, bold in [(w, lab) for chunk, lab in leadin_split(body) for w in chunk.split()]:
         ww = stringWidth(word, font_bold if bold else font_reg, size)

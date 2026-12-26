@@ -20,6 +20,7 @@ picks up D6 rules without either one reaching into the other.
 import argparse, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+GAME = "_boardgame" if os.environ.get("RENOWN_GAME") == "boardgame" else ""   # presets.js / presets_boardgame.js
 
 
 def rules_of(data_dir):
@@ -36,8 +37,9 @@ def rules_of(data_dir):
             # Dec 15 2026: a starting Town goes on a Hill within this range of the edge; its zone must hold the Town's
             # and the Hamlet's Wards on Grassland
             "capital_edge_range": rd.CAPITAL_EDGE_RANGE,
-            "town_wards": rd.SETTLEMENTS["Town"]["wards"],
-            "hamlet_wards": rd.SETTLEMENTS["Hamlet"]["wards"],
+            "town_wards": rd.SETTLEMENTS["Town"]["wards"] + getattr(rd, "CAPITAL_EXTRA_WARDS", 0),   # NEW_ECON (Dec 23 2026): the capital's extra Wards, no Hamlet
+            "hamlet_wards": rd.SETTLEMENTS.get("Hamlet", {}).get("wards", 0),
+            "board_sizes": rd.BOARD_SIZES,
             "materials": materials_of(rd)}
 
 
@@ -180,7 +182,7 @@ def terrain_ref(data_dir):
         "tactical": shown(rd.TACTICAL_TERRAIN),
         "tactical_global": shown(list(getattr(rd, "TACTICAL_GLOBAL", []))),
         "movement": getattr(rd, "MOVEMENT_MODIFIERS", {}),
-        "version": str(getattr(rd, "VERSION", "?")),
+        "version": str(getattr(rd, "VERSION", "?")), "note": str(getattr(rd, "DRAFT_NOTE", "")),
         "source": os.path.basename(os.path.abspath(data_dir)),
     }
 
@@ -208,7 +210,7 @@ def main():
     ap.add_argument("--data", default=None,
                     help="folder containing renown_data.py "
                          "(default: search .., ../combatv4, then this folder)")
-    ap.add_argument("--out", default=os.path.join(HERE, "renown-maps.html"))
+    ap.add_argument("--out", default=os.path.join(HERE, f"renown-maps{GAME}.html"))
     a = ap.parse_args()
 
     shell = open(os.path.join(HERE, "app_shell.html"), encoding="utf-8").read()
@@ -216,7 +218,7 @@ def main():
     data_dir = find_data(a.data)
     rules = rules_of(data_dir)
     pjs, npre = presets_js(rules)
-    open(os.path.join(HERE, "presets.js"), "w", encoding="utf-8").write(pjs)
+    open(os.path.join(HERE, f"presets{GAME}.js"), "w", encoding="utf-8").write(pjs)
     ref = terrain_ref(data_dir)
     for w in check_resources(data_dir):
         print("  raw materials:", w)

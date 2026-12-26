@@ -1,0 +1,14 @@
+waiting Sun, Dec 20, 2026 00:14:17
+  place names: C:\Users\Matt\OneDrive\Desktop\Game\CE\worldbuilding\renown_worldlore.py (15 cultures, chronicle 14 events)
+  WARN sprites: feet:Arable Land: not a Raw Material
+  sprites: C:\Users\Matt\OneDrive\Desktop\Game\CE\sprites.py (378 sprites, 175 names mapped)
+  atlas: 152 Holding pictures, 5 Retinue frames
+  map generator: C:\Users\Matt\OneDrive\Desktop\Game\CE\mapgen
+  escalation: 71 combat Holdings, 6568 pool builds (dec18_arms\summary_optimal.csv + dec18_arms\loadouts_hf_5_22_pc100_balk.csv; 0 skipped)
+  (fonttools not installed - board falls back to Georgia)
+wrote ../lab_out/sim/board_full_dec19.html  (157 pursuits, 16 infra, 4 wonders, 46 army-tag nodes)
+start Sun, Dec 20, 2026 00:14:22
+sim exit=0 Sun, Dec 20, 2026 06:33:00
+report: ..\lab_out\sim\full_dec19\report.html
+504 games, 2268 seats -> ..\lab_out\sim\full_dec19\report.html ; 12 end screens in ..\lab_out\sim\full_dec19\endscreens
+done Sun, Dec 20, 2026 06:34:14

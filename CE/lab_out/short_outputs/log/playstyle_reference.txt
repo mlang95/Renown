@@ -1,0 +1,5 @@
+  WARN Trusteki: Monument 'Court Armoury' has no MONUMENT_SUMMARY
+  WARN Ithiss: Monument 'Black Hold' has no MONUMENT_SUMMARY
+  WARN Vorghith: Monument 'Black Hold' has no MONUMENT_SUMMARY
+  WARN Madekites: Monument 'Sacristy Redoubt' has no MONUMENT_SUMMARY
+playstyle reference -> C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/playstyle_reference.pdf

@@ -1,0 +1,3 @@
+wrote 518 FAQ entries -> C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs/renown_faq.txt
+wrote faction table -> C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs\factions_table.csv
+wrote equipment table -> C:/Users/Matt/OneDrive/Desktop/Game/CE/lab_out/short_outputs\equipment_table.csv

@@ -13,7 +13,9 @@ renown_world.pdf — the reader document as a laid-out book.
 Usage:  python gen_pdf.py
 """
 
-import os, textwrap
+import os, sys, textwrap
+_CE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path += [_CE, os.path.join(_CE, "references")]
+import display_pdf; display_pdf.install_note(11)   # the alpha note at each page's foot
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.lib import colors

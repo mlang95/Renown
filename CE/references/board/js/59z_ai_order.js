@@ -12,12 +12,15 @@
 //      Army counts x guardCut. Sims q2-q5: Vorghith had no Army in 39% of turns from turn 16, 99% of them under 2,000 gold, so its
 //      camps went unchecked: Local Unrest, then Recession (-8, now Impoverished) and Uprising (-10) in about half its Winters.
 const AI_ORDER={retUp:1.1,warBase:0.8,warStep:0.1,moveOverBuild:1.1,poAlarm:-6,poLift:1.15,guard:1,guardLift:1.25,guardCut:0.3};
+// AI_DOM_CAP home:{Culture:1} ("*" = every culture; trial, Dec 25 2026, off: none listed): always wants one Army. Without it a peaceful culture raises its
+// first only for Bandits, a war or a threat, and the Board Game has no Bandits
+function aiHomeForce(p){const H=aiDomCapCfg().home||{};return !!(H["*"]||H[(p.board||{}).culture||""]);}
 {const _cand=aiCandidates;aiCandidates=function(p){const L=_cand(p);if(!L.length)return L;
   const home=c=>c.act==="Move"&&(c.shelter||/^defend/.test(c.why||"")),best=f=>Math.max(0,...L.filter(f).map(c=>+c.score||0));
   // home guard: no Army (none raised or mustering) and a Bandit Camp in its own Territory
-  const guard=!!AI_ORDER.guard&&!(p.board.armies||[]).some(a=>(+a.count||0)>0||(a.muster&&a.muster.n>0))&&unrestCamps(p).length>0;
+  const guard=!!AI_ORDER.guard&&!(p.board.armies||[]).some(a=>(+a.count||0)>0||(a.muster&&a.muster.n>0))&&(unrestCamps(p).length>0||aiHomeForce(p));
   const raise=c=>c.act==="Muster"&&String(c.sub||"").startsWith("n:");
-  const guardUp=()=>{if(!guard)return;const t=best(c=>!home(c)&&!raise(c));L.filter(raise).forEach(c=>{if((+c.score||0)<t*AI_ORDER.guardLift){c.score=t*AI_ORDER.guardLift+0.01;c.why=(c.why||"")+" · no Army, Bandits at home: raise one first";}});};
+  const guardUp=()=>{if(!guard)return;const t=best(c=>!home(c)&&!raise(c));L.filter(raise).forEach(c=>{if((+c.score||0)<t*AI_ORDER.guardLift){c.score=t*AI_ORDER.guardLift+0.01;c.why=(c.why||"")+" · no Army"+(unrestCamps(p).length?", Bandits at home":"")+": raise one first";}});};
   if(guard){const cheap=Math.min(...Object.keys(EQ.retinues).map(n=>raiseCost(p.board,n)).filter(x=>x>=0)),g=+p.board.treasury||0;   // a free raise counts (High Quartermaster)
     L.forEach(c=>{if(!raise(c)&&(+c.cost||0)>0&&g-(+c.cost||0)<cheap){c.score*=AI_ORDER.guardCut;c.why=(c.why||"")+" · saving for an Army ×"+AI_ORDER.guardCut;}});}
   const lift=(c,v,why)=>{if((+c.score||0)<v){c.score=v+0.01;c.why=(c.why||"")+" · "+why;}};

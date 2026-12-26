@@ -1,0 +1,23 @@
+84 games · players 4 · 21 map(s) · 40 turns · 7 workers → ../lab_out/sim/shas_off
+  4/84 games · 0 errors · 342s elapsed · ~6849s left
+  8/84 games · 0 errors · 542s elapsed · ~5150s left
+  12/84 games · 0 errors · 719s elapsed · ~4315s left
+  16/84 games · 0 errors · 970s elapsed · ~4121s left
+  20/84 games · 0 errors · 1129s elapsed · ~3614s left
+  24/84 games · 0 errors · 1266s elapsed · ~3165s left
+  28/84 games · 0 errors · 1479s elapsed · ~2957s left
+  32/84 games · 0 errors · 1789s elapsed · ~2908s left
+  36/84 games · 0 errors · 1901s elapsed · ~2535s left
+  40/84 games · 0 errors · 2112s elapsed · ~2323s left
+  44/84 games · 0 errors · 2349s elapsed · ~2135s left
+  48/84 games · 0 errors · 2495s elapsed · ~1871s left
+  52/84 games · 0 errors · 2697s elapsed · ~1660s left
+  56/84 games · 0 errors · 2883s elapsed · ~1442s left
+  60/84 games · 0 errors · 3136s elapsed · ~1255s left
+  64/84 games · 0 errors · 3327s elapsed · ~1040s left
+  68/84 games · 0 errors · 3491s elapsed · ~821s left
+  72/84 games · 0 errors · 3690s elapsed · ~615s left
+  76/84 games · 0 errors · 3947s elapsed · ~415s left
+  80/84 games · 0 errors · 4062s elapsed · ~203s left
+  84/84 games · 0 errors · 4242s elapsed · ~0s left
+done: 84 games, 0 errors, 4242s → ..\lab_out\sim\shas_off\games.jsonl
