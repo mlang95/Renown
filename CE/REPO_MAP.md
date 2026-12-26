@@ -1,6 +1,6 @@
 # REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`)
 
-Generated 2026-12-26 · data VERSION `0.5.0.12` · HEAD `a4988d7a 2026-12-26`
+Generated 2026-12-26 · data VERSION `0.5.0.13` · HEAD `028541d8 2026-12-26`
 
 Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to the repo root.
 
@@ -26,7 +26,8 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
       4 Each player/  (2 files)
       5 Video game/  (1 files)
     ask-the-bot/  (3 files)
-    lab_out/  (1163 files, generated/assets — not indexed)
+    built/  (0 files)
+    lab_out/  (4476 files, generated/assets — not indexed)
     mapgen/  (21 files)
       maps/  (20 files)
     references/  (100 files)
@@ -46,6 +47,10 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
     lab_out/  (30 files, generated/assets — not indexed)
     mapgen/  (8 files)
     worldbuilding/  (32 files)
+  RenownWiki/  (97 files)
+    boardgame/  (94 files)
+      mapgen/  (1 files)
+    mapgen/  (1 files)
   generators/  (22 files)
 ```
 
@@ -103,7 +108,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\MONUMENT_PATHS_DEC21.md` | 495 | Monument paths — worksheet for cutting one step (Dec 21 2026) |
 | `CE\PLAYSTYLE_REVIEW.md` | 105 | Playstyle reference — fit review (SIMPLE build, 2026-10-30) |
 | `CE\PRONOUN_WORDING_AUDIT.md` | 85 | "You / this player / the target" wording audit |
-| `CE\REPO_MAP.md` | 2177 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
+| `CE\REPO_MAP.md` | 2260 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
 | `CE\RULES_AUDIT.md` | 130 | Rules audit — RULES_push_simple.md (Nov 18) |
 | `CE\RULES_push.md` | 649 | Renown |
 | `CE\RULES_push_simple.md` | 857 | Renown |
@@ -570,6 +575,191 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `Combatv3\worldbuilding\world.txt` | 1517 |  |
 | `Combatv3\worldbuilding\world_design.txt` | 2377 |  |
 | `Combatv3\worldbuilding\world_map.py` | 74 | world_map.py - schematic map with organic (radial-fBm) coastlines. |
+| `RenownWiki\actions-ref.html` | 21 | Actions — Renown |
+| `RenownWiki\bandits-ref.html` | 21 | Bandits — Renown |
+| `RenownWiki\board.html` | 21 | Board Emulator — Renown |
+| `RenownWiki\domain-board-ref.html` | 21 | Domain Board — Renown |
+| `RenownWiki\domain-cunning.html` | 1 | Moved |
+| `RenownWiki\domain-industry.html` | 1 | Moved |
+| `RenownWiki\domain-piety.html` | 1 | Moved |
+| `RenownWiki\domain-prowess.html` | 1 | Moved |
+| `RenownWiki\economy-ref.html` | 21 | Economy Reference — Renown |
+| `RenownWiki\edicts-ref.html` | 21 | Renown — Renown |
+| `RenownWiki\envoy-outcomes-ref.html` | 21 | Edict Outcomes — Renown |
+| `RenownWiki\equipment-ref.html` | 21 | Equipment — Renown |
+| `RenownWiki\eras-ref.html` | 21 | Eras — Renown |
+| `RenownWiki\escalation-pursuits.html` | 1 | Moved |
+| `RenownWiki\escalation-rules.html` | 1 | Moved |
+| `RenownWiki\escalation.html` | 1 | Moved |
+| `RenownWiki\factions.html` | 1 | Moved |
+| `RenownWiki\glossary.html` | 21 | Glossary — Renown |
+| `RenownWiki\index.html` | 21 | Renown Rules — Renown |
+| `RenownWiki\infrastructure-ref.html` | 21 | Infrastructure — Renown |
+| `RenownWiki\keywords-ref.html` | 21 | Combat Keywords — Renown |
+| `RenownWiki\lore-ages.html` | 21 | The Timeline — Renown |
+| `RenownWiki\lore-cultures.html` | 21 | The Fifteen — Renown |
+| `RenownWiki\lore-darkness.html` | 21 | The Age of Darkness — Renown |
+| `RenownWiki\lore-map.html` | 21 | The Map — Renown |
+| `RenownWiki\lore.html` | 21 | The World of Vaelohk — Renown |
+| `RenownWiki\maps.html` | 21 | Map Generator — Renown |
+| `RenownWiki\paths.html` | 21 | Build Paths — Renown |
+| `RenownWiki\public-order-ref.html` | 21 | Public Order — Renown |
+| `RenownWiki\pursuits.html` | 21 | All Holdings — Renown |
+| `RenownWiki\reference-tables.html` | 21 | Reference Tables — Renown |
+| `RenownWiki\rules-action-mechanics.html` | 46 | Action Mechanics — Renown |
+| `RenownWiki\rules-armies.html` | 33 | Forces — Renown |
+| `RenownWiki\rules-armor.html` | 23 | Armor — Renown |
+| `RenownWiki\rules-bandits.html` | 100 | Bandits — Renown |
+| `RenownWiki\rules-battles.html` | 58 | Battles — Renown |
+| `RenownWiki\rules-core-principles.html` | 59 | Core Principles — Renown |
+| `RenownWiki\rules-cunning-actions.html` | 22 | Cunning Actions — Renown |
+| `RenownWiki\rules-diplomacy-actions.html` | 23 | Diplomacy Actions — Renown |
+| `RenownWiki\rules-diplomacy-treaties.html` | 68 | Diplomacy &amp; Treaties — Renown |
+| `RenownWiki\rules-domains-standings.html` | 27 | Domains &amp; Standings — Renown |
+| `RenownWiki\rules-holdings-mastery-chains.html` | 43 | Holdings &amp; Mastery Chains — Renown |
+| `RenownWiki\rules-holdings.html` | 24 | Holdings — Renown |
+| `RenownWiki\rules-index.html` | 22 | Index — Renown |
+| `RenownWiki\rules-industry-actions.html` | 26 | Industry Actions — Renown |
+| `RenownWiki\rules-influence.html` | 24 | Influence — Renown |
+| `RenownWiki\rules-infrastructure.html` | 32 | Infrastructure — Renown |
+| `RenownWiki\rules-introduction.html` | 42 | Introduction — Renown |
+| `RenownWiki\rules-melee-weapons.html` | 22 | Melee Weapons — Renown |
+| `RenownWiki\rules-movement.html` | 35 | Movement — Renown |
+| `RenownWiki\rules-piety-actions.html` | 24 | Piety Actions — Renown |
+| `RenownWiki\rules-player-setup.html` | 34 | Player Setup — Renown |
+| `RenownWiki\rules-prowess-actions.html` | 23 | Prowess Actions — Renown |
+| `RenownWiki\rules-public-order.html` | 29 | Public Order — Renown |
+| `RenownWiki\rules-ranged-weapons.html` | 22 | Ranged Weapons — Renown |
+| `RenownWiki\rules-reading-these-rules.html` | 46 | Reading These Rules — Renown |
+| `RenownWiki\rules-renown.html` | 23 | Renown — Renown |
+| `RenownWiki\rules-resources.html` | 40 | Resources — Renown |
+| `RenownWiki\rules-seasons.html` | 24 | Seasons — Renown |
+| `RenownWiki\rules-settlements.html` | 41 | Settlements — Renown |
+| `RenownWiki\rules-setup-order.html` | 35 | Setup Order — Renown |
+| `RenownWiki\rules-shields.html` | 22 | Shields — Renown |
+| `RenownWiki\rules-siege-warfare.html` | 56 | Siege Warfare — Renown |
+| `RenownWiki\rules-table-setup.html` | 26 | Table Setup — Renown |
+| `RenownWiki\rules-territory-terrain.html` | 25 | Territory &amp; Terrain — Renown |
+| `RenownWiki\rules-the-turn.html` | 94 | The Turn — Renown |
+| `RenownWiki\rules-trade-income.html` | 36 | Trade &amp; Income — Renown |
+| `RenownWiki\rules-treasury-upkeep.html` | 50 | Treasury &amp; Upkeep — Renown |
+| `RenownWiki\search.js` | 7 |  |
+| `RenownWiki\seasons-ref.html` | 21 | Seasons — Renown |
+| `RenownWiki\settlement_board.html` | — | generated HTML (7739 KB) |
+| `RenownWiki\settlements-ref.html` | 21 | Settlements — Renown |
+| `RenownWiki\standing-established.html` | 1 | Moved |
+| `RenownWiki\standing-rising.html` | 1 | Moved |
+| `RenownWiki\standing-sovereign.html` | 1 | Moved |
+| `RenownWiki\systems-ref.html` | 21 | Timers, Influence &amp; PO — Renown |
+| `RenownWiki\tactic-matrix-ref.html` | 21 | Tactic Matrix — Renown |
+| `RenownWiki\terrain-ref.html` | 21 | Terrain &amp; Movement — Renown |
+| `RenownWiki\treaties-ref.html` | 21 | Treaties &amp; Alliances — Renown |
+| `RenownWiki\turn-sequence.html` | 21 | Turn Sequence — Renown |
+| `RenownWiki\type-arms.html` | 21 | Arms — Renown |
+| `RenownWiki\type-civic.html` | 21 | Civic — Renown |
+| `RenownWiki\type-commerce.html` | 21 | Commerce — Renown |
+| `RenownWiki\type-construction.html` | 21 | Construction — Renown |
+| `RenownWiki\type-court.html` | 1 | Moved |
+| `RenownWiki\type-devotion.html` | 21 | Devotion — Renown |
+| `RenownWiki\type-husbandry.html` | 21 | Husbandry — Renown |
+| `RenownWiki\type-logistics.html` | 21 | Logistics — Renown |
+| `RenownWiki\type-monument.html` | 21 | Monument — Renown |
+| `RenownWiki\type-raw-materials.html` | 21 | Raw Materials — Renown |
+| `RenownWiki\type-secrecy.html` | 21 | Secrecy — Renown |
+| `RenownWiki\type-works.html` | 1 | Moved |
+| `RenownWiki\ui.js` | 56 | theme toggle (head script already applied the stored/default theme) |
+| `RenownWiki\boardgame\actions-ref.html` | 22 | Actions — Renown |
+| `RenownWiki\boardgame\board.html` | 22 | Board Emulator — Renown |
+| `RenownWiki\boardgame\domain-board-ref.html` | 22 | Domain Board — Renown |
+| `RenownWiki\boardgame\domain-cunning.html` | 1 | Moved |
+| `RenownWiki\boardgame\domain-industry.html` | 1 | Moved |
+| `RenownWiki\boardgame\domain-piety.html` | 1 | Moved |
+| `RenownWiki\boardgame\domain-prowess.html` | 1 | Moved |
+| `RenownWiki\boardgame\economy-ref.html` | 22 | Economy Reference — Renown |
+| `RenownWiki\boardgame\edicts-ref.html` | 22 | Renown — Renown |
+| `RenownWiki\boardgame\envoy-outcomes-ref.html` | 22 | Edict Outcomes — Renown |
+| `RenownWiki\boardgame\equipment-ref.html` | 22 | Equipment — Renown |
+| `RenownWiki\boardgame\eras-ref.html` | 22 | Eras — Renown |
+| `RenownWiki\boardgame\escalation-pursuits.html` | 1 | Moved |
+| `RenownWiki\boardgame\escalation-rules.html` | 1 | Moved |
+| `RenownWiki\boardgame\escalation.html` | 1 | Moved |
+| `RenownWiki\boardgame\factions.html` | 1 | Moved |
+| `RenownWiki\boardgame\glossary.html` | 22 | Glossary — Renown |
+| `RenownWiki\boardgame\index.html` | 22 | Renown Rules — Renown |
+| `RenownWiki\boardgame\keywords-ref.html` | 22 | Combat Keywords — Renown |
+| `RenownWiki\boardgame\lore-ages.html` | 22 | The Timeline — Renown |
+| `RenownWiki\boardgame\lore-cultures.html` | 22 | The Fifteen — Renown |
+| `RenownWiki\boardgame\lore-darkness.html` | 22 | The Age of Darkness — Renown |
+| `RenownWiki\boardgame\lore-map.html` | 22 | The Map — Renown |
+| `RenownWiki\boardgame\lore.html` | 22 | The World of Vaelohk — Renown |
+| `RenownWiki\boardgame\maps.html` | 22 | Map Generator — Renown |
+| `RenownWiki\boardgame\paths.html` | 22 | Build Paths — Renown |
+| `RenownWiki\boardgame\public-order-ref.html` | 22 | Public Order — Renown |
+| `RenownWiki\boardgame\pursuits.html` | 22 | All Holdings — Renown |
+| `RenownWiki\boardgame\reference-tables.html` | 22 | Reference Tables — Renown |
+| `RenownWiki\boardgame\rules-action-mechanics.html` | 46 | Action Mechanics — Renown |
+| `RenownWiki\boardgame\rules-armies.html` | 34 | Forces — Renown |
+| `RenownWiki\boardgame\rules-armor.html` | 24 | Armor — Renown |
+| `RenownWiki\boardgame\rules-battles.html` | 59 | Battles — Renown |
+| `RenownWiki\boardgame\rules-core-principles.html` | 60 | Core Principles — Renown |
+| `RenownWiki\boardgame\rules-cunning-actions.html` | 23 | Cunning Actions — Renown |
+| `RenownWiki\boardgame\rules-diplomacy-actions.html` | 24 | Diplomacy Actions — Renown |
+| `RenownWiki\boardgame\rules-diplomacy-treaties.html` | 69 | Diplomacy &amp; Treaties — Renown |
+| `RenownWiki\boardgame\rules-domains-standings.html` | 28 | Domains &amp; Standings — Renown |
+| `RenownWiki\boardgame\rules-equipment.html` | 23 | Equipment — Renown |
+| `RenownWiki\boardgame\rules-holdings-mastery-chains.html` | 44 | Holdings &amp; Mastery Chains — Renown |
+| `RenownWiki\boardgame\rules-holdings.html` | 24 | Holdings — Renown |
+| `RenownWiki\boardgame\rules-index.html` | 23 | Index — Renown |
+| `RenownWiki\boardgame\rules-industry-actions.html` | 27 | Industry Actions — Renown |
+| `RenownWiki\boardgame\rules-influence.html` | 25 | Influence — Renown |
+| `RenownWiki\boardgame\rules-introduction.html` | 43 | Introduction — Renown |
+| `RenownWiki\boardgame\rules-melee-weapons.html` | 23 | Melee Weapons — Renown |
+| `RenownWiki\boardgame\rules-movement.html` | 35 | Movement — Renown |
+| `RenownWiki\boardgame\rules-piety-actions.html` | 25 | Piety Actions — Renown |
+| `RenownWiki\boardgame\rules-player-setup.html` | 35 | Player Setup — Renown |
+| `RenownWiki\boardgame\rules-prowess-actions.html` | 24 | Prowess Actions — Renown |
+| `RenownWiki\boardgame\rules-public-order.html` | 31 | Public Order — Renown |
+| `RenownWiki\boardgame\rules-ranged-weapons.html` | 23 | Ranged Weapons — Renown |
+| `RenownWiki\boardgame\rules-reading-these-rules.html` | 51 | Reading These Rules — Renown |
+| `RenownWiki\boardgame\rules-renown.html` | 24 | Renown — Renown |
+| `RenownWiki\boardgame\rules-resources.html` | 41 | Resources — Renown |
+| `RenownWiki\boardgame\rules-seasons.html` | 25 | Seasons — Renown |
+| `RenownWiki\boardgame\rules-settlements.html` | 40 | Settlements — Renown |
+| `RenownWiki\boardgame\rules-setup-order.html` | 34 | Setup Order — Renown |
+| `RenownWiki\boardgame\rules-shields.html` | 23 | Shields — Renown |
+| `RenownWiki\boardgame\rules-siege-warfare.html` | 57 | Siege Warfare — Renown |
+| `RenownWiki\boardgame\rules-table-setup.html` | 27 | Table Setup — Renown |
+| `RenownWiki\boardgame\rules-territory-terrain.html` | 26 | Territory &amp; Terrain — Renown |
+| `RenownWiki\boardgame\rules-the-turn.html` | 97 | The Turn — Renown |
+| `RenownWiki\boardgame\rules-trade-income.html` | 37 | Trade &amp; Income — Renown |
+| `RenownWiki\boardgame\rules-treasury-upkeep.html` | 48 | Treasury &amp; Upkeep — Renown |
+| `RenownWiki\boardgame\search.js` | 7 |  |
+| `RenownWiki\boardgame\seasons-ref.html` | 22 | Seasons — Renown |
+| `RenownWiki\boardgame\settlement_board.html` | — | generated HTML (5652 KB) |
+| `RenownWiki\boardgame\settlements-ref.html` | 22 | Settlements — Renown |
+| `RenownWiki\boardgame\standing-established.html` | 1 | Moved |
+| `RenownWiki\boardgame\standing-rising.html` | 1 | Moved |
+| `RenownWiki\boardgame\standing-sovereign.html` | 1 | Moved |
+| `RenownWiki\boardgame\systems-ref.html` | 22 | Timers, Influence &amp; PO — Renown |
+| `RenownWiki\boardgame\tactic-matrix-ref.html` | 22 | Tactic Matrix — Renown |
+| `RenownWiki\boardgame\terrain-ref.html` | 22 | Terrain &amp; Movement — Renown |
+| `RenownWiki\boardgame\treaties-ref.html` | 22 | Treaties &amp; Alliances — Renown |
+| `RenownWiki\boardgame\turn-sequence.html` | 22 | Turn Sequence — Renown |
+| `RenownWiki\boardgame\type-arms.html` | 22 | Arms — Renown |
+| `RenownWiki\boardgame\type-civic.html` | 22 | Civic — Renown |
+| `RenownWiki\boardgame\type-commerce.html` | 22 | Commerce — Renown |
+| `RenownWiki\boardgame\type-construction.html` | 22 | Construction — Renown |
+| `RenownWiki\boardgame\type-court.html` | 1 | Moved |
+| `RenownWiki\boardgame\type-devotion.html` | 22 | Devotion — Renown |
+| `RenownWiki\boardgame\type-husbandry.html` | 22 | Husbandry — Renown |
+| `RenownWiki\boardgame\type-logistics.html` | 22 | Logistics — Renown |
+| `RenownWiki\boardgame\type-monument.html` | 22 | Monument — Renown |
+| `RenownWiki\boardgame\type-raw-materials.html` | 22 | Raw Materials — Renown |
+| `RenownWiki\boardgame\type-secrecy.html` | 22 | Secrecy — Renown |
+| `RenownWiki\boardgame\type-works.html` | 1 | Moved |
+| `RenownWiki\boardgame\ui.js` | 56 | theme toggle (head script already applied the stored/default theme) |
+| `RenownWiki\boardgame\mapgen\renown-maps_boardgame.html` | 4429 | Renown — Map Generator |
+| `RenownWiki\mapgen\renown-maps.html` | 4429 | Renown — Map Generator |
 | `generators\equipment.csv` | 38 | columns: Name,Category,Tier,AP,Initiative,Save,Effects,Cost,Strike,Endurance,Morale,Pursuit Unlock,Note |
 | `generators\factions.csv` | 42 | columns: Inspiration,AI Name,Feel,Difficulty,Strength,Mechanic,Pair,Complement |
 | `generators\infrastructure.csv` | 18 | columns: Name,Category,Upkeep,Upkeep Frequency,Empire Bonus,Tier,Build Time,Requirement |
@@ -597,7 +787,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `END_AFTER_ZENITH` | 56 | bool | False |
 | `DECLINE` | 57 | bool | True |
 | `ERA_REWORK` | 62 | bool | False |
-| `VERSION` | 65 | str | '0.5.0.12' |
+| `VERSION` | 65 | str | '0.5.0.13' |
 | `DRAFT_NOTE` | 68 | str | 'Alpha draft: work in progress, subject  |
 | `BLUNDER_THR` | 101 | int | 10 |
 | `DICE_PROVENANCE` | 102 | str | 'd10 / Focused 10+ / Parry 8+ / Recover  |
@@ -1092,7 +1282,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `HOLDINGS_DEC25` | 34 | bool | True |
 | `PAPAL_LINE` | 35 | bool | True |
 | `PAPAL_WALLS` | 36 | bool | True |
-| `PIETY_INDUSTRY` | 38 | bool | False |
+| `PIETY_INDUSTRY` | 38 | bool | True |
 | `ARCHLAVRA` | 40 | bool | True |
 | `SEMINARY` | 43 | bool | True |
 | `ROOKERY` | 46 | bool | True |
@@ -1102,7 +1292,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `DECLINE_FROM_COLLAPSE` | 57 | bool | True |
 | `END_AFTER_ZENITH` | 60 | bool | True |
 | `DECLINE` | 61 | bool | False |
-| `VERSION` | 64 | str | '0.5.0.12' |
+| `VERSION` | 64 | str | '0.5.0.13' |
 | `DRAFT_NOTE` | 67 | str | 'Alpha draft: work in progress, subject  |
 | `BLUNDER_THR` | 100 | int | 10 |
 | `DICE_PROVENANCE` | 101 | str | 'd10 / Focused 10+ / Parry 8+ / Recover  |
