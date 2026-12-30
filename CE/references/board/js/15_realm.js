@@ -219,7 +219,7 @@ function renderTable(){
   renderRealmMap($("rlMap"),M,hasMap);
   patch($("rlSeason"),hasMap?seasonPlateHTML():"");seasonHerald($("rlHerald"),$("rlMap"));seasonDock($("rlFelt"));
   const w1=patch($("rlBar"),hasMap?mapBarHTML():""),w2=patch($("rlCard"),inspHTML());
-  patch($("rlPhase"),phaseCardHTML(R)+imperiumTugHTML()+timerChipsHTML());
+  patch($("rlPhase"),phaseCardHTML(R)+reachRaceHTML()+timerChipsHTML());
   patch($("rlDock"),dockHTML(R));
   {let mv=$("rlMove");if(!mv){mv=document.createElement("div");mv.id="rlMove";$("rlTable").before(mv);}patch(mv,awayHTML()+yourMoveHTML(R,$("rlDock")));awaySeen();}
   diploAutoOpen();
@@ -361,26 +361,13 @@ function miniCardHTML(p){const b=p.board,S_=b.settlements||[],cul=b.culture||"";
     '<div class="mc-s">'+((b.armies||[]).length?(b.armies||[]).map(a=>esc((a.label||"Army "+a.id)+" · "+(a.retinue||"")+" ×"+(a.count||0))).join('<br>'):'<span class="note">no Armies</span>')+'</div>';}
 
 // ---- phase card (Host controls fold in here for the Host; hidden for everyone else) ----
-// Phase panel extras (designer, Dec 14 2026). Imperium as a tug of war: every side's uncontested land as a share of the Realm's land,
-// largest first, against the over-side_pct line; pips = that side's Imperium timer. Sides as sideOf (Alliance + Vassals).
-function imperiumShares(){const e=EDICTS.Imperium,M=mapState(),g=M.grid;if(!e||e.side_pct==null||!g||!D.started)return null;
-  const land=realmLand();if(!land)return null;const own=reachOwners(M,g.width,g.height),H=decodeGrid(g).hex,seen=new Set(),S=[];
-  D.players.forEach(p=>{const side=sideOf(p),key=side.map(q=>String(q.id)).sort().join("|");if(seen.has(key))return;seen.add(key);
-    const ids=new Set(side.map(q=>String(q.id)));let n=0;
-    Object.keys(own).forEach(k=>{const o=own[k];if(o.size&&isLandHex(H[k])&&[...o].every(id=>ids.has(String(id))))n++;});
-    const t=Math.max(0,...side.map(q=>+((q.board.edictTimers||{}).Imperium)||0));
-    S.push({side,n,pc:n*100/land,t,closed:side.every(q=>edictClosed(q.board,"Imperium"))});});
-  S.sort((a,b)=>b.n-a.n);return {S,land,need:+e.side_pct,len:edictTimerLen(e)};}
-function imperiumTugHTML(){const I=imperiumShares();if(!I||!I.S.length||I.S.every(x=>x.closed))return "";
-  const d=diplo(),nm=x=>{const g=d.member[topSuz(String(x.side[0].id))];return x.side.length>1&&g?allianceLabel(g):x.side.map(q=>q.name).join(" + ");},
-    cols=x=>x.side.map(q=>q.color||"#888"),pr=v=>Math.round(v),taken=I.S.reduce((a,x)=>a+x.pc,0),open=Math.max(0,100-taken);
-  const pips=x=>'<em class="imp-pips" title="turns over the line">'+Array.from({length:I.len},(_,j)=>'<u class="'+(j<x.t?'on':'')+'"></u>').join("")+'</em>';
-  const seg=I.S.filter(x=>x.n>0).map(x=>{const c=cols(x);return '<i class="imp-s" style="width:'+x.pc.toFixed(2)+'%;background:linear-gradient(90deg,'+c[0]+','+c[c.length-1]+')" title="'+esc(nm(x)+": "+x.n+" / "+I.land+" land ("+pr(x.pc)+"%)")+'">'+(x.pc>=8?'<b>'+pr(x.pc)+'%</b>':'')+'</i>';}).join("")+
-    '<i class="imp-s imp-open" title="'+esc("contested or no one's: "+pr(open)+"%")+'">'+(open>=8?'<b>'+pr(open)+'%</b>':'')+'</i>';
-  const leg=I.S.map(x=>'<span><i style="background:'+cols(x)[0]+'"></i>'+esc(nm(x))+' <b>'+pr(x.pc)+'%</b>'+(x.t?pips(x):'')+'</span>').join("")+
-    '<span><i class="imp-open"></i>contested / no one <b>'+pr(open)+'%</b></span>';
-  return '<div class="imp-box"><div class="imp-h"><b>'+esc(rnName("Imperium"))+'</b><span class="note">uncontested land by side · over '+I.need+'%</span></div>'+
-    '<div class="imp-tug">'+seg+'<b class="imp-line" style="left:'+I.need+'%"></b></div><div class="imp-leg">'+leg+'</div></div>';}
+// Phase panel extras (designer, Dec 14 2026). Every player's Territories in Reach, most first, for the Renown scored when the game ends
+// (EDICTS[*].end "reach", Lord of the Realm; Dec 30 2026, designer: was a tug of war over the sides' uncontested land)
+function reachRaceHTML(){const nm=EDICT_NAMES.find(n=>EDICTS[n].end==="reach");if(!nm||!D.started||setupOn()||!mapState().grid)return "";
+  if(TB().over!==tTurn()&&D.players.some(p=>edictDone(p.board,nm)))return "";
+  const n=reachCounts(),L=D.players.map(p=>({p,n:n[String(p.id)]||0})).sort((a,b)=>b.n-a.n),top=L[0].n;if(!top)return "";
+  return '<div class="imp-box"><div class="imp-h"><b>'+esc(rnName(nm))+'</b><span class="note">Territories in Reach · scored when the game ends</span></div>'+
+    L.map(x=>'<div class="rr-r"><span class="rr-n">'+tName(x.p)+'</span><span class="rr-b"><i style="width:'+(x.n*100/top).toFixed(1)+'%;background:'+(x.p.color||"#888")+'"></i></span><b>'+x.n+'</b></div>').join("")+'</div>';}
 // Realm Timers by kind, and Duress in progress; hover lists each one
 function timerChipsHTML(){const T=realmTimers(),by={};T.forEach(t=>{(by[t.type]=by[t.type]||[]).push(t);});const ic=DATA.icons||{},L=edictTimerLen(EDICTS.Duress||{});
   const ch=Object.keys(by).map(k=>'<span class="tm-c" title="'+esc(by[k].map(t=>t.type+" "+t.n+(t.label?" · "+t.label:"")).join("\n"))+'">'+(ic[/siege|sack/i.test(k)?"siege_timer":"timer"]||'')+' '+by[k].length+' '+esc(k.replace(/ Timer$/,""))+'</span>');
@@ -475,7 +462,7 @@ function dockHTML(R){
   h+=allyRightsHTML(qp)+diploStepHTML(qp);
   h+=siegeWonHTML(qp)+sallyHTML(qp)+icptHTML(qp)+negDockHTML(qp,ph);
   h+=turnDeltaHTML(qp,ph);   // what changed this turn (gold with reasons, Public Order)
-  h+=edictTrackHTML(qp);     // Edicts: done, and the two closest   // Negotiate: offers, Siege and Ally forms, Agreements (18_negotiate.js)
+  // Negotiate: offers, Siege and Ally forms, Agreements (18_negotiate.js)
   h+=intrigueHTML(R);
   h+=tallyHTML(R);
   h+=courierDeferHTML(R,qp);
@@ -751,25 +738,56 @@ function turnDeltaHTML(me,ph){if(!me||!D.started||setupOn())return "";const b=me
     G.map(x=>'<div class="tb-row note"><span style="flex:1">'+esc(x.why||"")+'</span><b class="'+((+x.d)>=0?'pos':'neg')+'">'+((+x.d)>=0?'+':'−')+Math.abs(+x.d).toLocaleString()+'</b></div>').join("")+
     act.map(l=>'<div class="note">'+esc(l)+'</div>').join("")+'</details>';}
 
-// ---- Edict tracker: completed Edicts, and the two closest with what's still missing ----
+// how far p is with an Edict, in words and as a share (the Renown pop-up below, the AI's grudges)
 function edictProgress(name,p){const e=EDICTS[name]||{},b=p.board,f=(v,n,lab)=>({pct:Math.max(0,Math.min(0.99,n?v/n:0)),txt:lab});
   if(name==="Wealth"&&+RC.WEALTH_EDICT_GOLD>0){const g=+b.treasury||0,n=+RC.WEALTH_EDICT_GOLD;return f(g,n,g.toLocaleString()+" / "+n.toLocaleString()+" gold");}
   if(name==="Living Saints")return f(+b.po||0,PO_MAX,"Public Order "+(+b.po||0)+" / "+PO_MAX);
   if(+e.cities>0){const n=foundedCities(p).length;return f(n,+e.cities,n+" / "+e.cities+" Cities you Settled");}
   if(e.capital_tier){const s=(b.settlements||[]).find(s=>s.capital);return s?f(TIER_CHAIN.indexOf(s.tier)+1,TIER_CHAIN.indexOf(e.capital_tier)+1,"capital: "+(s.up?s.tier+" → "+s.up.to:s.tier)):f(0,1,"no capital");}
-  if(name==="Agent of Chaos"){const need=chaosNeed(p),h=need.filter(x=>(b.chaosOn||{})[x.id]).length;return f(h,need.length,h+" / "+need.length+" players (Endorsed Cunning action)");}
+  if(name==="Agent of Chaos"){const need=chaosNeed(p),h=need.filter(x=>(b.chaosOn||{})[x.id]).length;return f(h,need.length,h+" / "+need.length+" players"+(h?" · left: "+need.filter(x=>!(b.chaosOn||{})[x.id]).map(x=>x.name).join(", "):""));}
   if(name==="Political Mastermind"&&+e.tokens>0)return f(+b.kingTok||0,+e.tokens,(+b.kingTok||0)+" / "+e.tokens+" Mastermind tokens");
-  if(e.side_pct!=null){const g=mapState().grid;if(!g)return null;const need=Math.floor((+e.side_pct)*realmLand()/100)+1,s=sideUncontested(p);
-    return f(s.n,need,s.n+" / "+need+" uncontested land Territories"+(s.side.length>1?" (your side)":""));}
   if(e.type==="Standing"){const v=Math.max(...DOMAINS.map(d=>+((b.domains||{})[d])||0));return f(v,SOV,"best Domain "+v+" / "+SOV+" (Sovereign)");}
   if(/monument/i.test(name)){const bld=withBoard(b,()=>S.placed.filter(q=>R[q.name]&&R[q.name].monument&&!q.fac&&(q.bt>0)).map(q=>q.name));return bld.length?f(3,4,"building "+bld.join(", ")):null;}
   if(/wonder/i.test(name)){const w=Object.keys(b.wonders||{}).find(n=>(b.itimer||{})[n]>0);return w?f(3,4,"building "+w+" (Build Timer "+b.itimer[w]+")"):null;}
   return null;}
-function edictTrackHTML(me){if(!me||!D.started||setupOn()||typeof EDICT_NAMES==="undefined")return "";const b=me.board;
-  const done=EDICT_NAMES.filter(n=>edictDone(b,n)),open=EDICT_NAMES.filter(n=>!edictDone(b,n)&&!edictClosed(b,n)).map(n=>({n,pr:edictProgress(n,me)})).filter(x=>x.pr).sort((a,c)=>c.pr.pct-a.pr.pct).slice(0,2);
-  return '<details class="tot dock"><summary class="dk-h">Renown <span class="note">'+done.length+' done'+(open.length?' · closest: '+esc(rnName(open[0].n)):'')+'</span></summary>'+
-    (done.length?'<div class="note">Done: '+done.map(n=>esc(rnName(n))).join(", ")+'</div>':'')+
-    open.map(x=>'<div class="tb-row note"><span style="flex:1"><b>'+esc(rnName(x.n))+'</b> — '+esc(x.pr.txt)+'</span><span>'+Math.round(x.pr.pct*100)+'%</span></div>').join("")+'</details>';}
+// ---- the Renown pop-up's list (Dec 30 2026, designer): the Renown p is part-way to. A streak shows once its timer runs or is about to start,
+// a count once it is halfway (tokens and Endorsed players: from the first), a Monument or Wonder while it is an Ambition or being built
+const rnPips=(t,len)=>'<em class="rn-pips">'+Array.from({length:len},(_,j)=>'<u'+(j<t?' class="on"':'')+'></u>').join("")+'</em>';
+function rnState(name,q){const e=EDICTS[name]||{},b=q.board;if(edictPer(name)||e.end||edictClosed(b,name))return null;
+  const len=edictTimerLen(e),t=+((b.edictTimers||{})[name])||0;
+  if(len&&(t>0||edictCond(name,b))){const at=tTurn()+len-t,lim=TB().playOn?0:+RC.GAME_TURN_LIMIT||0;
+    return {pct:1+t,run:t,html:rnPips(t,len)+" "+(lim&&at>lim?"the game ends first":"scores turn "+at)};}
+  const pr=edictProgress(name,q);return pr&&pr.pct>=(name==="Agent of Chaos"||+e.tokens>0?0.01:0.5)?{pct:pr.pct,run:0,html:esc(pr.txt)}:null;}
+// what would end p's streak at the next Empire Phase, as things stand
+function rnRisk(name,p){const b=p.board;
+  if(name==="Living Saints"){const h=hudData(p),n=Math.min(PO_MAX,(+b.po||0)+h.faith-h.doubt);return n<PO_MAX?"Ends at the next Empire Phase: Public Order "+(n>0?"+":"")+n:"";}
+  if(name==="Wealth"){const g=Math.round((+b.treasury||0)+seasonNet(b,nextSeason()).net);return g<+RC.WEALTH_EDICT_GOLD?"Ends at the next Empire Phase: "+g.toLocaleString()+" gold":"";}
+  return "";}
+function rnBuildRows(p){const b=p.board,dn=n=>window.dispName?dispName(n):n,L=[],seen=new Set();
+  const big=n=>!!WON[n]||!!(R[n]||{}).monument;
+  planGoals(b).filter(g=>big(g.t)).forEach(g=>{seen.add(g.t);const all=g.h.concat(g.i),own=all.find(s=>s.n===g.t)||{};if(own.st==="done")return;
+    if(g.taken){L.push([dn(g.t),"",g.taken]);return;}
+    if(own.st==="building"){L.push([dn(g.t),esc(own.why)]);return;}
+    const nx=all.find(s=>s.st==="now")||all.find(s=>s.st==="building")||all.find(s=>s.st!=="done");
+    L.push([dn(g.t),g.done+" / "+g.total+(nx&&nx.n!==g.t?" · "+(nx.st==="building"?esc(dn(nx.n)+": "+nx.why):"next: "+esc(dn(nx.n))):""),nx&&nx.st==="blocked"?nx.why.replace(/^n/,"N"):"",1]);});
+  (b.placed||[]).forEach(q=>{if(q.fac||!big(q.name))return;
+    if(q.dmg>0)L.push([dn(q.name),"","Damaged: no Renown until Repaired"]);else if(q.bt>0&&!seen.has(q.name))L.push([dn(q.name),"Build Timer "+q.bt]);});
+  Object.keys(b.wonders||{}).forEach(n=>{if((b.itimer||{})[n]>0&&!seen.has(n))L.push([dn(n),"Build Timer "+b.itimer[n]]);});
+  return L;}
+function renownListHTML(p){if(!D.started||setupOn())return "";const b=p.board,oth=D.players.filter(q=>!sameP(q,p)),dn=n=>window.dispName?dispName(n):n;
+  const row=x=>'<div class="hp-r"><span>'+esc(x[0])+'</span><span class="rn-v">'+x[1]+'</span></div>'+(x[2]?'<div class="rn-x'+(x[3]?' dim':'')+'">'+esc(x[2])+'</div>':'');
+  const sec=(t,L)=>L.length?'<div class="rn-h">'+esc(t)+'</div>'+L.map(row).join(""):"",lab=(n,l)=>EDICTS[n].type==="Standing"||!l?rnName(n)+(l?" ("+l+")":""):EDICTS[n].type==="Conquest"?rnName(n)+" ("+l+")":dn(l);
+  const got=EDICT_NAMES.flatMap(n=>((EDICTS[n]||{}).held?edictHeldNow(b,n).filter(l=>edictScored(n,l)):((b.edictLog||{})[n]||[])).map(l=>lab(n,l)));
+  const way=(b.edictPending||[]).map(x=>[lab(x.name,x.lab),"scores this turn"]),riv=[];
+  EDICT_NAMES.forEach(n=>{const me=rnState(n,p);if(me)way.push([rnName(n),me.html,me.run?rnRisk(n,p):""]);
+    if(!(EDICTS[n]||{}).unique||edictClosed(b,n))return;
+    const q=oth.map(q=>({q,s:rnState(n,q)})).filter(x=>x.s&&x.s.pct>=0.5&&(!me||x.s.pct>me.pct)).sort((x,y)=>y.s.pct-x.s.pct)[0];if(q)riv.push([q.q.name+" · "+rnName(n),q.s.html]);});
+  const dv=q=>d=>+((q.board.domains||{})[d])||0,sov="Sovereign Standing",open=EDICTS[sov]?DOMAINS.filter(d=>!edictScored(sov,d)&&!edictSpent(sov,d)&&!D.players.some(q=>edictIsPending(q.board,sov,d))):[];
+  const par=open.map(d=>{const v=dv(p)(d),q=oth.slice().sort((x,y)=>dv(y)(d)-dv(x)(d))[0];return [d,v+" / "+SOV+(q&&dv(q)(d)>v?" · "+esc(q.name)+" "+dv(q)(d):"")];});
+  const end=EDICT_NAMES.filter(n=>EDICTS[n].end==="reach"&&mapState().grid&&!D.players.some(q=>edictDone(q.board,n))).map(n=>{const c=reachCounts(),v=c[String(p.id)]||0,
+    q=oth.slice().sort((x,y)=>c[String(y.id)]-c[String(x.id)])[0],o=q?c[String(q.id)]||0:0;
+    return [rnName(n),v+" in Reach"+(q?" · "+(o>v?"behind ":o===v?"tied with ":"ahead of ")+esc(q.name)+(o===v?"":" ("+o+")"):"")];});
+  return (got.length?'<div class="rn-got">Scored: '+got.map(esc).join(", ")+'</div>':'')+sec("Under way",way.concat(rnBuildRows(p)))+sec(rnName(sov)+" (still open)",par)+sec("When the game ends",end)+sec("Rivals ahead",riv);}
 
 // the hover card's line about you: War / Truce / Treaties / Alliance / Vassal / mercenary, and what they did to you lately
 function mcRelHTML(p){const me=meP();if(!me||sameP(me,p))return "";const x=effPair(me.id,p.id),L=[];

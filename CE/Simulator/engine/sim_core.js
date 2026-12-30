@@ -550,6 +550,7 @@ var SIM = (function () {
     for (; turns < limit; turns++) { await playTurn(); warSnapshot(); if (lastAlliance()) { endReason = "Last Alliance Standing"; turns++; break; }
       if (cfg.stopAtMaxRenown && D.renown >= (+RC.RENOWN_MAX || 30)) { endReason = "Renown maximum (optional stop)"; turns++; break; } }
     Object.keys(OPEN_SG).forEach(k => REC.sieges.push(Object.assign(OPEN_SG[k], { t1: null, why: "still running at game end" })));
+    if (typeof edictEnd === "function") { edictEnd(); checkEdicts(); }   // Lord of the Realm when the game ends before its last turn (the last turn's End game has scored it already)
     const fin = D.players.map(p => ({ pid: p.id, edicts: edictTotal(p), treasury: Math.round(+p.board.treasury || 0), settlements: (p.board.settlements || []).length, vassal: !!isVassal(p.id), weary: typeof warWeary === "function" && warWeary(p) ? 1 : 0,
       held: (p.board.placed || []).filter(x => !x.fac).map(x => x.name + (pActive(x) ? "" : "*")) }));   // Holdings at the end (* = inactive: building, Damaged)
     // victory (Nov 26 2026): each side — an Alliance, or a player in none — adds up its members' Edicts, a Vassal counting with its

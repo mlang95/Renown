@@ -189,8 +189,8 @@ function empEconomy(b){const sn=seasonNet(b),net=Math.round(sn.net||0),g0=b.trea
   if(b.autoNet){const sea=curSeason(),part=[["Season income",Math.round(sn.base||0)],[sea+" (Season)",Math.round(sn.seasonal||0)],["Winter tax",Math.round(sn.tax||0)],["Trade",Math.round(sn.trade||0)],["Decline",-Math.round((sn.decline||0)-(sn.declineSupply||0))],["Decline Supply",-Math.round(sn.declineSupply||0)],["Supply",-Math.round(sn.supply||0)],["Upkeep",-Math.round(sn.upkeep||0)]];   // Dec 17 2026: Supply / Upkeep / Decline Supply named apart
     part[0][1]+=net-part.reduce((t,x)=>t+x[1],0);part.forEach(([k,v])=>tGold(b,v,k));}   // Winter tax, income, trade, upkeep (if auto-apply is on)
   return {sn,net,g0};}
-// Extort step, after every Extort effect: check the Treasury for the Wealth Edict and Uncontested Territories for the Imperium Edict
-function empEdicts(b){edictTick(b,"Wealth");edictTick(b,"Imperium");}
+// Extort step, after every Extort effect: check the Treasury for the Wealth Edict
+function empEdicts(b){edictTick(b,"Wealth");}
 function empPO(b,done){const m=boardMetrics(b),p0=b.po||0,fd=m.po||0,pm=poModTotal(b);let dpo=fd+pm;
   epRows(b).filter(r=>r.auto&&r.n>0).forEach(r=>done.push(r.k+": "+r.side[0].toUpperCase()+r.side.slice(1)+" +"+r.n+(r.desc?" ("+r.desc+")":"")));
   // each Doubt source (each Holding, each modifier) is one instance; it draws on the same per-turn first-Doubt slots as Doubt from actions (gainDoubt)

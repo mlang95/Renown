@@ -597,10 +597,10 @@ function fxFull(n){return String((R[n]&&R[n].innate_raw)||(INFRA[n]&&INFRA[n].ef
 function fxShort(n,max){const t=fxFull(n);max=max||44;return t.length>max?t.slice(0,max-1).replace(/[\s;,]+\S*$/,"")+"…":t;}
 function buildOpts(o){return withBoard(o.board,()=>{const ctx=legalCtx(),L=[],gs=gameStarted(),PS=planSteps(S),sn=id=>{const s=S.settlements.find(x=>x.id===id);return s?(s.name||s.tier):"no free Ward";};
   NAMES.forEach(n=>{const r=R[n]||{};
-    const pl=PS.get(n),pr=pl?pl.rank:1e3,src=pl?"▸ ambition: "+pl.goal:r.root?(rawRes(n)?"Raw Material":"Root"):"";   // a plan step names its goal (where it goes shows in the Settlement choice)
+    const pl=PS.get(n),pr=pl?pl.rank:1e3,amb=pl?pl.goal:"",src=r.root?(rawRes(n)?"Raw Material":"Root"):"";   // a plan step carries its goal (amb: pfChip outlines it and names the goal)
     const lab=x=>[n,fxShort(n),src,x].filter(Boolean).join(" · ");
-    if(!pLegal(n,null,ctx)){const miss=pReqMiss(n,null,ctx);if(miss)L.push({v:"b:"+n,root:!!r.root,pr,dis:true,label:lab("requires "+miss)});return;}
-    const sd=smartSid(n,ctx),ct=costTag(o,"Build","b:"+n);L.push({v:"b:"+n,root:!!r.root,pr,dis:(gs&&sd==null)||ct.poor,label:lab([ct.txt,sd==null?"no free Ward":""].filter(Boolean).join(" · "))});});
+    if(!pLegal(n,null,ctx)){const miss=pReqMiss(n,null,ctx);if(miss)L.push({v:"b:"+n,root:!!r.root,pr,amb,dis:true,label:lab("requires "+miss)});return;}
+    const sd=smartSid(n,ctx),ct=costTag(o,"Build","b:"+n);L.push({v:"b:"+n,root:!!r.root,pr,amb,dis:(gs&&sd==null)||ct.poor,label:lab([ct.txt,sd==null?"no free Ward":""].filter(Boolean).join(" · "))});});
   L.sort((a,b)=>a.dis-b.dis||a.pr-b.pr||a.root-b.root);
   L.push({v:"hand",label:"place it by hand"});return L;});}
 // Build target choices for one Holding (sub "b:<name>"): every built Settlement; the auto-placement target first and preselected
@@ -621,9 +621,9 @@ function runBuild(c){const b=c.o.board;if(c.sub==="hand"){c.pend("no Holding pla
 // Endorsed "Build Timer -X" (Dec 19 2026, designer): the Build Timer this action just set, X lower; at 0 it completes now
 function endorsedBT(c,act,ref){if(c.out!=="Endorsed"||!ref)return;const A=(DATA.actions||{})[act]||{},m=/Build Timer\s*[-\u2212](\d+)/i.exec(String(A.endorsed||((EOUT.Industry||{}).endorsed)||""));if(!m)return;
   const r=cutBuildTimer(ref,+m[1]);if(r)c.log(c.o.name+" (Endorsed): "+r);}
-function improveOpts(o){return withBoard(o.board,()=>{const L=[],PS=planSteps(S),pl=n=>{const p=PS.get(n);return p?{pr:p.rank,tag:" · ▸ ambition: "+p.goal}:{pr:1e3,tag:""};};
-  Object.keys(INFRA).filter(n=>iAvail("infra",n)).forEach(n=>{const p=pl(n),ct=costTag(o,"Improve","i:"+n);L.push({v:"i:"+n,pr:p.pr,dis:ct.poor,label:n+" · "+fxShort(n)+" · "+INFRA[n].tier+" · "+ct.txt+(INFRA[n].upkeep?" · Upkeep "+(+INFRA[n].upkeep*infraMult(S)).toLocaleString():"")+" · Build Timer "+infraBuildTime(n)+p.tag});});
-  {const wb=wonderBuilding(S);Object.keys(WON).filter(n=>iAvail("wonder",n)).forEach(n=>{const p=pl(n),ct=costTag(o,"Improve","w:"+n);L.push({v:"w:"+n,wb,pr:p.pr,dis:ct.poor||undefined,label:n+" · "+fxShort(n)+" · Wonder · "+ct.txt+" · Build Timer "+infraBuildTime(n)+p.tag+(wb?" · ⚑ "+wb+" still building":"")});});}
+function improveOpts(o){return withBoard(o.board,()=>{const L=[],PS=planSteps(S),pl=n=>{const p=PS.get(n);return p?{pr:p.rank,amb:p.goal}:{pr:1e3,amb:""};};
+  Object.keys(INFRA).filter(n=>iAvail("infra",n)).forEach(n=>{const p=pl(n),ct=costTag(o,"Improve","i:"+n);L.push({v:"i:"+n,pr:p.pr,amb:p.amb,dis:ct.poor,label:n+" · "+fxShort(n)+" · "+INFRA[n].tier+" · "+ct.txt+(INFRA[n].upkeep?" · Upkeep "+(+INFRA[n].upkeep*infraMult(S)).toLocaleString():"")+" · Build Timer "+infraBuildTime(n)});});
+  {const wb=wonderBuilding(S);Object.keys(WON).filter(n=>iAvail("wonder",n)).forEach(n=>{const p=pl(n),ct=costTag(o,"Improve","w:"+n);L.push({v:"w:"+n,wb,pr:p.pr,amb:p.amb,dis:ct.poor||undefined,label:n+" · "+fxShort(n)+" · Wonder · "+ct.txt+" · Build Timer "+infraBuildTime(n)+(wb?" · ⚑ "+wb+" still building":"")});});}
   L.sort((a,b)=>a.pr-b.pr);   // plan steps first, by goal priority
   L.push({v:"hand",label:"by hand"});return L;});}
 // Expand: a Settlement up one tier (Village → Town → City → Metropolis), Era and Standing limits shown as flags
@@ -771,9 +771,10 @@ let PFM=null;const PFM_LIVE={};   // the form the map picks for: the last one to
 function pfOptName(v){const m=/^(?:b|i|w|x|h|n|r):(.+)$/.exec(String(v||""));return m?m[1]:"";}
 function pfOptCol(v){const n=pfOptName(v);return R[n]?holdCol(n):"";}
 function pfWhy(label){const p=String(label||"").split(/ · | — /);return p.length>1?p[p.length-1]:"unavailable";}
-function pfChip(id,k,x,on,dis,col){const p=String(x.label||x.v).split(" · "),nm=p[0],rest=p.slice(1).join(" · ");
-  return '<button class="pf-chip'+(on?' on':'')+'" data-do="pf" data-pf="'+esc(id)+'|'+k+'" value="'+esc(x.v)+'"'+(dis?' disabled':'')+' title="'+esc(x.label||x.v)+'">'+
-    (col?'<i style="background:'+col+'"></i>':'')+'<span><b>'+esc(nm)+'</b>'+(rest&&!dis?'<small>'+esc(rest.length>70?rest.slice(0,69)+"…":rest)+'</small>':'')+'</span></button>';}
+// x.amb (Dec 30 2026, designer) = the Ambition this choice leads to: outlined as in the Reference trees, the goal on a line of its own
+function pfChip(id,k,x,on,dis,col){const p=String(x.label||x.v).split(" · "),nm=p[0],rest=p.slice(1).join(" · "),own=x.amb&&x.amb===pfOptName(x.v),am=x.amb?"▸ ambition"+(own?"":": "+x.amb):"";
+  return '<button class="pf-chip'+(on?' on':'')+(am?own?' plan-t':' plan-s':'')+'" data-do="pf" data-pf="'+esc(id)+'|'+k+'" value="'+esc(x.v)+'"'+(dis?' disabled':'')+' title="'+esc((x.label||x.v)+(am?" · "+am:""))+'">'+
+    (col?'<i style="background:'+col+'"></i>':'')+'<span><b>'+esc(nm)+'</b>'+(rest&&!dis?'<small>'+esc(rest.length>70?rest.slice(0,69)+"…":rest)+'</small>':'')+(am&&!dis?'<small class="pf-amb">'+esc(am)+'</small>':'')+'</span></button>';}
 // the Holding a new one would ride on in that Settlement (the board's own efficient pairing), "" = a Ward of its own
 function pfBuildHost(o,n,sid){if(sid==null||sid==="faction")return "";return withBoard(o.board,()=>{const occ=occupants(sid),ex=exemptionsOf(occ.concat([{id:1e9,name:n}]));return ex.hostOf[1e9]||"";});}
 function pfTimerOf(o,a,sub){const s=String(sub||""),n=s.slice(2);return withBoard(o.board,()=>{
@@ -1055,7 +1056,7 @@ function atTable(){const s=seated();return s.length?s:D.players;}   // an empty 
 function lastTurnDone(){const n=+RC.GAME_TURN_LIMIT||0;return n>0&&tTurn()>=n;}
 function endTurnLabel(){return TB().over===tTurn()?"Play on":lastTurnDone()&&!TB().playOn?"End game":"End turn";}
 function gameEnds(){const t=TB();if(t.over===tTurn()){save();render();return;}
-  const old=t.edictNews&&t.edictNews.turn===tTurn()?t.edictNews.list:[];checkEdicts();t.edictNews.list=old.concat(t.edictNews.list);   // a capital taken this turn: Overlord
+  const old=t.edictNews&&t.edictNews.turn===tTurn()?t.edictNews.list:[];edictEnd();checkEdicts();t.edictNews.list=old.concat(t.edictNews.list);   // a capital taken this turn: Overlord
   t.over=tTurn();t.hist=t.hist||{};t.hist[tTurn()]=Object.assign(t.hist[tTurn()]||{},{sum:summaryLines(tTurn())});save();render();}
 // the final count (RULES > How to Win): own Renown, +1 in the largest Alliance, -1 with War Weariness; a Vassal can't win; ties share the victory
 function gameOverHTML(){const t=TB();if(!t.over||t.over!==tTurn())return "";const L=sideScores(),can=x=>x.pids.some(id=>!(RC.VASSAL_SHARES_WIN===false&&isVassal(id))),top=Math.max(...L.filter(can).map(x=>x.edicts));

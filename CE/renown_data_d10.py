@@ -62,7 +62,7 @@ DECLINE = _os.environ.get("RENOWN_DECLINE", "1") != "0" and not END_AFTER_ZENITH
 ERA_REWORK = _os.environ.get("RENOWN_ERA_REWORK", "0") == "1"
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.1.3"
+VERSION = f"0.5.1.4"
 # Dec 26 2026 (designer): "some sort of footer note that makes it clear it's an alpha product & a work in progress ... extended to all the outputs". Printed at the foot of the rulebook,
 # every sheet, the wiki, the board and the map maker; "" takes it out everywhere. The lobby page (references/lobby.html) has its own copy of the line.
 DRAFT_NOTE = "Alpha draft: work in progress, subject to change"
@@ -3947,7 +3947,7 @@ ALLIANCE_RULES = [
 # Players read Edicts as Renown (Dec 7 2026). Each player may complete each
 # Edict once ("unique": once per game, first player only). Whoever has completed the most when the Last Alliance Standing
 # condition is met wins.
-EDICT_STREAK_TURNS = 5      # consecutive-turn Edicts (Wealth, Living Saints, Imperium, Duress)
+EDICT_STREAK_TURNS = 5      # consecutive-turn Edicts (Wealth, Living Saints, Duress)
 # Duress: what can start a Duress Timer on another player (puts them at Public Order PO_MIN).
 #   "cunning" — your Cunning actions and your Holdings' effects;  "any" — any action or effect of yours (Piety, war, Standings, …)
 DURESS_SOURCES = "cunning"
@@ -4000,13 +4000,8 @@ EDICT_UNIQUE_RULE = ("If two or more players complete the same achievement in th
                      "Monument does not score until it is Repaired.")
 _NUMWORD = {1:"one",2:"two",3:"three",4:"four",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten"}
 
-# Imperium (Dec 6 2026, designer): more than IMPERIUM_PCT % of the Realm's land Territories (every hex but Water and Impassable ones) under
-# the Uncontested Control of a side (an Alliance with its members' Vassals; a player in no Alliance with their own Vassals), at every
-# player count (was 65 / 50 / 45 / 40 / 35% by player count, for one player alone). Uncontested here: Controlled by a member of the
-# side and by no player outside it. The Edict is scored by the member who Controls the most of those Territories.
-IMPERIUM_PCT = 50
-_IMPERIUM_TEXT = (f"Your side (your Alliance with its members' Vassals; in no Alliance, you and your Vassals) has more than {IMPERIUM_PCT}% of "
-                  "the Realm's land Territories (every Territory but Water and Impassable ones) in its Reach and in no other player's")
+# Imperium (Dec 30 2026, designer): most Territories in Reach when the game ends, Contested or not, for one player (was: more than 50% of the
+# land in a side's Reach alone, for five turns). "end": "reach" = the board counts and scores it as the game ends
 MASTERMIND_TOKENS = 10   # Dec 19 2026 (designer): Political Mastermind Renown at this many tokens
 # Dec 20 2026 (designer): the names players read for Renown objectives — used only where an objective is named (Renown tables, the
 # board's Renown panel and score notes), never as a word rename: Monument, Wonder, Vassalize and Sovereign Standing stay game terms elsewhere
@@ -4029,8 +4024,8 @@ EDICTS = {
                           {"type": "Economy",   "turns": EDICT_STREAK_TURNS, "unique": True, "requirement": f"Hold {WEALTH_EDICT_GOLD:,} gold in your Treasury for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns. Only the first player to complete it scores it."},
     "Vassalize":          {"type": "Conquest",  "per": "target", "requirement": "Vassalize a rival player (control their capital" + ("" if VASSAL_CAPITAL_ONLY else " while they Control no other Settlement" + (" or Army" if VASSAL_ARMIES_COUNT else "")) + "). 1 Renown for each player Vassalized for the first time."},
     "Living Saints":      {"type": "Piety",     "turns": EDICT_STREAK_TURNS, "unique": True, "requirement": f"Sustain Public Order {PO_MAX} (Living Saints) for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns (Pious Timer). Only the first player to complete it scores it."},   # Dec 4 2026 (designer): once per game, first player (was each player once)   # Dec 3 2026 (designer): per player (was first player only)
-    "Imperium":           {"type": "Control",   "turns": EDICT_STREAK_TURNS, "unique": True, "side_pct": IMPERIUM_PCT,
-                           "requirement": f"{_IMPERIUM_TEXT}, for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns. Only the first side to complete it scores it, for the member with the most of those Territories in their Reach (a tie: the first of them clockwise from the Host)."},
+    "Imperium":           {"type": "Control",   "unique": True, "end": "reach",
+                           "requirement": "When the game ends, have the most Territories in your Reach, Contested or not. If players tie for the most, no one scores it."},
     "Duress":             {"type": "Cunning",   "turns": EDICT_STREAK_TURNS, "per": "target", "deprecated": True,   # Dec 20 2026 (designer): deprecated (Agent of Chaos is the Cunning Renown)   # Dec 3 2026 (designer): once per rival, as Vassalize (was first player only)
                            "requirement": f"When another player reaches Public Order {PO_MIN} ({PO_BANDS[PO_MIN][0]}) and {_DURESS_BY} gave them Doubt this turn or last turn, start a Duress Timer on them. Keep them at {PO_MIN} for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns; if their Public Order rises above {PO_MIN}, the timer is removed. One Edict for each player held under Duress for the first time (if two players complete it on the same player in the same turn, no one scores it)."},
     # Dec 19 2026 (designer): Political Mastermind — a decisive vote earns a token (own Influence only; a directed vote counts as its player's own,
@@ -7130,7 +7125,7 @@ RENOWN_REMINDERS = {
     "Vassalize": "Control a rival's capital",
     **({"Metropolis": "Expand your capital to a Metropolis, once"} if "Metropolis" in EDICTS and not EDICTS["Metropolis"].get("deprecated") else {}),
     "Living Saints": f"First to hold Public Order {PO_MAX} for five turns",
-    "Imperium": "Your side alone reaches more than 50% of the land for five turns",
+    "Imperium": "Most Territories in your Reach when the game ends",
     "Political Mastermind": "First to gain 10 Mastermind tokens, one for each vote your Influence decides",
     "Agent of Chaos": "First with a Cunning action Endorsed against every other player",
     "Last Alliance Standing": "Every remaining player is in one Alliance. The game ends",
