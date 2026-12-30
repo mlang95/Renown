@@ -166,7 +166,7 @@ function tacAllowedT(){const T=typeof bfTerrain==="function"?bfTerrain():null,e=
   const m=/may only play ([^.]+)/i.exec(String(e||""));if(!m)return null;const ok=BT.tactics.filter(t=>new RegExp("\\b"+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(m[1]));
   return ok.length?ok.concat(BT.tactics.includes("Fall Back")&&!ok.includes("Fall Back")?["Fall Back"]:[]):null;}
 function tacAllowed(X){const w=tacAllowedW(X),t=tacAllowedT();if(!w)return t;if(!t)return w;const both=w.filter(x=>t.includes(x));
-  return both.some(x=>!tacTooEarly(x,X)&&!hillNoFB(x,X))?both:w;}   // nothing playable is left (an Arquebus in a Forest, first Skirmish): the weapon's own list
+  return both.some(x=>!tacTooEarly(x,X)&&!hillNoFB(x,X))?both:w;}   // nothing playable is left: the weapon's own list (no weapon meets this since Dec 28 2026: the Arquebus gained Defensive Formation)
 // TACTICAL_GLOBAL "Any player may Fall Back after the first Skirmish": Fall Back is off the table in Skirmish 1
 const FB_LATE=(BT.tacticalGlobal||[]).some(s=>/Fall Back after the first Skirmish/i.test(s));
 // a side whose Holding text says "You may Fall Back in the first Skirmish" (Outrider Intercept Post) is exempt
@@ -580,7 +580,7 @@ function datasheetHTML(X,c,pl){
   // Special Rules: what changes no stat and no gear (loadout permissions, Tactic options) — one row per Monument path; open a row for the detail
   if((RT.special||[]).length){const grp={};RT.special.forEach(x=>{const g=x.from.map(pathOf).find(Boolean)||"";(grp[g]=grp[g]||[]).push(x);});
     const keys=Object.keys(grp).sort((x,y)=>(x?0:1)-(y?0:1)||(built.has(y)-built.has(x))||grp[y].length-grp[x].length||x.localeCompare(y)),
-          pcol=g=>g&&R[g]&&HOLD_TYPE_COL[R[g].group],
+          pcol=g=>g&&R[g]&&holdCol(g),
           box0=x=>x.isKw?'<span class="kw tipk" data-tipl="'+esc([x.label,x.tip].filter(Boolean).join("\n"))+'">'+esc(x.label)+'</span>'
                        :'<span class="kw ds-fx tipk" data-tipl="'+esc([x.from.join(", "),x.tip].join("\n"))+'">'+esc(x.label)+'</span>',
           line=x=>'<div class="dp-i">'+(x.isKw?'<b>'+esc(x.label)+'</b> '+esc(x.tip.split("\n").pop()):esc(x.tip))+(x.from.length?' <span class="note">'+esc(x.from.join(", "))+'</span>':'')+'</div>';
@@ -948,7 +948,7 @@ function renderBattle(){WHATIF.clear();
   const vw=viewerSide(),seized=B.id?esc((s=>s?sideNm(s):"neither")(seizeForced()||B.seize)):"";
   let h='<div class="bm-h"><h2>Battle</h2>'+(B.id?'<span class="bm-chip">Skirmish <b>'+B.sk+'</b></span><span class="bm-chip">Seized <b>'+seized+'</b></span>':'')+
     '<span class="bm-chip" title="'+esc("Viewing as "+((D.players[D.active]||{}).name||"?")+(vw==="-"?" — switch player in the top bar to pick":"")+(API.online?"":" · no server: picks stay on this device (pass-and-play)"))+'">'+(vw==="-"?"spectator":"you: side "+vw)+'</span>'+
-    '<span class="bm-sp"></span>'+(B.id?'<button id="bEndSk" class="bm-go">end Skirmish ▸</button>':'')+
+    '<span class="bm-sp"></span>'+(B.id&&!battleOutcome()?'<button id="bEndSk" class="bm-go">end Skirmish ▸</button>':'')+
     '<details class="bm-menu" data-fold="menu"'+(BFOLD.menu?' open':'')+'><summary title="more">⋯</summary><div class="bm-mi">'+
       (B.id?'<button id="bStart">restart battle</button><button id="bReset">reset picks</button>':'')+
       '<label><input type="checkbox" id="bDice"'+(B.dice?' checked':'')+'> emulate dice</label>'+
@@ -1284,12 +1284,12 @@ function wireBattle(host){
     B.start={A:sideCalc("A").a.count||0,B:sideCalc("B").a.count||0};B.A.cas=0;B.B.cas=0;B.A.rcv=0;B.B.rcv=0;blog("Battle begins");picksBlank();save();loadPicks().then(render);};
   host.querySelectorAll("#bStart,#bStartGo").forEach(b=>b.onclick=startFn);
   host.querySelectorAll(".bseize").forEach(b=>b.onclick=()=>{B.seize=b.dataset.v;B.seizeSet=true;save();render();});
-  host.querySelectorAll(".bFinish").forEach(b=>b.onclick=()=>{const why=battleOwed();if(why){flash("Before the Battle ends: "+why);return;}endBattle(b.dataset.w||null);});
+  host.querySelectorAll(".bFinish").forEach(b=>b.onclick=()=>{const why=battleOwed();if(why){flash("Before the Battle ends: "+why);return;}const qd=!!battle().qid;endBattle(b.dataset.w||null);if(qd&&!bq().length)DO.battleclose();});   // the last queued Battle: back to the Realm
   const dc=host.querySelector("#bDice");if(dc)dc.onchange=()=>{B.dice=dc.checked;if(!B.dice)AUTO_B=null;save();render();};
   const au=host.querySelector("#bAuto");if(au)au.onchange=()=>autoSet(au.checked);
   if(autoOn())autoKick();   // on by default: start it when the Battle is drawn
   const rs=host.querySelector("#bReset");if(rs)rs.onclick=()=>{B.round=(B.round||0)+1;B.rev=null;PEEK=false;blog("Tactic picks reset");picksBlank();save();loadPicks().then(render);};
-  host.querySelectorAll("#bEndSk,.bEndSk2").forEach(es=>es.onclick=()=>{const B=battle(),pb=B.endRep&&B.endRep.sk===B.sk&&B.endRep.rows.filter(brkPending).map(r=>r.X),fl=bFlow();
+  host.querySelectorAll("#bEndSk,.bEndSk2").forEach(es=>es.onclick=()=>{if(battleOutcome()){flash("The Battle is over: Finish battle");return;}const B=battle(),pb=B.endRep&&B.endRep.sk===B.sk&&B.endRep.rows.filter(brkPending).map(r=>r.X),fl=bFlow();
     if(fl&&!fl.done){const late=fl.fought&&["A","B"].some(X=>fl.can[X].panic||fl.can[X].apply);   // casualties and Panic checks can't be skipped
       if(late){flash("Resolve first: "+fl.msg.replace(/<[^>]+>/g,""));return;}
       if(!confirm("Still to do: "+fl.msg.replace(/<[^>]+>/g,"")+". End the Skirmish anyway?"))return;}
@@ -1355,12 +1355,12 @@ function renownNote(p){const n=renownLost(p),L=[];if(n)L.push("War Weariness −
 function edictScoredTotal(p){return EDICT_NAMES.reduce((a,k)=>a+edictCount(p,k),0);}
 function edictTotal(p){return Math.max(0,edictScoredTotal(p)-renownLost(p));}
 // the sides at the end of the game, most Renown first: an Alliance (its members' Renown added up), or a player in none; a Vassal with its Suzerain.
-// RC.ALLIANCE_BONUS_RENOWN > 0 (trial, Dec 24 2026): each player with their Vassals is a side, plus the bonus while in the largest Alliance
+// RC.ALLIANCE_BONUS_RENOWN > 0 (trial, Dec 24 2026): each player with their Vassals is a side, plus the bonus while in the largest Alliance (Dec 29 2026, designer: none if Alliances tie for largest)
 // (RC.VASSAL_RENOWN_COUNTS false: a Vassal's own Renown isn't added to its Suzerain's)
 function sideScores(){const d=diplo(),own=+RC.ALLIANCE_BONUS_RENOWN||0,S={},sz={};
   D.players.forEach(q=>{const t=topSuz(q.id),g=d.member[t],k=!own&&g?g:"solo:"+t,s=S[k]||(S[k]={k,edicts:0,treasury:0,pids:[]});if(!(own&&RC.VASSAL_RENOWN_COUNTS===false&&isVassal(q.id)))s.edicts+=edictTotal(q);s.treasury+=Math.round(+q.board.treasury||0);s.pids.push(q.id);
     if(g&&!isVassal(q.id))sz[g]=(sz[g]||0)+1;});
-  if(own){const top=Math.max(0,...Object.values(sz));D.players.forEach(q=>{const g=d.member[topSuz(q.id)];if(!isVassal(q.id)&&g&&top>1&&sz[g]===top)S["solo:"+topSuz(q.id)].edicts+=own;});}
+  if(own){const top=Math.max(0,...Object.values(sz)),one=Object.values(sz).filter(n=>n===top).length===1;if(one)D.players.forEach(q=>{const g=d.member[topSuz(q.id)];if(!isVassal(q.id)&&g&&top>1&&sz[g]===top)S["solo:"+topSuz(q.id)].edicts+=own;});}
   return Object.values(S).sort((a,b)=>b.edicts-a.edicts||b.treasury-a.treasury);}
 function edictOwners(name,label){const o=[];D.players.forEach((q,j)=>{if(((q.board.edictLog||{})[name]||[]).includes(label))o.push("P"+(j+1));});return o;}
 function bumpRenown(d){D.renown=Math.max(1,Math.min(+RC.RENOWN_MAX||30,(D.renown||1)+d));syncCollapse(tTurn());}

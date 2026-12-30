@@ -300,11 +300,11 @@ function empirePhase(ar){ar=ar||{};const P=D.players,done={},log=[];P.forEach(p=
   const ec={};P.forEach(p=>ec[p.id]=empEconomy(p.board));
   // "Whenever a player who isn't your Trade Partner receives Trade Income, they gain Doubt +N" (Corsair Haven)
   P.forEach(h=>srcMatch(h.board,"trade_doubt").forEach(x=>P.forEach(q=>{if(sameP(q,h)||tradeOpen(h.id,q.id)||!(Math.round(ec[q.id].sn.trade||0)>0))return;
-    const g=gainDoubt(q.board,+x.m[1],undefined,[{pid:String(h.id),kind:srcKind(x.n)}]);log.push(q.name+": Doubt +"+x.m[1]+" ("+x.n+" · "+h.name+")"+(g<+x.m[1]?" — "+(+x.m[1]-g)+" reduced (first Doubt)":""));})));
+    const g=gainDoubt(q.board,+x.m[1],undefined,[{pid:String(h.id),kind:srcKind(x.n)}]);log.push(q.name+": Doubt +"+x.m[1]+" ("+x.n+" · "+h.name+")"+(g<+x.m[1]?" — "+(+x.m[1]-g)+" reduced":""));})));
   // Sacred War (Dec 19 2026, designer): "While a Sacred War is active, the other player gains Doubt +2 in each Empire Phase"
   {const swN=(()=>{const a=(DATA.actions||{})["Sacred War"]||{},m=/the other player gains Doubt \+(\d+) in each Empire Phase/.exec((a.notes||[]).join(" "));return m?+m[1]:0;})();
   if(swN)P.forEach(h=>swDeclared(h).forEach(q=>{const n=swN,g=gainDoubt(q.board,n,undefined,[{pid:String(h.id),kind:"piety"}]);
-    log.push(q.name+": Doubt +"+n+" (Sacred War · "+h.name+")"+(g<n?" — "+(n-g)+" reduced (first Doubt)":""));}));}
+    log.push(q.name+": Doubt +"+n+" (Sacred War · "+h.name+")"+(g<n?" — "+(n-g)+" reduced":""));}));}
   // 3 (cont.). Negotiate gold owed per turn (in Winter, the bill's last item: then the Suzerain's Extort), before the Extorts and the
   // Edict check, so the Wealth check counts gold already paid (Dec 5 2026, designer; was after the whole Empire Phase)
   negPayments();
@@ -407,13 +407,14 @@ function splitD(){
 function joinD(parts){
   const act=(D.players[D.active]||{}).id,sh=parts.shared||{};
   const preAct={};(D.players||[]).forEach(p=>{try{preAct[p.id]=actSnap(p.board);}catch(e){}});
-  const preSh=JSON.stringify([D.renown,D.season]);
+  const preSh=JSON.stringify([D.renown,D.season]),preB=(D.battle||{}).id;
   Object.keys(D).forEach(k=>{if(!LOCAL_KEYS.has(k))delete D[k];});
   Object.keys(sh).forEach(k=>{if(k!=="roster")D[k]=clone(sh[k]);});
   const ids=Object.keys(sh.roster||{}).sort((a,b)=>(+a)-(+b));
   D.players=ids.map(id=>({id:isNaN(+id)?id:+id,name:sh.roster[id].name,color:sh.roster[id].color,
     board:clone(parts["board:"+id])||newBoard()}));
   normalizeD();
+  if(preB&&D.view==="battle"&&!(D.battle||{}).id&&!(D.bqueue||[]).length)D.view="table";   // the other device finished the last Battle: back to the Realm page here too (Dec 28 2026)
   const ix=D.players.findIndex(p=>p.id===act);D.active=ix>=0?ix:Math.min(D.active||0,D.players.length-1);
   actJoin(preAct,preSh);
   undoRebase();
@@ -587,7 +588,7 @@ function hamletRepeat(n,sid){return sid!=null&&settTier(sid)==="Hamlet"&&(RC.HAM
 function setupHamletOK(n,sid){const r=R[n]||{};return !r.deprecated&&hamletRoot(n)&&canPlace(n,sid).ok&&pLegal(n,sid,legalCtx());}
 function setupHamletOpts(ham){return !ham?[]:RC.SETUP_HAMLET_STARTER?NAMES.filter(n=>setupHamletOK(n,ham.id)):(RC.SETUP_HAMLET_HOLDINGS||[]).slice();}
 const setupHamletLbl=()=>RC.SETUP_HAMLET_STARTER?"Hamlet Holding":(RC.SETUP_HAMLET_HOLDINGS||[]).join(" / ");
-const setupPickLbl=()=>(RC.SETUP_PICK_TYPES||["Raw Materials"]).map(t=>t.replace(/ls$/,"l")).join(" / ");
+const setupPickLbl=()=>(RC.SETUP_PICK_TYPES||[]).length>1?"Root":"Raw Material";   // the Board Game takes every Root but SETUP_PICK_NOT
 function setupRawOK(n,sid){const r=R[n]||{};return !r.deprecated&&(RC.SETUP_PICK_TYPES||["Raw Materials"]).includes(r.type)&&!!r.root&&canPlace(n,sid).ok&&pLegal(n,sid,legalCtx());}
 function setupHoldFlags(){const f=[],HL=RC.SETUP_HAMLET_HOLDINGS||[],cap=capitalSett(),ham=S.settlements.find(s=>s.tier==="Hamlet");
   const nCap=+RC.SETUP_CAPITAL_PICKS||0,nHam=+RC.SETUP_HAMLET_PICKS||0,sp=S.placed.filter(q=>q.setup&&!q.fac&&q.sid!=null);
@@ -691,7 +692,7 @@ function boardFlags(){
     Object.keys(cnt).forEach(n=>{if(cnt[n]>1)f.push(cnt[n]+"× "+n+" (one per "+(scopeOf(n)==="Realm"?"game":"player")+")");});}
   factionFlags().forEach(x=>f.push(x));
   if(setupOn())setupHoldFlags().forEach(x=>f.push(x));
-  {const T=exTargets(S),n=extortSlots(S).filter(x=>!T[x.key]).length;if(n)f.push("Extort: "+n+" target"+(n>1?"s":"")+" not chosen (Empire Phase ▸ Extort)");}
+  {const n=exOwed(S).length+asNextSea(()=>{const T=exTargets(S);return extortSlots(S).filter(x=>!T[x.key]).length;});if(n)f.push("Extort: "+n+" target"+(n>1?"s":"")+" not chosen (Empire Phase ▸ Extort)");}
   (S.loanDefaults||[]).forEach(x=>{const t=loanTerms(S);f.push("Loan default (turn "+x.turn+"): "+pname(x.pid)+" — "+(t?t.def:"Declare War on them"));});
   {const me=playerOfBoard(S),pend=me?(PT(me).standingPending||{}):{};   // one-shot Standing actions: flagged only until performed or expired
     dbActive(S).forEach(x=>{const m=/(?:^|[.:]\s*)(Perform [^.]+)\./.exec(x.text),k=pend[standingKey(x)];if(m&&k&&k.due>=tTurn())f.push(x.name+" ("+x.tier+" "+x.dom+"): "+m[1]+(k.due>tTurn()?" (next Empire Phase)":""));});}

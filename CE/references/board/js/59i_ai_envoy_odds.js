@@ -78,12 +78,12 @@ let AI_PIVOT_BUSY=false;
     return {a:"A",x:0,w:0,why:"no Oppose: "+x+" wouldn't change "+o.name+"'s "+dom+" Envoy (expected Net "+Math.round(net*10)/10+")"};}
   finally{AI_PIVOT_BUSY=false;}};}
 // Kingmaker (Dec 19 2026): with the Edict open to it, an AI that isn't hostile to the owner Supports just enough to carry an Envoy another
-// player has Opposed past Failed, and an AI already Opposing adds just enough to Condemn one another player Opposes — each a token
+// player has Opposed past Failed, and an AI already Opposing adds just enough to Fail one another player Supports — each a token (Dec 28 2026)
 {const _vwK=aiVoteWant;aiVoteWant=function(p,E){const r=_vwK(p,E);
   try{if(!EDICTS["Political Mastermind"]||!r||!E||!E.owner||E.council||sameP(p,E.owner)||edictClosed(p.board,"Political Mastermind"))return r;
-    if(!(E.votes||[]).some(v=>v.a==="O"&&+v.eff>0&&v.who&&!sameP(v.who,p)))return r;
+    const by=a=>(E.votes||[]).some(v=>v.a===a&&+v.eff>0&&v.who&&!sameP(v.who,p));
     const cap=Math.max(1,voteCap(p,E.dom||"Prowess",false)),net=(+E.innate||0)+(+E.sup||0)-(+E.opp||0),tok=+p.board.kingTok||0,need=+EDICTS["Political Mastermind"].tokens||10;
-    if((r.a==="A"||r.a==="S")&&!aiFoe(p,E.owner)&&net<=ETH.Failed){const x=ETH.Failed+1-net;if(x>=1&&x<=cap)return {a:"S",x:Math.max(x,r.a==="S"?+r.x||0:0),w:Math.max(+r.w||0,2),why:"Political Mastermind: carry "+E.owner.name+"'s Edict ("+tok+"/"+need+")"};}
-    if(r.a==="O"&&net>ETH.Condemned&&net<=ETH.Failed){const x=net-ETH.Condemned;if(x<=cap)return Object.assign({},r,{x:Math.max(+r.x||0,x),why:r.why+" · Political Mastermind: Condemn ("+tok+"/"+need+")"});}
+    if(by("O")&&(r.a==="A"||r.a==="S")&&!aiFoe(p,E.owner)&&net<=ETH.Failed){const x=ETH.Failed+1-net;if(x>=1&&x<=cap)return {a:"S",x:Math.max(x,r.a==="S"?+r.x||0:0),w:Math.max(+r.w||0,2),why:"Political Mastermind: carry "+E.owner.name+"'s Edict ("+tok+"/"+need+")"};}
+    if(by("S")&&r.a==="O"&&net>ETH.Failed){const x=net-ETH.Failed;if(x<=cap)return Object.assign({},r,{x:Math.max(+r.x||0,x),why:r.why+" · Political Mastermind: Fail it ("+tok+"/"+need+")"});}
   }catch(e){}
   return r;};}

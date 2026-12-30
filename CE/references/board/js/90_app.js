@@ -206,12 +206,12 @@ function gkHtml(e){
   if(e.k==="e"){const src={weapon:EQ.weapons,ranged:EQ.ranged,armor:EQ.armors,shield:EQ.shields}[e.kind]||{},it=src[e.t]||{};
     return '<div class="gh">'+esc(e.t)+' <span class="note">'+esc([{weapon:"Weapon",ranged:"Ranged Weapon",armor:"Armor",shield:"Shield"}[e.kind],it.tier_label||it.tier].filter(Boolean).join(" · "))+'</span></div>'+itemBodyHtml(e.kind,it);}
   if(e.k==="g"){return '<div class="gh">'+esc(e.t)+'</div><div>'+esc(GLOSS[e.t]||"")+'</div>'+wikiA("glossary.html#"+gslug(e.t));}
-  if(e.k==="p"){const r=R[e.t]||{};return '<div class="gh">'+esc(e.t)+' <span class="note">'+esc(r.monument&&r.group?r.group:(r.type||""))+(r.monument?" · Monument":"")+(NATURAL.has(e.t)?" · Natural":"")+'</span></div>'+
+  if(e.k==="p"){const r=R[e.t]||{};return '<div class="gh">'+esc(e.t)+' <span class="note">'+holdTag(e.t)+'</span></div>'+
     (r.unlock_raw&&!/^[-\u2014]$/.test(r.unlock_raw.trim())?'<div class="note">Unlock: '+esc(r.unlock_raw)+'</div>':'')+
     '<div><b>Effect</b> '+esc(r.innate_raw||"—")+'</div>'+
     (r.mastery_raw?'<div><b>Mastery</b> '+esc(r.mastery_raw)+(r.mreq_raw?' <span class="note">(req: '+esc(r.mreq_raw)+')</span>':'')+'</div>':'')+
     (onBoard(e.t)?'<div class="note">✓ on your board</div>':'<div><button data-addp="'+esc(e.t)+'">+ add to board</button></div>')+
-    wikiA("type-"+gslug(r.type||"other")+".html#"+gslug(e.t));}
+    wikiA("holdings-by-domain.html#"+gslug(e.t));}
   const r=(e.k==="w"?WON:INFRA)[e.t]||{};
   return '<div class="gh">'+esc(e.t)+' <span class="note">'+(e.k==="w"?"Wonder":esc(r.tier||"Infrastructure"))+'</span></div>'+
     (r.requirement?'<div class="note">Requires: '+esc(r.requirement)+'</div>':'')+
@@ -240,6 +240,7 @@ window.addEventListener("hashchange",openFromHash);setTimeout(openFromHash,0);
   const VALS=[...new Set(Object.values(FIN))];
   const inVal=(m,i,str)=>VALS.some(v=>{let o=v.indexOf(m);while(o!==-1){if(str.substr(i-o,v.length)===v)return true;o=v.indexOf(m,o+1);}return false;});
   const disp=t=>!keys.length?dispScore(t):dispScore(t).replace(re,(m,_g,i,str)=>inVal(m,i,str)?m:FIN[m]);window.dispName=disp;
+  ["confirm","alert"].forEach(k=>{const f=window[k];if(typeof f==="function")window[k]=m=>f.call(window,disp(String(m)));});   // pop-ups too (Dec 28 2026: "Envoy Phase" for the Court Phase)
   const SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1},WROTE=new WeakMap();
   const fixText=n=>{const p=n.parentNode;if(!p||SKIP[p.nodeName]||(p.isContentEditable))return;const v=n.nodeValue;if(WROTE.get(n)===v)return;const w=disp(v);if(w!==v){WROTE.set(n,w);n.nodeValue=w;}};
   const fixEl=el=>{if(el.nodeType===3){fixText(el);return;}if(el.nodeType!==1||SKIP[el.nodeName])return;

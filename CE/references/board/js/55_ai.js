@@ -1130,7 +1130,7 @@ function aiSetupTick(p){const b=p.board,a=ageRec();let ch=false;
   else if(mapState().grid&&hamletOn()&&!st.some(x=>x.cell.type==="Hamlet")){autoDeploy(p);ch=true;}
   const down=mapSetts().some(x=>String(x.cell.player)===String(p.id)&&x.cell.type===(hamletOn()?"Hamlet":"Town"));
   if(down&&aiSetupHoldings(p))ch=true;
-  if(!checkedIn(p)&&!withBoard(b,setupHoldFlags).length&&down){
+  if(a&&!checkedIn(p)&&!withBoard(b,setupHoldFlags).length&&down){   // Dec 28 2026: once the Age is chosen (before it, a Rising Piety Age's Faith +1 was lost); Begin Turn 1 checks in whoever is left
     const rows=checkinFD(p);rows.forEach(r=>{if(r.side==="faith")addFaith(r.q.board,r.n);else gainDoubt(r.q.board,r.n);});
     PT(p).checkin={turn:tTurn(),fx:rows.map(checkinTxt)};ch=true;}
   return ch;}

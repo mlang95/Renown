@@ -94,7 +94,7 @@ function hostP(){const s=seated();return s.find(p=>String(p.id)===String(TB().ho
 function voteOrd(ord,dom){if(dom&&RC.VOTE_BY_DOMAIN){const dv=p=>+((p.board.domains||{})[dom])||0;ord=ord.map((p,i)=>({p,i})).sort((a,b)=>dv(b.p)-dv(a.p)||a.i-b.i).map(x=>x.p);}
   const last=ord.filter(p=>fxOf(p,"voteLast").length||tallyVoter(p));return last.length?ord.filter(p=>!last.includes(p)).concat(last):ord;}
 function tOrder(){const s=seated();if(!s.length)return [];const i=Math.max(0,s.indexOf(hostP()));return s.slice(i).concat(s.slice(0,i));}   // the Host goes first
-function canHost(){const h=hostP();if(h&&!HOTSEAT&&!ADMIN&&aiOn(h)&&lockOn())return !!myClaimP();   // an AI Host: any seated human may press its buttons
+function canHost(){const h=hostP();if(h&&!HOTSEAT&&!ADMIN&&aiOn(h)&&(lockOn()||myClaimP()))return !!myClaimP();   // an AI Host: any seated human may press its buttons (Dec 28 2026: before Start game too; with an AI in the first seat nobody saw Start game)
   return HOTSEAT||ADMIN||(!h&&(!lockOn()||!!myClaimP()))||(!!h&&(lockOn()?mine(h):sameP(meP(),h)));}
 function seatsLocked(){if(ADMIN)return false;const ph=tPhase();return (ph==="council"||ph==="envoy")&&!!TB().phaseTs;}
 
@@ -148,7 +148,7 @@ function boardFx(p){if(!p)return [];const b=p.board;
     Object.keys(S.infra||{}).filter(infraOn).forEach(n=>((INFRA[n]||{}).fx||[]).forEach(f=>L.push(Object.assign({src:n,q:1},f))));
     Object.keys(S.wonders||{}).filter(infraOn).forEach(n=>((WON[n]||{}).fx||[]).forEach(f=>L.push(Object.assign({src:n,q:1},f))));
     ((FAC[S.faction||""]||{}).fx||[]).forEach(f=>L.push(Object.assign({src:S.faction,q:1},f)));
-    dbActive(b).forEach(x=>(((DATA.domainBoardFx||{})[x.dom]||{})[x.tier]||[]).filter(f=>!f.rank||x.free).forEach(f=>L.push(Object.assign({src:x.free?"Studium Generale · "+x.name:x.name,q:1},f,f.rankAll&&!x.free?{notDom:x.dom}:{}))));   // unlocked Standing effects
+    dbActive(b).forEach(x=>(((DATA.domainBoardFx||{})[x.dom]||{})[x.tier]||[]).filter(f=>!f.rank||x.free).forEach(f=>L.push(Object.assign({src:x.free?"Studium Generale · "+x.name:x.name,q:1},f,f.other?{notDom:x.dom}:{}))));   // unlocked Standing effects
     return L;});
   FX_CACHE[p.id]={key,fx};return fx;}
 function fxOf(p,k){return boardFx(p).filter(f=>f.k===k);}
@@ -294,16 +294,15 @@ function tSim(){
     kingmakerTokens(E,net);
     E.done=true;}
   // Kingmaker (EDICTS["Political Mastermind"], Dec 19 2026, designer): a player's own Support that carries a Passed/Endorsed Envoy another player
-  // Opposes, or own Oppose that makes an Envoy Condemned another player also Opposes — decisive: without it the result differs.
-  // A directed vote (Aristocratic Court) counts as its player's own: it can be the other Oppose, but earns no token for anyone.
-  function kingmakerTokens(E,net){const K=EDICTS["Political Mastermind"];if(!K||E.council||E.saved)return;const need=+K.tokens||0;if(!need)return;
+  // Opposes, or own Oppose that makes an Envoy another player Supports Fail (or Condemned) — decisive: without it the opposite result
+  // (Dec 28 2026, designer; was: an Envoy another player also Opposes, Condemned). A directed vote (Aristocratic Court) counts as its
+  // player's own: it can be the other side's vote, but earns no token for anyone.
+  function kingmakerTokens(E,net){E.king=[];const K=EDICTS["Political Mastermind"];if(!K||E.council||E.saved)return;const need=+K.tokens||0;if(!need)return;   // tSim runs on every redraw: only noted here, given once by kingGive
     const pass=o=>o==="Passed"||o==="Endorsed",o0=tOutcome(net);if(o0!==E.out)return;
     const own={};(E.votes||[]).forEach(v=>{if(!v.who||v.self||v.puppet||!(+v.eff>0)||(v.a!=="S"&&v.a!=="O"))return;const k=String(v.who.id)+"|"+v.a;(own[k]=own[k]||{who:v.who,a:v.a,n:0}).n+=+v.eff;});
-    const opp=(E.votes||[]).filter(v=>v.a==="O"&&+v.eff>0&&v.who);
-    Object.values(own).forEach(r=>{const other=opp.some(v=>!sameP(v.who,r.who));if(!other)return;
-      let ok=false;if(r.a==="S")ok=pass(E.out)&&!pass(tOutcome(net-r.n));else ok=E.out==="Condemned"&&tOutcome(net+r.n)!=="Condemned";
-      if(!ok)return;const b=r.who.board;b.kingTok=(+b.kingTok||0)+1;(E.notes=E.notes||[]).push(r.who.name+": Mastermind token "+b.kingTok+"/"+need);
-      if(b.kingTok>=need&&!edictClosed(b,"Political Mastermind")&&!edictIsPending(b,"Political Mastermind",""))edictPend(b,"Political Mastermind","");});}
+    Object.values(own).forEach(r=>{const other=(E.votes||[]).some(v=>v.who&&+v.eff>0&&v.a===(r.a==="S"?"O":"S")&&!sameP(v.who,r.who));if(!other)return;
+      const ok=r.a==="S"?pass(E.out)&&!pass(tOutcome(net-r.n)):!pass(E.out)&&pass(tOutcome(net+r.n));
+      if(ok)E.king.push({who:r.who,a:r.a});});}
   // Dec 23 2026 (RC.COURT_SESSIONS): one session per Domain — its Envoys open together, each player in turn votes on all of them, then they close
   function sessionRun(L,dom){R.session=dom;const open=L.filter(E=>!envoyOpen(E));
     for(const v of voteOrd(ord,dom))for(const E of open)if(!envoyAsk(E,v))return false;
@@ -449,7 +448,7 @@ function buildCostOf(o,act,sub){const s=String(sub||"");
   if(act==="Settle")return settCost("Village");
   if(act==="Expand"&&s.startsWith("x:")&&o){const st=(o.board.settlements||[]).find(x=>String(x.id)===s.slice(2)),nt=st&&nextTier(st.tier);return nt?settCost(nt):null;}
   return null;}
-// the cheapest target this player could choose now (an Envoy must be able to pay its action before it is sent)
+// the cheapest target this player could choose now (an action's cost is paid when its Envoy resolves)
 function minBuildCost(o,act){if(!o)return null;if(act==="Settle")return buildCostOf(o,act,"");const L=(act==="Build"?buildOpts(o):act==="Improve"?improveOpts(o):act==="Expand"?expandOpts(o):[]).filter(x=>x.v!=="hand"&&!(x.dis&&/requires /.test(x.label||"")));
   const c=L.map(x=>buildCostOf(o,act,x.v)).filter(v=>v!=null);return c.length?Math.min(...c):null;}
 function actCost(action,sub,o){const c=String(((DATA.actions||{})[action]||{}).cost||"");const g=/(\d+)\s*gold/i.exec(c),d=/Doubt\s*\+?(\d+)/i.exec(c);
@@ -495,9 +494,9 @@ const AA={
     sub:(o,q)=>pillageOpts(o,q).map(x=>({v:x.v,label:x.label})),   // from where the Army stands, or after its Move (Dec 5 2026: the Move was missing)
     run:c=>{followMove(c);const [aid,sid,h]=c.sub.split("|"),a=(c.o.board.armies||[]).find(x=>String(x.id)===aid);if(!a)return;
       if(h&&h!==armyHex(c.o,a)&&!aiMoveTo(c.o,a,h)){c.flag("Pillage: "+(a.label||"Army "+a.id)+" can't move to "+h);return;}
-      a.pillage={tp:String(c.q.id),sid,t:tTurn()};const bad=pillageCheck(c.o,a);if(bad){delete a.pillage;c.flag("Pillage: "+bad);return;}c.log(c.o.name+"'s "+(a.label||"Army "+a.id)+" Pillages "+c.q.name+"'s "+settName(c.q,sid)+" (each Empire Phase)");prowessEndTriggers(c,a);}},
+      a.pillage={tp:String(c.q.id),sid,t:tTurn()};const bad=pillageCheck(c.o,a);if(bad){delete a.pillage;c.flag("Pillage: "+bad);return;}c.log(c.o.name+"'s "+(a.label||"Army "+a.id)+" Pillages "+c.q.name+"'s "+settName(c.q,sid)+" ("+pillageWhen()+")");prowessEndTriggers(c,a);}},
   "Intercept Caravan":{tgt:"player",elig:(o,q)=>BST().ic[q.id]?"already intercepted":"",
-    run:c=>{BST().ic[c.q.id]={by:String(c.o.id)};c.log(c.q.name+"'s Trade Income goes to "+c.o.name+" the next turn they're Host"+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT?" (none: Extort "+DATA.rulesConst.INTERCEPT_EXTORT_PER_CRAFT+" × Craft)":""));}},
+    run:c=>{BST().ic[c.q.id]={by:String(c.o.id)};c.log(c.q.name+"'s Trade Income goes to "+c.o.name+" "+tradeWhen(null)+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT?" (none: Extort "+DATA.rulesConst.INTERCEPT_EXTORT_PER_CRAFT+" × Craft)":""));}},
   "Foster Rebellion":{tgt:"player",run:c=>{const fd=/gain Doubt \+(\d+)/.exec(String(((DATA.actions||{})["Foster Rebellion"]||{}).effect||""));if(fd){c.doubt(c.q,+fd[1],true);return;}   // Dec 24 2026 (designer): the Board Game's gives Doubt
     const rk=c.out==="Endorsed"?srcMatch(c.o.board,"foster_endorsed")[0]:null,n=rk?+rk.m[1]:10;
     const x={pid:String(c.q.id),by:String(c.o.id),n},what=n+"-Retinue Bandit Camp in "+c.q.name+"'s Outlaw Country"+(rk?" ("+rk.n+")":"");
@@ -687,7 +686,7 @@ function warThenAct(c,label){if(typeof aiOn==="function"&&aiOn(c.o)&&typeof aiMo
   else c.flag("Perform a Prowess action with one of your Armies");}
 function warOnFac(c){const h=facHit(c.q.board,"war_on_you_doubt");
   if(h)D.players.filter(p=>sameP(p,c.o)||(!sameP(p,c.q)&&sameAlliance(String(p.id),String(c.o.id)))).forEach(p=>{const g=gainDoubt(p.board,+h[1],undefined,[{pid:String(c.q.id),kind:"faction"}]);
-    c.log(p.name+": Doubt +"+h[1]+" ("+c.q.name+" · "+c.q.board.faction+")"+(g<+h[1]?" — "+(+h[1]-g)+" reduced (first Doubt)":""));});
+    c.log(p.name+": Doubt +"+h[1]+" ("+c.q.name+" · "+c.q.board.faction+")"+(g<+h[1]?" — "+(+h[1]-g)+" reduced":""));});
   if(facHit(c.q.board,"duke_war"))c.flag(c.q.name+" ("+c.q.board.faction+"): "+c.o.name+"'s Trade Agreements and Defensive Alliances are void; every other player Declares War on "+c.o.name+" and their Military Alliance");}
 // Military Alliance (Dec 5 2026, designer; was: next turn each member Declares War and sends 1 fewer Envoy): when a member Declares War,
 // every other member is at once At War with the target, through a Truce Timer
@@ -715,7 +714,7 @@ function tributeShielded(o,q,dom){const m=tributeShieldOf(q),g=q&&q.board.shield
   return m.m[2].split(/\s*(?:,|\bor\b|\band\b)\s*/i).map(x=>x.trim().toLowerCase()).includes(String(dom||"").toLowerCase());}
 function pfSpec(a){return AA[a]||{tgt:"player",opt:true,run:c=>c.flag("Resolve "+a+" by hand")};}
 function pfHardFlags(E,a,target){if(!gameStarted()||ADMIN)return [];const o=E.owner,sp=pfSpec(a),qs=typeof target==="string"?(target.startsWith("al:")?allyGroup(target.slice(3)):(pById(target)?[pById(target)]:[])):target?[target]:[],out=actRestrict(o,a,null).slice();
-  // Envoys: "you must be able to pay the action's cost before you send it" (Treasury below 0: no gold to spend at all)
+  // an action's cost is paid when it's performed (Dec 29 2026, designer: no need to afford it when the Envoy is issued). Treasury below 0: no gold to spend at all
   {const g=SIZED_ACTS.has(a)?(minBuildCost(o,a)||0):actCost(a).gold,tr=+o.board.treasury||0;
     if(g>0&&g>tr&&!SM(o.board,"no_envoy_cost").some(x=>x.m[1].toLowerCase()===String(E.dom||"").toLowerCase()))out.push(tr<0?"Treasury below 0: can't spend gold":"can't pay "+g.toLocaleString()+" gold (Treasury "+tr.toLocaleString()+")");}
   if(sp.gate){const w=sp.gate(o);if(w)out.push(w);}
@@ -770,7 +769,7 @@ function pfInsteadSrc(E,a){if(actDom(a,E)===E.dom)return null;const f=insteadFx(
 // over Perform. The map lights where each option goes and a click there picks it (pfMapOpts, 60_map.js).
 let PFM=null;const PFM_LIVE={};   // the form the map picks for: the last one touched, else the first drawn this phase
 function pfOptName(v){const m=/^(?:b|i|w|x|h|n|r):(.+)$/.exec(String(v||""));return m?m[1]:"";}
-function pfOptCol(v){const r=R[pfOptName(v)];return r&&typeof HOLD_TYPE_COL!=="undefined"?(HOLD_TYPE_COL[r.monument?"Monument":r.type]||"#8b95a3"):"";}
+function pfOptCol(v){const n=pfOptName(v);return R[n]?holdCol(n):"";}
 function pfWhy(label){const p=String(label||"").split(/ · | — /);return p.length>1?p[p.length-1]:"unavailable";}
 function pfChip(id,k,x,on,dis,col){const p=String(x.label||x.v).split(" · "),nm=p[0],rest=p.slice(1).join(" · ");
   return '<button class="pf-chip'+(on?' on':'')+'" data-do="pf" data-pf="'+esc(id)+'|'+k+'" value="'+esc(x.v)+'"'+(dis?' disabled':'')+' title="'+esc(x.label||x.v)+'">'+
@@ -794,12 +793,14 @@ function pfForm(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[i
     const tried=L&&(L.tried||[]).includes(a),ok=L?(!tried&&tg.some(t=>t.ok)):tg.some(t=>t.legal);
     // an option-picking action with nothing to pick can't be performed (by hand still can)
     let line="",none=false;const sp2=pfSpec(a);
-    if(ok&&sp2.sub&&sp2.tgt==="none"){const S2=pfSubs(o,a,"")||[],n=S2.filter(x=>!x.dis&&x.v!=="hand").length,hand=S2.some(x=>x.v==="hand"&&!x.dis);
+    // no list at all (null): Battle, Lay Siege and March are done by moving the Army on the map (Dec 28 2026: they were greyed out since Dec 14)
+    if(ok&&sp2.subOpt&&!pfSubs(o,a,"")){none=!(o.board.armies||[]).some(x=>+x.count>0);line=none?"":"on the map";}
+    else if(ok&&sp2.sub&&sp2.tgt==="none"){const S2=pfSubs(o,a,"")||[],n=S2.filter(x=>!x.dis&&x.v!=="hand").length,hand=S2.some(x=>x.v==="hand"&&!x.dis);
       none=!n&&!hand;line=n?n+" to choose":hand?"by hand only":"";}
     else if(ok&&sp2.tgt!=="none"){const n=tg.filter(t=>t.legal).length;line=n+" target"+(n===1?"":"s");}
     else if(ok){const c=actCost(a,"",o).txt;line=c.length<=24?c:"";}
     const gate=sp2.gate?sp2.gate(o)||"":"";   // a gate is a flag, not a lock: the tile stays open
-    const why=tried?"would fail":!ok?(L?"fails":((tg.find(t=>t.flag)||{}).flag||"no legal target")):none?"nothing eligible":"";
+    const why=tried?"would fail":!ok?(L?"fails":((tg.find(t=>t.flag)||{}).flag||"no legal target")):none?(sp2.subOpt?"no Army":"nothing eligible"):"";
     return {a,tg,ok,tried,pick:ok&&!none,line,why,gate};});
   if(L){const lk=L.target?"player":"none";st=st.filter(x=>tgtKind(x.a)===lk||(pfSpec(x.a).opt&&!L.target));}
   if(!st.some(x=>x.a===d.action&&x.ok))d.action=(st.find(x=>x.pick)||st.find(x=>x.ok)||st[0]||{}).a;
@@ -869,7 +870,7 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
     if(n)E.votes.filter(v=>v.a==="O"&&v.who&&!sameP(v.who,o)).forEach(v=>{const g=gainDoubt(v.who.board,n,undefined,[{pid:String(o.id),kind:srcKind(L[0].n)}]);if(g)fx.push(v.who.name+": Doubt +"+g+" for Opposing "+o.name+" ("+src+")");});}
   const txt=E.slot?"":outText(E.dom,fin),f=+((txt.match(/^\s*Faith \+?(\d+)/)||[])[1]||0),dz=+((txt.match(/^\s*Doubt \+?(\d+)/)||[])[1]||0);   // the player's own: only what the outcome starts with ("its target gains Doubt +2" is not theirs)
   if(f){addFaith(o.board,f);res.f=f;fx.push(o.name+": Faith +"+f+" ("+fin+")");}
-  if(dz){const n=gainDoubt(o.board,dz);res.d=dz;fx.push(o.name+": Doubt +"+dz+" ("+fin+")"+(n<dz?" — "+(dz-n)+" reduced (first Doubt)":""));}
+  if(dz){const n=gainDoubt(o.board,dz);res.d=dz;fx.push(o.name+": Doubt +"+dz+" ("+fin+")"+(n<dz?" — "+(dz-n)+" reduced":""));}
   const noCost=SM(o.board,"no_envoy_cost").filter(x=>x.m[1].toLowerCase()===E.dom.toLowerCase());
   const pay=(cost,why,recoup)=>{if(noCost.length){fx.push(noCost[0].n+": no cost");return;}let g=cost.gold,dd=cost.doubt,recoupedGold=0;const notes=[];
     (recoup||[]).forEach(r=>{if(r.doubt&&dd){notes.push(r.src+": recoup Doubt");dd=0;}if(r.gold&&g){const k=Math.min(r.gold,g);g-=k;recoupedGold+=k;notes.push(r.src+": recoup "+k.toLocaleString());}});
@@ -909,7 +910,7 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
     // Dec 25 2026: an action's Doubt lands on each player as one hit. The "+N more" of Charnel House, Unforgotten Shrine … used to land apart, each
     // raised again by "All player actions that cause Doubt are increased by 1" and each paying "Whenever another player gains Doubt"
     const hits=new Map(),landDoubt=()=>{let hurt=false;hits.forEach(({p,n,isT,src})=>{const raw={},k=actDoubt(o,AD,p,n,isT,notes,raw),g=k?gainDoubt(p.board,k,undefined,[{pid:String(o.id),kind:AD==="Cunning"?"cunning":"action"}]):0;doubtTo[p.id]=(doubtTo[p.id]||0)+k;
-      if(k)fx.push(p.name+": Doubt +"+k+" ("+act+(src.length?" · "+src.join(", "):"")+")"+(g<k?" — "+(k-g)+" reduced (first Doubt)":""));if((g>0||(!k&&raw.n>0&&!srcHas(p.board,"immune_doubt")))&&!sameP(p,o))hurt=true;});hits.clear();if(hurt)res.hurt=true;};
+      if(k)fx.push(p.name+": Doubt +"+k+" ("+act+(src.length?" · "+src.join(", "):"")+")"+(g<k?" — "+(k-g)+" reduced":""));if((g>0||(!k&&raw.n>0&&!srcHas(p.board,"immune_doubt")))&&!sameP(p,o))hurt=true;});hits.clear();if(hurt)res.hurt=true;};
     if((sp.tgt==="player"&&!sp.opt&&!q)||(sp.sub&&!sp.subOpt&&!ctx.sub))flags.push(act+": no target recorded — resolve by hand");
     else if(sp.run)sp.run(ctx);
     if(AD==="Cunning"&&fin==="Endorsed"&&q&&!E.slot&&!E.bonus&&!E.standingAction)chaosMark(o,q,fx);   // Agent of Chaos: a Cunning Edict Endorsed by the vote
@@ -973,9 +974,18 @@ function resolveBefore(Rs,E){for(const E1 of resolveQueue(Rs)){if(E1.id===E.id)r
   if(E1.dom===E.dom&&!sameP(E1.owner,E.owner)&&(E1.out==="Passed"||E1.out==="Endorsed")&&!(tCur(E1.owner).perform||{})[E1.id])return E1.owner;}return null;}
 function resolveNext(R){for(const l of (R&&R.log)||[]){if(l.kind!=="envoy")continue;for(const E of withSlots([l.E])){
   if((tCur(E.owner).applied||{})[E.id]||!resolveOpen(R,E))continue;return E;}}return null;}
-function tApply(R){if(!autoRes())return;let ch=false,hold=false;
+// Mastermind tokens: one per deciding vote, once the Tally Phase is over (the Envoy's owner's client gives them; tCur(owner).kinged marks it)
+function kingGive(R){const need=+(EDICTS["Political Mastermind"]||{}).tokens||0;if(!need||R.ph!=="envoy")return false;let ch=false;
+  R.log.forEach(l=>{const E=l.E;if(l.kind!=="envoy"||!E||!(E.king||[]).length||!E.done||!R.tallied)return;const p=E.owner;if((tCur(p).kinged||{})[E.id])return;
+    if(!(HOTSEAT||(lockOn()?mine(p):sameP(meP(),p))||(aiOn(p)&&aiDriver())))return;
+    const c=tCurW(p);(c.kinged=c.kinged||{})[E.id]=1;ch=true;
+    E.king.forEach(k=>{const b=k.who.board;b.kingTok=(+b.kingTok||0)+1;noteAdd(k.who,"Mastermind token "+b.kingTok+"/"+need+": "+(k.a==="S"?"Support":"Oppose")+" on "+envLabel(E));
+      if(b.kingTok>=need&&!edictClosed(b,"Political Mastermind")&&!edictIsPending(b,"Political Mastermind",""))edictPend(b,"Political Mastermind","");});});
+  return ch;}
+function tApply(R){if(kingGive(R))save();if(!autoRes())return;let ch=false,hold=false;
   R.log.forEach(l=>{if(l.kind!=="envoy"||hold)return;withSlots([l.E]).forEach(E=>{if(hold)return;const p=E.owner;
     if((tCur(p).applied||{})[E.id])return;
+    if((((tCur(p).perform)||{})[E.id]||{}).edit)return;                               // being changed: waits for the new Perform (Dec 28 2026: the old choice took effect)
     if(!resolveOpen(R,E))return;                                                       // Resolve waits for the end of the Tally Phase
     if(!(HOTSEAT||(lockOn()?mine(p):sameP(meP(),p))||(aiOn(p)&&aiDriver())))return;   // AI seats: resolved by the device that drives them
     const c=tCurW(p);c.applied=c.applied||{};
@@ -1005,6 +1015,10 @@ function realmActsHTML(qp){const ph=tPhase(),T=tTurn(),t=(ph==="empire"||ph==="c
 // ---- host actions ----
 // Spring has no Council Phase (SEASONS.Spring): the phase after the Empire Phase is the Envoy Phase
 const phShort=ph=>{const n=T_PHL[ph]||ph;return (window.dispName?dispName(n):n).replace(" Phase","");};
+// people whose Passed or Endorsed action still waits for its Perform (Dec 28 2026: the Host's bar said "nothing left to do", and moving on lost the action)
+function perfOwed(R){if(!R||!gameStarted()||!(tPhase()==="envoy"||tPhase()==="council")||!TB().phaseTs)return [];const out=[];
+  withSlots(R.envoys||[]).forEach(E=>{const p=E.owner;if(!p||aiOn(p)||E.dom==="Diplomacy"||!(E.out==="Passed"||E.out==="Endorsed")||!resolveOpen(R,E)||(tCur(p).applied||{})[E.id]||envNoLegal(E))return;if(!out.some(q=>sameP(q,p)))out.push(p);});
+  return out;}
 function tNext(ph){const i=T_PH.indexOf(ph);let nx=T_PH[(i+1)%T_PH.length];if(nx==="council"&&(councilOff()||(tTurn()===1&&!/council/i.test(DATA.startPhase||""))))nx="envoy";if(nx==="envoy"&&courtOff())nx="rest";return nx;}   // Turn 1 has no Season Phase (STARTING_TURN_PHASE_OPENER)
 // nobody has an Edict to issue this turn (ERAS personal_envoys 0): the turn has no Court Phase
 function courtOff(){return !springDiplo()&&D.players.length>0&&!D.players.some(p=>personalEnvoys(p)>0);}
@@ -1036,6 +1050,17 @@ function restOpen(){const t=TB();if(t.restDone===tTurn())return;t.restDone=tTurn
   interceptSweep();   // Dec 24 2026 (designer; was the Empire Phase): after Sally Forth, clockwise from the Host, each Army may Intercept
   t.restLog=log;}
 function atTable(){const s=seated();return s.length?s:D.players;}   // an empty seat doesn't hold the table up
+// Dec 28 2026: the game ends after its last turn (RC.GAME_TURN_LIMIT). End turn used to start another turn, whose Empire Phase could still
+// change the Renown. Now it finishes the Rest Phase, scores what is pending and stops; the Host may play on (t.playOn: DO.endturn)
+function lastTurnDone(){const n=+RC.GAME_TURN_LIMIT||0;return n>0&&tTurn()>=n;}
+function endTurnLabel(){return TB().over===tTurn()?"Play on":lastTurnDone()&&!TB().playOn?"End game":"End turn";}
+function gameEnds(){const t=TB();if(t.over===tTurn()){save();render();return;}
+  const old=t.edictNews&&t.edictNews.turn===tTurn()?t.edictNews.list:[];checkEdicts();t.edictNews.list=old.concat(t.edictNews.list);   // a capital taken this turn: Overlord
+  t.over=tTurn();t.hist=t.hist||{};t.hist[tTurn()]=Object.assign(t.hist[tTurn()]||{},{sum:summaryLines(tTurn())});save();render();}
+// the final count (RULES > How to Win): own Renown, +1 in the largest Alliance, -1 with War Weariness; a Vassal can't win; ties share the victory
+function gameOverHTML(){const t=TB();if(!t.over||t.over!==tTurn())return "";const L=sideScores(),can=x=>x.pids.some(id=>!(RC.VASSAL_SHARES_WIN===false&&isVassal(id))),top=Math.max(...L.filter(can).map(x=>x.edicts));
+  return dockCard("The game ends — final Renown",L.map(x=>{const w=can(x)&&x.edicts===top;return x.pids.map(id=>{const p=pById(id),v=RC.VASSAL_SHARES_WIN===false&&isVassal(id),n=renownNote(p),s=v?edictTotal(p):x.edicts;
+    return '<div class="tb-row">'+tName(p)+'<span style="flex:1" class="note">'+esc(n)+'</span>'+(w&&!v?'<b class="pos">wins</b> ':'')+'<b>'+s+'</b></div>';}).join("");}).join(""),"now");}
 function dpOwed(){return atTable().filter(p=>(p.board.dp||0)>0);}
 function tEndTurn(){{restOpen();const g=grantDP(),ow=dpOwed();   // RULES › Rest Phase: Recover and Sally Forth (restOpen) before the Domain Point (Dec 5 2026; End turn from another phase granted it first)
     if(ow.length&&!(ADMIN&&confirm("Domain Points unspent ("+ow.map(p=>p.name).join(", ")+"). End the turn anyway?"))){
@@ -1043,6 +1068,7 @@ function tEndTurn(){{restOpen();const g=grantDP(),ow=dpOwed();   // RULES › Re
   const t=TB(),ord=tOrder();
   if(autoRes())D.players.forEach(p=>{const ap=tCur(p).applied||{};p.board.condemned=Object.values(ap).filter(a=>a.out==="Condemned").length;});
   {const vz=vassalizeDue();if(vz.length){t.restLog=(t.restLog||[]).concat(vz);vz.forEach(x=>flash(x));}}   // end of the Rest Phase: Vassalization
+  if(lastTurnDone()&&!t.playOn){gameEnds();return;}   // RULES > How to Win: the game ends after Winter of the last Year
   const endedSeason=curSeason(),r0=D.renown||1;
   D.renown=Math.min(+RC.RENOWN_MAX||30,r0+(DATA.renownPerTurn??1));            // Rest Phase 3: gain Renown (stops at RENOWN_MAX)
   syncCollapse(tTurn()+1);                                                      // reaching the Decline Era: it begins with the next turn
@@ -1193,9 +1219,7 @@ function refAvail(){const raw=refRawAvail(),c=REF_CUL?refCulture():null,cs=c?cul
 function treeHTML(opt){opt=opt||{};const T=DATA.tree;if(!T)return '<div class="note">No layout.json next to the generator — tree unavailable.</div>';
   const NH0=62,CG=44,RG=10,AV=Math.max(600,((document.getElementById("viewReference")||{}).clientWidth||window.innerWidth)-70),EC="#6a6a72",E0=T.edges||{},DC={Industry:"#2E5A8C",Prowess:"#9E2B25",Cunning:"#3a3a40",Piety:"#C6A024"};
   // box colour: the Domain of the highest Standing in the unlock (ties: the first listed)
-  const dom=n=>{const u=(R[n]||{}).unlock_raw||"";let best="",bk=-1;
-    for(const m of u.matchAll(/(Rising|Established|Sovereign)\s+(Industry|Prowess|Cunning|Piety)/g)){const k=ST_ORDER.indexOf(m[1]);if(k>bk){bk=k;best=m[2];}}
-    return best||["Industry","Prowess","Cunning","Piety"].find(d=>u.includes(d))||"";};
+  const dom=n=>{const d=holdCat(n);return DC[d]?d:"";};
   const AVS=opt.only?null:refAvail(),LC=legalCtx(),PM=planMarks();
   return T.charts.map(c=>{if(AVS&&R[c.title]&&!AVS.has(c.title))return "";   // a root chart whose Raw Material is off the map: its reachable Holdings show under their other roots
     // the reference tree is the full tree: the culture view filter applies to the catalog only

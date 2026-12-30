@@ -31,16 +31,8 @@ for face, fn in [("EBG", "EBGaramond-Regular.ttf"), ("EBG-B", "EBGaramond-Bold.t
                 pass
             break
 
-# ── type palette + sort order ──
-TYPE_ORDER = rd.TYPE_ORDER
-TYPE_COLOR = {
-    "Raw Materials": "#6b5330", "Husbandry": "#4f7a3a", "Energy": "#c8791f",
-    "Craft": "#2E5A8C", "Power": "#9E2B25", "Civic": "#3f7d7a",
-    "Secrecy": "#3a3a42", "Monument": "#B48A1E",
-    # SIMPLE Holding groups
-    "Arms": "#9E2B25", "Logistics": "#c8791f", "Construction": "#5b6470", "Commerce": "#2E5A8C",
-    "Devotion": "#6a4c8c", "Civic": "#3f7d7a",
-}
+# a tile's header: the Domain it needs (the data's Holding groups aren't shown, Dec 28 2026); tiles run in that order, then by name
+NO_DOMAIN = "#6b5330"
 INK = HexColor("#26262e"); MUTE = HexColor("#6f6f77"); TAG = HexColor("#8a8072")
 LINE = HexColor("#e6e2d8"); BODY = HexColor("#2b2b32")
 
@@ -169,9 +161,8 @@ def tile(c, name, d, x, ytop):
     head_h = 20 * s
     nm_sz, meta_sz, body_base, body_min, foot_sz = 10.5*s, 7.2*s, 8.2*s, 5.4*s, 6.2*s
     pad = 7 * s
-    t = d.get("type", "")
     mon = d.get("monument")
-    col = _c(TYPE_COLOR["Monument"] if mon else TYPE_COLOR.get(t, "#555"))
+    col = _c(DOMAIN_COLOR.get(_domain_of(d), NO_DOMAIN))
     gate = (d.get("unlock") or "").strip()
     gate = "" if gate in ("", "-", "\u2014") else gate
 
@@ -232,7 +223,7 @@ def tile(c, name, d, x, ytop):
     if bi:
         bi_txt = "\u2192 " + rd.display_list(bi)
         c.setFont(SERIF_I, foot_sz)
-        while c.stringWidth(bi_txt, SERIF_I, foot_sz) > TW - 2*pad - c.stringWidth(t, SERIF_I, foot_sz) - 8 and "," in bi_txt:
+        while c.stringWidth(bi_txt, SERIF_I, foot_sz) > TW - 2*pad and "," in bi_txt:
             bi_txt = bi_txt.rsplit(",", 1)[0]
         if bi_txt != "\u2192 " + rd.display_list(bi):
             bi_txt += "\u2026"
@@ -252,9 +243,8 @@ def tile(c, name, d, x, ytop):
     gate_col = _c(DOMAIN_COLOR[_dom]) if _dom else None
     body_layout(c, inn, mas, mreq, gate_txt, gate_col, x + pad, y, floor_y, TW - 2*pad, cap=10.5, floor=5.5)
 
-    # footer: type (left) + builds_into (right) + border
-    c.setFont(SERIF_I, foot_sz); c.setFillColor(TAG)
-    c.drawString(x + pad, ytop - TH + 5*s, t)
+    # footer: builds_into (right) + border
+    c.setFont(SERIF_I, foot_sz)
     if bi_txt:
         c.setFillColor(_c("#8a8072"))
         c.drawRightString(x + TW - pad, ytop - TH + 5*s, bi_txt)
@@ -264,7 +254,7 @@ def tile(c, name, d, x, ytop):
 def build(out):
     c = canvas.Canvas(out, pagesize=letter)
     order = sorted(rd.NODES.items(),
-                   key=lambda kv: (TYPE_ORDER.index(kv[1].get("type")) if kv[1].get("type") in TYPE_ORDER else 99, kv[0]))
+                   key=lambda kv: ([None, *DOMAIN_COLOR].index(_domain_of(kv[1]) or None), _D(kv[0]).lower()))
     per = COLS * ROWS
     for i, (name, d) in enumerate(order):
         slot = i % per

@@ -63,7 +63,7 @@ END_AFTER_ZENITH = (_os.environ.get("RENOWN_END_ERA") or "Zenith") == "Zenith"
 DECLINE = _os.environ.get("RENOWN_DECLINE", "1") != "0" and not END_AFTER_ZENITH
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.1.2"
+VERSION = f"0.5.1.3"
 # Dec 26 2026 (designer): "some sort of footer note that makes it clear it's an alpha product & a work in progress ... extended to all the outputs". Printed at the foot of the rulebook,
 # every sheet, the wiki, the board and the map maker; "" takes it out everywhere. The lobby page (references/lobby.html) has its own copy of the line.
 DRAFT_NOTE = "Alpha draft: work in progress, subject to change"
@@ -395,12 +395,12 @@ WEAPONS = {
     "Arming Sword":   {"ap":  -2, "init": 2, "tier": "Wrought", "tags": [STEADY, "Parry +1"]},
     "Halberd":        {"ap":  -3, "init": 3, "tier": "Wrought", "tags": [TWO_H, HOOK_1, UNSTOPPABLE]},
     "Cavalry Spear":  {"ap":  -2, "init": 3, "tier": "Wrought", "tags": [UNWIELDY, UNSTOPPABLE, UNBALANCED],
-                       "note": "Needs Stable; no Florentine or Ranged Weapon; can't use the Defensive Formation Tactic.", "tactics_banned": ["Defensive Formation"]},
+                       "note": "No Florentine or Ranged Weapon; can't use the Defensive Formation Tactic.", "tactics_banned": ["Defensive Formation"]},
     "Pike":           {"ap":  -3, "init": 4, "tier": "Forged",  "tags": [TWO_H, UNWIELDY, DEADLY, UNSTOPPABLE, UNBALANCED]},
     "Bastard Sword":  {"ap":  -3, "init": 3, "tier": "Forged",  "tags": [STEADY, "Parry +1"], "note": "Cannot Florentine."},
     "War Hammer":     {"ap": -10, "init": 1, "tier": "Forged",  "tags": [TWO_H, HOOK_2, CLEAVE]},   # Dec 24 2026 (designer): AP -10 again (was -6 since the tier gear)
     "Lance":          {"ap":  -5, "init": 3, "tier": "Crafted", "tags": [STEADY, UNWIELDY, UNSTOPPABLE, UNBALANCED, DEADLY],
-                       "note": "Needs Saddlery; no Florentine or Ranged Weapon; can't use the Defensive Formation Tactic.", "tactics_banned": ["Defensive Formation"]},
+                       "note": "No Florentine or Ranged Weapon; can't use the Defensive Formation Tactic.", "tactics_banned": ["Defensive Formation"]},
     "Estoc":          {"ap":  -5, "init": 2, "tier": "Crafted", "tags": [STEADY, DEADLY, UNSTOPPABLE, "Parry +1", NEGATE_GUSSETED]},
     "Poleaxe":        {"ap":  -5, "init": 3, "tier": "Crafted", "tags": [TWO_H, DEADLY, UNSTOPPABLE, HOOK_2]},
 }
@@ -413,7 +413,7 @@ RANGED = {
     "Pilum":          {"ap":  -3, "init": 4, "tier": "Forged",  "tags": [DEADLY, UNSTOPPABLE, HOOK_2, DESTROY_SHIELD, ONE_SHOT], "note": "Cannot Florentine"},
     "Crossbow":       {"ap":  -3, "init": 5, "tier": "Crafted", "tags": [TWO_H, UNWIELDY, DEADLY, UNSTOPPABLE, HOOK_1, UNBALANCED]},
     "Arquebus":       {"ap":  -4, "init": 5, "tier": "Crude",   "tags": [TWO_H, STEADY, DEADLY, UNSTOPPABLE, HOOK_2, UNBALANCED],
-                       "note": "May only use the Fighting Formation or Fall Back Tactics.", "requires": ["Artillery Park"], "tactics_allowed": ["Fighting Formation", "Fall Back"]},
+                       "note": "May only use the Fighting Formation, Defensive Formation or Fall Back Tactics.", "requires": ["Artillery Park"], "tactics_allowed": ["Fighting Formation", "Defensive Formation", "Fall Back"]},   # Dec 28 2026 (designer): + Defensive Formation (a Forest left it no Tactic in the first Skirmish)
 }
 SHIELDS = {
     None:             {"save_bonus": 0, "init":  0, "tier": None,      "tags": []},
@@ -1293,7 +1293,7 @@ NODES = {
     "Beacon Towers": {
         "group": "g_secrecy",
         "unlock": "Established Cunning",
-        "innate": "Supply -2000; In Winter: you may Move one Army in your Reach up to its Speed",
+        "innate": "Supply -2000; In Winter: you may Move one of your Armies in your Reach up to its Speed",
         "efficient": ["Caravanery"],
         "monument": False},
     "Mill": {
@@ -1911,6 +1911,7 @@ for _bn, _bv in NODES.items():
                           if _bn in ([_cv["efficient"]] if isinstance(_cv.get("efficient"), str) else (_cv.get("efficient") or []))]
 
 # ── HOLDING GROUPS — engine ids neutral; rename a group's label here only. ──
+# Not shown to players since Dec 28 2026 (designer): the wiki, the video game and the cards sort Holdings by Domain or by root.
 # Each Holding carries "group" (id); "type" is derived from the label below, so every
 # reader of `type` (tiles, wiki, compendium, board) follows a rename. Monuments keep their
 # group (shown under the Monument category: type "Monument"); `monument: True` marks them. "root": may take its own Ward / start without a parent.
@@ -1935,6 +1936,8 @@ SCOPES = ("Settlement", "Empire", "Realm")
 SCOPE_BY_TYPE = {"Raw Materials": "Settlement", "Monument": "Realm"}
 for _hn, _hv in {**NODES, **DEPRECATED_NODES}.items():
     _hv.setdefault("scope", "Settlement" if _hv.get("root") else SCOPE_BY_TYPE.get(_hv["type"], "Empire"))
+# "Roots", and any Holding with that Scope that isn't one ("Roots and Apiary"), as the rules name them
+SCOPE_SETTLEMENT = " and ".join(filter(None, ("Roots", ", ".join(sorted(n for n, v in NODES.items() if v["scope"] == "Settlement" and not v.get("root") and not v.get("deprecated"))))))
 # Lines: flavour labels for paths through the graph; a Holding may sit in several.
 LINE_LABELS = {
     "l_engineering": {"label": "Engineering", "members": ["Quarry", "Masonry", "Trade Guild", "College of Engineering", "Office of Works"]},
@@ -2317,7 +2320,7 @@ PO_MODIFIERS = {
         "Invasion":        "Additional per at-War Army in your Uncontested Reach",
         "State of Alarm":  "If at War",
         "Mounting Panic":  "Per Settlement being Besieged",   # Dec 20 2026 (designer): Doubt 2 each (PO_MODIFIER_AMOUNT)
-		"War Weariness":    "Per consecutive Battle or Siege lost to another player, while At War. Also Renown −1"
+		"War Weariness":    "Per consecutive Battle or Siege lost to another player, while At War. Also, Renown −1"
     },
 }
 
@@ -2360,9 +2363,9 @@ if HOLDINGS_DEC25:   # Dec 25 2026 (designer)
 # written step counts on its own only where a Standing's effect is gained without the Standing (Studium Generale's free
 # Sovereign effect, which now carries it: designer, Dec 2 2026).
 _RANK_PREV = {"Rising": "Untested", "Established": "Rising", "Sovereign": "Established"}
-def _rank_step(dom, tier, every=False):   # every: the Max Influence step counts on every Domain's Envoys
+def _rank_step(dom, tier):
     n = STANDING_RANK[tier] - STANDING_RANK[_RANK_PREV[tier]]
-    return f"{dom} Authority +{n}; {'' if every else dom + ' '}Max Influence +{n}."
+    return f"{dom} Authority +{n}; {dom} Max Influence +{n}."
 DOMAIN_BOARD = {
     "Industry": {
         "Rising":      f"Trade Secrets: {_rank_step('Industry', 'Rising')} Perform Endorsed Build.",
@@ -2377,7 +2380,7 @@ DOMAIN_BOARD = {
     "Cunning": {
         "Rising":      f"Clandestine Councilor: {_rank_step('Cunning', 'Rising')} Intrigue Phase: target an Envoy and a player with a lower Cunning value. That player Abstains on that Envoy.",
         "Established": f"Grand Vizier: {_rank_step('Cunning', 'Established')} Influence +{2 if CUNNING_INFLUENCE else 1}. {immune(INDUSTRY_OF_PEACE)}.{' ' + immune(PO_BANDS[-4][0]) + '.' if CUNNING_INFLUENCE else ''} Players may not target you with Cunning actions if your Cunning value is higher.",   # Dec 2 2026: + Immune Industry of Peace
-        "Sovereign":   f"Master Conspirator: {_rank_step('Cunning', 'Sovereign', every=True)} Influence +{3 if CUNNING_INFLUENCE else 2}. Once per Envoy Phase, if your non-Cunning Envoy passes or is Endorsed, you may replace any of its actions with Cunning actions.",   # Dec 24 2026 (designer): as many actions as the Envoy has (was: instead perform of its actions with Cunning action, one); Max Influence on every Domain (was Cunning)
+        "Sovereign":   f"Master Conspirator: {_rank_step('Cunning', 'Sovereign')} Max Influence +1 on your Envoys in every other Domain. Influence +{3 if CUNNING_INFLUENCE else 2}. Once per Envoy Phase, if your non-Cunning Envoy passes or is Endorsed, you may replace any of its actions with Cunning actions.",   # Dec 24 2026 (designer): as many actions as the Envoy has (was: instead perform of its actions with Cunning action, one); Max Influence on every Domain (was Cunning)
     },
     "Piety": {
         "Rising":      f"Herald of Faith: {_rank_step('Piety', 'Rising')} Faith +1 each Empire Phase.",
@@ -2607,7 +2610,7 @@ TWO_PLAYER_SUZERAIN_WINS = True
 SETUP_CAPITAL_PICKS = 2
 SETUP_HAMLET_PICKS = 0
 SETUP_PICK_TYPES = ("Raw Materials", "Husbandry")   # Root types a Starting Holding may be (NEW_ECON: what could start a Hamlet too)
-SETUP_PICK_TEXT = " or ".join(t[:-1] if t.endswith("ls") else t for t in SETUP_PICK_TYPES)
+SETUP_PICK_NOT = " or ".join(filter(None, (lambda L: (", ".join(L[:-1]), *L[-1:]))(sorted(n for n, v in NODES.items() if v.get("root") and not v.get("deprecated") and v["type"] not in SETUP_PICK_TYPES))))   # the Roots a Starting Holding may not be: players don't see the groups (Dec 28 2026)
 SETUP_HAMLET_STARTER = True
 SETUP_HAMLET_HOLDINGS = ("Common Land",)
 SETUP_HAMLET_TEXT = " or ".join(SETUP_HAMLET_HOLDINGS)
@@ -2714,7 +2717,7 @@ INFRA_TIER_COST = {"Primitive": 1000, "Developed": 2000, "Sophisticated": 3000, 
 assert all(BUILD_TIMERS["Infrastructure"][t] == INFRA_TIER_COST[t] // BUILD_TIMER_GOLD for t in BUILD_TIMERS["Infrastructure"]), "Infrastructure Build Timer = cost / BUILD_TIMER_GOLD"
 # rules prose {{VAL:HOLDING_BUILD_RULE}} (Dec 19 2026, designer: one line in place of the cost table)
 HOLDING_BUILD_RULE = (f"Building a Holding costs {HOLDING_COST_STEP}, plus {HOLDING_COST_STEP} per Standing tier its unlock needs; a Monument costs {HOLDING_BUILD_COST['Monument']}. "
-                      f"A Holding's Build Timer is its cost \u00f7 {BUILD_TIMER_GOLD}.")
+                      f"A Holding's Build Timer is its cost \u00f7 {BUILD_TIMER_GOLD}. If effects lower it to 0, the Holding is finished at once.")
 
 def holding_standing(node):
     """Standing tier from an unlock string ('1 Rising', '4 Established', '-'). Two Standings: the highest sets cost and
@@ -3117,6 +3120,7 @@ _ET = ENVOY_OUTCOME_THRESHOLDS
 # themselves don't repeat it (Nov 18 2026: 4000 / 6000, was 2000 / 2000 and printed twice).
 CUNNING_EXTORT          = 2000
 CUNNING_EXTORT_ENDORSED = 5000
+SACK_CAPITAL_FLOOR      = "Town"   # Dec 29 2026 (designer): a Sack never brings a capital below this tier (was Village)
 CUNNING_DOUBT           = 2      # Dec 20 2026 (designer): tried 1 in batch C, back to 2. Passed or Endorsed, a Cunning action's target also gains this Doubt
 # Every Condemned outcome carries Influence CONDEMNED_INFLUENCE at the next Empire Phase (defined with AT_WAR_INFLUENCE)
 _COND_INFL              = f"; Influence {CONDEMNED_INFLUENCE} next Empire Phase"
@@ -3148,6 +3152,12 @@ ENVOY_OUTCOMES = { # condemned: "Doubt +1; <what it costs>; ..." (10_table.js re
 # (March / Battle / Lay Siege modes) became three actions, Pillage and Muster include the move, Declare War moved to Diplomacy
 # (the Diplomacy Phase, no Prowess requirement) and Demand Tribute is retired. Deprecated actions stay written and leave play below.
 _PROWESS_NOTES = []   # Dec 24 2026 (designer): the Presence note is out: since Dec 19 Presence only allows an Intercept. Dec 5 2026 (designer): the one-Prowess-target-per-turn and Battle/Siege-Timer-untargetable notes removed
+# a line of prose under a Domain's actions in the rulebook, the wiki and the video game's Reference (Dec 29 2026, designer's rulebook edit): the
+# same Doubt and Extort ENVOY_OUTCOMES gives, said where the actions are listed
+ACTION_COMMON_NOTE = {
+    "Cunning": (f"Whenever you perform a Cunning action, its target gains Doubt +{CUNNING_DOUBT} and you Extort {CUNNING_EXTORT} from it. "
+                f"If it's Endorsed, you Extort an additional {CUNNING_EXTORT_ENDORSED - CUNNING_EXTORT}."),
+}
 ACTIONS = {
     'Battle': {
         'domain': 'Prowess',
@@ -3161,7 +3171,7 @@ ACTIONS = {
         'domain': 'Prowess',
         'cost': 'None',
         'requires': 'Rising Prowess',   # Dec 6 2026 (designer): Standing tiers for actions
-        'effect': "Move one of your Armies up to its Speed in Territories, ending Adjacent to an at-war Settlement or one of its Wards, then begin a Siege (see Siege Warfare). Each time its Siege Timer counts down" + (" in Summer" if SIEGE_SUMMER else "") + ", Extort that Settlement's Holding Income (as Pillage).",
+        'effect': "Move one of your Armies up to its Speed in Territories, ending Adjacent to an at-war Settlement or one of its Wards, then begin a Siege (see Siege Warfare). " + ("If its Siege Timer counts down in Summer" if SIEGE_SUMMER else "Each time its Siege Timer counts down") + ", Extort that Settlement's Holding Income (as Pillage).",
         'endorsed': 'Perform a Prowess action.',
         'notes': list(_PROWESS_NOTES),
     },
@@ -3397,7 +3407,7 @@ DEPRECATED_TREATIES = {_t: TREATIES.pop(_t) for _t in [_k for _k, _v in TREATIES
 # Most members an Alliance may have, by number of players in the game (Nov 27 2026: at most half the players, rounded down).
 # Vassals don't count: they share their Suzerain's Alliance without joining it.
 # Dec 24 2026, designer: ALLIANCE_BONUS_RENOWN > 0 = an Alliance doesn't add up its members' Renown at the end; each player (with
-# their Vassals) scores their own, plus this while in the largest Alliance (most members; tied Alliances all count). ALLY_NO_OPPOSE = no Oppose on an ally's Envoys.
+# their Vassals) scores their own, plus this while in the largest Alliance (most members; Dec 29 2026, designer: if Alliances tie for largest, none count). ALLY_NO_OPPOSE = no Oppose on an ally's Envoys.
 ALLIANCE_BONUS_RENOWN = 1
 ALLY_NO_OPPOSE = False
 # War and scoring (Dec 24 2026, designer): live in the Board Game; off in renown_data_d10.py
@@ -3485,7 +3495,7 @@ EDICT_UNIQUE_RULE = ("Sovereign Standing and Monument can be completed many time
 # Publisher pass (Dec 23 2026, trial copy): each row of the Renown table says how often it scores; only the shared rulings stay here
 EDICT_UNIQUE_RULE = ("If two or more players complete the same achievement in the same turn and only the first to complete it may score it, no one "
                      "scores it, and it can't be scored later. Renown for a Monument belongs to whoever controls its Settlement. A Damaged "
-                     "Monument scores for no one until it's Repaired.")
+                     "Monument does not score until it is Repaired.")
 _NUMWORD = {1:"one",2:"two",3:"three",4:"four",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten"}
 
 # Imperium (Dec 6 2026, designer): more than IMPERIUM_PCT % of the Realm's land Territories (every hex but Water and Impassable ones) under
@@ -3521,9 +3531,9 @@ EDICTS = {
     "Duress":             {"type": "Cunning",   "turns": EDICT_STREAK_TURNS, "per": "target", "deprecated": True,   # Dec 20 2026 (designer): deprecated (Agent of Chaos is the Cunning Renown)   # Dec 3 2026 (designer): once per rival, as Vassalize (was first player only)
                            "requirement": f"When another player reaches Public Order {PO_MIN} ({PO_BANDS[PO_MIN][0]}) and {_DURESS_BY} gave them Doubt this turn or last turn, start a Duress Timer on them. Keep them at {PO_MIN} for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns; if their Public Order rises above {PO_MIN}, the timer is removed. One Edict for each player held under Duress for the first time (if two players complete it on the same player in the same turn, no one scores it)."},
     # Dec 19 2026 (designer): Political Mastermind — a decisive vote earns a token (own Influence only; a directed vote counts as its player's own,
-    # so it can be the other player's Oppose); Failing an Envoy never earns one
+    # so it can be the other player's vote); Dec 28 2026 (designer): an Oppose that Fails an Envoy another player Supports earns one (was: only Condemned, and another player Opposing)
     "Political Mastermind": {"type": "Influence",   "unique": True, "tokens": MASTERMIND_TOKENS,
-                           "requirement": f"Gain a Mastermind token whenever you Support an Envoy another player Opposes and it Passes or is Endorsed, or you Oppose an Envoy another player also Opposes and it's Condemned, and without your Influence it would have had a different result. Gain {MASTERMIND_TOKENS} Mastermind tokens. Only the first player to complete it scores it."},
+                           "requirement": f"Gain a Mastermind token whenever you Support an Envoy another player Opposes and it Passes or is Endorsed, or you Oppose an Envoy another player Supports and it Fails or is Condemned, and without your Influence it would have had the opposite result. Gain {MASTERMIND_TOKENS} Mastermind tokens. Only the first player to complete it scores it."},
     # Dec 19 2026 (designer): Agent of Chaos — only Cunning Envoys Endorsed by the vote count
     "Agent of Chaos":     {"type": "Cunning",   "unique": True,
                            "requirement": "Have a Cunning action of yours Endorsed against every other player. Only the first player to complete it scores it."},
@@ -4782,7 +4792,7 @@ GLOSSARY = {
 
     # ── Combat keywords ported from the Escalation Campaign glossary ──
     "AP":            "Armor Penetration — a weapon's (negative) modifier to the defender's Save roll; the more negative, the harder to save.",
-    "Blocked":       "The next Prowess action this Army performs fails, and then it loses Blocked. (An Army with Immune Blocked never gains it.)",
+    "Blocked":       "The next Prowess action this Army performs fails, and then it loses Blocked.",
     "Strained":      "Initiative -1 every Skirmish. The Army doesn't gain Endurance in the Rest Phase; then it loses Strained.",
     #"Improved Parry": "Your Parry succeeds on 4+ instead of 5+.",
     #"Heal X":        "At the end of each Skirmish, for every X casualties you took from Strikes, return 1 retinue to your Army.",
@@ -4954,7 +4964,7 @@ GLOSSARY.update({
                    f"plus every {SUPPLY_TERM} +X and minus every {SUPPLY_TERM} -X that applies to it (never below 0 for that Army). "
                    f"Raising an Army pays the same up front. Settlements pay {UPKEEP_TERM} instead.")),
     UPKEEP_TERM: (f"Gold you pay each Winter for each of your Settlements by tier: "
-                   + ", ".join(f"{k} {v['upkeep']}" for k, v in SETTLEMENTS.items()) + f". {UPKEEP_TERM} -X lowers the total, never below 0."),
+                   + ", ".join(f"{k} {v['upkeep']}" for k, v in SETTLEMENTS.items()) + f". {UPKEEP_TERM} +X adds to the total, then {UPKEEP_TERM} -X lowers it, never below 0."),
     "Craft":   "Your trade value: the total of every effect that gives Craft +X. Your Craft and your Trade Partner's set the Trade Income of each Trade Agreement in Spring.",
     CHAIN_TERM: ("A Holding's " + CHAIN_TERM + " is the line of Holdings it builds from, usually running from a Raw Material "
                  "up to a Monument. Placed in the same Settlement Ward as the Holding it builds from, a Holding shares that Ward instead of taking its own."),
@@ -5025,7 +5035,7 @@ for _t in TIERS:
 GLOSSARY["Root"] = (f"A Holding with no {CHAIN_TERM} requirement: you may start it without controlling a parent. "
                     f"If it names a {CHAIN_TERM} parent, it may still share that Holding's Settlement Ward.")
 GLOSSARY["Domain Point"] = (GLOSSARY["Domain Point"].replace("{DOMAIN_POINTS_PER_TURN}", str(DOMAIN_POINTS_PER_TURN))
-                            + f" You gain none once you have gained {DOMAIN_MAX}, " + "in the game's last turn" + ", or while every Domain is at its maximum.")
+                            + " From the first turn of the Zenith Era on, you no longer gain Domain Points and skip this step.")   # Dec 29 2026 (designer's rulebook edit): same turns as the cap, DOMAIN_MAX gained by then
 
 # ── Glossary categories: one ordering shared by the rules docx ({{GLOSSARY:Category}}), wiki and board ──
 # Constant-keyed terms use their constants.
@@ -5037,7 +5047,7 @@ GLOSSARY.update({
     "Empire Phase":    f"The first phase of the turn: Timers, Effects, Build, the Season (income; in Winter, {SUPPLY_TERM} and {UPKEEP_TERM}), Insurrection, Influence and Envoys, Public Order, then Equip.",
     "Envoy Phase":     "Every player sends their Envoys; after one Forum they are voted on without talking, then resolved Domain by Domain.",
     "Rest Phase":      ("The end of the turn: discard unused Envoys and Influence, regain Endurance, Sally Forth, Intercept, advance the Season (" + ("a new Year begins in Spring" if YEAR_TRACK else "and the Season count") + "), gain a Domain Point, pass the Host."),
-    "Insolvent":       (f"Your Treasury is below 0 at the end of the Season step. Your Public Order is set to {PO_MIN}, even if an effect says it can't go that low. "
+    "Insolvent":       (f"Your Treasury is below 0 at the end of the Season step. Your Public Order is set to {PO_MIN}. An effect that stops it going that low doesn't prevent this; it applies again in the Public Order step. "
                         "While your Treasury is below 0, you can't spend gold (no actions with a gold cost) or be Extorted, and Revenue pays the debt first."),   # Dec 24 2026 (designer): sets off Rebellious; was: Disband Armies, then Infrastructure Shuttered, Build Timers halted, Doubt +1 an Empire Phase, and Bankrupt with nothing left to cut
     "Trade Agreement": "A Treaty that lets two players trade. " + ("You can trade with a player only while you border them or share a Trade Partner with them. " if TRADE_BORDER else "") + "While both can trade, they are Trade Partners, and each gets Trade Income each Spring.",
     "Settlement":      (("A Village, Town, City or Metropolis. It earns Tax Income and pays " + UPKEEP_TERM + " each Winter, holds") + (" Holdings in its Wards, "
@@ -5050,8 +5060,8 @@ GLOSSARY.update({
     "Damaged":         f"A Holding hit by Raze or Sack: it has no effect until Repaired.",
     "Lay Siege":       "A Prowess action: an Army moves to end Adjacent to an at-war Settlement or one of its Wards, starting its Siege Timer.",
     "Capture":         f"When a Siege resolves in your favor: set a Capture Timer; when it resolves, the Settlement comes under your Control, its previous controller gains Doubt +{CONQUEST_DOUBT} and you gain Doubt +{CONQUEST_ATTACKER_DOUBT}.",   # Dec 20 2026 (designer)
-    "Sack":            (f"When a Siege resolves in your favor: Raze the top-most Holding of each Ward, Extort {SACK_EXTORT_PER_TIER} per "
-                        "Settlement tier and reduce it one tier (a Village is Destroyed instead; a capital stays a Village). Its controller "
+    "Sack":            (f"When a Siege resolves in your favor: Raze the top-most Holding of each Ward (not with Immune Raze), Extort {SACK_EXTORT_PER_TIER} per "
+                        "Settlement tier and reduce it one tier (a Village is Destroyed instead; a capital stays a Town). Its controller "
                         f"gains Doubt +{CONQUEST_DOUBT} and it removes one Ward of your choice and its Holdings. Set a Sack Timer "
                         f"{TIMERS['Sack Timer']['default']}: until it resolves the Settlement can't be besieged again. Your Army gains "
                         "Blocked and Strained."),   # Dec 23 2026 (designer): was Strained and unable to Move until the Sack Timer resolved

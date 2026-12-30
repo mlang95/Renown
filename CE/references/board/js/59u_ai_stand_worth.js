@@ -19,7 +19,7 @@ function aiStandCfg(){return Object.assign({},AI_STAND_DEF,RC.AI_STAND||{},globa
 function aiStandClause(p,X,t,dom,tier){const S=aiStandCfg(),C=aiHardCfg(),B=aiBWCfg(),PG=+RC.AI_PO_GOLD||0,T=X.T;let m;
   const w=+aiTemper(p).war||0,wf=w>=3?1.5:w>=1?1:0.5,cf=aiDoms(p).includes("Cunning")?1.5:0.6,low=d=>X.rivals.filter(q=>X.dv(q,d)<Math.max(ST[tier]||SOV,X.dv(p,d)));
   if(/^\w+ Authority \+\d+$|^(Industry|Prowess|Cunning|Piety) Max Influence \+\d+$/i.test(t))return {};
-  if((m=/^Max Influence \+(\d+)$/i.exec(t)))return {g:+m[1]*C.wInfl*0.4*0.6};                              // on every Domain: the other three's share
+  if((m=/^Max Influence \+(\d+) on your (?:Envoys|Edicts) in every other Domain$/i.exec(t)))return {g:+m[1]*C.wInfl*0.4*0.6};   // the other three's share
   if((m=/^Influence \+(\d+)$/i.exec(t)))return {g:+m[1]*C.wInfl};
   if((m=/^Influence \+(\d+) while At War$/i.exec(t)))return {g:+m[1]*C.wInfl*(X.war?1:S.peace)};
   if(/^No longer lose Influence while at War$/i.test(t))return {g:C.wInfl*(X.war?1:S.peace)};

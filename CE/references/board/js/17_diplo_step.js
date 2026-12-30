@@ -100,7 +100,7 @@ let DS_SEL={};
 function dsEmbHTML(p){if(!p||!canAct(p)||!srcMatch(p.board,"embassy_fail").length)return "";const S=DS(),id=String(p.id),u=S.emb[id];
   if(u)return '<div class="lbl">Embassy</div><div class="note">'+(u==="used"?"used this step":"let them stand")+'</div>';
   const F=dsFailable(),end=dsWho().every(dsDone);if(!F.length)return '<div class="lbl">Embassy</div><div class="note">Nothing to make fail yet.</div>';
-  return '<div class="lbl">Embassy <span class="note">— once this step, make one Diplomacy action fail (both players still used it)</span></div>'+
+  return '<div class="lbl">Embassy <span class="note">— once this step, make one Sign Treaty action fail (both players still used it)</span></div>'+
     F.map(f=>'<div class="tb-row"><span style="flex:1">'+esc(f.label)+'</span><button data-do="dsFail" data-o="'+f.id+'" data-who="'+id+'">make it fail</button></div>').join("")+
     (end?'<div class="tb-row"><button data-do="dsEmbSkip" data-who="'+id+'">let them stand</button></div>':'');}
 function diploStepHTML(p){if(!dsOn())return "";const S=DS(),W=dsWho();if(!W.length)return "";const cap=dsCap(),me=p&&W.some(q=>sameP(q,p))?p:null;

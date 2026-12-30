@@ -260,6 +260,27 @@ function siegeResolveHTML(t,i){if(t.kind!=="siege"||t.n>0)return "";
   return pend+'<div class="bcrow" style="flex-wrap:wrap"><button class="rtCap" data-i="'+i+'">Capture</button>'+(canDestroy?' <button class="rtCap" data-i="'+i+'" data-destroy="1" title="'+esc(by.board.faction)+'">Destroy instead</button>':'')+' <span class="note">or Sack — raze the top Holding of each Ward; choose the Ward that leaves play:</span> '+
     (W.length?W.map((w,k)=>'<label class="note"><input type="radio" name="rtSkW'+i+'" class="rtSkW" data-i="'+i+'" value="'+k+'"'+(k?'':' checked')+'> '+esc(w.map(q=>q.name).join(" → "))+'</label>').join(' '):'<span class="note">(no Wards in use)</span>')+
     ' <button class="rtSack" data-i="'+i+'">Sack</button></div>';}
+function siegeCapture(i,destroy){const T=realmTimers(),t=T[i];if(!t)return;
+  if(siegeDefenderHolds(t)){flash("A defender is inside: win the Siege Battle first");return;}
+  if(destroy){const q=pById(t.tp),st=q&&settById(q,t.sid);if(st&&st.capital){flash("A capital can't be destroyed — Capture or Sack it");return;}}
+  siegeLost(t);T.splice(i,1,{type:"Capture Timer",kind:"capture",tp:t.tp,sid:t.sid,by:t.by,aid:t.aid,label:t.label+(destroy?" (destroy)":""),destroy:!!destroy,n:+((TMR["Capture Timer"]||{}).default)||1});
+  resolveRealm().forEach(x=>flash(x));save();render();}
+function siegeSack(i,k){const t=realmTimers()[i];if(!t)return;
+  if(siegeDefenderHolds(t)){flash("A defender is inside: win the Siege Battle first");return;}
+  const q=pById(t.tp),s=q&&settById(q,t.sid),vil=!!s&&s.tier==="Village"&&!s.capital;
+  if(!confirm(vil?"Sack: extort, destroy the Village and set a Sack Timer?":"Sack: raze the top Holding of each Ward, remove the chosen Ward, drop a tier, extort and set a Sack Timer?"))return;sackApply(i,k);save();render();}
+// ---- a Siege its besieger won: Capture or Sack, asked on the besieger's own card (Dec 28 2026: it was only in Tools ▸ Active timers) ----
+let SACK_W={};
+const sgKey=t=>[t.by,t.aid,t.tp,t.sid].map(String).join("|"),sgWon=(p,k)=>realmTimers().findIndex(t=>t.kind==="siege"&&!t.bandit&&t.won&&+t.n<=0&&String(t.by)===String(p.id)&&(k==null||sgKey(t)===k));
+function siegeWonHTML(p){if(!p||!canAct(p))return "";const dn=n=>window.dispName?dispName(n):n;
+  return realmTimers().filter(t=>t.kind==="siege"&&!t.bandit&&t.won&&+t.n<=0&&String(t.by)===String(p.id)).map(t=>{const q=pById(t.tp),s=q&&settById(q,t.sid);if(!s)return "";
+    const W=sackWards(q,s),k=sgKey(t),at=' data-who="'+p.id+'" data-k="'+esc(k)+'"',w=Math.min(SACK_W[k]||0,Math.max(0,W.length-1));
+    return dockCard("Siege won — "+esc(q.name)+" · "+esc(s.name||s.tier),'<div class="tb-row"><button data-do="sgCap"'+at+'>Capture</button>'+(srcHas(p.board,"capture_destroy")&&!s.capital?'<button data-do="sgCap" data-destroy="1"'+at+'>Destroy instead</button>':'')+'</div>'+
+      (W.length?'<div class="pf-lbl">Sack: the Ward that leaves play</div><div class="pf-chips">'+W.map((x,i)=>'<button class="pf-chip'+(i===w?' on':'')+'" data-do="sgWard" data-w="'+i+'"'+at+'><span>'+esc(x.map(z=>dn(z.name)).join(" → "))+'</span></button>').join("")+'</div>':'')+
+      '<div class="tb-row"><button data-do="sgSack" data-w="'+(W.length?w:-1)+'"'+at+'>Sack</button></div>',"now");}).join("");}
+DO.sgWard=el=>{SACK_W[el.dataset.k]=+el.dataset.w;renderTable();};
+DO.sgCap=el=>{const p=pOf(el),i=p&&canAct(p)?sgWon(p,el.dataset.k):-1;if(i>=0)siegeCapture(i,!!el.dataset.destroy);};
+DO.sgSack=el=>{const p=pOf(el),i=p&&canAct(p)?sgWon(p,el.dataset.k):-1;if(i>=0)siegeSack(i,+el.dataset.w);};
 function activeTimersHTML(){const T=realmTimers(),B_=boardTimerRows();
   return '<div class="tot"><h3 style="font-size:13px">Active timers</h3>'+
     (T.length?'<table class="dtable ttab"><tbody>'+T.map((t,i)=>'<tr'+(t.n<=0?' class="broll"':'')+'><td>'+esc(t.type)+'</td><td>'+esc(t.label||'')+siegeResolveHTML(t,i)+'</td><td class="num"><button class="rtd" data-i="'+i+'" data-d="-1">−</button> <b>'+t.n+'</b> <button class="rtd" data-i="'+i+'" data-d="1">+</button></td><td><button class="rtx" data-i="'+i+'">✕</button></td></tr>').join('')+'</tbody></table>':'<div class="note">No realm timers.</div>')+
@@ -290,15 +311,8 @@ function wireDashExtras(host){const $=id=>host.querySelector("#"+id),sg=siegeSta
   on("rtAdd","onclick",()=>{const p=D.players[D.active]||{};realmTimers().push({type:$("rtType").value,label:($("rtLabel").value||"")+(p.name?" — "+p.name:""),pid:p.id,n:Math.round(+$("rtN").value)||0});save();render();});
   on("rtTick","onclick",()=>{const w=curSeason()==="Winter";realmTimers().forEach(t=>stepRealmTimer(t,w));siegeRouts().forEach(x=>flash(x));resolveRealm().forEach(x=>flash(x));save();render();});
   host.querySelectorAll(".rtd").forEach(b=>b.onclick=()=>{const t=realmTimers()[+b.dataset.i];t.n=Math.max(0,t.n+(+b.dataset.d));resolveRealm().forEach(x=>flash(x));save();render();});
-  host.querySelectorAll(".rtCap").forEach(b=>b.onclick=()=>{const T=realmTimers(),t=T[+b.dataset.i];if(!t)return;
-    if(siegeDefenderHolds(t)){flash("A defender is inside: win the Siege Battle first");return;}
-    if(b.dataset.destroy){const q=pById(t.tp),st=q&&settById(q,t.sid);if(st&&st.capital){flash("A capital can't be destroyed — Capture or Sack it");return;}}
-    siegeLost(t);T.splice(+b.dataset.i,1,{type:"Capture Timer",kind:"capture",tp:t.tp,sid:t.sid,by:t.by,aid:t.aid,label:t.label+(b.dataset.destroy?" (destroy)":""),destroy:!!b.dataset.destroy,n:+((TMR["Capture Timer"]||{}).default)||1});
-    resolveRealm().forEach(x=>flash(x));save();render();});
-  host.querySelectorAll(".rtSack").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,c=host.querySelector('.rtSkW[data-i="'+i+'"]:checked'),k=c?+c.value:-1;
-    if(siegeDefenderHolds(realmTimers()[i])){flash("A defender is inside: win the Siege Battle first");return;}
-    const t0=realmTimers()[i],q0=t0&&pById(t0.tp),s0=q0&&settById(q0,t0.sid),vil=!!s0&&s0.tier==="Village"&&!s0.capital;
-    if(!confirm(vil?"Sack: extort, destroy the Village and set a Sack Timer?":"Sack: raze the top Holding of each Ward, remove the chosen Ward, drop a tier, extort and set a Sack Timer?"))return;sackApply(i,k);save();render();});
+  host.querySelectorAll(".rtCap").forEach(b=>b.onclick=()=>siegeCapture(+b.dataset.i,!!b.dataset.destroy));
+  host.querySelectorAll(".rtSack").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,c=host.querySelector('.rtSkW[data-i="'+i+'"]:checked');siegeSack(i,c?+c.value:-1);});
   host.querySelectorAll(".rtx").forEach(b=>b.onclick=()=>{realmTimers().splice(+b.dataset.i,1);save();render();});
   host.querySelectorAll(".rtBsb").forEach(b=>b.onclick=()=>{const t=realmTimers()[+b.dataset.i];if(!t)return;const M=mapState(),ck=Object.keys(M.camps).find(k=>M.camps[k].uid===t.bandit),q=pById(t.tp),s=q&&settById(q,t.sid);
     if(!ck||!s){flash("Bandit Army or Settlement gone");return;}const B=siegeDefender(q,s,t);if(!B){flash("no defender to Battle");return;}

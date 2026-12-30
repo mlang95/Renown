@@ -180,7 +180,6 @@ function pursuitRow(n){
     m.textContent=(us.ok?(us.manual?"? ":""):"🔒 ")+r.unlock_raw;m.title=us.toks.map(x=>(x.ok===false?"✗ ":x.ok?"✓ ":"? ")+x.t+" — "+x.why).join("\n");
     if(!us.ok)m.style.color="var(--upkeep)";row.querySelector(".rtop").insertBefore(m,row.querySelector(".addbtn"));}
   const parts=(NATURAL.has(n)?["Natural"]:[]).concat("Build Timer "+pursuitBuildTime(n));
-  parts.unshift(r.type);
   sub(row,parts.join(" · "),NATURAL.has(n)?(r.innate_raw||"").replace(/^Natural\s*[;,.]\s*/i,""):r.innate_raw);
   tip(row,[r.innate_raw,(r.efficient||[]).length?"Efficient: "+r.efficient.join(", "):"",r.unlock_raw&&r.unlock_raw!=="-"&&r.unlock_raw!=="—"?"Unlock: "+r.unlock_raw:""]);
   return row;
@@ -679,7 +678,7 @@ function renderPursuitBoard(earned,craft,tc,hideCombat,have){
         grp.appendChild(wardGrid(gid,occ,earned,craft,tc,hideCombat,have));
       } else {
         const board=document.createElement("div");board.className="board";
-        occ.sort((a,b)=>R[a.name].type.localeCompare(R[b.name].type)||a.name.localeCompare(b.name));
+        occ.sort((a,b)=>holdCmp(a.name,b.name));
         occ.forEach(p=>board.appendChild(pursuitCard(p,earned,craft,tc,hideCombat,have)));
         grp.appendChild(board);
       }
@@ -696,7 +695,7 @@ function wardPiles(occ){
   occ.forEach(o=>{if(exempt.has(o.id))riderOf[exempt.hostOf[o.id]]=o;});
   const used=new Set(), piles=[];
   occ.filter(o=>!exempt.has(o.id))
-     .sort((a,b)=>R[a.name].type.localeCompare(R[b.name].type)||a.name.localeCompare(b.name))
+     .sort((a,b)=>holdCmp(a.name,b.name))
      .forEach(root=>{const pile=[root];used.add(root.id);let cur=root;
        while(riderOf[cur.name]&&!used.has(riderOf[cur.name].id)){cur=riderOf[cur.name];used.add(cur.id);pile.push(cur);}
        piles.push(pile);});
@@ -1037,9 +1036,9 @@ function nextLinksHTML(r){const chip=n=>{const have=(PC[n]||0)>0,us=unlockStatus
     (mf.length?'<div class="lbl" style="margin-top:4px">MASTERY NEEDED BY</div><div class="nxrow">'+mf.map(chip).join("")+'</div>':'');}
 // dense row-per-pursuit table for one settlement group
 function pursuitTable(occ,earned,craft,tc,hideCombat,have){
-  occ.sort((a,b)=>R[a.name].type.localeCompare(R[b.name].type)||a.name.localeCompare(b.name));
+  occ.sort((a,b)=>holdCmp(a.name,b.name));
   const tbl=document.createElement("table");tbl.className="dtable ptable";
-  tbl.innerHTML='<thead><tr><th>Pursuit</th><th>Type</th><th>Contribution</th><th>'+(SIMPLE?"Req":"Mastery")+'</th><th>Ward</th><th>Place</th><th></th></tr></thead>';
+  tbl.innerHTML='<thead><tr><th>Holding</th><th>Needs</th><th>Contribution</th><th>'+(SIMPLE?"Req":"Mastery")+'</th><th>Ward</th><th>Place</th><th></th></tr></thead>';
   const tb=document.createElement("tbody");
   occ.forEach(inst=>{
     const n=inst.name,r=R[n],me=instStatus(inst,r,have,craft,tc),open=S.expanded.includes(inst.id);
@@ -1047,7 +1046,7 @@ function pursuitTable(occ,earned,craft,tc,hideCombat,have){
     const c1=document.createElement("td");c1.style.cursor="pointer";
     c1.innerHTML='<span class="pcaret">'+(open?"▾":"▸")+'</span> '+esc(n)+(r.monument?' <span class="badge mon">M</span>':'')+(NATURAL.has(n)?' <span class="badge nat" title="Natural">N</span>':'');
     c1.onclick=()=>{const i=S.expanded.indexOf(inst.id);if(i<0)S.expanded.push(inst.id);else S.expanded.splice(i,1);save();render();};
-    const c2=document.createElement("td");c2.className="note";c2.textContent=r.type;
+    const c2=document.createElement("td");c2.className="note";c2.textContent=holdNeed(n)||"\u2014";
     const c3=document.createElement("td");c3.appendChild(contribChips(r,me.earned));
     const c4=document.createElement("td");
     if(SIMPLE){const sr=simpleReq(inst,r,have,craft,tc);c4.innerHTML='<span class="badge '+(sr.ok?"earn":"noearn")+'">'+(sr.ok?"✓":"✗")+'</span>';if(!sr.ok)c4.title=sr.missing.join("\n");}
@@ -1095,10 +1094,10 @@ function pursuitCard(inst,earned,craft,tc,hideCombat,have){
   h.onclick=()=>{if(h._suppressClick)return;const i=S.expanded.indexOf(inst.id);if(i<0)S.expanded.push(inst.id);else S.expanded.splice(i,1);save();render();};
   card.appendChild(h);
 
-  // secondary row: type · location · build / repair timers (and, when open, the timer / damage buttons)
+  // secondary row: Monument / Natural · location · build / repair timers (and, when open, the timer / damage buttons)
   const sec=document.createElement("div");sec.className="sub psec";
   const dk=dukeCtl();
-  if(dk){const ty=document.createElement("span");ty.className="note";ty.textContent=r.type;sec.appendChild(ty);}
+  if(dk&&holdTag(inst.name)){const ty=document.createElement("span");ty.className="note";ty.textContent=holdTag(inst.name);sec.appendChild(ty);}
   if(!inst.fac&&(dk||inst.sid==null))sec.appendChild(placementSelect(inst));   // an Unplaced Holding keeps its mover
   if(inst.bt>0)sec.appendChild(timerCtl("build",inst.bt,d=>{inst.bt=Math.max(0,inst.bt+d);save();render();}));
   if(inst.dmg>0)sec.appendChild(timerCtl("repair",inst.dmg,d=>{inst.dmg=Math.max(0,inst.dmg+d);save();render();}));
@@ -1737,7 +1736,7 @@ function calcMetrics(have,earned,tc){
   const duesCut=Math.max(0,Math.min(dues,infraUp+pursUp));   // never below 0
   const poUp=poUpkeepMod(S.po||0,S).mod,poDues=dues+Math.max(0,-poUp);   // Public Order band Upkeep -X joins the Holdings' Upkeep -X; Upkeep +X adds to the bill
   const winterSett=DATA.seasonEcon?(S.settlements||[]).reduce((a,s)=>a+settUp(s),0):0,winterGross=winterHold+winterInfra+winterSett;
-  const winterDues=Math.max(0,Math.min(poDues,winterGross)),winterUp=winterGross-winterDues+Math.max(0,poUp);   // seasonal: Upkeep -X once against the Winter bill
+  const winterDues=Math.max(0,Math.min(poDues,winterGross+Math.max(0,poUp))),winterUp=winterGross+Math.max(0,poUp)-winterDues;   // seasonal: Upkeep -X once against the Winter bill, Upkeep +X (Impoverished) included (Dec 28 2026, designer; it was added after the stop at 0)
   const baseNet=gold+scale-infraUp-pursUp+duesCut-netArmy;
   if(doubt>0&&srcHas(S,"immune_doubt"))doubt=0;   // Immune Doubt (Inquisitorial Palace): none from its own Holdings either
   return {supplyPlus,duesCut,gold,reduce,craft,infl,inflSrc,faith,doubt,doubtL:doubt>0?Object.keys(dSrc).flatMap(k=>Array(PC[k]||1).fill(dSrc[k])).filter(n=>n>0):[],scale,infraUp,pursUp,up:infraUp+pursUp-duesCut,winterHold,winterInfra,winterSett,winterGross,duesX:poDues,winterDues,winterUp,winterArmyGross,armyGross,netArmy,winterArmy,unusedReduce,supplySurplus,baseNet,seasonAdd,phaseCount,extort,extTrig};

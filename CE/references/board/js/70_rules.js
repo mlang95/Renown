@@ -342,6 +342,19 @@ function extortSlots(b){return withBoard(b,()=>{const L=[];Object.keys(PC).forEa
     efxOf("h:"+n,"extort_slot").filter(m=>inSeasonOK(m[0])).forEach(m=>{for(let i=0;i<PC[n]*(m[2]?2:1);i++)L.push({key:n+"#"+i,src:n,amt:+m[1]});});});return L;});}
 // each Extort picks its own target; an unset slot defaults to the target of the Extort before it
 function exTargets(b){const T=b.exTo||{},o={};let last=null;extortSlots(b).forEach(x=>{const v=T[x.key]!=null&&T[x.key]!==""?T[x.key]:last;o[x.key]=v;if(v!=null&&v!=="")last=v;});return o;}
+// Dec 28 2026: End turn runs the Extort step in the NEXT Season, so the card and the HUD's Extort cell look at that one. (They looked at the
+// current Season: an "In Winter: Extort" only asked for its target once Winter's Extorts were over, and took nothing its first Winter.)
+function nextSea(){const i=SEAS_ORDER.indexOf(curSeason());return i<0?curSeason():SEAS_ORDER[(i+1)%SEAS_ORDER.length];}
+function asNextSea(fn){const s=curSeason();D.season=nextSea();try{return fn();}finally{D.season=s;}}
+// Extorts that came up this turn with no target chosen (a Holding finished as its Season began): choosing one now takes the gold at once
+function exOwed(b){const O=b.exOwed;return O&&O.turn===tTurn()?O.slots:[];}
+function exOwedRows(qp){return exOwed(qp.board).map(x=>'<div class="tb-row"><span style="flex:1">'+esc(x.src)+' · '+x.amt.toLocaleString()+'</span>'+
+    '<select data-do="extonow" data-exto="'+esc(x.key)+'" data-who="'+qp.id+'"'+(canAct(qp)?'':' disabled')+'><option value="">— choose —</option>'+D.players.filter(q=>!sameP(q,qp)).map(q=>'<option value="'+q.id+'">'+esc(q.name)+'</option>').join("")+'</select></div>').join("");}
+DO.extonow=el=>{const p=pOf(el),q=pById(el.value);if(!p||!canAct(p)||!q||sameP(q,p))return;const L=exOwed(p.board),i=L.findIndex(x=>x.key===el.dataset.exto);if(i<0)return;
+  const x=L.splice(i,1)[0];p.board.exTo=p.board.exTo||{};p.board.exTo[x.key]=String(q.id);
+  extortGroup(()=>{const t=extortGold({b:q.board},{b:p.board},x.amt,x.src),m=p.name+" extorts "+t.toLocaleString()+(t<x.amt?" (of "+x.amt.toLocaleString()+")":"")+" from "+q.name+" — "+x.src;[p,q].forEach(z=>noteAdd(z,m));
+    srcMatch(p.board,"extort_target_faith").filter(y=>y.n===x.src).forEach(y=>addFaith(q.board,+y.m[2]));});
+  save();render();};
 function extortTargetRows(qp){const L=extortSlots(qp.board),T=exTargets(qp.board);
   return L.map(x=>'<div class="tb-row"><span style="flex:1">'+esc(x.src)+' · '+x.amt.toLocaleString()+'</span>'+
     '<select data-do="exto" data-exto="'+esc(x.key)+'" data-who="'+qp.id+'"'+(canAct(qp)?'':' disabled')+'><option value="">— choose —</option>'+D.players.filter(q=>!sameP(q,qp)).map(q=>'<option value="'+q.id+'"'+(String(T[x.key])===String(q.id)?' selected':'')+'>'+esc(q.name)+'</option>').join("")+'</select></div>').join("");}
@@ -349,7 +362,8 @@ function extortTargetRows(qp){const L=extortSlots(qp.board),T=exTargets(qp.board
 // Intercept Caravan, Bandit Camps in the Province), the Extort targets to choose, and qp's Extorts that fire at other moments
 const EXTORT_TRIGGERS=["toll_extort","forge_oppose_extort","black_market","extort_bonus","cunning_extort_more","trade_doubt","syndicate_camp_extort","diplo_extort"];
 // what qp collects (in) and pays (out) at the Extort step: {dir,who,t,of,src} (also the HUD Extort cell, Dec 14 2026)
-function extortFlows(qp){const id=String(qp.id),rows=[],add=(dir,who,t,of,src)=>rows.push({dir,who,t,of,src});
+function extortFlows(qp){return asNextSea(()=>extortFlowsNow(qp));}
+function extortFlowsNow(qp){const id=String(qp.id),rows=[],add=(dir,who,t,of,src)=>rows.push({dir,who,t,of,src});
   let dry=[];try{dry=runAutoExtort(true);}catch(e){console.warn("extort preview",e);}
   dry.forEach(x=>{if(!x.from||!x.to)return;if(String(x.to.id)===id)add("in",x.from.name,x.t,x.amt,x.why);else if(String(x.from.id)===id)add("out",x.to.name,x.t,x.amt,x.why);});
   if(pillageMult(true))D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{if(!a.pillage||pillageCheck(p,a))return;const q=pById(a.pillage.tp),s=q&&settById(q,a.pillage.sid);if(!s)return;
@@ -364,12 +378,12 @@ function extortCardHTML(qp){const rows=extortFlows(qp),fmt=n=>(+n||0).toLocaleSt
   const tr=EXTORT_TRIGGERS.flatMap(k=>srcMatch(qp.board,k).map(x=>({src:x.n,txt:x.m[0]})));{const f=facHit(qp.board,"raze_extort");if(f)tr.push({src:qp.board.faction,txt:f[0]});}
   const line=r=>'<div class="tb-row"><b class="'+(r.dir==="in"?'pos':'neg')+'" style="min-width:64px">'+(r.dir==="in"?'+':'−')+fmt(r.t)+'</b><span style="flex:1">'+(r.dir==="in"?'from ':'to ')+esc(r.who)+
     (r.t<r.of?' <span class="note">(of '+fmt(r.of)+')</span>':'')+'</span><span class="note">'+esc(r.src)+'</span></div>';
-  const net=rows.reduce((a,r)=>a+(r.dir==="in"?r.t:-r.t),0),tg=extortTargetRows(qp);
-  if(!rows.length&&!tg&&!tr.length)return "";
-  return dockCard("Extort — "+esc(qp.name)+' <span class="note">End turn'+(rows.length?' · net '+(net<0?'−':'+')+fmt(Math.abs(net)):'')+'</span>',
-    rows.map(line).join("")+(tg?'<div class="note" style="margin-top:4px">Targets</div>'+tg:'')+
+  const net=rows.reduce((a,r)=>a+(r.dir==="in"?r.t:-r.t),0),tg=asNextSea(()=>extortTargetRows(qp)),ow=exOwedRows(qp),need=asNextSea(()=>extortSlots(qp.board).some(x=>!exTargets(qp.board)[x.key]));
+  if(!rows.length&&!tg&&!ow&&!tr.length)return "";
+  return dockCard("Extort — "+esc(qp.name)+' <span class="note">End turn ('+esc(nextSea())+')'+(rows.length?' · net '+(net<0?'−':'+')+fmt(Math.abs(net)):'')+'</span>',
+    (ow?'<div class="note">Now: choose who each Extorts</div>'+ow:'')+rows.map(line).join("")+(tg?'<div class="note" style="margin-top:4px">Targets</div>'+tg:'')+
     (tr.length?'<div class="note" style="margin-top:4px">When triggered</div>'+tr.map(x=>'<div class="tb-row"><span style="flex:1">'+kwify(x.txt)+'</span><span class="note">'+esc(x.src)+'</span></div>').join(""):''),
-    extortSlots(qp.board).some(x=>!exTargets(qp.board)[x.key])?"now":"");}
+    need||ow?"now":"");}
 // dry: nothing moves; each Extort is recorded in rows ({from,to,amt,why}, capped at what the source holds) for the Empire Phase Extort card
 function runAutoExtort(dry){const rows=[],XG=dry?(from,to,amt,why)=>{const t=Math.max(0,Math.min(Math.round(+amt||0),Math.max(0,+from.b.treasury||0)));rows.push({from:playerOfBoard(from.b),to:playerOfBoard(to.b),amt:Math.round(+amt||0),t,why});return t;}:extortGold,out=[],treasuryAtStart=new Map(D.players.map(p=>[String(p.id),Math.max(0,+p.board.treasury||0)]));
   {const tm=/Extort (\d+)% of their Treasury/i.exec(((DATA.actions||{}).Tithe||{}).effect||""),pct=tm?+tm[1]:0;
@@ -390,7 +404,8 @@ function runAutoExtort(dry){const rows=[],XG=dry?(from,to,amt,why)=>{const t=Mat
   D.players.forEach(p=>danegeldRows(p).forEach(x=>{const t=XG({b:x.from.board},{b:p.board},x.amt,"army upkeep");
     out.push(p.name+" extorts "+t.toLocaleString()+(t<x.amt?" (of "+x.amt.toLocaleString()+")":"")+" army upkeep from "+x.from.name+" — "+p.board.faction);}));
   D.players.forEach(p=>{const T=exTargets(p.board),hit={};extortSlots(p.board).forEach(x=>{const q=pById(T[x.key]);
-      if(!q||sameP(q,p)){out.push(p.name+": "+x.src+" Extort "+x.amt.toLocaleString()+" — no target chosen");return;}
+      if(!q||sameP(q,p)){if(!dry){const O=p.board.exOwed&&p.board.exOwed.turn===tTurn()?p.board.exOwed:(p.board.exOwed={turn:tTurn(),slots:[]});O.slots.push({key:x.key,src:x.src,amt:x.amt});}   // still to be taken this Empire Phase (exOwedRows)
+        out.push(p.name+": "+x.src+" Extort "+x.amt.toLocaleString()+" — no target chosen");return;}
       const t=XG({b:q.board},{b:p.board},x.amt,x.src);out.push(p.name+" extorts "+t.toLocaleString()+(t<x.amt?" (of "+x.amt.toLocaleString()+")":"")+" from "+q.name+" — "+x.src);(hit[x.src]=hit[x.src]||[]).push(q);});
     Object.keys(hit).forEach(n=>srcMatch(p.board,"extort_target_faith").filter(x=>x.n===n).forEach(x=>hit[n].forEach(q=>{if(!dry)addFaith(q.board,+x.m[2]);out.push(q.name+": Faith +"+x.m[2]+" ("+n+")");})));});
   D.players.forEach(p=>autoExtortRows(p.board).forEach(x=>{const t=XG({b:x.from.board},{b:p.board},x.amt,x.src);
@@ -603,17 +618,23 @@ function sackWards(p,s){return withBoard(p.board,()=>{const occ=occupants(s.id),
 // Sack: raze (Damage) the top-most Holding of each Ward; the controller removes every Holding of one Ward the sacker chooses,
 // then that Ward leaves play; extort SACK_EXTORT_PER_TIER per tier; the Settlement drops a tier; Sack Timer (no new Siege there);
 // the Army gains Blocked and Strained once (Dec 23 2026, designer: was Strained and unable to Move until the Sack Timer resolved)
+// a Sack's Raze of the top-most Holding of each Ward, as the Raze action does it: active, it becomes Damaged until Repaired; under a
+// Build Timer, that Build Timer gains +N (Dec 28 2026: it was Damaged as well as still being built)
+function sackRaze(q0,L,n,by,log){if(srcHas(q0.board,"immune_raze")){if(L.length)log.push(q0.name+": Immune Raze");return;}   // Dec 28 2026 (designer): a Sack doesn't Raze them either
+  const built=[],hit=[];L.forEach(q=>{if(q.bt>0&&!(q.dmg>0)){q.bt+=razeTimerPlus();built.push(q.name+" (Build Timer +"+razeTimerPlus()+" → "+q.bt+")");}
+    else{q.dmg=n;delete q.rep;q.dmgBy=dmgMark(Object.assign({},by));hit.push(q.name);}});
+  if(hit.length+built.length)log.push("razed "+hit.concat(built).join(", "));}
+function sackFloor(){return Math.max(0,TIER_CHAIN.indexOf(RC.SACK_CAPITAL_FLOOR));}   // Dec 29 2026 (designer): a Sack never brings a capital below a Town
 function sackApply(i,wardIdx){const T=realmTimers(),t=T[i];if(!t)return;const from=pById(t.tp),to=pById(t.by);if(!from||!to)return;
   const fb=from.board,s=(fb.settlements||[]).find(x=>String(x.id)===String(t.sid));if(!s)return;siegeLost(t);
   const tierN=+((DATA.settlements||{})[s.tier]||{}).tier||0,log=[];chron("sack",{player:to.name,other:from.name,settlement:s.name||s.tier});
   const W=sackWards(from,s),gone=W[+wardIdx]||[],rm=new Set(gone.map(q=>String(q.id)));
   const razed=W.filter((w,k)=>k!==+wardIdx&&w.length).map(w=>w[w.length-1]);
-  razed.forEach(q=>{q.dmg=razeTime(to);q.dmgBy=dmgMark(Object.assign({act:"Sack",by:to.name,pid:String(to.id)},razeMark(to)));});   // top-most Holding of each Ward: Damaged
-  if(razed.length)log.push("razed "+razed.map(q=>q.name).join(", "));
+  sackRaze(from,razed,razeTime(to),Object.assign({act:"Sack",by:to.name,pid:String(to.id)},razeMark(to)),log);
   fb.placed=(fb.placed||[]).filter(q=>!rm.has(String(q.id)));                                            // the chosen Ward's Holdings leave play
   if(gone.length)log.push("Ward removed: "+gone.map(q=>q.name).join(" + "));
-  const ti=TIER_CHAIN.indexOf(s.tier),gone0=ti===0&&!s.capital;   // a Sacked Village is Destroyed (Dec 5 2026, designer); a capital can't be
-  if(ti>0){log.push(s.tier+" → "+TIER_CHAIN[ti-1]);s.tier=TIER_CHAIN[ti-1];}else if(!gone0)log.push(s.tier+" stays "+s.tier);
+  const ti=TIER_CHAIN.indexOf(s.tier),keep=s.capital&&ti<=sackFloor(),gone0=ti===0&&!s.capital;   // a Sacked Village is Destroyed (Dec 5 2026, designer); a capital can't be
+  if(ti>0&&!keep){log.push(s.tier+" → "+TIER_CHAIN[ti-1]);s.tier=TIER_CHAIN[ti-1];}else if(!gone0)log.push(s.tier+" stays "+s.tier);
   const x=extortGold({b:fb},{b:to.board},(+RC.SACK_EXTORT_PER_TIER||0)*tierN*spoilsMul(to.board),"Sack");log.push("extort "+x.toLocaleString());
   log.push(conquestFD(from,null));   // Dec 21 2026 (designer): the owner gains Doubt; the sacker gains none
   const a=(to.board.armies||[]).find(z=>String(z.id)===String(t.aid)),uid="sk"+Date.now(),lab=to.name+" · sacked "+from.name+"'s "+(s.name||s.tier);
@@ -627,10 +648,9 @@ function sackApply(i,wardIdx){const T=realmTimers(),t=T[i];if(!t)return;const fr
 function banditSack(t){if(!t||!t.bandit)return "";const from=pById(t.tp),s=from&&(from.board.settlements||[]).find(x=>String(x.id)===String(t.sid));
   const M=mapState(),camp=Object.values(M.camps||{}).find(c=>String(c.uid)===String(t.bandit));if(!from||!s||!camp)return "Bandit Sack: target or camp missing";
   const fb=from.board,tierN=+((DATA.settlements||{})[s.tier]||{}).tier||0,log=[],W=sackWards(from,s),gone=W[0]||[],rm=new Set(gone.map(q=>String(q.id)));
-  const razed=W.slice(1).filter(w=>w.length).map(w=>w[w.length-1]),ck=Object.keys(M.camps||{}).find(k=>M.camps[k]===camp);razed.forEach(q=>{q.dmg=REPAIR_T;q.dmgBy=dmgMark({act:"Sack",camp:ck||"?"});});
-  if(razed.length)log.push("razed "+razed.map(q=>q.name).join(", "));
+  const razed=W.slice(1).filter(w=>w.length).map(w=>w[w.length-1]),ck=Object.keys(M.camps||{}).find(k=>M.camps[k]===camp);sackRaze(from,razed,REPAIR_T,{act:"Sack",camp:ck||"?"},log);
   fb.placed=(fb.placed||[]).filter(q=>!rm.has(String(q.id)));if(gone.length)log.push("Ward removed: "+gone.map(q=>q.name).join(" + "));
-  const ti=TIER_CHAIN.indexOf(s.tier),gone0=ti===0&&!s.capital;if(ti>0){log.push(s.tier+" → "+TIER_CHAIN[ti-1]);s.tier=TIER_CHAIN[ti-1];}
+  const ti=TIER_CHAIN.indexOf(s.tier),gone0=ti===0&&!s.capital;if(ti>0&&!(s.capital&&ti<=sackFloor())){log.push(s.tier+" → "+TIER_CHAIN[ti-1]);s.tier=TIER_CHAIN[ti-1];}
   const extorted=extortGold({b:fb},{camp},(+RC.SACK_EXTORT_PER_TIER||0)*tierN,"Bandit Sack");log.push("extort "+extorted.toLocaleString()+" to Bandit Treasury");
   log.push(conquestFD(from,null));   // Dec 20 2026: the owner gains Doubt once
   if(gone0){endSettlementSieges(t.tp,t.sid);log.push(captureDestroy({tp:t.tp,by:null,sid:s.id}).replace(/^The besieger/,"Bandits"));}   // a Sacked Village is Destroyed
@@ -881,7 +901,8 @@ function banditIntercept(p,a,path,k0,ex){const M=mapState(),PR=presR(),out=[];pa
 function icptPath(p,a,path){const x=armyInside(p,a),sk=x?settHex(x.q,x.s):null;return sk?path.filter(h=>h!==sk):path;}
 function interceptMove(p,a,path,k0,ex,AS0){const out=[];path=icptPath(p,a,path);if(!path.length)return out;
   interceptWho(p,a,path,k0,ex,AS0).forEach(({q,x,A,what})=>{
-    if(aiOn(q)&&typeof aiWinChance==="function"){const sp=typeof aiSpine==="function"?aiSpine(q):{};if(aiWinChance(x,a)<(sp.winHunt??0.55))return;}
+    if(!aiOn(q)){icptOffer(q,A,{pid:String(p.id),aid:String(a.id)});out.push(q.name+"'s "+what+" may Intercept it");noteAdd(q,"Intercept: your "+what+" may Battle "+p.name+" · "+armyName(a)+" (once this turn)");return;}   // "may": a person chooses (Dec 28 2026: it was queued for them)
+    if(typeof aiWinChance==="function"){const sp=typeof aiSpine==="function"?aiSpine(q):{};if(aiWinChance(x,a)<(sp.winHunt??0.55))return;}
     icptMark(q,A.aid);bqAdd({kind:"battle",A,B:{pid:String(p.id),aid:String(a.id)},seize:"A",src:"Intercept"});
     out.push("Intercept: "+q.name+"'s "+what+" Battles it — queued");noteAdd(q,"Intercept: "+p.name+"'s "+armyName(a)+" is within your "+what+"'s Presence — Battle queued");});
   return out;}
@@ -892,7 +913,9 @@ function interceptMove(p,a,path,k0,ex,AS0){const out=[];path=icptPath(p,a,path);
 function icptCtrlOk(q,h){const M=mapState(),g=M.grid;if(!g)return false;const own=reachOwners(M,g.width,g.height)[h];return !own||!own.size||own.has(String(q.id));}
 function icptUsed(q,aid){const u=(q.board.icT||{})[String(aid)];return u===tTurn();}
 function icptMark(q,aid){(q.board.icT=q.board.icT||{})[String(aid)]=tTurn();}
-function interceptSweep(focus){const M=mapState();const fk=focus?String(focus.pid)+":"+String(focus.aid):null,isF=s=>!!fk&&String(s.pid)+":"+String(s.aid)===fk;if(!M.grid||!gameStarted()||(typeof setupOn==="function"&&setupOn()))return;const PR=presR();
+// ex: what the Army that moved is attacking ({pid,aid} or {tp,sid}). "A Force that is the target of a Battle or Lay Siege action can't Intercept
+// the Force performing it" (Dec 28 2026: the sweep queued a second Battle between the same two)
+function interceptSweep(focus,ex){const M=mapState(),exA=ex?(ex.sid!=null?String(ex.tp)+":g:"+ex.sid:ex.aid!=null?String(ex.pid)+":"+ex.aid:null):null,isEx=s=>!!exA&&String(s.pid)+":"+String(s.aid)===exA;const fk=focus?String(focus.pid)+":"+String(focus.aid):null,isF=s=>!!fk&&String(s.pid)+":"+String(s.aid)===fk;if(!M.grid||!gameStarted()||(typeof setupOn==="function"&&setupOn()))return;const PR=presR();
   (typeof tOrder==="function"&&tOrder().length?tOrder():D.players).forEach(q=>{const gi=srcHas(q.board,"garrison_intercept"),srcs=[];   // clockwise from the Host
     (q.board.armies||[]).forEach(x=>{const k=armyHex(q,x);if(k&&+x.count>0&&!armyHeld(q,x))srcs.push({x,A:{pid:String(q.id),aid:String(x.id)},hx:[hk(k)],r:PR,what:"Army"});});
     if(gi)(q.board.settlements||[]).forEach(s=>{const g=garrisonOf(q,s.id),sk=g&&settHex(q,s);if(sk&&+g.count>0)srcs.push({x:g,A:{pid:String(q.id),aid:"g:"+s.id},hx:presHexes(sk).map(hk),r:presRof(q),what:"Garrison",camps:srcHas(q.board,"garrison_icpt_camps")});});
@@ -901,14 +924,34 @@ function interceptSweep(focus){const M=mapState();const fk=focus?String(focus.pi
         if(y.p&&y.a&&!sameP(y.p,q)&&!canEnterSett(q,y.p)&&+y.a.count>0&&!armyInside(y.p,y.a))T.push({B:{pid:String(y.p.id),aid:String(y.a.id)},o:y.a,label:y.p.name+" · "+armyName(y.a)});});
       Object.keys(M.camps).forEach(n=>{const cp=M.camps[n];if(cp.out||!near(n)||!icptCtrlOk(q,n))return;if(!(S_.camps||banArmyAt(cp.n)))return;
         const B={kind:"bandit",camp:n},o=sideArmy(B).a;if(o&&+o.count>0)T.push({B,o,label:(banArmyAt(cp.n)?"Bandit Army":"Bandit Camp")+" @ "+n});});
-      if(fk&&!isF(S_.A))T=T.filter(t=>isF(t.B));   // after a Move: only the Army that moved, as Interceptor or target
+      if(isEx(S_.A))return;if(fk&&isF(S_.A))T=T.filter(t=>!isEx(t.B));if(fk&&!isF(S_.A))T=T.filter(t=>isF(t.B));   // after a Move: only the Army that moved, as Interceptor or target
       if(!T.length)return;
       if(aiOn(q)&&typeof aiWinChance==="function"){const thr=(typeof aiSpine==="function"?aiSpine(q):{}).winHunt??0.55;let best=null;
         T.forEach(t=>{let w=0;try{w=aiWinChance(sideArmy(S_.A).a||S_.x,t.o);}catch(e){}if(w>=thr&&(!best||w>best.w))best={t,w};});
         if(best){icptMark(q,S_.A.aid);bqAdd({kind:"battle",A:S_.A,B:best.t.B,seize:best.t.B.kind==="bandit"?"":"A",src:"Intercept"});
           noteAdd(q,"Intercept: your "+S_.what+" Battles "+best.t.label+" ("+Math.round(100*best.w)+"% to win)");}}
-      else{const pt=PT(q),key=S_.A.aid+"@"+tTurn();pt.icNote=pt.icNote||{};if(pt.icNote[key])return;pt.icNote[key]=1;
+      else{T.forEach(t=>icptOffer(q,S_.A,t.B));const pt=PT(q),key=S_.A.aid+"@"+tTurn();pt.icNote=pt.icNote||{};if(pt.icNote[key])return;pt.icNote[key]=1;
         noteAdd(q,"Intercept: your "+S_.what+" may Battle "+T.map(t=>t.label).join(" / ")+" (once this turn)");}});});}
+// ---- a person's Intercepts and Sally Forths, asked on their own cards (Dec 28 2026: a note without a button, and the map's Settlement card) ----
+function icptOffer(q,A,B){const b=q.board,k=JSON.stringify([A.aid,B.kind==="bandit"?"c:"+B.camp:B.pid+":"+B.aid]);b.icO=(b.icO||[]).filter(x=>x.t===tTurn());if(!b.icO.some(x=>x.k===k))b.icO.push({id:tTurn()+":"+k,k,A,B,t:tTurn()});}
+function icptOffers(q){const live=s=>{const o=sideArmy(s);return !!(o&&o.a&&+o.a.count>0);};
+  return (q.board.icO||[]).filter(x=>{if(x.t!==tTurn()||x.no||icptUsed(q,x.A.aid)||!live(x.A)||!live(x.B))return false;
+    const m=sideArmy(x.A),y=sideArmy(x.B);if(!String(x.A.aid).startsWith("g:")&&armyHeld(q,m.a))return false;
+    return x.B.kind==="bandit"||!(canEnterSett(q,y.p)||armyInside(y.p,y.a));});}
+function icptHTML(p){if(!p||!canAct(p))return "";const L=icptOffers(p);if(!L.length)return "";
+  return dockCard("Intercept",L.map(x=>'<div class="tb-row"><span style="flex:1">'+esc(bqSideName(x.A))+' <span class="note">vs</span> '+esc(bqSideName(x.B))+'</span><button data-do="icptGo" data-who="'+p.id+'" data-k="'+esc(x.k)+'">Intercept ▸</button><button data-do="icptNo" data-who="'+p.id+'" data-k="'+esc(x.k)+'">pass</button></div>').join(""),
+    L.some(x=>x.B.kind!=="bandit"&&effPair(p.id,x.B.pid).war)?"now":"");}
+DO.icptNo=el=>{const p=pOf(el);if(!p||!canAct(p))return;(p.board.icO||[]).forEach(x=>{if(x.k===el.dataset.k)x.no=1;});rlCommit();};
+DO.icptGo=el=>{const p=pOf(el),x=p&&canAct(p)&&icptOffers(p).find(x=>x.k===el.dataset.k);if(!x)return;icptMark(p,x.A.aid);bqStart({kind:"battle",A:x.A,B:x.B,seize:x.B.kind==="bandit"?"":"A",src:"Intercept"});};
+// Rest Phase: "The besieged player may Sally Forth with a Force or Garrison inside"
+function sallies(p){const M=mapState(),out=[];realmTimers().filter(t=>t.kind==="siege"&&String(t.tp)===String(p.id)&&+t.n>0).forEach(t=>{const st=settById(p,t.sid);if(!st)return;let att=null;
+    if(t.bandit){const ck=Object.keys(M.camps||{}).find(k=>M.camps[k].uid===t.bandit);att=ck?{kind:"bandit",camp:ck}:null;}
+    else if(t.by!=null&&t.aid!=null){const bp=pById(t.by);if(bp&&!srcHas(bp.board,"no_sally_forth"))att={pid:String(t.by),aid:String(t.aid)};}
+    const o=att&&sideArmy(att).a;if(!o||!(+o.count>0)||bq().some(b=>b.kind==="sally"&&bqSideKey(b.B)===bqSideKey(att)))return;
+    const due=sallyDue(t);siegeDefenders(p,st,t).filter(B=>B.pid===String(p.id)).forEach(B=>out.push({A:B,B:att,t,due:!!due&&String(due.id)===B.aid}));});return out;}
+function sallyHTML(p){if(!p||!canAct(p)||tPhase()!=="rest")return "";const L=sallies(p);if(!L.length)return "";
+  return dockCard("Sally Forth",L.map((x,i)=>'<div class="tb-row"><span style="flex:1">'+esc(bqSideName(x.A))+' <span class="note">vs</span> '+esc(bqSideName(x.B))+' <span class="note">Siege Timer '+x.t.n+(x.due?' · due':'')+'</span></span><button data-do="sallyGo" data-who="'+p.id+'" data-k="'+esc(bqSideKey(x.A)+">"+bqSideKey(x.B))+'">Sally Forth ▸</button></div>').join(""),L.some(x=>x.due)?"now":"");}
+DO.sallyGo=el=>{const p=pOf(el),x=p&&canAct(p)&&tPhase()==="rest"&&sallies(p).find(x=>bqSideKey(x.A)+">"+bqSideKey(x.B)===el.dataset.k);if(x)bqStart({kind:"sally",A:x.A,B:x.B,seize:"",src:"Sally Forth"});};
 // the pieces that may Intercept a Move along path (one per player, with Retinues): [{q, x (Army / Garrison), A (Battle side), what}]
 function interceptWho(p,a,path,k0,ex,AS0){if(!p||!a||!path||!path.length)return [];
   const AS=(AS0||auraSources(p)).filter(o=>!o.bandit&&o.icpt),cov=h=>AS.filter(o=>hexDist(hk(o.k),hk(h))<=o.r),start=new Set(k0?cov(k0):[]),met=[],seen=new Set();
@@ -973,10 +1016,11 @@ function moveArmyTo(dk){const mi=moveInfo();if(!mi||!mi.dest||!mi.dest[dk])retur
   if(d.engage){const o=d.engage;if(o.kind==="siege"){const q=pById(o.tp),n=laySiegeStart(p,a,q,q&&settById(q,o.sid));
       flash("Lay Siege: "+o.label+(n==null?" — already besieged":" · Siege Timer "+n));}
     else bqStart({kind:"battle",A:{pid:String(p.id),aid:String(a.id)},B:o.B,seize:o.bandit?"":"A",src:o.bandit?"vs Bandits":"Battle action"});}
-  {const o=d.engage,ex=o?(o.kind==="siege"?{tp:o.tp,sid:o.sid}:o.B&&o.B.pid!=null?{pid:o.B.pid,aid:o.B.aid}:null):null;   // Intercept along the path
+  const o=d.engage,ex=o?(o.kind==="siege"?{tp:o.tp,sid:o.sid}:o.B&&o.B.pid!=null?{pid:o.B.pid,aid:o.B.aid}:null):null;   // Intercept along the path
+  {
     const pth=(d.path||[]).filter(h=>h!==mi.k).concat(d.path&&d.path.includes(dk)?[]:[dk]);
     interceptMove(p,a,pth,mi.k,ex).forEach(m=>flash(m));banditIntercept(p,a,pth,mi.k,o&&o.B&&o.B.kind==="bandit"?o.B:null).forEach(m=>flash(m));}
-  interceptSweep({pid:String(p.id),aid:String(a.id)});   // Dec 19 2026: the Army that moved, now within a Presence or bringing one into range
+  interceptSweep({pid:String(p.id),aid:String(a.id)},ex);   // Dec 19 2026: the Army that moved, now within a Presence or bringing one into range
   return true;}
 function moveOverlay(R_,dx,dy,pts){const mi=moveInfo();if(!mi||!mi.dest)return "";let s="";
   Object.keys(mi.aura||{}).forEach(k=>{if(mi.dest[k])return;const [c,r]=hk(k),cx=R_+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0);

@@ -274,7 +274,8 @@ function renderRealmMap(box,M,hasMap){
     box._key=L.key;box._h=null;sv=box.querySelector("svg.rmap");}
   if(MAPZ.fit){sv.setAttribute("width","100%");sv.setAttribute("height","100%");sv.setAttribute("preserveAspectRatio",document.getElementById("viewTable")._mf?"xMinYMid meet":"xMidYMid meet");}   // map-first: the panels stack on the right
   else{sv.setAttribute("width",(L.W*L.z).toFixed(0));sv.setAttribute("height",(L.H*L.z).toFixed(0));sv.removeAttribute("preserveAspectRatio");}
-  const ov=sv.querySelector(".mp-ov");if(ov._h!==L.over){ov.innerHTML=L.over;ov._h=L.over;}}
+  mapPut();
+  const ov=sv.querySelector(".mp-ov");if(ov._h!==L.over){ov.innerHTML=L.over;ov._h=L.over;if(REACH_LIT!=null)reachLitDraw();}}
 DO.cell=el=>mapCellClick(el.dataset.cell);
 
 // ---- player table: one row per seat. Click a row: view that Empire (read-only unless it's yours). Hover: a mini card ----
@@ -413,7 +414,7 @@ function phaseCardHTML(R){
       (vt&&R.cur?'<button data-do="add30" title="Give the current voter 30 more seconds; if the timer is off, start a 30-second timer for this vote">Add 30s</button>':'')+
       (R.cur?'<button data-do="skip" title="current voter abstains">Skip current</button>':'')+
       '<button data-do="phase" data-ph="'+nx+'">'+esc(phShort(nx))+' ▸</button>'+
-      (ph==="rest"?'<button data-do="endturn" class="on">End turn</button>':'')+'</div>';
+      (ph==="rest"?'<button data-do="endturn"'+(TB().over===tTurn()?'>':' class="on">')+endTurnLabel()+'</button>':'')+'</div>';
     h+='<details class="rl-hostset" id="rlHostSet" data-keep="0"'+(rlOpen("rlHostSet",false)?' open':'')+'><summary class="note">Host settings</summary>'+
       (su?'':'<div class="tb-row"><span class="note" style="flex:1">Phase</span>'+T_PH.filter(p2=>!(p2==="council"&&councilOff())).map(p2=>'<button data-do="phase" data-ph="'+p2+'"'+(p2===ph?' class="on"':'')+'>'+phShort(p2)+'</button>').join("")+'</div>')+
       '<div class="tb-row"><span style="flex:1">Host</span><select data-do="host">'+seated().map(p=>'<option value="'+p.id+'"'+(sameP(p,hostP())?' selected':'')+'>'+esc(p.name)+'</option>').join("")+'</select></div>'+
@@ -431,9 +432,10 @@ DO.add30=()=>tAdd30();
 // the current voter may take 20 more seconds once per vote
 DO.voteMore=el=>{const R=tSim(),p=pById(el.dataset.who);if(!R.cur||!p||!sameP(R.cur.who,p)||!canAct(p))return;const t=TB(),key=R.cur.key;t.moreUsed=t.moreUsed||{};if(t.moreUsed[key])return;
   t.moreUsed[key]=1;t.extraTime=t.extraTime||{};t.extraTime[key]=(+t.extraTime[key]||0)+20000;save();renderTable();};
-DO.phase=el=>{if(el.dataset.ph===tPhase()&&TB().phaseTs)tRestartPhase();else tSetPhase(el.dataset.ph);};
+DO.phase=el=>{if(el.dataset.ph===tPhase()&&TB().phaseTs){tRestartPhase();return;}
+  const owe=perfOwed(tSim());if(owe.length&&!confirm("Still to Perform: "+owe.map(p=>p.name).join(", ")+". Leave the "+T_PHL[tPhase()]+" anyway?"))return;tSetPhase(el.dataset.ph);};
 DO.skip=()=>{const R=tSim();if(R.cur){TB().skip[R.cur.key]=Math.max(tnow(),R.cur.start);rlCommit();}};
-DO.endturn=()=>tEndTurn();
+DO.endturn=()=>{const t=TB();if(t.over===tTurn()){if(!confirm("The game is over. Play another turn anyway?"))return;t.playOn=1;delete t.over;}tEndTurn();};
 DO.autoseat=()=>tAutoSeat();
 DO.host=el=>{TB().host=el.value;TB().hostSet=true;rlCommit();};
 DO.seats=el=>{const want=+el.value,n=setSeats(want);if(want<n)flash("Seats can't go below "+n+" (players in the game)");rlCommit();};
@@ -471,7 +473,7 @@ function dockHTML(R){
   h+=whisperGateHTML(R);
   h+=onceHTML(qp,ph);
   h+=allyRightsHTML(qp)+diploStepHTML(qp);
-  h+=negDockHTML(qp,ph);
+  h+=siegeWonHTML(qp)+sallyHTML(qp)+icptHTML(qp)+negDockHTML(qp,ph);
   h+=turnDeltaHTML(qp,ph);   // what changed this turn (gold with reasons, Public Order)
   h+=edictTrackHTML(qp);     // Edicts: done, and the two closest   // Negotiate: offers, Siege and Ally forms, Agreements (18_negotiate.js)
   h+=intrigueHTML(R);
@@ -536,7 +538,7 @@ function dockHTML(R){
       sg.map(x=>'<div class="tb-row">'+stIcon("sieging",14)+' <span style="flex:1">'+esc(x.label||"Siege")+'</span><span class="note">Siege Timer '+x.n+(sallyDue(x)?' · Sally Forth due':'')+'</span></div>').join("")+
       (mods().battle||!Q.length?'':'<div class="note">Battle module is off (⋯ ▸ modules).</div>'),mine&&mods().battle?"now":"");}
   // 10. Rest Phase: Domain Points
-  if(ph==="rest"){{const N=TB().edictNews;if(N&&N.turn===tTurn()&&N.list.length)
+  if(ph==="rest"){h+=gameOverHTML();{const N=TB().edictNews;if(N&&N.turn===tTurn()&&N.list.length)
       h+=dockCard("Renown earned",N.list.map(n=>'<div class="tb-row"><b>'+esc(n.p)+'</b><span style="flex:1">'+esc(rnName(n.name)+(n.lab?" ("+n.lab+")":""))+'</span>'+'</div>').join(""),"now");}
     const L=(HOTSEAT||ADMIN?D.players:[me]).filter(p=>p&&(p.board.dp||0)>0);
     L.forEach(p=>{h+=dockCard("Domain Point — "+esc(p.name),'<div class="tb-row" style="flex-wrap:wrap">'+dpButtons(p,D.players.indexOf(p))+'</div>',"now");});}
@@ -625,7 +627,7 @@ DO.battleopen=el=>{const o=bq().find(x=>x.id===el.dataset.q);if(o&&!bqLoad(o))re
 DO.pf=el=>{const [id,k]=el.dataset.pf.split("|");PFM=id;if(D.players.some(p=>(tCur(p).perform||{})[id]?.whisperLock)){flash("Whispering Undercroft locked this declared action and target");return;}const d=PF[id]=PF[id]||{};d[k]=el.value;if(k==="action"){delete d.target;delete d.sub;}if(k==="target")delete d.sub;if(k!=="place")delete d.place;if(setupOn())render();else renderTable();};
 DO.pfnot=el=>{const d=PF[el.dataset.env]=PF[el.dataset.env]||{};d.notOpen=!d.notOpen;PFM=el.dataset.env;if(setupOn())render();else renderTable();};   // the Perform picker's "Not yet" list
 DO.perf=el=>{const p=pOf(el),c=tCurW(p),id=el.dataset.env;c.perform=c.perform||{};
-  const R0=tSim(),d=PF[id]||{},old=c.perform[id]||{},E=withSlots(R0.envoys||[]).find(x=>x.id===id),tg=old.lock?String(old.lock.target||""):old.edit&&old.target?old.target:(d.target||"");if(old.whisperLock&&(d.action!==old.action||tg!==String(old.target||"")||String(d.sub||"")!==String(old.sub||"")||String(d.place||"")!==String(old.place||""))){flash("Whispering Undercroft locked this declared action and target");return;}
+  const R0=tSim(),d=PF[id]||{},old=c.perform[id]||{},E=withSlots(R0.envoys||[]).find(x=>x.id===id),tg=old.lock?String(old.lock.target||""):old.keep&&old.target?old.target:(d.target||"");if(old.whisperLock&&(d.action!==old.action||tg!==String(old.target||"")||String(d.sub||"")!==String(old.sub||"")||String(d.place||"")!==String(old.place||""))){flash("Whispering Undercroft locked this declared action and target");return;}
   if(E&&!resolveOpen(R0,E)){flash("Resolve begins once the Tally Phase ends");return;}
   {const cw=E&&!old.whisperLock?contestWait(R0,E,d.action,d.sub):null;if(cw){flash(contestMsg(cw));return;}}
   const blocked=E&&d.action?pfHardFlags(E,d.action,tg):[];
@@ -639,7 +641,9 @@ DO.perfskip=el=>{const p=pOf(el);if(!p||!canAct(p))return;const c=tCurW(p),id=el
   if((c.perform[id]||{}).whisperLock){flash("Whispering Undercroft locked this declared action and target");return;}
   c.perform[id]={skip:1,ts:tnow()};delete PF[id];rlCommit();};
 DO.pendone=el=>{const p=pOf(el);if(p){p.board.pending=(p.board.pending||[]).filter(x=>x.id!==el.dataset.env);rlCommit();}};
-DO.perfedit=el=>{const c=tCurW(pOf(el));c.perform=c.perform||{};const r=c.perform[el.dataset.env]||{};if(r.whisperLock){flash("Whispering Undercroft locked this declared action and target");return;}c.perform[el.dataset.env]=Object.assign({},r,{edit:1});rlCommit();};
+DO.perfedit=el=>{const c=tCurW(pOf(el));if((c.applied||{})[el.dataset.env]){renderTable();return;}c.perform=c.perform||{};const r=c.perform[el.dataset.env]||{};if(r.whisperLock){flash("Whispering Undercroft locked this declared action and target");return;}
+  const E=withSlots(tSim().envoys||[]).find(x=>x.id===el.dataset.env),pe=E&&performEval(E),keep=!!pe&&!(pe.out==="Passed"||pe.out==="Endorsed");   // would fail: another action, the same target; otherwise both are free (Dec 28 2026)
+  c.perform[el.dataset.env]=Object.assign({},r,{edit:1,keep:keep?1:0});rlCommit();};
 DO.declined=el=>{const c=tCurW(pOf(el));c.perform=c.perform||{};const r=c.perform[el.dataset.env]||{};if(r.whisperLock){flash("Whispering Undercroft requires the declared action if the Envoy passes");return;}
   if(r.declined)delete r.declined;else r.declined=tnow();c.perform[el.dataset.env]=r;rlCommit();};
 
@@ -703,9 +707,10 @@ DO.maptog=()=>{RL_MAP=!RL_MAP;try{localStorage.setItem(lkey("renown_rl_map"),RL_
 // cards); otherwise who or what the table is waiting on ----
 function yourMoveHTML(R,dock){if(!D.started||setupOn())return "";const me=meP();if(!me||!seated().some(p=>sameP(p,me)))return "";
   const now=[...(dock?dock.querySelectorAll(".dock.now > .dk-h, details.dock.now > summary"):[])].map(e=>e.textContent.replace(/\s+/g," ").trim()).filter(Boolean);
-  let msg,go=false;const ph=tPhase(),nx=tNext(ph),adv=canHost()&&(ph==="empire"||(!now.length&&(ph==="rest"||!!R.done)))?(ph==="rest"?'<button data-do="endturn">End turn ▸</button>':'<button data-do="phase" data-ph="'+nx+'">'+esc(T_PHL[nx])+' ▸</button>'):'';
+  let msg,go=false;const ph=tPhase(),nx=tNext(ph),owe=now.length?[]:perfOwed(R),adv=canHost()&&(ph==="empire"||(!now.length&&!owe.length&&(ph==="rest"||!!R.done)))?(ph==="rest"?(TB().over===tTurn()?'':'<button data-do="endturn">'+endTurnLabel()+' ▸</button>'):'<button data-do="phase" data-ph="'+nx+'">'+esc(T_PHL[nx])+' ▸</button>'):'';
   if(now.length){msg="<b>Your move:</b> "+esc(now[0])+(now.length>1?' <span class="note">+'+(now.length-1)+' more</span>':'');go=true;}
   else if(R.cur&&R.cur.who)msg='<span class="note">Waiting on</span> '+tName(R.cur.who);
+  else if(owe.length)msg='<span class="note">Waiting on</span> '+owe.map(tName).join(", ")+' <span class="note">— Perform</span>';
   else if(R.waiting==="declare")msg='<span class="note">Waiting for Envoys to be declared</span>';
   else if(R.waiting==="diplomacy")msg='<span class="note">Waiting for offers to be made and answered</span>';
   else msg='<span class="note">'+esc(T_PHL[tPhase()])+' — '+(canHost()?'nothing left to do':'the Host moves the phase on')+'</span>';
@@ -715,7 +720,7 @@ DO.moveJump=()=>{const c=document.querySelector("#rlDock .dock.now");if(c)c.scro
 // the actions an Envoy of Domain d could perform for p now (requirements met, cost affordable); all=true: every action of d
 function declActs(p,d,all){const A=DATA.actions||{},tr=+p.board.treasury||0;
   const L=Object.keys(A).filter(a=>A[a]&&A[a].domain===d&&!A[a].deprecated&&(typeof actDom!=="function"||true)).filter(a=>all||(!actReqFlag(p,a)&&!waverBlocks(p,a)&&!(actCost(a).gold>tr)));
-  return (L.length?L.join(" · "):"nothing you can afford now");}
+  return (L.length?L.join(" · "):"nothing you can perform now");}
 
 // ---- "Since you were away": this device remembers where your player stood when you last looked (per game); coming back a turn or
 // more later, or after 6+ hours, a panel sums up what changed, the Story since, what targeted you, and your Inbox ----

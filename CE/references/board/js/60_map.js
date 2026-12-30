@@ -123,9 +123,10 @@ function parseSeedCode(s){ // Region/seed/players[/WxH]
 let TB_WIDE=false;try{TB_WIDE=localStorage.getItem("renown_rlwide")==="1";}catch(e){}
 document.addEventListener("click",e=>{if(!e.target.closest("#tbWide"))return;TB_WIDE=!TB_WIDE;try{localStorage.setItem("renown_rlwide",TB_WIDE?"1":"0");}catch(_){}render();});
 const MAPZ={z:1,fit:true,fitScale(W){const el=document.querySelector("#viewTable .tb-map");const w=el?el.clientWidth-4:window.innerWidth-24;return Math.max(0.3,Math.min(3,w/W));}};
-try{const mz=JSON.parse(localStorage.getItem(lkey("renown_mapz"))||"null");if(mz){MAPZ.z=+mz.z||1;MAPZ.fit=!!mz.fit;}}catch(e){}
+try{const mz=JSON.parse(localStorage.getItem(lkey("renown_mapz"))||"null");if(mz){MAPZ.z=+mz.z||1;MAPZ.fit=!!mz.fit;MAPZ.free=!!mz.free;if(mz.cx!=null){MAPZ.cx=+mz.cx;MAPZ.cy=+mz.cy;}}}catch(e){}
+function mapzSave(){try{localStorage.setItem(lkey("renown_mapz"),JSON.stringify({z:MAPZ.z,fit:MAPZ.fit,free:MAPZ.free,cx:MAPZ.cx,cy:MAPZ.cy}));}catch(e){}}
 function mapZoom(k){if(k==="fit")MAPZ.fit=!MAPZ.fit;else{MAPZ.fit=false;MAPZ.z=Math.max(0.5,Math.min(3,Math.round((MAPZ.z*(k>0?1.25:0.8))*100)/100));}
-  try{localStorage.setItem(lkey("renown_mapz"),JSON.stringify({z:MAPZ.z,fit:MAPZ.fit}));}catch(e){}render();}
+  mapzSave();render();}
 let MAPSETUP_OPEN=null;   // null = open until terrain is loaded, then remember the player's choice (per device)
 document.addEventListener("click",e=>{const sm=e.target.closest("#mSetup > summary");if(sm)MAPSETUP_OPEN=!sm.parentElement.open;});   // user toggles only
 // ---- Reach overlay: tier reach (SETTLEMENTS[*].reach) + "Reach +N" on the owner's active pieces,
@@ -455,6 +456,9 @@ function pillageOpts(o,q,armies){if(!o||!q||!pillageOK(o,q))return [];const out=
   return out.sort((x,y)=>y.amt-x.amt||x.cost-y.cost);}
 // Seasonal economy: a Bandit Army's Pillage takes the Settlement's Holding Income in pillage_season only; a player's in every
 // pillage_seasons_player Season (Dec 5 2026, designer: was Summer only). The Pillage holds in the other Seasons
+// when an Intercepted Trade Income is taken, and when a player's Pillage pays, in words (Dec 28 2026: they named the Host's turn and every Empire Phase)
+function tradeWhen(n){const E=seasonEcon();return E?"next "+E.trade_season+(n?",":""):n?"the next turn "+n+" is Host,":"the next turn they're Host";}
+function pillageWhen(){const E=seasonEcon(),S=E&&E.pillage_seasons_player;return !E||(S&&S.length>3)?"each Empire Phase":"each "+(S||[E.pillage_season]).join(" and ");}
 function pillageMult(player){const E=seasonEcon();if(!E)return 1;const S=player&&E.pillage_seasons_player?E.pillage_seasons_player:[E.pillage_season];return S.includes(curSeason())?1:0;}
 function runPillage(){const out=[],seen=new Set(),pmP=pillageMult(true),live=[];D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{if(!a.pillage)return;
   const q=pById(a.pillage.tp),s=q&&settById(q,a.pillage.sid),nm=s?(s.name||s.tier):"?",why=pillageCheck(p,a);
@@ -507,7 +511,7 @@ function inspHTML(){if(mtool!=="Select"||!INSP)return "";const M=mapState(),k=IN
 function inspWard(k){const W=mapState().wards[k],p=pById(W.player),st=p&&settById(p,W.sid);if(!st)return "";
   const F=wardFill(p,st),i=F.findIndex(f=>f.root===String(W.root));if(i<0)return "";
   const ch=F[i].chain,top=ch[0],r=R[top.name]||{},sp=(SPR.key||{})[top.name];
-  let h=inspHead(sp?portSVG(sp,p.color):"",top.name,pTok(p,12)+esc(p.name)+' · '+esc(st.name||st.tier)+' · Ward '+(i+1)+'/'+F.length+' · '+esc(r.monument?"Monument":r.type||""),p);
+  let h=inspHead(sp?portSVG(sp,p.color):"",top.name,pTok(p,12)+esc(p.name)+' · '+esc(st.name||st.tier)+' · Ward '+(i+1)+'/'+F.length+(holdTag(top.name)?' · '+holdTag(top.name):''),p);
   if(ch.length>1)h+='<div class="sec">Ward</div><div class="hchain">'+ch.slice().reverse().map(q=>holdChipHTML(q,p.id)).join('<span class="hsep">›</span>')+'</div>';
   return h+holdCardHTML(p,top,null,true);}
 // an empty Territory (designer, Dec 14 2026): its terrain's effects from the data — map Effect, the root Holdings it supplies
@@ -516,7 +520,7 @@ function inspWard(k){const W=mapState().wards[k],p=pById(W.player),st=p&&settByI
 function inspTerrain(k){const g=mapState().grid;if(!g)return "";const h=decodeGrid(g).hex[k];if(!h)return "";
   const nm=RULE_NAME[h.t]||h.t,T=(TREF.terrain||{})[h.hill?"Hill":nm]||{},TG=(TREF.terrain||{})[nm]||{},title=h.hill?"Hill":nm;
   const tile=h.hill?"Hill":h.t==="plains"?"Grassland":Object.keys(TREF.tactical||{}).find(n=>((TREF.tactical[n]||{}).identify||"")===nm)||null,TT=tile?(TREF.tactical||{})[tile]:null;
-  const chip=x=>'<span class="hchip" role="button" tabindex="0" data-nav="1" data-holdn="'+esc(x)+'" style="--gc:'+(HOLD_TYPE_COL[(R[x]||{}).monument?"Monument":(R[x]||{}).type]||"#8b95a3")+'"><i></i>'+esc(x)+'</span>';
+  const chip=x=>'<span class="hchip" role="button" tabindex="0" data-nav="1" data-holdn="'+esc(x)+'" style="--gc:'+holdCol(x)+'"><i></i>'+esc(x)+'</span>';
   const roots=nodesMode()?(h.res&&RES_NODE[h.res]?[RES_NODE[h.res]]:[]):(TG["Raw Materials"]||[]);
   const own=[...((terrOwners()[k])||new Set())].map(id=>pById(id)).filter(Boolean);
   const spd=/Speed\s*-/.test(String(TG.Effect||"")),mv=Object.keys(TREF.movement||{}).map(n=>[n,[].concat((TREF.movement[n]||{}).Effect||[])]).filter(([n,E])=>E.some(e=>
@@ -570,7 +574,7 @@ function settStatus(p,s){const st=[],B=D.bandit||{};
   if(s.bt>0)st.push({st:"muster",txt:s.up?"Upgrading → "+s.up.to+" · Build Timer "+s.bt:"Building · Build Timer "+s.bt});
   realmTimers().filter(t=>String(t.tp)===String(p.id)&&String(t.sid)===String(s.id)).forEach(t=>st.push({st:t.kind==="siege"||t.kind==="capture"?"besieged":"blocked",txt:(t.type||t.kind)+" · "+(t.label||"")+" · "+(t.n??"?")+" left"}));
   const d=(B.dest||{})[p.id+":"+s.id];if(d)st.push({st:"destabilize",txt:"Destabilize: next Winter this Settlement's tax goes to "+(d.by!=null?pname(d.by):"Bandit Camp @ "+d.camp)});
-  if(s.capital&&(B.ic||{})[p.id]){const ic=B.ic[p.id];const who=ic.by!=null?pname(ic.by):"Bandit Camp @ "+ic.camp;st.push({st:"intercept",txt:"Intercept Caravan: the next turn "+p.name+" is Host, their Trade Income goes to "+who+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT?" (none: Extort "+DATA.rulesConst.INTERCEPT_EXTORT_PER_CRAFT+" × Craft)":"")+(sameP(hostP(),p)?" (this turn)":"")});}
+  if(s.capital&&(B.ic||{})[p.id]){const ic=B.ic[p.id];const who=ic.by!=null?pname(ic.by):"Bandit Camp @ "+ic.camp;st.push({st:"intercept",txt:"Intercept Caravan: "+tradeWhen(p.name)+" their Trade Income goes to "+who+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT?" (none: Extort "+DATA.rulesConst.INTERCEPT_EXTORT_PER_CRAFT+" × Craft)":"")+((seasonEcon()?curSeason()===seasonEcon().trade_season:sameP(hostP(),p))?" (this turn)":"")});}
   D.players.forEach(q=>(q.board.armies||[]).forEach(a=>{if(a.pillage&&String(a.pillage.tp)===String(p.id)&&String(a.pillage.sid)===String(s.id))st.push({st:"pillage",txt:"Pillaged by "+q.name+" ("+(a.label||"Army "+a.id)+")"});}));
   const dm=(p.board.placed||[]).filter(q=>String(q.sid)===String(s.id)&&q.dmg>0);if(dm.length)st.push({st:"damaged",txt:"Damaged: "+dm.map(q=>q.name+" ("+q.dmg+(q.dmgBy?" · "+dmgSrc(q.dmgBy):"")+")").join(", ")});
   if(s.capital){const idm=Object.keys(p.board.idmg||{}).filter(n=>p.board.idmg[n]>0);if(idm.length)st.push({st:"damaged",txt:"Damaged Infrastructure: "+idm.map(n=>n+(dmgSrcOf(p.board,n)?" ("+dmgSrcOf(p.board,n)+")":"")).join(", ")});}
@@ -608,7 +612,7 @@ function inspSett(k){const {p,s}=cellSett(k),cell=mapState().cells[k];if(!p)retu
     const def=armiesInside(p,s)[0],gs=garrisonOf(p,s.id),dSide=def?{pid:String(def.p.id),aid:String(def.a.id)}:gs?{pid:String(p.id),aid:"g:"+s.id}:null,att={pid:String(bp.id),aid:String(t.aid)},sSide=t.beat?siegeDefender(p,s,t):dSide;
     if(!dSide)return;const noSally=srcHas(bp.board,"no_sally_forth"),btn=(lbl,o,pid)=>(inspCan(pid)?'<button data-insp-sf="'+esc(JSON.stringify(o))+'" data-nav="1" style="margin-left:auto">'+lbl+'</button>':'');
     h+='<div class="sec">Siege</div><div class="ist">'+stIcon("besieged",16)+'<span>'+esc(bp.name)+' · Siege Timer '+(t.n??"?")+'</span></div>'+
-      (def?'<div class="ist">'+stIcon("battle",16)+'<span>Sally Forth (no action)'+(sallyDue(t)?' · <b>due</b>':'')+'</span>'+(noSally?'<span class="note" style="margin-left:auto">'+esc(bp.name)+" · "+esc(srcMatch(bp.board,"no_sally_forth")[0].n)+": blocked"+'</span>':btn("Sally Forth ▸",{kind:"sally",A:dSide,B:att,seize:"",src:"Sally Forth"},def.p.id))+'</div>':'')+
+      (+t.n>0?'<div class="ist">'+stIcon("battle",16)+'<span>Sally Forth (no action)'+(sallyDue(t)?' · <b>due</b>':'')+'</span>'+(noSally?'<span class="note" style="margin-left:auto">'+esc(bp.name)+" · "+esc(srcMatch(bp.board,"no_sally_forth")[0].n)+": blocked"+'</span>':btn("Sally Forth ▸",{kind:"sally",A:dSide,B:att,seize:"",src:"Sally Forth"},def?def.p.id:p.id))+'</div>':'')+
       (+t.n<=0&&sSide?'<div class="ist">'+stIcon("sieging",16)+'<span>Siege resolves: Battle</span>'+btn("Siege Battle ▸",{kind:"siege",A:att,B:sSide,seize:"",src:"Siege resolution"},bp.id)+'</div>':'');});
   if(!e.dest){const can=D.players.filter(q=>!sameP(q,p)&&inspCan(q.id));if(can.length)h+='<div class="ir"><span class="k">Destabilize (next Winter)</span><select data-insp-dest="'+p.id+':'+s.id+'" data-nav="1"><option value="">—</option>'+can.map(q=>'<option value="'+q.id+'">'+esc(q.name)+'</option>').join("")+'</select></div>';}
   else if(e.dest.by!=null&&inspCan(e.dest.by))h+='<div class="ir"><button data-insp-undest="'+p.id+':'+s.id+'" data-nav="1">cancel Destabilize</button></div>';
@@ -637,7 +641,7 @@ function inspCamp(k){const cp=mapState().camps[k],thr=BAN.armyThreshold||25,army
   h+='<div class="ir"><span class="k">Armed ('+esc(currentEra())+')</span><span>'+esc((banEquip()[currentEra()])||"—")+'</span></div>';
   const st=[];if(+cp.n>0)(own?[...own]:[]).forEach(o=>st.push({st:"unrest",txt:"Local Unrest → "+pname(o)+" (Doubt +1)"}));
   const B=battle();if(B.id&&["A","B"].some(X=>B[X].kind==="bandit"&&B[X].camp===k))st.push({st:"battle",txt:"In Battle"});
-  if(cp.blocked)st.push({st:"blocked",txt:"Blocked (Sabotage"+(cp.blockedT!=null?", until the end of turn "+(cp.blockedT+1):"")+")"});
+  if(cp.blocked)st.push({st:"blocked",txt:"Blocked: its next Move fails"});
   h+='<div class="sec">Status</div>'+(st.length?st.map(o=>'<div class="ist">'+stIcon(o.st,16)+'<span>'+esc(o.txt)+'</span></div>').join(""):'<div class="note">—</div>');
   if(cp.last)h+='<div class="note">last: '+esc(cp.last)+'</div>';
   h+='<div class="sec">Gold</div><div class="ir"><span class="k">Destroyed: Extort its Treasury</span><b>'+(cp.gold||0).toLocaleString()+'</b></div>';
@@ -695,7 +699,7 @@ function mapLayers(M){
   const atl=atlasOn(),pix=!!SPR&&!atl,atlM=atlasMapOn(),pixM=!!SPR&&!atlM,pu=spr64("prop:pine")?R/32:R*1.6/16;   // atl / pix: the pieces; atlM / pixM: the map (61_atlas.js)   // pixel map + sprites in every theme; Atlas (61_atlas.js) when chosen
   const key=[V.sig,JSON.stringify(PAL),SEA,pixM?1:0,atlM?1:0,atl?1:0,cols,rows,(g&&g.seed)||M.seed||"",resShown()?1:0].join("|");
   if(!MAP_BASE||MAP_BASE.key!==key){
-    let defs='<pattern id="rch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#000" stroke-opacity=".28" stroke-width="1.2"/></pattern>'+
+    let defs='<pattern id="ctd" width="3.4" height="3.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.05" height="3.4" fill="'+(atlM?"#2b2118":"#111")+'" fill-opacity=".2"/></pattern>'+   // Contested land
       '<pattern id="olh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="rgba(120,20,20,.45)"/></pattern>';
     if(RS)Object.keys(RS.glyphs).forEach(gk=>{if(RS.glyphs[gk])defs+='<symbol id="tg-'+gk+'" viewBox="0 0 120 108"><g stroke-width="'+RS.glyph_w+'" stroke-linecap="round" stroke-linejoin="round">'+
       RS.glyphs[gk].replace(/stroke="SHADE"/g,'style="stroke:var(--shade)"').replace(/stroke="HILITE"/g,'style="stroke:var(--hilite)"')
@@ -727,7 +731,7 @@ function mapLayers(M){
     if(coast)base+='<path d="'+coast+'" fill="none" stroke="'+(RS?RS.ink:"#2b241b")+'" stroke-width="'+((RS?RS.coast_w:4.2)*sc).toFixed(2)+'" stroke-linecap="round" pointer-events="none"/>';
     MAP_BASE={key,defs,base};}}
   // ---- overlay ----
-  let s='',over='',edgeS='';const RDS=atl?atlasRoads(R,dx,dy):pix&&SPR.hx?pixRoads(R,dx,dy):"";   // Atlas: roads between Settlements (61_atlas.js), under the borders
+  let s='',over='',rrClip='',marks='';SETT_NAMES="";const RDS=atl?atlasRoads(R,dx,dy):pix&&SPR.hx?pixRoads(R,dx,dy):"";   // Atlas: roads between Settlements (61_atlas.js), under the borders
   Object.keys(V.hex).forEach(k=>{const h=V.hex[k],[cx,cy]=XY(k);
     if(M.outlaw[k])over+='<polygon points="'+pts(cx,cy)+'" fill="url(#olh)" stroke="#7a1414" stroke-width="1.5" pointer-events="none"/>';
     if(h&&h.res&&resShown()){const bx=cx+26*sc,by=cy-24*sc;   // badge top-right, as renown-maps / print
@@ -736,31 +740,20 @@ function mapLayers(M){
   Object.keys(M.outlaw).forEach(k=>{if(V.hex[k])return;const [cx,cy]=XY(k);over+='<polygon points="'+pts(cx,cy)+'" fill="url(#olh)" stroke="#7a1414" stroke-width="1.5" pointer-events="none"/>';});
   if(M.showReach!==false){
     const own=reachOwners(M,cols,rows),colOf=id=>{const p=D.players.find(pp=>String(pp.id)===id);return p?p.color:"#888";};
-    const sig=k=>own[k]?[...own[k]].sort().join("|"):"";let tint="",edge="",rib="";
-    Object.keys(own).forEach(k=>{const [c,r]=k.split(",").map(Number),cx=R+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0),ids=[...own[k]];
-      // Dec 15 2026 (designer): a Contested hex is divided diagonally, one band in each owner's colour (seat order)
-      if(ids.length>1){ids.sort((x,y)=>D.players.findIndex(q=>String(q.id)===x)-D.players.findIndex(q=>String(q.id)===y));
-        const cb=contestBands(cx,cy,R,ids.length);
-        tint+=cb.bands.map((P,i)=>'<polygon points="'+P+'" fill="'+colOf(ids[i])+'" fill-opacity="'+(atlM?.46:.58)+'"/>').join("")+
-          cb.cuts.map(c=>'<line x1="'+c[0]+'" y1="'+c[1]+'" x2="'+c[2]+'" y2="'+c[3]+'" stroke="#1d1712" stroke-opacity=".7" stroke-width="'+(R*.06).toFixed(2)+'"/>').join("")+
-          '<polygon points="'+pts(cx,cy)+'" fill="#000" fill-opacity="0"><title>'+k+' · Contested</title></polygon>';}
-      else tint+='<polygon points="'+pts(cx,cy)+'" fill="'+colOf(ids[0])+'" fill-opacity="'+(atlM?.26:.2)+'"/>';
-      const ec=ids.length>1?"#444":colOf(ids[0]),me=sig(k),ri=R*0.9,v=t=>[cx+ri*Math.cos(Math.PI/3*t),cy+ri*Math.sin(Math.PI/3*t)];
-      [[0,-1],[0,1],[1,c%2?0:-1],[1,c%2?1:0],[-1,c%2?0:-1],[-1,c%2?1:0]].forEach(([oc,orr])=>{
-        const nc=c+oc,nr=r+orr,nk=nc+","+nr;if(sig(nk)===me)return;
-        const nx=R+nc*dx,ny=dy/2+nr*dy+(nc%2?dy/2:0),ang=Math.atan2(ny-cy,nx-cx)*180/Math.PI,e=((Math.round((ang-30)/60)%6)+6)%6,a=v(e),b=v(e+1);
-        edge+='<path d="M'+a[0].toFixed(1)+' '+a[1].toFixed(1)+'L'+b[0].toFixed(1)+' '+b[1].toFixed(1)+'" stroke="'+ec+'"/>';
-        if((atl||pix&&SPR.hx)&&M.cells[k]&&M.cells[k].type!=="Army")edgeS+='<path d="M'+a[0].toFixed(1)+' '+a[1].toFixed(1)+'L'+b[0].toFixed(1)+' '+b[1].toFixed(1)+'" stroke="'+ec+'"/>';   // drawn again over the Settlement, which fills its hex
-        if(atlM&&ids.length===1){const w=t=>[cx+R*.74*Math.cos(Math.PI/3*t),cy+R*.74*Math.sin(Math.PI/3*t)],p=w(e),q=w(e+1);   // the Atlas ribbon, set inside the line
-          rib+='<path d="M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+'L'+q[0].toFixed(1)+' '+q[1].toFixed(1)+'" stroke="'+ec+'"/>';}});});
-    // borders: a dark underlay, then the player's colour at full strength, so they read on every Season's tint (Fall's orange, Winter's white)
-    // Atlas (Dec 15 2026, second pass): the tint is a watercolour wash (multiplied, so trees and peaks keep their ink) and each
-    // border carries a soft ribbon of its colour on the inside, as on a printed atlas
-    s+=atlM?'<g pointer-events="none" style="mix-blend-mode:multiply">'+tint+'</g><g fill="none" stroke-width="'+(R*.24).toFixed(1)+'" stroke-opacity=".3" stroke-linecap="round" pointer-events="none" style="mix-blend-mode:multiply">'+rib+'</g>'+RDS+
-      '<g fill="none" stroke-width="3.4" stroke-opacity=".7" stroke-linecap="round" pointer-events="none">'+edge.replace(/stroke="[^"]*"/g,'stroke="#2b2118"')+'</g>':
-      '<g pointer-events="none">'+tint+'</g>'+RDS+'<g fill="none" stroke-width="3.6" stroke-opacity=".55" stroke-linecap="round" pointer-events="none">'+edge.replace(/stroke="[^"]*"/g,'stroke="#111"')+'</g>';
-    s+=
-      '<g fill="none" stroke-width="2" stroke-opacity="1" stroke-linecap="round" pointer-events="none">'+edge+'</g>';
+    // Dec 29 2026 (designer): land in one Reach takes its player's color, Contested land keeps its terrain under a faint hatch, and every
+    // player's whole Reach has one outline, soft on its inner side (was: Contested hexes striped in their owners' colors, Dec 15 2026)
+    let tint="",hat="",area="",glow="",line="";Object.keys(own).forEach(k=>{const [cx,cy]=XY(k),P='<polygon points="'+pts(cx,cy)+'"';
+      if(own[k].size>1)hat+=P+'/>';else tint+=P+' fill="'+colOf([...own[k]][0])+'" fill-opacity="'+(atlM?.34:.28)+'"/>';});
+    const RL=reachLines(own,cols,rows),PA=(L,d)=>ringPath(L,d,R/2,dy/2,!d);
+    RL.forEach(q=>{const c=colOf(q.id),d=1.2+q.lane*2.3,A=' data-rp="'+esc(q.id)+'"',J=x=>q.rings.map(L=>PA(L,x)).join("");
+      area+='<path class="rr-a"'+A+' d="'+J(0)+'" fill="'+c+'" fill-rule="evenodd"/>';
+      glow+='<path class="rr"'+A+' d="'+J(d+2.6)+'" stroke="'+c+'"/>';
+      line+='<g class="rr"'+A+'><path d="'+J(d)+'" stroke="'+(atlM?"#2b2118":"#111")+'" stroke-width="3.4" stroke-opacity="'+(atlM?.7:.55)+'"/><path d="'+J(d)+'" stroke="'+c+'" stroke-width="2"/></g>';});
+    const mb=atlM?' style="mix-blend-mode:multiply"':'';   // Atlas: a watercolor wash, so trees and peaks keep their ink
+    s+='<g pointer-events="none"'+mb+'>'+tint+'</g><g fill="url(#ctd)" pointer-events="none">'+hat+'</g><g pointer-events="none">'+area+'</g>'+
+      '<g fill="none" stroke-width="5" stroke-opacity=".3" stroke-linejoin="round" pointer-events="none"'+mb+'>'+glow+'</g>'+RDS+
+      '<g id="rrL" fill="none" stroke-linejoin="round" stroke-linecap="round" pointer-events="none">'+line+'</g>';
+    if(line&&(atl||pix&&SPR.hx))Object.keys(M.cells).forEach(k=>{if(M.cells[k].type!=="Army"&&own[k]){const [cx,cy]=XY(k);rrClip+='<polygon points="'+pts(cx,cy)+'"/>';}});   // a Settlement fills its hex: the lines are drawn again over it
   }
   s+=(M.showReach===false?RDS:"")+over+wardMarks(R,XY,pts);
   if(mtool==="Select")s+=moveOverlay(R,dx,dy,pts);
@@ -779,14 +772,14 @@ function mapLayers(M){
     const efx=cell.type!=="Army"&&pl&&!unl;
     s+=(atl?atlasPiece(cell,k,cx,cy,R,pl,unl,efx):pix&&SPR.S[sk]?(efx?edictFxBehind(pl,cx,cy,R):'')+(cell.type!=="Army"&&SPR.hx?pixHexPiece(cell,k,cx,cy,R,pl,unl,col):settBehind(cell,k,cx,cy,R)+mapSpr(sk,cx,cy,R,col,unl,cell.type==="Army"?((cellArmy(k).a||{}).count||null):null))+(efx?edictFxFront(pl,cx,cy,R):'')+(cell.type!=="Army"&&pl?mapBanner(pl,cx,cy,R):'')+(cell.blocked?'<text x="'+(cx-R*.98).toFixed(1)+'" y="'+(cy-R*.5).toFixed(1)+'" font-size="9" font-weight="700" fill="#fff" stroke="#111" stroke-width=".4" pointer-events="none">⊘</text>':''):
        '<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+(R*.62).toFixed(1)+'" fill="'+col+'" stroke="'+(unl?'#b3392f':'#111')+'"'+(unl?' stroke-width="2" stroke-dasharray="3 2"':'')+' pointer-events="none"/>'+
-       '<text x="'+cx.toFixed(1)+'" y="'+(cy+4).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" pointer-events="none">'+(letter[cell.type]||"?")+(cell.blocked?"⊘":"")+'</text>')+
-       (()=>{if(cell.type==="Army"||!pl)return "";const cs=cellSett(k).s;if(!cs)return "";const g=garrisonOf(pl,cs.id),ins=armiesInside(pl,cs);return (atl?atlasInsideMarks(cx,cy,R,g,ins,pl.color):settInsideMarks(cx,cy,R,pix,g,ins))+(pix&&SPR&&M.showSPlates===false?settStatusMarks(pl,k,cx,cy,R):"");})()+
-       (()=>{if(cell.type!=="Army")return "";const ca=cellArmy(k).a;return ca&&ca.muster&&ca.muster.n>0?'<text x="'+(cx+R*.55).toFixed(1)+'" y="'+(cy-R*.45).toFixed(1)+'" font-size="8" font-weight="700" fill="#f3d38a" stroke="#111" stroke-width=".4" pointer-events="none">M'+(ca.muster.t||0)+'</text>':"";})()+
+       '<text x="'+cx.toFixed(1)+'" y="'+(cy+4).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" pointer-events="none">'+(letter[cell.type]||"?")+(cell.blocked?"⊘":"")+'</text>');
+    marks+=(()=>{if(cell.type==="Army"||!pl)return "";const cs=cellSett(k).s;if(!cs)return "";const g=garrisonOf(pl,cs.id),ins=armiesInside(pl,cs);return (atl?atlasInsideMarks(cx,cy,R,g,ins,pl.color):settInsideMarks(cx,cy,R,pix,g,ins))+(pix&&SPR&&M.showSPlates===false?settStatusMarks(pl,k,cx,cy,R):"");})();
+    s+=(()=>{if(cell.type!=="Army")return "";const ca=cellArmy(k).a;return ca&&ca.muster&&ca.muster.n>0?'<text x="'+(cx+R*.55).toFixed(1)+'" y="'+(cy-R*.45).toFixed(1)+'" font-size="8" font-weight="700" fill="#f3d38a" stroke="#111" stroke-width=".4" pointer-events="none">M'+(ca.muster.t||0)+'</text>':"";})()+
        (()=>{if(cell.type!=="Army"||atl)return "";const ca=cellArmy(k).a;return ca&&+ca.count>0?'<text x="'+(cx+R*.8).toFixed(1)+'" y="'+(cy+R*.8).toFixed(1)+'" text-anchor="end" font-size="8" font-weight="700" fill="#fff" stroke="#111" stroke-width=".4" pointer-events="none">'+ca.count+'</text>':"";})();
     // the piece's hover title (the terrain polygon underneath only knows the terrain)
-    hits+='<polygon data-cell="'+k+'" points="'+pts(cx,cy)+'" fill="#000" fill-opacity="0" style="cursor:pointer"><title>'+k+' · '+esc(cellTitle(k))+(cell.blocked?' · Blocked (Sabotage)'+(cell.blockedT!=null?' until the end of turn '+(cell.blockedT+1):' — re-place or erase the Army to clear'):'')+'</title></polygon>';});
-  if(edgeS)s+='<g fill="none" stroke-width="3.4" stroke-opacity=".7" stroke-linecap="round" pointer-events="none">'+edgeS.replace(/stroke="[^"]*"/g,'stroke="#2b2118"')+'</g>'+
-    '<g fill="none" stroke-width="2" stroke-linecap="round" pointer-events="none">'+edgeS+'</g>';
+    hits+='<polygon data-cell="'+k+'" points="'+pts(cx,cy)+'" fill="#000" fill-opacity="0" style="cursor:pointer"><title>'+k+' · '+esc(cellTitle(k))+(cell.blocked?' · Blocked: its next Prowess action fails':'')+'</title></polygon>';});
+  if(rrClip)s+='<clipPath id="rrc">'+rrClip+'</clipPath><g clip-path="url(#rrc)" pointer-events="none"><use href="#rrL"/></g>';
+  s+=marks+SETT_NAMES;   // above the outlines
   s+=WARD_NAMES;
   s+=mapMarkers(R,dx,dy,pix);
   if(mtool==="Select"&&INSP){const [c,r]=hk(INSP),cx=R+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0);s+='<polygon points="'+pts(cx,cy)+'" fill="none" stroke="#f3d38a" stroke-width="3" pointer-events="none"/>';}
@@ -810,17 +803,27 @@ function mapLayers(M){
        '<text x="'+cx.toFixed(1)+'" y="'+(cy+3.5).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#f3d38a" pointer-events="none">☠'+cp.n+'</text>';});
   return {key,W,H,z,defs:MAP_BASE.defs,base:MAP_BASE.base,over:s+hits+plates+pfMapLayer(XY,pts,R)};
 }
-// a flat-top hex at (cx,cy), radius R, cut into n equal-width bands along the diagonal from its lower-left corner to its upper-right
-// corner (n = 2: the two halves either side of that diagonal); each band as an SVG points string
-function contestBands(cx,cy,R,n){const V=[0,1,2,3,4,5].map(i=>[cx+R*Math.cos(Math.PI/3*i),cy+R*Math.sin(Math.PI/3*i)]),nx=Math.sqrt(3)/2,ny=.5;
-  const d=q=>(q[0]-cx)*nx+(q[1]-cy)*ny,lo=Math.min(...V.map(d)),hi=Math.max(...V.map(d));
-  const clip=(P,f)=>{const o=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],fa=f(a),fb=f(b);if(fa>=0)o.push(a);
-    if((fa>=0)!==(fb>=0)){const t=fa/(fa-fb);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}}return o;};
-  const out=[],cuts=[];for(let i=0;i<n;i++){const a=lo+(hi-lo)*i/n,b=lo+(hi-lo)*(i+1)/n;
-    const P=clip(clip(V,q=>d(q)-a+(i?0:1e-6)),q=>b-d(q)+(i===n-1?1e-6:0));out.push(P.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" "));
-    if(i){const X=[];V.forEach((p,j)=>{const q=V[(j+1)%6],fa=d(p)-a,fb=d(q)-a;if(Math.abs(fa)<1e-6)X.push(p);else if(fa*fb<0){const t=fa/(fa-fb);X.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}});
-      if(X.length>=2)cuts.push([X[0][0],X[0][1],X[1][0],X[1][1]].map(v=>v.toFixed(1)));}}
-  return {bands:out,cuts};}   // bands = one polygon per owner; cuts = the dividing lines
+// one player's Reach as closed rings of hex sides, clockwise on the screen. Corners are counted in half-widths (R/2) and half-heights (dy/2), so
+// they match exactly; a side is {a, b, k: hex and side, off: beyond it the map ends (no line there)}
+const RR_VX=[2,1,-1,-2,-1,1],RR_VY=[0,1,1,0,-1,-1];
+function hexSide(c,r,e){const o=c%2?1:0;return e===1?[c,r+1]:e===4?[c,r-1]:[c+(e===0||e===5?1:-1),r+(e===0||e===2?o:o-1)];}   // the neighbor across side e
+function reachRings(own,id,cols,rows){const E={},out=[],seen={};
+  Object.keys(own).forEach(k=>{if(!own[k].has(id))return;const [c,r]=hk(k),X=2+3*c,Y=1+2*r+(c%2?1:0),v=i=>[X+RR_VX[i%6],Y+RR_VY[i%6]];
+    for(let e=0;e<6;e++){const [nc,nr]=hexSide(c,r,e),n=own[nc+","+nr];if(!(n&&n.has(id)))E[v(e).join()]={a:v(e),b:v(e+1),k:k+"|"+e,off:nc<0||nr<0||nc>=cols||nr>=rows};}});
+  Object.keys(E).forEach(q=>{if(seen[q])return;const L=[];while(E[q]&&!seen[q]){seen[q]=1;L.push(E[q]);q=E[q].b.join();}out.push(L);});return out;}
+// every player's rings, each in the first lane no player sharing a side with them has taken, so lines along the same border run side by side
+function reachLines(own,cols,rows){const ids=new Set();Object.values(own).forEach(x=>x.forEach(i=>ids.add(i)));const at={},out=[];
+  D.players.map(p=>String(p.id)).filter(i=>ids.has(i)).forEach(id=>{const rings=reachRings(own,id,cols,rows),taken=new Set(),S=rings.flat().filter(x=>!x.off);
+    S.forEach(x=>(at[x.k]||[]).forEach(l=>taken.add(l)));let lane=0;while(taken.has(lane))lane++;S.forEach(x=>(at[x.k]=at[x.k]||[]).push(lane));out.push({id,lane,rings});});return out;}
+// a ring as an SVG path, set d inward; full = closed along the map's edge too
+function ringPath(L,d,ux,uy,full){const n=L.length,N=L.map(s=>{const x=(s.b[0]-s.a[0])*ux,y=(s.b[1]-s.a[1])*uy,l=Math.hypot(x,y);return [-y/l,x/l];}),
+    P=L.map((s,i)=>{const u=N[(i+n-1)%n],w=N[i],q=d/(1+u[0]*w[0]+u[1]*w[1]);return (s.a[0]*ux+(u[0]+w[0])*q).toFixed(1)+" "+(s.a[1]*uy+(u[1]+w[1])*q).toFixed(1);});
+  if(full||!L.some(s=>s.off))return "M"+P.join("L")+"Z";let o="",pen=false;for(let i=0;i<n;i++){if(L[i].off){pen=false;continue;}o+=(pen?"":"M"+P[i])+"L"+P[(i+1)%n];pen=true;}return o;}
+// one player's whole Reach lit up while the pointer is on them: their row in the players table, or one of their Settlements on the map
+let REACH_LIT=null;
+function reachLitDraw(){document.querySelectorAll("svg.rmap").forEach(sv=>{let any=false;sv.querySelectorAll("[data-rp]").forEach(g=>{const on=g.dataset.rp===REACH_LIT;any=any||on;g.classList.toggle("on",on);});sv.classList.toggle("rr-lit",any);const l=sv.querySelector("#rrL");if(l)l.classList.toggle("rr-lit",any);});}   // on the group too: its copy over the Settlements only sees its own classes
+document.addEventListener("mouseover",e=>{const t=e.target;if(!t.closest)return;const row=t.closest("#viewTable .rt-row[data-who]"),hx=!row&&t.closest("svg.rmap [data-cell]"),cell=hx&&mapState().cells[hx.dataset.cell],
+    id=row?row.dataset.who:cell&&cell.type!=="Army"&&cell.player!=null?String(cell.player):null;if(id!==REACH_LIT){REACH_LIT=id;reachLitDraw();}});
 function mapSVG(M){const L=mapLayers(M);
   return '<svg width="'+(L.W*L.z).toFixed(0)+'" height="'+(L.H*L.z).toFixed(0)+'" viewBox="0 0 '+L.W.toFixed(0)+' '+L.H.toFixed(0)+'" style="display:block"><defs>'+L.defs+'</defs>'+L.base+L.over+'</svg>';}
 function outlawReport(M){
@@ -1053,6 +1056,7 @@ function wardAuto(p,s){const M=mapState();if(!wardMap()||!M.grid)return false;
 // drop Wards whose Settlement is no longer on the map
 function wardPrune(){const W=mapState().wards;Object.keys(W).forEach(k=>{const p=pById(W[k].player),s=p&&settById(p,W[k].sid);if(!s||!settHex(p,s))delete W[k];});}
 // each Ward hex shows the top-most Holding of its Ward (matched by root) as a map piece, like a Settlement
+let SETT_NAMES="";   // the Settlements' names on an Atlas map, drawn above the Reach outlines (atlasPiece fills it)
 let WARD_NAMES="";   // the top Holdings' names, drawn above the pieces (mapLayers) so neighbours don't cover them
 function wardMarks(R,XY,pts){WARD_NAMES="";if(!wardMap())return "";const W=mapState().wards;let s="";const FL={};
   Object.keys(W).forEach(k=>{const p=pById(W[k].player),st=p&&settById(p,W[k].sid),sk=st&&settHex(p,st);if(!sk)return;const [cx,cy]=XY(k);
@@ -1213,11 +1217,11 @@ function banditAct(k){const M=mapState(),cp=M.camps[k],B=BST(),F=BAN.faces||10,r
   B.acts=(B.acts||[]).concat([rec]).slice(-80);
   if(oc!=="Passed"&&oc!=="Endorsed"){bLog(head,k);return;}
   let fx="";
-  {const dz=+RC.CUNNING_DOUBT||0;if(dz){const g=gainDoubt(tgt.p.board,dz,undefined,DT&&sameP(DT,tgt.p)?[{pid:String(DIR.id),kind:"holding"}]:undefined);fx=tgt.p.name+": Doubt +"+dz+(g<dz?" ("+(dz-g)+" reduced, first Doubt)":"")+" · ";}}   // a Cunning action's target gains Doubt
+  {const dz=+RC.CUNNING_DOUBT||0;if(dz){const g=gainDoubt(tgt.p.board,dz,undefined,DT&&sameP(DT,tgt.p)?[{pid:String(DIR.id),kind:"holding"}]:undefined);fx=tgt.p.name+": Doubt +"+dz+(g<dz?" ("+(dz-g)+" reduced)":"")+" · ";}}   // a Cunning action's target gains Doubt
   if(act==="Raze"){const pool=razeHoldings(tgt.p).filter(r=>r.k==="h"&&r.x.sid===tgt.s.id).map(r=>r.x),q=pool[Math.floor(Math.random()*pool.length)],rt=((DATA.timers||{})["Repair Timer"]||{}).default||2;
     q.dmg=rt;delete q.rep;q.dmgBy=dmgMark({camp:k});fx+="Bandits raze "+tgt.p.name+"'s "+q.name+" (Damaged: inactive until Repaired)";}
   else if(act==="Destabilize"){B.dest[tgt.p.id+":"+tgt.s.id]={camp:k};fx+="next Winter: "+(tgt.s.name||tgt.s.tier)+"'s tax → camp";}
-  else if(act==="Intercept Caravan"){B.ic[tgt.p.id]={camp:k};fx+="next turn "+tgt.p.name+" is Host: Trade Income → camp";}
+  else if(act==="Intercept Caravan"){B.ic[tgt.p.id]={camp:k};fx+=tradeWhen(tgt.p.name)+" Trade Income → camp";}
   else if(act==="Sabotage"){mapState().cells[tgt.k].blocked=true;mapState().cells[tgt.k].blockedT=tTurn();fx+=tgt.p.name+"'s "+(tgt.a?(tgt.a.label||"Army "+tgt.a.id):"Army")+" @ "+tgt.k+" gains Blocked";}
   else if(act==="Foster Rebellion"){B.foster.push({pid:String(tgt.p.id)});fx+="next Bandit Mechanics: 10-Retinue camp in "+tgt.p.name+"'s Outlaw Country";}
   // Passed: Extort CUNNING_EXTORT, as a player's Cunning action does (Dec 5 2026, designer; was Endorsed only); Endorsed: the action's
@@ -1565,7 +1569,7 @@ function mapLinkEl(p,kind,obj){const k=kind==="army"?armyHex(p,obj):settHex(p,ob
   return b;}
 function mapShow(k){D.view="table";mtool="Select";INSP=k;MAPSEL=k;const c=mapState().cells[k];SEL=null;
   if(c&&c.type==="Army"){const x=cellArmy(k);if(x.p&&x.a&&canMoveArmy(x.p))SEL={pid:String(x.p.id),aid:String(x.a.id)};}
-  if(!RL_MAP)RL_MAP=true;render();setTimeout(()=>{const el=document.querySelector('#rlMap [data-cell="'+k+'"]')||document.getElementById("rlMap");if(el)el.scrollIntoView({behavior:"smooth",block:"center"});},80);}
+  if(!RL_MAP)RL_MAP=true;render();setTimeout(()=>{if(mapShowCell(k))return;const el=document.querySelector('#rlMap [data-cell="'+k+'"]')||document.getElementById("rlMap");if(el)el.scrollIntoView({behavior:"smooth",block:"center"});},80);}
 function mapEditBlock(k){if(!lockOn())return "";const M=mapState(),c=M.cells[k],me=myClaimP();
   if(!me)return "claim a player to act";
   const own=x=>!!x&&String(x.player)===String(me.id),who=x=>((x&&cellPlayer(x))||{}).name||"another player";
@@ -1610,6 +1614,11 @@ function pfMapLayer(XY,pts,R){const P=pfMapOpts();if(!P.length)return "";const E
       lab='<g pointer-events="none"><rect x="'+x0.toFixed(1)+'" y="'+y0.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+(f*1.7).toFixed(1)+'" rx="'+(f*.3).toFixed(1)+'" fill="#141006" fill-opacity=".92" stroke="#f3d38a" stroke-dasharray="4 3" stroke-width="1.5"/>'+
         '<text x="'+(x0+f*.5).toFixed(1)+'" y="'+(y0+f*1.18).toFixed(1)+'" font-size="'+f.toFixed(1)+'" font-weight="700" fill="#f3d38a" font-family="ui-monospace,Consolas,monospace">'+esc(t)+'</text></g>';}});
   return s+lab;}
+// Setup's Deploy step: placing your Town (or Hamlet) again moves it, with its Wards; it never adds a second one (Dec 28 2026)
+function setupRepin(p,k,tier){const M=mapState(),L=(p.board.settlements||[]).filter(s=>s.tier===tier);if(L.length!==1)return false;
+  Object.keys(M.cells).forEach(q=>{const c=M.cells[q];if(q!==k&&c.type===tier&&String(c.player)===String(p.id))delete M.cells[q];});
+  Object.keys(M.wards||{}).forEach(q=>{const w=M.wards[q];if(String(w.player)===String(p.id)&&String(w.sid)===String(L[0].id))delete M.wards[q];});
+  M.cells[k].sid=L[0].id;return true;}
 function mapCellClick(k){const M=mapState();MAPSEL=k;
     if(mtool==="Select"&&!WARDPICK&&pfMapPick(k))return;
     if(mtool==="Select"&&WARDPICK){const p=pById(WARDPICK.pid),st=p&&settById(p,WARDPICK.sid);
@@ -1645,6 +1654,7 @@ function mapCellClick(k){const M=mapState();MAPSEL=k;
           Object.keys(M.cells).forEach(q=>{if(q!==k&&M.cells[q].type==="Army"&&String(M.cells[q].player)===String(P.id)&&String(M.cells[q].aid)===PLACE_PIN.id)delete M.cells[q];});}
         else{c.sid=+PLACE_PIN.id||PLACE_PIN.id;Object.keys(M.cells).forEach(q=>{if(q!==k&&M.cells[q].type!=="Army"&&String(M.cells[q].player)===String(P.id)&&String(M.cells[q].sid)===PLACE_PIN.id)delete M.cells[q];});}
         PLACE_PIN=null;}
+      else if(setupOn()&&mtool!=="Army"&&setupRepin(P,k,mtool)){}   // a second click in Setup moves the piece
       else pinNewCell(P,k);
       if(why){M.cells[k].settleWhy=why;flash("Settle: "+why);}
       mtool="Select";PLACE_OPEN=false;}

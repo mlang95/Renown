@@ -9,7 +9,8 @@
   infrastructure-ref.html          Infrastructure and Wonders (full game)
   glossary.html                    every term, by the name players read
   pursuits.html                    every Holding in one table, with filters
-  type-<type>.html                 the Holdings of one type (the video game links to a row here)
+  holdings-by-domain.html          every Holding once, by the Domain it needs, as in the rulebook (the video game links to a row here)
+  holdings-by-root.html            one chart per root, as the video game's Reference > Holding tree
   paths.html                       the Holdings that lead to each Monument
   cultures.html, lore*.html        the Cultures and the world
   board.html, maps.html            the video game and the map generator
@@ -167,8 +168,8 @@ def reg(name, to, text="", where=""):
     pg, _, a = to.partition("#")
     for n in (name, rd.display(name) if name in rd.NODES else D(name)):
         if n and n not in TERMS: TERMS[n] = (pg, a, str(text or ""), where)
-def type_page(d): return f"type-{slug(d.get('type', 'other'))}.html"
-for _n, _d in rd.NODES.items(): reg(_n, f"{type_page(_d)}#{slug(_n)}", _d.get("innate"), "Holding")
+HOLD_PAGE, ROOT_PAGE = "holdings-by-domain.html", "holdings-by-root.html"      # a Holding's name links to its row on the first
+for _n, _d in rd.NODES.items(): reg(_n, f"{HOLD_PAGE}#{slug(_n)}", _d.get("innate"), "Holding")
 GLOSS_ALL = {**getattr(rd, "MORALE_GLOSSARY", {}), **rd.GLOSSARY}       # the video game's glossary is the same two
 for _n, _d in GLOSS_ALL.items(): reg(_n, f"glossary.html#{slug(_n)}", _d, "Glossary")
 if INFRA_ON:
@@ -361,10 +362,6 @@ if _spt.run([sys.executable, os.path.join(_HERE, "holding_tree_sheet.py"), os.pa
     print("  [tree] holding_tree_sheet.py failed: no Holding tree PDF")
 
 # ════════════ PAGE FRAME ════════════
-by_type = {}
-for _n, _d in rd.NODES.items():
-    if not _d.get("deprecated"): by_type.setdefault(_d.get("type", "?"), []).append(_n)
-TYPES = [t for t in TYPE_ORDER if t in by_type]
 BOOK = [(CH_PAGE[t], (rn.ANCHORS.get(slug(t)) or ("",))[0], t) for t, _ in CHAPTERS if t not in LOOKUP]
 LORE_TITLE = {"lore.html": "Vaelohk", "lore-map.html": "The Map of Vaelohk", "lore-cultures.html": "The Fifteen", "lore-ages.html": "The Timeline", "lore-darkness.html": "The Age of Darkness"}
 NAV = [   # (group id, label, [(page, number, name)], open at first)
@@ -372,7 +369,7 @@ NAV = [   # (group id, label, [(page, number, name)], open at first)
     ("rules", "Rulebook", BOOK, True),
     ("lookup", "Look Up", [("quick-reference.html", "", "Quick Reference"), ("equipment-ref.html", "", "Equipment & Keywords")]
      + ([("infrastructure-ref.html", "", "Infrastructure List")] if INFRA_ON else []) + ([("factions.html", "", "Heritages")] if getattr(rd, "HERITAGES", False) else []) + [("glossary.html", "", "Glossary")], True),
-    ("holdings", "Holdings", [("pursuits.html", "", "All Holdings"), ("paths.html", "", "Paths to Monuments")] + [(f"type-{slug(t)}.html", "", "Monuments" if t == "Monument" else t) for t in TYPES], False),
+    ("holdings", "Holdings", [("pursuits.html", "", "All Holdings"), (HOLD_PAGE, "", "By Domain"), (ROOT_PAGE, "", "By Root"), ("paths.html", "", "Paths to Monuments")], False),
     ("world", "The World", [("cultures.html", "", "Cultures")] + [(u, "", LORE_TITLE.get(u, l)) for u, l in LORE_NAV], False),
     ("play", "Play", ([(BOARD_PAGE, "", "Video Game")] if BOARD_URL else []) + ([(MAPGEN_PAGE, "", MAPGEN_TITLE)] if MAPGEN_URL else []), True)]
 def nav(current):
@@ -513,33 +510,52 @@ for _t in ("WEAPONS", "RANGED", "SHIELDS", "ARMORS", "RETINUES"):
 _inf = INFRA_ON and any(d.get("infrastructure_req") for d in rd.NODES.values())
 def _marks(x): return [d for d in DOMAINS if d in (x or "")]
 def needs(n): return " + ".join(dt._req_label(t) for t in sorted(dt._req_groups(rd.NODES[n].get("unlock")), key=dt._req_key))      # as the printed Holdings table
+import track_cards as _tc
+_ns, _R, _par = _tc.load(os.path.abspath(rd.__file__)); _tree = _tc.H.G.tree_payload(_ns, _HERE) or {"charts": [], "edges": {}}
+ROOTS = [(c["title"], {n: at for n, at in c["nodes"].items() if n in rd.NODES and not rd.NODES[n].get("deprecated")}, c.get("links") or []) for c in _tree["charts"]]      # the same charts as the video game's Reference
 def holding_rows(names, u):
     out = []
-    for n in sorted(names, key=lambda n: rd.display(n).lower()):
+    for n in names:
         d = rd.NODES[n]; un = str(d.get("domain_unlock") or d.get("unlock") or ""); eff = d.get("efficient"); ter = d.get("terrain"); lst = lambda v: [v] if isinstance(v, str) else list(v or [])
         on = dt.either([rd.display(e) for e in lst(eff)]) if eff else ("On " + dt.either([rd.display(t) for t in lst(ter)]) if ter else "")
         cells = [("Needs", "".join(f"<i class='dm {x.lower()}'></i>" for x in _marks(un)) + md_inline(needs(n)))] + ([("Infrastructure", md_inline(D(d.get("infrastructure_req") or "")))] if _inf else []) \
             + [("Builds on", md_inline(on)), ("Effect", md_inline(rd.leadin_wrap(D(d.get("innate") or "")))), ("Leads to", md_inline(", ".join(rd.display(x) for x in lst(d.get("builds_into")) if not rd.NODES.get(x, {}).get("deprecated"))))]
         tier = next((t for t in reversed(TIERS) if t in un), "Untested"); mon = dt.is_monument(d)
-        out.append(f"<tr id='{slug(n)}' data-d='{' '.join(_marks(un)) or 'None'}' data-t='{tier}' data-y='{slug(d.get('type', 'other'))}'{' data-m=1' if mon else ''}><td class='nm'>{html.escape(rd.display(n))}{' \u25c6' if mon else ''}"
-                   + ("<small>Natural</small>" if d.get("natural") else "") + board_link(n) + "</td>" + "".join(f"<td>{autolink(v, u, slug(n)) if v.strip() else '<span class=dim>\u2014</span>'}</td>" for _, v in cells) + "</tr>")
+        out.append(f"<tr id='{slug(n)}' data-d='{' '.join(_marks(un)) or 'None'}' data-t='{tier}' data-r='{' '.join(slug(t) for t, N, _ in ROOTS if n in N)}'{' data-m=1' if mon else ''}><td class='nm'>{html.escape(rd.display(n))}{' \u25c6' if mon else ''}"
+                   + (f"<small>{' \u00b7 '.join(t for t, on in (('Root', d.get('root')), ('Natural', d.get('natural'))) if on)}</small>" if d.get("root") or d.get("natural") else "") + board_link(n) + "</td>" + "".join(f"<td>{autolink(v, u, slug(n)) if v.strip() else '<span class=dim>\u2014</span>'}</td>" for _, v in cells) + "</tr>")
     return f"<table class='pursuits'><thead><tr><th>Holding</th>{''.join(f'<th>{k}</th>' for k, _ in cells)}</tr></thead><tbody>{''.join(out)}</tbody></table>"
-for t in TYPES:
-    u = f"type-{slug(t)}.html"; nm = "Monuments" if t == "Monument" else t
-    write(u, page(nm, f"<h1>{nm}<span class='count'>{len(by_type[t])}</span></h1>" + holding_rows(by_type[t], u), u))
-    for n in by_type[t]: found(rd.display(n), "Monument" if dt.is_monument(rd.NODES[n]) else "Holding", f"{u}#{slug(n)}", rd.NODES[n].get("innate"), n)
-u = "pursuits.html"; _all = [n for t in TYPES for n in by_type[t]]
+_all = sorted((n for n, d in rd.NODES.items() if not d.get("deprecated")), key=lambda n: rd.display(n).lower())
+for n in _all: found(rd.display(n), "Monument" if dt.is_monument(rd.NODES[n]) else "Holding", f"{HOLD_PAGE}#{slug(n)}", rd.NODES[n].get("innate"), n)
+_doms = [(slug(d), d, [n for _, ns in gs for n in ns]) for d, gs in dt.holding_groups()]                    # the rulebook's own groups and order
+write(HOLD_PAGE, page("Holdings by Domain", "<h1>Holdings by Domain</h1>" + toc([(a, d) for a, d, _ in _doms])
+    + "".join(f"<h2 id='{a}'>{d}<span class='count'>{len(ns)}</span></h2>" + holding_rows(ns, HOLD_PAGE) for a, d, ns in _doms), HOLD_PAGE, "wide"))
+
+def root_chart(N, links, u):
+    """One root's chart: a box for each Holding in the column and row the video game gives it. ui.js draws the lines from data-to."""
+    out = []; lst = lambda v: [v] if isinstance(v, str) else list(v or [])
+    for n, (x, y) in sorted(N.items(), key=lambda q: (q[1][0], q[1][1])):
+        d = rd.NODES[n]; dom = (_tc.H.domain_of(str(d.get("unlock") or "")) or "none").lower(); ps = [p for p in lst(d.get("efficient")) if p in rd.NODES]
+        tags = ([dt.either([rd.display(t) for t in lst(d.get("terrain"))])] if d.get("root") and d.get("terrain") else []) + (["Natural"] if d.get("natural") else []) + (["Hamlet only"] if d.get("hamlet_only") else []) \
+            + ([needs(n)] if needs(n) else []) + ([D(d["infrastructure_req"])] if _inf and d.get("infrastructure_req") else []) + (["Builds on " + dt.either([rd.display(p) for p in ps])] if ps and not any(p in N for p in ps) and not d.get("hamlet_only") else [])
+        to = [k for k in list((_tree.get("edges") or {}).get(n, [])) + [k for p, k in links if p == n] if k in N and N[k][0] > x]
+        out.append(f"<div class='hb {dom}{' mon' if dt.is_monument(d) else ''}' style='grid-column:{x + 1};grid-row:{y + 1}' data-n='{slug(n)}' data-to='{' '.join(dict.fromkeys(slug(k) for k in to))}'><a class='hn' href='{HOLD_PAGE}#{slug(n)}'>{html.escape(rd.display(n))}{'&nbsp;\u25c6' if dt.is_monument(d) else ''}</a>"
+                   + (f"<small>{html.escape(' \u00b7 '.join(tags))}</small>" if tags else "") + f"<div>{autolink(md_inline(rd.leadin_wrap(D(d.get('innate') or ''))), u, slug(n)) or '\u2014'}</div></div>")
+    k = max(at[0] for at in N.values()) + 1
+    return f"<div class='hchart'><div class='hgrid' style='grid-template-columns:repeat({k},minmax(0,1fr));min-width:{k * 180 - 30}px'><svg aria-hidden='true'></svg>{''.join(out)}</div></div>"
+write(ROOT_PAGE, page("Holdings by Root", "<h1>Holdings by Root</h1>" + toc([(slug(t), rd.display(t)) for t, _, _ in ROOTS])
+    + (f"<p><a href='{TREE_PDF}'>The whole Holding tree (PDF)</a></p>" if os.path.exists(os.path.join(OUTDIR, TREE_PDF)) else "")
+    + "".join(f"<h2 id='{slug(t)}'>{html.escape(rd.display(t))}<span class='count'>{len(N)}</span></h2>" + root_chart(N, L, ROOT_PAGE) for t, N, L in ROOTS if N), ROOT_PAGE, "charts"))
+u = "pursuits.html"
 _opt = lambda key, first, vals: f"<select data-f='{key}' aria-label='{first}'><option value=''>{first}</option>" + "".join(f"<option value='{v}'>{html.escape(l)}</option>" for v, l in vals) + "</select>"
 write(u, page("All Holdings", f"<h1>All Holdings<span class='count' id='count'>{len(_all)}</span></h1><div class='filters'><input type='search' data-f='q' placeholder='Name or effect' aria-label='Name or effect'>"
-    + _opt("d", "Any Domain", [(d, d) for d in DOMAINS] + [("None", "No Domain")]) + _opt("t", "Any Standing", [(t, t) for t in ["Untested"] + TIERS]) + _opt("y", "Any type", [(slug(t), t) for t in TYPES if t != "Monument"])
+    + _opt("d", "Any Domain", [(d, d) for d in DOMAINS] + [("None", "No Domain")]) + _opt("t", "Any Standing", [(t, t) for t in ["Untested"] + TIERS]) + _opt("r", "Any root", sorted(((slug(t), rd.display(t)) for t, _, _ in ROOTS), key=lambda q: q[1]))
     + "<label><input type='checkbox' data-f='m'> Monuments</label><button type='button' id='clear'>Clear</button></div>" + holding_rows(_all, u), u, "wide"))
 
 # ════════════ PATHS TO MONUMENTS ════════════
-import track_cards as _tc
-_ns, _R, _par = _tc.load(os.path.abspath(rd.__file__)); u = "paths.html"; body = ""; _done = []
+u = "paths.html"; body = ""; _done = []
 def _need(n): return str(rd.NODES[n].get("domain_unlock") or rd.NODES[n].get("unlock") or "")
 _dom = lambda m: _marks(_need(m))[0] if len(_marks(_need(m))) == 1 else "Several Domains"
-_link = lambda n: f"<a class='step' href='{type_page(rd.NODES[n])}#{slug(n)}' data-def=\"{html.escape(D(rd.NODES[n].get('innate') or ''), quote=True)}\" data-where=\"{html.escape(D(_need(n)) or 'Untested', quote=True)}\">{''.join(f'<i class=\"dm {x.lower()}\"></i>' for x in _marks(_need(n)))}{html.escape(rd.display(n))}</a>"
+_link = lambda n: f"<a class='step' href='{HOLD_PAGE}#{slug(n)}' data-def=\"{html.escape(D(rd.NODES[n].get('innate') or ''), quote=True)}\" data-where=\"{html.escape(D(_need(n)) or 'Untested', quote=True)}\">{''.join(f'<i class=\"dm {x.lower()}\"></i>' for x in _marks(_need(n)))}{html.escape(rd.display(n))}</a>"
 for g in DOMAINS + ["Several Domains"]:
     ms = sorted((m for m in rd.NODES if dt.is_monument(rd.NODES[m]) and not rd.NODES[m].get("deprecated") and _dom(m) == g), key=lambda m: rd.display(m).lower())
     if not ms: continue
@@ -678,12 +694,12 @@ MOVED = {"actions-ref": "actions", "envoy-outcomes-ref": "the-result", "treaties
          "tactic-matrix-ref": "tactic-matrix", "turn-sequence": "the-turn", "systems-ref": "quick-reference.html", "reference-tables": "quick-reference.html", "keywords-ref": "equipment-ref.html#combat-keywords",
          "rules-reading-these-rules": "how-rules-are-written", "rules-resources": "your-resources", "rules-trade-income": "trade", "rules-insolvency-bankruptcy": "insolvency", "rules-action-mechanics": "issuing-an-edict", "rules-armies": "forces", "rules-renown": "index.html",
          "rules-glossary": "glossary.html", "rules-holdings": "pursuits.html", "rules-index": "glossary.html",
-         **{f"domain-{slug(d)}": f"pursuits.html#d={d}" for d in DOMAINS}, **{f"standing-{slug(t)}": f"pursuits.html#t={t}" for t in TIERS}, **{f"rules-{s}": s for s in SECTION}}
+         **{f"domain-{slug(d)}": f"pursuits.html#d={d}" for d in DOMAINS}, **{f"standing-{slug(t)}": f"pursuits.html#t={t}" for t in TIERS}, **{f"type-{slug(t)}": HOLD_PAGE for t in TYPE_ORDER}, **{f"rules-{s}": s for s in SECTION}}
 _n = 0
 for old, to in MOVED.items():
     if to in SECTION and SECTION[to][0]: to = at(to)
     if not to.split("#")[0].endswith(".html") or old + ".html" in WROTE: continue
-    write(old + ".html", f"<!doctype html><meta charset='utf-8'><title>Moved</title><meta http-equiv='refresh' content='0;url={to}'><a href='{to}'>This page has moved.</a>"); _n += 1
+    write(old + ".html", f"<!doctype html><meta charset='utf-8'><title>Moved</title><meta http-equiv='refresh' content='0;url={to}'><script>location.replace('{to}'{" + location.hash" if "#" not in to else ""})</script><a href='{to}'>This page has moved.</a>"); _n += 1
 
 # ════════════ LOOK ════════════
 os.makedirs(os.path.join(OUTDIR, "fonts"), exist_ok=True)
@@ -735,6 +751,9 @@ dl{margin:.4em 0}dt{scroll-margin-top:62px;margin-top:.8em;font-weight:600;color
 .hero h1{font-size:52px;margin-bottom:.25em}.hero p:first-of-type{letter-spacing:1px}.contents{columns:2;column-gap:40px}.contents>div{break-inside:avoid;margin-bottom:.8em}.contents h3{margin:0}.contents h3 a{text-decoration:none}.contents p{margin:.1em 0;font-size:16.5px}.contents p a{color:var(--ink);text-decoration:none}.contents p a:hover{color:var(--accent);text-decoration:underline}
 .filters{position:sticky;top:50px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:9px 0;background:var(--bg);font:14.5px var(--sans)}.filters input[type=search],.filters select,.filters button{height:36px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font:inherit}.filters input[type=search]{flex:1 1 190px;min-width:0}
 .track{margin:.5em 0;padding:10px 15px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}.track h3{margin:0;color:var(--accent)}.track p{margin:.1em 0 .5em;color:var(--mut)}.steps{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font:14.5px var(--sans)}.steps span{display:flex;flex-direction:column;gap:5px}.steps b{color:var(--mut);font-weight:400}.step{padding:5px 11px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);text-decoration:none}.step:hover{border-color:var(--accent)}
+.hchart{overflow-x:auto;margin:.5em 0 1.6em;padding-bottom:6px}.hgrid{position:relative;display:grid;gap:9px 30px}.wrap:has(main.charts){max-width:1640px}.hgrid svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.hgrid path{fill:none;stroke:var(--mut);stroke-width:1.4}.hgrid path.a{fill:var(--mut);stroke:none}
+.hb{position:relative;padding:6px 9px 7px;border:1px solid var(--line);border-left:4px solid var(--mut);border-radius:6px;background:var(--panel);font:13px/1.36 var(--sans)}.hb.mon{background:var(--box)}.hb .hn{display:block;color:var(--ink);font-weight:600;font-size:14.5px;text-decoration:none}.hb .hn:hover{color:var(--accent);text-decoration:underline}.hb small{display:block;margin:1px 0 3px;color:var(--mut);font-size:12px}
+.hb.prowess{border-left-color:var(--prowess)}.hgrid path.prowess{stroke:var(--prowess)}.hgrid path.a.prowess{fill:var(--prowess);stroke:none}.hb.cunning{border-left-color:var(--cunning)}.hgrid path.cunning{stroke:var(--cunning)}.hgrid path.a.cunning{fill:var(--cunning);stroke:none}.hb.piety{border-left-color:var(--piety)}.hgrid path.piety{stroke:var(--piety)}.hgrid path.a.piety{fill:var(--piety);stroke:none}.hb.industry{border-left-color:var(--industry)}.hgrid path.industry{stroke:var(--industry)}.hgrid path.a.industry{fill:var(--industry);stroke:none}
 .culture{max-width:860px;margin:0 0 14px;padding:12px 18px;border:1px solid var(--line);border-left:7px solid var(--mut);border-radius:8px;background:var(--panel)}.culture h2{margin:0}.culture .sub{color:var(--mut)}.culture.prowess{border-left-color:var(--prowess)}.culture.cunning{border-left-color:var(--cunning)}.culture.piety{border-left-color:var(--piety)}.culture.industry{border-left-color:var(--industry)}
 .mapframe{width:100%;height:calc(100vh - 170px);min-height:520px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .prevnext{display:flex;justify-content:space-between;gap:12px;margin-top:46px;padding-top:16px;border-top:1px solid var(--line);font:15px var(--sans)}.pn{padding:9px 15px;border:1px solid var(--line);border-radius:7px;color:var(--ink);text-decoration:none}.pn:hover{border-color:var(--accent)}.stamp{margin-top:26px;color:var(--mut);font:12.5px var(--sans)}
@@ -779,10 +798,18 @@ write("ui.js", r"""(function(){
   document.addEventListener('focusin',function(e){var a=link(e);if(a)show(a)});document.addEventListener('focusout',function(e){if(link(e))hide()});
   document.addEventListener('click',function(e){var a=link(e);if(touch&&a&&shown!==a){e.preventDefault();show(a)}else if(!a)hide()});
   window.addEventListener('scroll',function(){if(!touch)hide()},{passive:true});
-  // the Holdings filters; the address keeps them (pursuits.html#d=Piety&t=Rising)
+  // By Root: the lines from each box to what builds on it, drawn from where the page has put the boxes
+  all('.hgrid').forEach(function(g){var svg=g.querySelector('svg'),B={};[].forEach.call(g.querySelectorAll('.hb'),function(b){B[b.dataset.n]=b});
+    var draw=function(){var into={},out='';Object.keys(B).forEach(function(n){B[n].dataset.to.split(' ').forEach(function(k){if(B[k])(into[k]=into[k]||[]).push(n)})});
+      Object.keys(into).forEach(function(k){var c=B[k],L=into[k].sort(function(a,b){return B[a].offsetTop-B[b].offsetTop});
+        L.forEach(function(n,i){var p=B[n],x=p.offsetLeft+p.offsetWidth,y=p.offsetTop+p.offsetHeight/2,X=c.offsetLeft,H=c.offsetHeight,Y=c.offsetTop+(L.length<2?H/2:10+(H-20)*i/(L.length-1)),m=X-15,d=p.classList[1];
+          if(Math.abs(Y-y)<4)Y=y;out+='<path class="'+d+'" d="M'+x+' '+y+'H'+m+'V'+Y+'H'+(X-5)+'"/><path class="a '+d+'" d="M'+X+' '+Y+'l-6 -3.5v7z"/>'})});
+      svg.innerHTML=out};
+    draw();if(window.ResizeObserver)new ResizeObserver(draw).observe(g)});
+  // the Holdings filters; the address keeps them (pursuits.html#d=Piety&t=Rising&r=quarry)
   var F=all('[data-f]');if(F.length){var rows=all('table.pursuits tbody tr');
     var val=function(f){return f.type==='checkbox'?(f.checked?'1':''):f.value.trim()};
-    var run=function(set){var v={},n=0;F.forEach(function(f){v[f.dataset.f]=val(f)});rows.forEach(function(r){var s=r.dataset,ok=(!v.d||s.d.split(' ').indexOf(v.d)>=0)&&(!v.t||s.t===v.t)&&(!v.y||s.y===v.y)&&(!v.m||s.m)&&(!v.q||r.textContent.toLowerCase().indexOf(v.q.toLowerCase())>=0);r.hidden=!ok;if(ok)n++});
+    var run=function(set){var v={},n=0;F.forEach(function(f){v[f.dataset.f]=val(f)});rows.forEach(function(r){var s=r.dataset,ok=(!v.d||s.d.split(' ').indexOf(v.d)>=0)&&(!v.t||s.t===v.t)&&(!v.r||s.r.split(' ').indexOf(v.r)>=0)&&(!v.m||s.m)&&(!v.q||r.textContent.toLowerCase().indexOf(v.q.toLowerCase())>=0);r.hidden=!ok;if(ok)n++});
       $('#count').textContent=n;if(set)history.replaceState(null,'','#'+F.filter(val).map(function(f){return f.dataset.f+'='+encodeURIComponent(val(f))}).join('&'))};
     var read=function(){location.hash.slice(1).split('&').forEach(function(p){var i=p.indexOf('='),f=F.filter(function(f){return f.dataset.f===p.slice(0,i)})[0];if(f){if(f.type==='checkbox')f.checked=true;else f.value=decodeURIComponent(p.slice(i+1))}});run()};
     F.forEach(function(f){f.addEventListener('input',function(){run(true)})});$('#clear').addEventListener('click',function(){F.forEach(function(f){if(f.type==='checkbox')f.checked=false;else f.value=''});run(true)});window.addEventListener('hashchange',read);read()}

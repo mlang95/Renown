@@ -8,13 +8,13 @@ A strategy game of empire, politics and war for {{VAL:PLAYER_COUNT_TEXT}} player
 
 # Introduction
 
-You begin as the lord of a single Town at the edge of the Realm. Over the years you'll raise it into an empire: found Villages and grow them into Cities, build Holdings from timber and ore up to great Monuments, trade with your neighbors, pray, scheme and, when words fail, march.
+You begin as the lord of a single Town at the edge of the Realm. Over the years you'll raise it into an empire: found Villages and grow them into Cities, build Holdings from nearby raw materials into unique Monuments, trade with your neighbors, pray, scheme and, when words fail, march.
 
 Little of it happens on your word alone. The boldest things you do are **Edicts**, and every other player votes on them. They spend **Influence** to Support you or Oppose you. An Edict that is Endorsed does more; one that is Condemned costs you.
 
 ## What You'll Do
 
-- **Raise four Domains.** Prowess fights, Cunning schemes, Piety preaches and Industry builds. As a Domain rises, your Edicts in it are harder to stop and new Holdings open to you.
+- **Raise four Domains.** Prowess fights, Cunning schemes, Piety preaches and Industry builds. As a Domain rises, your Edicts in it gain Authority and new Holdings open to you.
 - **Follow the year.** Every turn is one Season. Trade pays in Spring, Holdings in Summer and taxes in Winter, when the year's bill comes due.
 - **Keep the peace at home.** Faith raises your Public Order and Doubt lowers it. Its bands help you or hold you back.
 - **Bargain.** Votes, Treaties and deals decide which plans succeed.
@@ -25,9 +25,7 @@ Little of it happens on your word alone. The boldest things you do are **Edicts*
 
 The game ends after Winter of Year {{VAL:GAME_YEARS}} (turn {{VAL:GAME_TURN_LIMIT}}), or as soon as every remaining player is in one Alliance (Pax Regnorum; a Vassal counts with its Suzerain). Players may agree on another length before the game.
 
-{{IF:ALLIANCE_BONUS_RENOWN}}Each player then counts their own Renown. Each member of the largest Alliance gains Renown +{{VAL:ALLIANCE_BONUS_RENOWN}}; if Alliances tie for largest, all their members do. Each player with War Weariness has Renown −{{VAL:WAR_WEARINESS_RENOWN}} (see Public Order Modifiers). The player with the most Renown wins, and players tied for the most share the victory.
-
-A Vassal can't win, and its Renown isn't added to its Suzerain's.{{ELSE}}Each side then adds up its members' Renown. An Alliance is one side, a Vassal counts with its Suzerain, and a player in no Alliance is a side of their own (with their Vassals). The side with the most Renown wins, and every player on it shares the victory. If sides tie for the most, they share it.{{ENDIF}}
+{{IF:ALLIANCE_BONUS_RENOWN}}Each player then counts their own Renown. Each member of the largest Alliance gains Renown +{{VAL:ALLIANCE_BONUS_RENOWN}}; if Alliances tie for largest, none of their members do. Each player with War Weariness has Renown −{{VAL:WAR_WEARINESS_RENOWN}} (see Public Order Modifiers). The player with the most Renown wins, and players tied for the most share the victory.{{ELSE}}Each side then adds up its members' Renown. An Alliance is one side, a Vassal counts with its Suzerain, and a player in no Alliance is a side of their own (with their Vassals). The side with the most Renown wins, and every player on it shares the victory. If sides tie for the most, they share it.{{ENDIF}}
 
 {{TABLE:edicts}}
 
@@ -46,7 +44,7 @@ An achievement that needs consecutive turns uses a timer that advances once each
 
 ## Golden Rules
 
-1. **The specific beats the general.** A more specific rule overrides a general one, and *can't* overrides *may* and *must*.
+1. **The specific beats the general.** A more specific rule overrides a general one and *can't* overrides *may* and *must*.
 2. **Everything is open.** Gold, Domains, Treaties, Forces, Holdings and Garrisons are known to all players. Only cards placed face down are hidden, until they're revealed.
 3. **Do as much as you can.** Follow as much of an effect as possible and ignore any part you can't carry out.
 4. **Nothing falls below 0.** An effect that lowers an amount stops at 0. Only your Treasury (see Insolvency & Bankruptcy) and your Public Order (down to {{VAL:PO_MIN}}) go below it.
@@ -87,7 +85,7 @@ An Age{{IDX:Age}} sets the starting Year and the Domain every player starts Risi
 
 - Take {{VAL:PLAYER_PIECES}}.
 - Collect {{VAL:STARTING_TREASURY}} gold.
-- **Starting Holdings** — {{IF:NEW_ECON}}choose {{VAL:SETUP_CAPITAL_PICKS}} different {{VAL:SETUP_PICK_TEXT}} Holdings that your capital can take.{{ELSE}}choose {{VAL:SETUP_CAPITAL_PICKS}} Raw Material Holding that your capital can take, and {{VAL:SETUP_HAMLET_PICKS}} Holding that can start a Hamlet (one whose Mastery Chain names the Hamlet) for your Hamlet.{{ENDIF}} They're free and begin the game built.
+- **Starting Holdings** — {{IF:NEW_ECON}}choose {{VAL:SETUP_CAPITAL_PICKS}} different Roots that your capital can take, other than {{VAL:SETUP_PICK_NOT}}.{{ELSE}}choose {{VAL:SETUP_CAPITAL_PICKS}} Raw Material Holding that your capital can take, and {{VAL:SETUP_HAMLET_PICKS}} Holding that can start a Hamlet (one whose Mastery Chain names the Hamlet) for your Hamlet.{{ENDIF}} They're free and begin the game built.
 - You begin with no Forces.
 
 ## The First Turn
@@ -129,7 +127,7 @@ The Year sets the Era, and each Era raises everyone's limits. An Era begins in t
 
 1. **Timers** — count down every Timer by 1, in this order: Build, Repair, Truce, Siege, Muster, Sack, Capture, Convert. Resolve each one that reaches 0.{{IF:GARRISON_GROWS}} {{IF:MUSTER_FULL}}Garrisons return to full{{ELSE}}Garrisons gain Retinues{{ENDIF}} along with the Muster Timers (see Garrisons).{{ENDIF}}
 2. **Start of the phase** — resolve every effect that happens at the start of the Empire Phase or Each Empire Phase, Standing effects included.
-3. **Build** — in every Season and Era, each player may perform 1 {{VAL:ERAS.Founding.empire_action}} action, paying its cost. It isn't an Edict: there is no vote, and it Passes.
+3. **Build** — in every Season and Era, each player may perform 1 {{VAL:ERAS.Founding.empire_action}} action, paying its cost.
 4. **Season** — resolve these in order:
     - **Income.** In {{VAL:SEASONAL_ECONOMY.trade_season}}, collect Trade Income; in {{VAL:SEASONAL_ECONOMY.holding_season}}, Holding Income; in Fall, Fall Holding Income{{IF:!NEW_ECON}}, and the Holding Income of your Hamlet again{{ENDIF}}; in Winter, Tax Income. Gold that names a Season is gained in that Season. Gold gained Every Season is gained here each turn.
     - **Bills.** In {{VAL:SEASONAL_ECONOMY.bill_season}}, pay the Winter bill (see Treasury & Upkeep). In every Season, pay any gold per turn you owe from a deal.{{IF:DECLINE}} In the Decline, pay its Upkeep and Supply in every Season (see The Decline).{{ENDIF}}
@@ -145,44 +143,44 @@ The Year sets the Era, and each Era raises everyone's limits. An Era begins in t
 
 The second phase of the turn depends on the Season. Nothing in it is an Edict: there is no Influence and no vote, and every action Passes. It is never Endorsed, Failed or Condemned. You still pay each action's cost, and you may pass instead.
 
-## Diplomacy Phase
+### Diplomacy Phase
 
 In Spring, from the Ascension Era on, players make Diplomacy offers to one another, in any order. This is the only time players take Diplomacy actions. {{RULE:diplomacy-step}}
 
 - An offer is a Sign Treaty (name the Treaty) or a Negotiate. An accepted offer happens at once, for both players.
 - Each player completes up to {{VAL:ERAS.Ascension.diplomacy_agreements}} agreement in Ascension{{IF:!END_AFTER_ZENITH}} and Collapse{{ENDIF}}, and up to {{VAL:ERAS.Eminence.diplomacy_agreements}} in Eminence and Zenith, each with a different player. Once you have, your other offers are withdrawn and you can't accept another.
 - End Treaty and Declare War need no answer. Each uses one of your agreements.{{IF:WAR_IN_COURT}} Any player may Declare War here, without its Move or its Prowess Standing.{{ENDIF}}
-- The phase ends once every player has completed their agreements or passed. Vassals take no part.
-- Allies may Negotiate in any phase, and so may the two sides of a Siege (see Deals). Those deals don't use an agreement.
+- The phase ends once every player has completed their agreements or passed.
+- Allies may Negotiate in any phase, and so may the two sides of a Siege (see Deals).
 
-## Works Phase
+### Works Phase
 
-In Summer, clockwise from the Host, each player may perform {{VAL:WORKS_PHASE_ACTIONS}} Industry action, paying its cost. It isn't voted on: it Passes. Industry Edicts still perform Industry actions in every Season.
+In Summer, clockwise from the Host, each player may perform {{VAL:WORKS_PHASE_ACTIONS}} Industry action, paying its cost.
 
-## Muster Phase
+### Muster Phase
 
-In Fall, clockwise from the Host, each player may perform {{VAL:MUSTER_PHASE_ACTIONS}} Muster action (Raise or Reinforce; see Prowess Actions), paying its cost. It isn't voted on: it Passes.
+In Fall, clockwise from the Host, each player may perform {{VAL:MUSTER_PHASE_ACTIONS}} Muster action (Raise or Reinforce; see Prowess Actions), paying its cost.
 
-{{IF:PIETY_CUNNING_PHASES}}## Cunning Phase
+{{IF:PIETY_CUNNING_PHASES}}### Cunning Phase
 
-In Winter, clockwise from the Host, each player may perform {{VAL:CUNNING_PHASE_ACTIONS}} Cunning action they have the Standing for, paying its cost. It isn't voted on: it Passes. Cunning Edicts still perform Cunning actions in every Season.
+In Winter, clockwise from the Host, each player may perform {{VAL:CUNNING_PHASE_ACTIONS}} Cunning action they have the Standing for, paying its cost.
 
-## Piety Phase
+### Piety Phase
 
-In Spring, after the Diplomacy Phase, clockwise from the Host, each player may perform {{VAL:PIETY_PHASE_ACTIONS}} Piety action they have the Standing for, paying its cost. It isn't voted on: it Passes. Piety Edicts still perform Piety actions in every Season.
+In Spring, after the Diplomacy Phase, clockwise from the Host, each player may perform {{VAL:PIETY_PHASE_ACTIONS}} Piety action they have the Standing for, paying its cost.
 
 {{ENDIF}}## Court Phase
 
-1. **Issue Edicts** — every player places one Edict card face down for each Edict they have. Then all players reveal together. A Domain card is an Edict in that Domain. *{{VAL:ENVOY_CARD_DOUBLE}}* is another Edict in the Domain of a card you placed with it. {{RULE:envoy-phase}}
-2. **Forum**{{IDX:Forum}} — talk over every Edict: who should be Supported, Opposed or left alone. This is the only talking in the Court Phase. From the Intrigue Step until the last vote is cast, no one discusses the Edicts. {{RULE:forum}}
-3. **Intrigue Step** — no talking. The Host uses all of their Intrigue Step effects, then each player clockwise does the same. Announce each choice; it takes effect at once, before the first vote. An action declared here includes every choice within it, such as Raise or Reinforce for Muster. {{RULE:intrigue}}
+1. **Issue Edicts** — every player places one Edict card face down for each Edict they have. Then all players reveal together. A Domain card is an Edict in that Domain. *{{VAL:ENVOY_CARD_DOUBLE}}* is another Edict in the Domain of the same card you placed with it. {{RULE:envoy-phase}}
+2. **Forum**{{IDX:Forum}} — talk over every Edict: who should be Supported, Opposed or left alone. This is the only talking in the Court Phase. From the Intrigue Step until the last vote is cast, no one discusses the Edicts; players simply perform the mechanics. {{RULE:forum}}
+3. **Intrigue Step** — The Host uses all of their Intrigue Step effects, then each player clockwise does the same. Announce each choice; it takes effect at once, before the first vote. An action declared here includes every choice within it, such as Raise or Reinforce for Muster. {{RULE:intrigue}}
 4. **Vote** — no talking. Hold the four Court sessions, one for each Domain (see Court Sessions).
 5. **Tally Step** — once every Edict has been voted on, resolve Tally Step effects clockwise from the Host, in this order: {{RULE:tally}}
 {{IF:TALLY_SUPPORT}}    - **Supports.** Each is its own vote, with its own per-vote limit.
 {{ENDIF}}    - **Late votes.** Players who vote in the Tally Step vote on every Edict, in session order.
 {{IF:INFRA_ON}}    - **Endorse effects.** The Edict's result becomes Endorsed.
 {{ENDIF}}    - **New Edicts.** An effect that issues another Edict: it is voted on at once, Tally Step voters last, then resolves with the others.
-6. **Resolve** — resolve every Edict, one Domain at a time in session order. Within a Domain, players resolve in the order they voted: the player with the highest value in it resolves all of their Edicts, then the next highest, and so on (ties clockwise from the Host). To resolve an Edict, choose its action and carry out its result (see The Result).
+6. **Resolve** — resolve every Edict, one Domain at a time in session order. Within a Domain, players resolve in the order they voted: the player with the highest value in it resolves all their Edicts, then the next highest, and so on (ties clockwise from the Host). To resolve an Edict, choose its action and perform it (see The Result).
 
 ## Rest Phase
 
@@ -196,13 +194,13 @@ In Spring, after the Diplomacy Phase, clockwise from the Host, each player may p
 
 # The Court
 
-Edicts are how you act. You issue them, the other players vote on them, and the result decides what happens.
+Edicts are how you exert your will across the table. You issue them, the other players vote on them, and the result decides what happens.
 
 ## Issuing an Edict
 
-Issuing an Edict costs 1 Edict. You must be able to pay the action's cost when you issue it. Name the Domain but not the action: *"I issue a Prowess Edict."* {{RULE:sending-an-envoy}}
+Issuing an Edict costs 1 Edict. Name the Domain of the Edict, but not the action: *"I issue a Prowess Edict."* {{RULE:sending-an-envoy}}
 
-An Edict never names a target. You choose the action and its target only when the Edict resolves.
+Edicts do not declare targets or actions. You choose the action and its target only if the Edict resolves.
 
 ## Court Sessions
 
@@ -210,7 +208,7 @@ The court sits in four sessions, one for each Domain. Hold them in this order, s
 
 {{TABLE:court_sessions}}
 
-In each session, the player with the highest value in that Domain votes on every Edict of the session, then the next highest, and so on (ties clockwise from the Host). A player whose effect says they vote in the Tally Step doesn't vote here.
+In each session, the player with the highest value in that Domain votes on every Edict of the session first, then the next highest, and so on (ties clockwise from the Host). A player whose effect says they vote in the Tally Step doesn't vote here.
 
 Every vote is cast before any Edict resolves, so wars and Treaties count as they stood during the vote.
 
@@ -334,7 +332,7 @@ Your capital is the Town you place at Setup.{{IF:!NEW_ECON}} Its **Hamlet**{{IDX
 {{ELSE}}- **Hamlet.** A Hamlet isn't a Settlement: whoever controls your capital controls it. It has {{VAL:SETTLEMENTS.Hamlet.wards}} Wards, and no Tax Income, {{VAL:UPKEEP_TERM}}, Reach or Muster Limit. Only **Natural** Holdings can be built in it. {{VAL:HAMLET_ONLY_TEXT}} can only be built in a Hamlet.
 {{ENDIF}}{{IF:INFRA_ON}}- **Wonders.** They're built in your capital and go with it if it's Captured (see Wonders).
 {{ENDIF}}- **Metropolis.** Only your capital can Expand to a Metropolis.
-- **Protected.** Your capital can't be destroyed, Converted or given away in a deal.
+- **Protected.** Your capital can't be destroyed, sacked below a Town, Converted or given away in a deal.
 
 ## Holdings & Mastery Chains
 
@@ -345,7 +343,7 @@ Your capital is the Town you place at Setup.{{IF:!NEW_ECON}} Its **Hamlet**{{IDX
 1. You may start building a Holding only while you control one complete line of its {{VAL:CHAIN_TERM}}, anywhere in your empire. This is checked only when you start it.
 2. A Root has no {{VAL:CHAIN_TERM}} requirement: you may start it without controlling a parent. If it names a parent, it may still go on that Holding's Ward. {{RULE:root}}
 3. A Root takes an empty Ward. Any other Holding goes on top of its parent, the Holding just before it in the line, and shares that Ward. A Holding carries at most one descendant, and the chain can go on growing there.
-4. You can't build onto a Holding whose Build Timer is still running. You can build onto a Damaged one, even under a Repair Timer.
+4. You can't build onto a Holding that is inactive (Damaged or under a Build Timer), unless it has a Repair Timer.
 
 > {{VAL:RULE_EXAMPLES.chain}}
 
@@ -353,7 +351,7 @@ Your capital is the Town you place at Setup.{{IF:!NEW_ECON}} Its **Hamlet**{{IDX
 
 A Holding{{IF:INFRA_ON}} or Infrastructure{{ENDIF}}'s Scope limits how many of it there can be.
 
-- **Settlement** — one in each Settlement: Raw Materials and Roots.
+- **Settlement** — one in each Settlement: {{VAL:SCOPE_SETTLEMENT}}.
 - **Empire** — one for each player: every other Holding{{IF:INFRA_ON}}, and Infrastructure{{ENDIF}}.
 - **Realm** — one in the whole game: Monuments{{IF:INFRA_ON}} and Wonders{{ENDIF}}. A Monument is taken as soon as any player starts to build it.{{IF:INFRA_ON}} A Wonder is taken only once it's finished (see Wonders).{{ENDIF}}
 
@@ -388,7 +386,7 @@ Your Treasury{{IDX:Treasury}} is the gold you hold. You pay for actions from it 
 
 **The Winter bill.**{{IDX:Winter bill}} After Tax Income, pay:
 
-- **{{VAL:UPKEEP_TERM}}** — each Settlement's {{VAL:UPKEEP_TERM}} by tier (see Settlements){{IF:INFRA_ON}}, plus the {{VAL:UPKEEP_TERM}} of each active Infrastructure for each Settlement you Control, not counting Hamlets, and of each active Wonder once (see Infrastructure){{ENDIF}}, minus every {{VAL:UPKEEP_TERM}} −X you have, never below 0.
+- **{{VAL:UPKEEP_TERM}}** — each Settlement's {{VAL:UPKEEP_TERM}} by tier (see Settlements){{IF:INFRA_ON}}, plus the {{VAL:UPKEEP_TERM}} of each active Infrastructure for each Settlement you Control, not counting Hamlets, and of each active Wonder once (see Infrastructure){{ENDIF}}, plus every {{VAL:UPKEEP_TERM}} +X and minus every {{VAL:UPKEEP_TERM}} −X you have, never below 0.
 - **{{VAL:SUPPLY_TERM}}** — for each Force, the Era's Force cost, plus every {{VAL:SUPPLY_TERM}} +X and minus every {{VAL:SUPPLY_TERM}} −X that applies to it, never below 0 for that Force.
 
 Holdings pay no {{VAL:UPKEEP_TERM}}. A Settlement being built pays none, and one being Expanded pays its current tier's. A Settlement whose Tax Income is taken by Destabilize still pays its {{VAL:UPKEEP_TERM}}.{{IF:INFRA_ON}} Infrastructure pays none while it's being built, Damaged or under repair.{{ENDIF}}
@@ -415,7 +413,7 @@ An Agreement signed in the Diplomacy Phase first pays the next {{VAL:SEASONAL_EC
 - You can't be Extorted.
 - Gold you gain pays the debt first.
 
-**Insolvent.**{{IDX:Insolvent}} If your Treasury is below 0 at the end of the Season step, your Public Order is set to {{VAL:PO_MIN}}, even if an effect says it can't go that low{{IF:INSOLVENCY_WIPES_DEBT}}, and your debt is wiped: your Treasury becomes 0{{ENDIF}}. {{IF:BANDIT_OPTIONS.bandits}}An Uprising{{ELSE}}An Insurrection{{ENDIF}} follows in the next step, unless you've already had one this Year (see Public Order).
+**Insolvent.**{{IDX:Insolvent}} If your Treasury is below 0 at the end of the Season step, your Public Order is set to {{VAL:PO_MIN}}{{IF:INSOLVENCY_WIPES_DEBT}}, and your debt is wiped: your Treasury becomes 0{{ENDIF}}. {{IF:BANDIT_OPTIONS.bandits}}An Uprising{{ELSE}}An Insurrection{{ENDIF}} follows in the next step, unless you've already had one this Year (see Public Order). An effect that stops your Public Order going that low doesn't prevent this; it applies again in the Public Order step.
 
 If you're Vassalized while in debt, your Suzerain pays your Treasury up to 0.
 
@@ -503,7 +501,7 @@ To test Morale, roll a D{{VAL:FACES}} for each Retinue in the Field, up to {{VAL
 In each Skirmish, only Equipped gear counts{{IF:TIER_GEAR}}. A weapon marked One-Shot can't be Equipped later in the Battle, and a 2H weapon can't use a Shield{{ELSE}}, and One-Shot and 2H limit what you can Equip{{ENDIF}}. In the Choose Tactics step you may have one of these choices:
 
 - **Ranger** — a Force that carries both a Ranged and a Melee weapon picks one. The Melee choice comes with its Shield, or is a Florentine pair.
-{{IF:!TIER_GEAR}}- **Bastard Sword** — pick its 1H or its 2H profile.
+{{IF:!TIER_GEAR}}- **Spear or Bastard Sword** — pick its 1H or its 2H profile.
 {{ENDIF}}- **Guige Strap** — pick the 1H Weapon and Shield, or the 2H Weapon. With Florentine, that 2H Weapon may be a Dual Wielded pair of another 1H Weapon.
 - **Florentine** — you may Dual Wield your 1H Melee Weapon instead of using your Shield.
 
@@ -554,7 +552,7 @@ When a Siege Timer reaches 0, resolve the Siege at once:
 2. **Battle** — otherwise, {{IF:SIEGE_BOTH}}Battle the Garrison inside at once, after any Force inside that hasn't Sallied Forth in this Siege.{{ELSE}}if there's a Force or Garrison inside, Battle at once.{{ENDIF}}
 3. **Capture or Sack** — if the besieger wins{{IF:SIEGE_BOTH}} every Battle{{ENDIF}}, or no one is left to fight, the besieger chooses one:
     - **Capture**{{IDX:Capture}} — set Capture Timer {{VAL:TIMERS.Capture Timer.default}}. When it resolves, you control the Settlement, with its Holdings, Tax Income and Reach. {{IF:INFRA_ON}}It receives your active Infrastructure's effects. {{ENDIF}}Its Monuments' Renown{{IF:INFRA_ON}} (and, for a capital, its Wonders' Renown){{ENDIF}} now counts for you. Its previous controller gains Doubt +{{VAL:CONQUEST_DOUBT}}, and you gain Doubt +{{VAL:CONQUEST_ATTACKER_DOUBT}}. A Capture may take you over your Era's Max Settlements.
-    - **Sack**{{IDX:Sack}} — Raze the top-most Holding of each of its Wards. Extort {{VAL:SACK_EXTORT_PER_TIER}} for each of its tiers, then reduce it by 1 tier. Its controller removes one Ward of your choice, with every Holding in it, and gains Doubt +{{VAL:CONQUEST_DOUBT}}. A Sacked Village is Destroyed instead: it leaves play with its Holdings and Wards. (A capital stays a Village.) Unless it was Destroyed, set Sack Timer {{VAL:TIMERS.Sack Timer.default}}: the Settlement can't be besieged again until it resolves. Your Force gains Blocked and Strained.
+    - **Sack**{{IDX:Sack}} — Raze the top-most Holding of each of its Wards (not with Immune Raze). Extort {{VAL:SACK_EXTORT_PER_TIER}} for each of its tiers, then reduce it by 1 tier. Its controller removes one Ward of your choice, with every Holding in it, and gains Doubt +{{VAL:CONQUEST_DOUBT}}. A Sacked Village is Destroyed instead: it leaves play with its Holdings and Wards. (A capital stays a Town.) Unless it was Destroyed, set Sack Timer {{VAL:TIMERS.Sack Timer.default}}: the Settlement can't be besieged again until it resolves. Your Force gains Blocked and Strained.
 
 ## Breaking off a Siege
 
@@ -605,7 +603,8 @@ If you control another player's capital at the end of the Rest Phase{{IF:!VASSAL
 - **Treaties.** The Vassal's own Treaties end. From then on its Treaties mirror the Suzerain's exactly: whatever the Suzerain signs or ends, the Vassal does too. The two count as allies in a Military and a Defensive Alliance.
 - **Diplomacy.** The Vassal can't perform Diplomacy actions or be the target of them, except a deal with a member of its Alliance.
 - **Dues.** In Spring's Season step, after Trade Income, the Suzerain Extorts up to {{VAL:VASSAL_SPRING_EXTORT}} from the Vassal. The Suzerain also takes the first {{VAL:VASSAL_INFLUENCE_TAKE}} Influence the Vassal gains each turn.
-- **A Suzerain who is Vassalized**{{IF:VASSALS_FREED_WEARY}}, or gains War Weariness,{{ENDIF}} {{IF:VASSALS_FREED}}frees their Vassals, who then have no Treaties and are At War with no one.{{ELSE}}passes their Vassals on: all of them become Vassals of the new Suzerain.{{ENDIF}}
+{{IF:ALLIANCE_BONUS_RENOWN}}- **Winning.** A Vassal can't win, and its Renown isn't added to its Suzerain's.
+{{ENDIF}}- **A Suzerain who is Vassalized**{{IF:VASSALS_FREED_WEARY}}, or gains War Weariness,{{ENDIF}} {{IF:VASSALS_FREED}}frees their Vassals, who then have no Treaties and are At War with no one.{{ELSE}}passes their Vassals on: all of them become Vassals of the new Suzerain.{{ENDIF}}
 
 # Two-Player Games
 

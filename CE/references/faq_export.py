@@ -67,7 +67,7 @@ def build(out_path):
                      f"once a year in {_se.get('trade_season', '?')}. "
                      f"Tax only in {tr.get('tax_season','Winter')}. "
                      f"Requirements: {tr.get('requirements','')}.")
-    lines.append("scope | Each Holding" + (" and Infrastructure" if getattr(rd, "INFRA_ON", True) else "") + " has a Scope: Settlement (one per Settlement — Raw Materials), "
+    lines.append("scope | Each Holding" + (" and Infrastructure" if getattr(rd, "INFRA_ON", True) else "") + " has a Scope: Settlement (one per Settlement — " + rd.SCOPE_SETTLEMENT + "), "
                  "Empire (one per player), Realm (one per game — Monuments" + (" and Wonders" if getattr(rd, "INFRA_ON", True) else "") + ").")
     _tu = getattr(rd, "TIER_UNLOCK", {})
     _ladder = " -> ".join(f"{t} ({_tu.get(t) or 'start'})" for t in rd.TIERS) if _tu and not getattr(rd, "SHORT_PATHS", False) else ""
@@ -171,7 +171,7 @@ def build(out_path):
         if node.get("infrastructure_req"): parts.append("Requires: " + node["infrastructure_req"])
         if parts:
             txt = " ".join(" / ".join(parts).split()).replace("|", "/").replace("**", "")
-            lines.append(f"{n} | " + wlink(n, "pursuits.html") + f" Pursuit ({node.get('type','')}). {txt}")
+            lines.append(f"{n} | " + wlink(n, "pursuits.html") + f" Holding{' (Monument)' if node.get('monument') else ' (Natural)' if node.get('natural') else ''}. {txt}")
 
     # 7) eras
     era_names = list(rd.ERAS.keys()) if hasattr(rd, "ERAS") else []
