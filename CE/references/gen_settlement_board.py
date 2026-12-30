@@ -261,7 +261,7 @@ def envoy_fx(raw, rank=False):
         if m: out.append({"k": "act", "val": _iv(m.group(1)), "dom": m.group(2).title()}); continue
         m = re.search(r"^(?:gain\s+)?(?:" + _N + r"\s*Influence|Influence\s*" + _N + r") per (Domain you are Rising|Rising Standing|Established Standing|other player(?: (?:per Turn|each Empire Phase))?)$", c, re.I)
         if m:
-            per = {"domain you are rising": "Rising", "rising standing": "Rising", "established standing": "Established"}   # "Rising Standing": University, Dec 16 2026.get(m.group(3).lower(), "others")
+            per = {"domain you are rising": "Rising", "rising standing": "Rising", "established standing": "Established"}.get(m.group(3).lower(), "others")   # "Rising Standing": University, Dec 16 2026
             out.append({"k": "pool", "val": _iv(m.group(1) or m.group(2)), "per": per}); continue
         m = re.search(r"(?:Gain\s*)?(?:" + _N + r"\s*Influence|Influence\s*" + _N + r") while At War", c, re.I)
         if m: out.append({"k": "pool", "val": _iv(m.group(1) or m.group(2)), "per": "war"}); continue
@@ -270,7 +270,10 @@ def envoy_fx(raw, rank=False):
         if m: out.append({"k": "cap", "val": _iv(m.group(1))}); continue
         # plain "Max Influence +X" (Library) and "Max Influence +X per Established Standing" (Studium Generale): every Envoy (Dec 5 2026)
         m = re.search(r"^Max Influence\s*" + _N + r"(?: per (Rising|Established|Sovereign) Standing)?$", c, re.I)
-        if m: out.append({"k": "cap", "val": _iv(m.group(1)), **({"per": m.group(2).title()} if m.group(2) else {}), **({"rankAll": True} if rank else {})}); continue   # rankAll: a Standing's own step, on every Domain (its own Domain's is in STANDING_RANK)
+        if m: out.append({"k": "cap", "val": _iv(m.group(1)), **({"per": m.group(2).title()} if m.group(2) else {})}); continue
+        # "Max Influence +X on your Envoys in every other Domain" (Master Conspirator, Dec 29 2026: was "Max Influence +X", which read as 5 on its own Domain)
+        m = re.search(r"^Max Influence\s*" + _N + r" on your Envoys in every other Domain$", c, re.I)
+        if m: out.append({"k": "cap", "val": _iv(m.group(1)), "other": True}); continue   # other than the Standing's own Domain
         # Dec 21 2026: an optional Domain ("First Oppose on your Cunning Envoy ...", Rogue Network with Bandits off) limits it to that Domain's Envoys
         m = re.search(r"(?<!First and )(First|Second) Oppose on (?:your (?:(" + _DOMS + r") )?Envoys?|an? (?:(" + _DOMS + r") )?Envoy of yours)(?: each turn| per turn| each Envoy Phase)?: reduce by (\d+)", c, re.I)
         if m: out.append({"k": "jester", "n": 1 if m.group(1).lower() == "first" else 2, "val": int(m.group(4)), **({"dom": (m.group(2) or m.group(3)).title()} if (m.group(2) or m.group(3)) else {})}); continue
@@ -482,17 +485,28 @@ def parse_effects(raw):
     raw = LEADIN_TIMING_RE.sub(r"\1, ", raw)
     if callable(globals().get("rd_expand_immune")): raw = rd_expand_immune(raw)   # Dec 20 2026: "Immune A, B & C" -> one atom each
     raw = FALL_CHOICE_RE.sub(lambda m: m.group(0).replace(",", "\x00"), raw)   # "Whenever another player's Public Order falls to ...": one clause, on that trigger (Concordant Archlavra)
-    parts = [p.replace("\x00", ",") for p in re.split(r"[;,]|\.\s+(?=[A-Z+\-])", raw)]
+    # a trigger's result ("Whenever you Extort 2000 or more, Gold +2000"; "you may remove one Bandit Camp, then gain Faith +1") comes after a comma, in its
+    # own part: it belongs to that trigger, so it is marked and never counted as a flat amount each turn (Dec 28 2026)
+    toks = re.split(r"([;,]|\.\s+(?=[A-Z+\-]))", raw); parts, trig = [], False
+    for i in range(0, len(toks), 2):
+        p = toks[i].replace("\x00", ","); trig = (trig and i > 0 and toks[i - 1] == ",")
+        parts.append(("\x01" if trig else "") + p)
+        trig = trig or bool(re.search(r"\b(?:whenever|when|if|you may)\b", p, re.I))
     # Nov 30 2026: "In Spring, Extort ..." stays one clause (the comma after a Season lead-in isn't a clause break)
     i = 0
+    bare = lambda x: x.replace("\x01", "").strip()
     while i < len(parts) - 1:
         if re.fullmatch(r"\s*In (?:Spring|Summer|Fall|Winter)\s*", parts[i], re.I):
-            parts[i:i + 2] = [parts[i].strip() + ", " + parts[i + 1].strip()]
-        elif re.match(r"\s*Whenever\b", parts[i], re.I) and re.fullmatch(r"\s*Extort \d+(?: from them)?\s*", parts[i + 1], re.I):   # "Whenever …, Extort N": on that trigger, not each turn (Dec 22 2026)
-            parts[i:i + 2] = [parts[i].strip() + ", " + parts[i + 1].strip()]
+            parts[i:i + 2] = [parts[i].strip() + ", " + bare(parts[i + 1])]
+        elif re.match(r"\s*Whenever\b", parts[i], re.I) and re.fullmatch(r"\s*Extort \d+(?: from them)?\s*", bare(parts[i + 1]), re.I):   # "Whenever …, Extort N": on that trigger, not each turn (Dec 22 2026)
+            parts[i:i + 2] = [parts[i].strip() + ", " + bare(parts[i + 1])]
         else:
             i += 1
-    out = [a for a in (classify(cl) for cl in parts) if a]
+    out = []
+    for cl in parts:
+        a = classify(bare(cl))
+        if a and cl.startswith("\x01") and a["flat"]: a.update(flat=False, cond=True)
+        if a: out.append(a)
     # "In Spring: each other player without X gains Doubt +3, and you Extort 1000 from them" (Pilgrimage Site, Dec 23 2026): the same players, the same Season
     mo = re.search(r"(?:In (Spring|Summer|Fall|Winter)[:,] )?each other player without (?:an? )?([^.;]+?) gains", raw, re.I)
     for a in out:
@@ -1039,7 +1053,7 @@ def bandit_loadouts(ns, equip, key="BANDIT_EQUIPMENT_PER_ERA"):
 # Rule constants passed through to the board as DATA.rulesConst (plumbing for mechanics the board
 # shows or flags; anything the board hard-codes should read from here instead).
 RULES_CONSTS = ("PHASES", "PROOF", "FLORENTINE_PARRY", "ARTICULATED", "ARTICULATED_SAVE", "FATIGUE_MORALE", "MUSTER_NEEDS_FIELD", "MARCH_MULTIPLIER", "MUSTER_RANGE", "CHARTER_MIN_RANGE", "SETTLE_MIN_RANGE", "HAMLET_RANGE",
-                "OUTLAW_BUFFER_RANGE", "SACK_EXTORT_PER_TIER", "SPOILS_OF_WAR_PLAYER","PO_MODIFIER_AMOUNT","CONQUEST_DOUBT","CONQUEST_ATTACKER_DOUBT","CONVERT_DOUBT","INSOLVENCY_WIPES_DEBT","INTERCEPT_EXTORT_PER_CRAFT", "WEALTH_EDICT_GOLD", "EDICT_UNIQUE", "DURESS_SOURCES", "CUNNING_EXTORT", "CUNNING_DOUBT", "GAME_TURN_LIMIT", "VASSAL_EXCHANGE_CAP",
+                "OUTLAW_BUFFER_RANGE", "SACK_EXTORT_PER_TIER", "SACK_CAPITAL_FLOOR", "SPOILS_OF_WAR_PLAYER","PO_MODIFIER_AMOUNT","CONQUEST_DOUBT","CONQUEST_ATTACKER_DOUBT","CONVERT_DOUBT","INSOLVENCY_WIPES_DEBT","INTERCEPT_EXTORT_PER_CRAFT", "WEALTH_EDICT_GOLD", "EDICT_UNIQUE", "DURESS_SOURCES", "CUNNING_EXTORT", "CUNNING_DOUBT", "GAME_TURN_LIMIT", "VASSAL_EXCHANGE_CAP",
                 "BLUNDER_THR", "BANDIT_BEHAVIOR", "UPKEEP_TRACKS",
                 "GLOSSARY_CATEGORIES", "KEYWORD_BUNDLES", "STARTING_TREASURY", "EMPIRE_START_TIERS", "TERM_ENVOY_SCORE", "UPKEEP_TERM", "SUPPLY_TERM", "RENOWN_MAX",
                 "CAPITAL_EDGE_RANGE", "BOARD_SIZES", "AGE_YEAR_SEASON", "GUIDED_GAME",

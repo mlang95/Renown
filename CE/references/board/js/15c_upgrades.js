@@ -9,17 +9,19 @@ function settEconC(p,s){const now=Date.now();if(now-SE_CACHE.t>1500)SE_CACHE={t:
 function kfmt(n){n=+n||0;const a=Math.abs(n),s=n<0?"−":"+";return s+(a>=1000?(Math.round(a/100)/10).toString().replace(/\.0$/,"")+"k":a);}
 // a Ward's root Holding (wards[k].root = the placed root Holding's id)
 function wardRootQ(w){const p=w&&pById(w.player);return p?(p.board.placed||[]).find(q=>String(q.id)===String(w.root))||null:null;}
+// …and the Holding on top of that Ward's chain
+function wardTopQ(w){const p=w&&pById(w.player),st=p&&settById(p,w.sid),f=st&&wardFill(p,st).find(x=>x.root===String(w.root));return f?f.chain[0]:wardRootQ(w);}
 function settHoldings(p,s){return (p.board.placed||[]).filter(q=>String(q.sid)===String(s.id)&&!q.fac);}
 // the badge line under a Settlement's name: Holdings count, a Monument star (☆ while it's being built), Holding gold (the card's GOLD)
 function settBadge(p,s){const H=settHoldings(p,s),mon=H.filter(q=>(R[q.name]||{}).monument),e=settEconC(p,s);
   return (H.length+" Hld")+(mon.length?" "+(mon.some(q=>!(q.bt>0))?"★":"☆")+(mon.length>1?mon.length:""):"")+(e?" · "+kfmt(e.gold).replace(/^\+/,"")+" gold":"");}
 
-// ---- map lenses: colour the hexes by Holding type (each Ward by its chain's root), by Settlement income, or by Monuments ----
+// ---- map lenses: colour the hexes by Domain (each Ward by the top Holding of its chain), by Settlement income, or by Monuments ----
 let LENS="";try{LENS=localStorage.getItem("renown_lens")||"";}catch(e){}
 const LENSES=[["","Off"],["holdings","Holdings"],["income","Income"],["monuments","Monuments"]];
 DO.lens=el=>{LENS=LENS===el.dataset.l?"":el.dataset.l;try{localStorage.setItem("renown_lens",LENS);}catch(e){}renderTable();};
 function lensBarHTML(){return '<span class="mf-lab">Show on the map</span>'+LENSES.slice(1).map(([k,l])=>'<button data-do="lens" data-nav="1" data-l="'+k+'"'+(LENS===k?' class="on"':'')+'>'+l+'</button>').join("");}   // the Atlas / Pixel map style sits in the ⋯ menu beside the visual style and shape (Dec 15 2026, designer)
-function lensLegendHTML(){if(LENS==="holdings")return Object.keys(HOLD_TYPE_COL).map(t=>'<span style="--gc:'+HOLD_TYPE_COL[t]+'"><i></i>'+esc(t)+'</span>').join("");
+function lensLegendHTML(){if(LENS==="holdings")return holdLegend();
   if(LENS==="income")return '<span style="--gc:#59c26a"><i></i>Holding gold (brighter = more)</span><span style="--gc:#d84a3a"><i></i>below 0</span>';
   if(LENS==="monuments")return '<span style="--gc:#ffb300"><i></i>Monument built</span><span style="--gc:#a77b1a"><i></i>being built</span>';return "";}
 function hexPoly(sv,k){return sv.querySelector('.mp-base polygon[data-cell="'+k+'"]');}
@@ -32,7 +34,7 @@ function lensApply(){const sv=document.querySelector("#rlMap svg.rmap");if(!sv)r
   const M=mapState(),out=[],fill=(k,c,op,lab)=>{const pl=hexPoly(sv,k);if(!pl)return;out.push('<polygon points="'+pl.getAttribute("points")+'" fill="'+c+'" fill-opacity="'+op+'" stroke="'+c+'" stroke-width="1.5"/>');
     if(lab){const [x,y,fs]=hexMid(pl);out.push('<text x="'+x.toFixed(1)+'" y="'+(y+fs*.35).toFixed(1)+'" text-anchor="middle" font-size="'+fs.toFixed(1)+'" font-weight="700" fill="#fff" stroke="#000" stroke-width="'+(fs*.18).toFixed(2)+'" paint-order="stroke">'+esc(lab)+'</text>');}};
   const setts=[];D.players.forEach(p=>(p.board.settlements||[]).forEach(s=>{const k=settHex(p,s);if(k)setts.push({p,s,k});}));
-  if(LENS==="holdings")Object.keys(M.wards||{}).forEach(k=>{const q=wardRootQ(M.wards[k]),r=(q&&R[q.name])||{};fill(k,HOLD_TYPE_COL[r.monument?"Monument":r.type]||"#8b95a3",.55);});
+  if(LENS==="holdings")Object.keys(M.wards||{}).forEach(k=>{const q=wardTopQ(M.wards[k]);if(q)fill(k,holdCol(q.name),.55);});
   if(LENS==="income"){const V=setts.map(x=>({...x,e:settEconC(x.p,x.s)})),mx=Math.max(1,...V.map(x=>x.e?Math.abs(x.e.gold):0));
     V.forEach(x=>{if(!x.e)return;const n=x.e.gold,c=n<0?"#d84a3a":"#59c26a",op=.25+.5*Math.min(1,Math.abs(n)/mx);
       wardsOf(x.p,x.s).forEach(w=>fill(w,c,op*.6));fill(x.k,c,op,kfmt(n));});}

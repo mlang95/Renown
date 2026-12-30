@@ -30,7 +30,7 @@ def _resolve_val(path):
             cur = cur.get(seg)
         else:
             try:
-                cur = cur[seg]
+                cur = cur[int(seg)] if isinstance(cur, (list, tuple)) else cur[seg]   # a list item by its number, as docx_tables.value reads it
             except Exception:
                 cur = None
         if cur is None:

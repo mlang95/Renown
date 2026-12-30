@@ -105,5 +105,5 @@ function renderChrome(){const rb=document.getElementById("roBadge");
     rb.hidden=!(sp||lk||lb);rb.innerHTML=sp?'read-only · '+esc((D.players[D.active]||{}).name||"")+' <button data-do="unspectate" data-nav="1" class="tb-mini">back to yours</button>':lk?'spectator · read-only':lb?'read-only · '+esc((D.players[D.active]||{}).name||""):'';}
   const pill=document.getElementById("phPill");if(pill){const ph=tPhase(),hc=canHost(),nx=tNext(ph);
     pill.innerHTML='<b>'+esc(phShort(ph))+'</b> <span class="note">T'+tTurn()+' · '+esc(curSeason())+'</span>'+
-      (hc?(ph==="rest"?'<button data-do="endturn">End turn</button>':'<button data-do="phase" data-ph="'+nx+'">'+esc(phShort(nx))+' ▸</button>'):'');}
+      (hc?(ph==="rest"?'<button data-do="endturn">'+endTurnLabel()+'</button>':'<button data-do="phase" data-ph="'+nx+'">'+esc(phShort(nx))+' ▸</button>'):'');}
   if(HPOP)hudPopFill();}

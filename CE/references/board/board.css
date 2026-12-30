@@ -357,6 +357,7 @@
   .insp .ist button{flex:none}
   .pform{display:flex;flex-direction:column;gap:4px;margin-top:2px}.pform .pfr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .pform select{max-width:100%}
+  .tb-row:has(>.pform){flex-wrap:wrap}.tb-row>.pform{flex:1 1 100%;min-width:0}   /* a picker inside a row takes the line under its title */
   /* Dec 14 2026: the Perform picker as cards (10_table.js pfForm) */
   .pform .pf-lbl{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-top:6px}
   .pform .pf-lbl .note{text-transform:none;letter-spacing:0}
@@ -1126,8 +1127,9 @@ body.mf-on[data-view="table"] .mf-zoom{display:flex;flex-direction:column;gap:2p
 .mf-zoom button{width:34px;height:30px;padding:0;font-size:16px;font-weight:700;background:color-mix(in srgb,var(--topbar) 88%,transparent);border:1px solid var(--line2)}
 .mf-zoom button[data-z="fit"]{font-size:11px;font-weight:600}
 .rl.mf .tb-map.zm{cursor:grab}.rl.mf .tb-map.zm.panning{cursor:grabbing;user-select:none}
-.rl.mf .tb-map.zm{scrollbar-width:thin}
+.rl.mf .tb-map.zm{overflow:clip;touch-action:pinch-zoom}   /* the map is placed by mapPut (15b_mapfirst.js), not scrolled */
 .rmap-open{pointer-events:none}
+.rr-a{opacity:0;transition:opacity .12s}.rr{transition:opacity .12s}.rr-lit .rr{opacity:.22}.rr-lit .rr.on{opacity:1}.rr-lit .rr-a.on{opacity:.3}   /* one player's Reach lit up */
 .rmap-cap{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);padding:5px 14px;background:color-mix(in srgb,var(--topbar) 90%,transparent);border:1px solid var(--line2);font-weight:600;white-space:nowrap;pointer-events:none}
 .tb-map.zm>svg.rmap{margin:auto;flex:none}   /* zoomed out below fit: the map sits centred in a margin */
 /* panel resize handles: edges and corners, like a window */

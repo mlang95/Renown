@@ -11,7 +11,9 @@ let WATCH=false;try{WATCH=sessionStorage.getItem(gkey("renown_watch"))==="1";}ca
 function welcomeOn(){try{return !!SYNC.ready;}catch(e){return false;}}
 async function welcomeOpen(){if(!welcomeOn())return;
   if(GAME_ID&&!WEL.game){WEL.game=await apiFetch("GET","/api/game");if(WEL.game&&WEL.game.name)document.title=WEL.game.name+" · Renown";}
-  welcomeLinks();if(myClaimP()||WATCH||HOTSEAT)return;WEL.view="seat";welcomeRender();}
+  welcomeLinks();if(myClaimP()||WATCH||HOTSEAT)return;
+  if(newGameOn()){WEL.wait=true;return;}   // the New game window is the first screen; the seats open once someone has started it
+  WEL.view="seat";welcomeRender();}
 function welcomeLinks(){const on=welcomeOn(),g=document.getElementById("gamesLink"),b=document.getElementById("profileBtn");
   if(g)g.hidden=!on;if(b){b.hidden=!on;b.textContent=myClaimP()?"Profile":"Seats";}}
 function welcomeClose(){WEL.view=null;const el=document.getElementById("welcome");if(el)el.remove();
@@ -38,7 +40,7 @@ function seatCard(p){const cl=claimOf(p),me=mine(p),c=cultureOf(p.board),mc=myCl
   const act=me?'<button class="wl-go" data-wl="profile" data-p="'+esc(p.id)+'">Profile</button><button data-wl="release" data-p="'+esc(p.id)+'">release</button>'
     :cl?(ADMIN?'<button data-wl="clear" data-p="'+esc(p.id)+'">clear claim</button>':'<span class="note">taken</span>')
     :escOn()&&escIsAi(p)?'<span class="note">AI</span>'
-    :mc?'<span class="note">open</span>':'<button class="wl-go" data-wl="take" data-p="'+esc(p.id)+'">Take seat</button>';
+    :mc?'<span class="note">'+(aiOn(p)?'AI':'open')+'</span>':(aiOn(p)?'<span class="note">AI</span> ':'')+'<button class="wl-go" data-wl="take" data-p="'+esc(p.id)+'">'+(aiOn(p)?'Take over':'Take seat')+'</button>';
   return '<div class="wl-seat'+(me?" mine":cl?" taken":"")+'" style="--pc:'+esc(p.color)+'">'+
     '<div class="wl-her">'+(heraldOf(p,52)||pTok(p,40))+'</div><div class="wl-sn">'+esc(p.name)+'</div>'+
     '<div class="note">'+(c?esc(c)+' · '+esc(CUL[c].arch||""):esc(CUL_SELF))+'</div>'+
@@ -89,8 +91,10 @@ function welcomeClick(e){if(e.target.id==="welcome"){if(WEL.view==="profile"||my
   if(k==="close")return welcomeClose();
   if(k==="seats"){WEL.view="seat";return welcomeRender();}
   if(k==="watch"){WATCH=true;try{sessionStorage.setItem(gkey("renown_watch"),"1");}catch(_){}return welcomeClose();}
-  if(k==="take"&&p&&!claimOf(p)&&!myClaimP()){p.board.claim={dev:DEV,ts:Date.now()};WATCH=false;
-    {const x=PT(p),m=seatMap(),n=tSeats();if(!(Number.isInteger(x.seat)&&m[x.seat]===p))for(let i=0;i<n;i++)if(!m[i]){x.seat=i;x.seatTs=tnow();break;}}   // and sit at the Tabletry{sessionStorage.removeItem(gkey("renown_watch"));}catch(_){}
+  if(k==="take"&&p&&!claimOf(p)&&!myClaimP()){p.board.claim={dev:DEV,ts:Date.now()};WATCH=false;if(!escOn())PT(p).ai=false;   // a person plays it now
+
+    {const x=PT(p),m=seatMap(),n=tSeats();if(!(Number.isInteger(x.seat)&&m[x.seat]===p))for(let i=0;i<n;i++)if(!m[i]){x.seat=i;x.seatTs=tnow();break;}}   // and sit at the Table
+    try{sessionStorage.removeItem(gkey("renown_watch"));}catch(_){}
     save();render();flash("you are "+p.name);return escOn()?welcomeClose():welcomeProfile(p);}
   if(k==="profile"&&p)return welcomeProfile(p);
   if((k==="release"&&p&&mine(p))||(k==="clear"&&p&&ADMIN)){if(!confirm((k==="release"?"Release ":"Clear the claim on ")+p.name+"?"))return;
@@ -105,4 +109,4 @@ function welcomeClick(e){if(e.target.id==="welcome"){if(WEL.view==="profile"||my
     else if(n!==was&&p.board.faction&&!heritagesFor(n).includes(p.board.faction))setFaction("");
     save();render();renderList();welcomeRender();}}
 document.getElementById("profileBtn").onclick=()=>{const me=myClaimP();if(me)welcomeProfile(me);else{WEL.view="seat";welcomeRender();}};
-setInterval(()=>{welcomeLinks();if(WEL.view==="seat")welcomeRender();},POLL_MS);
+setInterval(()=>{welcomeLinks();if(WEL.wait&&welcomeOn()&&!newGameOn()){WEL.wait=false;if(!WEL.view)welcomeOpen();}if(WEL.view==="seat")welcomeRender();},POLL_MS);

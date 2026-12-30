@@ -164,7 +164,7 @@ REG = {
     "march_war_act":       ("clause", "hiwf", r"Whenever an at-War player performs a March action, you may (?:immediately )?perform a Prowess action"),
     "beacon_move":         ("clause", "hiwf", r"Whenever a non-allied Army ends a (?:Move|Prowess) action (?:in|within) your (?:Reach|Province), you may immediately perform a (?:Move|Prowess) action"),
     # m[1] = the season it is limited to ("In Spring: …", Caravanery Dec 3 2026), none = every turn
-    "beacon_start_move":   ("clause", "hiwf", r"(?:In (Spring|Summer|Fall|Winter):\s*|(?:At the Start of the Empire Phase,|Each Empire Phase:)\s*)you may move one Army in your (?:Reach|Province) up to its Speed"),
+    "beacon_start_move":   ("clause", "hiwf", r"(?:In (Spring|Summer|Fall|Winter):\s*|(?:At the Start of the Empire Phase,|Each Empire Phase:)\s*)you may move one (?:of your Armies|Army) in your (?:Reach|Province) up to its Speed"),
     "start_empire_move":   ("clause", "hiwf", r"(?:At the Start of the Empire Phase,|Each Empire Phase:) you may perform a Move action"),
     "follow_move":         ("clause", "hiwf", r"Once per turn: an Army that performs a Prowess action may perform another"),   # Baggage Train (Nov 27 2026)
     "start_empire_spread": ("clause", "hiwf", r"(?:At the Start of the Empire Phase,|Each Empire Phase:) you may perform an Endorsed Spread Truth"),

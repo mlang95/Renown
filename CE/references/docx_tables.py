@@ -376,19 +376,24 @@ def gear_name(n):
     two = getattr(rd, "WEAPON_2H_PROFILES", {})
     return rd.display(two[n]) + " (2H)" if n in two else rd.display(n)
 
-def _named_gear(head, tbl, vals):
+def _gear_note(x):
+    """A weapon's own limits (data "note"), as a sentence. Dec 28 2026: the tables left them out, so no rulebook or wiki said them."""
+    s = str(x.get("note") or "").strip().rstrip(".")
+    return rd.display_text(s[:1].upper() + s[1:]) + "." if s else "\u2014"
+
+def _named_gear(head, tbl, vals, notes=False):
     """Short gear list (rd.TIER_GEAR): what unlocks each item last, its tier or the Holding that names it."""
     src = rd.gear_sources()
     rows = [[gear_name(n)] + vals(n, x)
-            + [", ".join(rd.display(h) for h in src.get(n, [])) or ("\u2014" if n in rd.WEAPON_2H_PROFILES else "Every Army")] for n, x in tbl.items() if n]
-    return _table(*_only_varying(head + ["Unlocked by"], rows, set(head) - {"Keywords"} | {"Unlocked by"}))
+            + [", ".join(rd.display(h) for h in src.get(n, [])) or ("\u2014" if n in rd.WEAPON_2H_PROFILES else "Every Army")] + ([_gear_note(x)] if notes else []) for n, x in tbl.items() if n]
+    return _table(*_only_varying(head + ["Unlocked by"] + (["Notes"] if notes else []), rows, set(head) - {"Keywords"} | {"Unlocked by"}))
 
 def weapons():
     if getattr(rd, "TIER_GEAR", False):
-        return _named_gear(["Weapon", "AP", "Initiative", "Keywords"], rd.WEAPONS, lambda n, x: [str(x["ap"]), f"{x['init']:+d}", ", ".join(rd.display_tags(x["tags"])) or "\u2014"])
-    rows = [[gear_name(n), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])), str(x["ap"]), f"{x['init']:+d}", ", ".join(getattr(rd, "display_tags", lambda t, ranged=False: list(t or []))(x["tags"], ranged=(n in rd.RANGED))) or "—"]
+        return _named_gear(["Weapon", "AP", "Initiative", "Keywords"], rd.WEAPONS, lambda n, x: [str(x["ap"]), f"{x['init']:+d}", ", ".join(rd.display_tags(x["tags"])) or "\u2014"], notes=True)
+    rows = [[gear_name(n), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])), str(x["ap"]), f"{x['init']:+d}", ", ".join(getattr(rd, "display_tags", lambda t, ranged=False: list(t or []))(x["tags"], ranged=(n in rd.RANGED))) or "—", _gear_note(x)]
            for n, x in rd.WEAPONS.items()]
-    return _table(["Weapon", "Tier", "AP", "Initiative", "Keywords"], rows)
+    return _table(["Weapon", "Tier", "AP", "Initiative", "Keywords", "Notes"], rows)
 
 def armor():
     if getattr(rd, "TIER_GEAR", False):
@@ -425,10 +430,10 @@ def ages():
 
 def ranged():
     if getattr(rd, "TIER_GEAR", False):
-        return _named_gear(["Ranged Weapon", "AP", "Initiative", "Keywords"], rd.RANGED, lambda n, x: [str(x["ap"]), f"{x['init']:+d}", ", ".join(rd.display_tags(x["tags"], ranged=True)) or "\u2014"])
-    rows = [[rd.display(n), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])), str(x["ap"]), f"{x['init']:+d}", ", ".join(getattr(rd, "display_tags", lambda t, ranged=False: list(t or []))(x["tags"], ranged=(n in rd.RANGED))) or "—"]
+        return _named_gear(["Ranged Weapon", "AP", "Initiative", "Keywords"], rd.RANGED, lambda n, x: [str(x["ap"]), f"{x['init']:+d}", ", ".join(rd.display_tags(x["tags"], ranged=True)) or "\u2014"], notes=True)
+    rows = [[rd.display(n), (getattr(rd,"ITEM_TIER_DISPLAY",{}).get(n) or rd.display_tier(x["tier"])), str(x["ap"]), f"{x['init']:+d}", ", ".join(getattr(rd, "display_tags", lambda t, ranged=False: list(t or []))(x["tags"], ranged=(n in rd.RANGED))) or "—", _gear_note(x)]
            for n, x in rd.RANGED.items()]
-    return _table(["Ranged Weapon", "Tier", "AP", "Initiative", "Keywords"], rows)
+    return _table(["Ranged Weapon", "Tier", "AP", "Initiative", "Keywords", "Notes"], rows)
 
 def shields():
     if getattr(rd, "TIER_GEAR", False):
@@ -735,6 +740,7 @@ def action_common_text(domain):
     c = action_common(domain); d = "" if domain == "Diplomacy" else f"{domain} "
     bits = ([f"**Cost** of every {d}action: {'none' if c['cost'] == 'None' else c['cost']}."] if "cost" in c and domain != "Diplomacy" else [])
     if c.get("endorsed", "None") != "None": bits.append(f"**Endorsed** effect of every {d}action: {c['endorsed'].rstrip('.')}.")
+    if getattr(rd, "ACTION_COMMON_NOTE", {}).get(domain): bits.append(rd.ACTION_COMMON_NOTE[domain])
     return " ".join(bits)
 
 def action_parts(name):

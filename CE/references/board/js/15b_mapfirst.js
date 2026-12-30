@@ -70,19 +70,26 @@ document.addEventListener("pointerdown",e=>{const p=e.target.closest&&e.target.c
   if(host.querySelector(".rl")&&!!host._mf!==mfOn())renderTable();else if(host._mf)mfPlace(host);document.body.classList.toggle("mf-on",mfOn());},150);});}
 
 // ---- a Settlement's Holdings, Ward by Ward: each chain from its root along the Holdings built onto it (the inspect card) ----
-const HOLD_TYPE_COL={"Raw Materials":"#a1887f","Husbandry":"#81c784","Logistics":"#7986cb","Construction":"#4dd0e1","Commerce":"#ffd54f","Civic":"#ce93d8",
-  "Devotion":"#90caf9","Secrecy":"#b0bec5","Arms":"#ef9a9a","Monument":"#ffb300"};
+// a Holding's color: the Domain of the highest Standing it needs (ties: the first listed), as in the Reference tree. The data's groups aren't shown (Dec 28 2026, designer)
+const HOLD_COL={"No Standing":"#7cb37f",Prowess:"#c0463d",Cunning:"#8d8d9c",Piety:"#d4b23a",Industry:"#4a7fc0","Any Domain":"#b58bd6"};
+function holdCat(n){const u=String((R[n]||{}).unlock_raw||"");let best="",bk=-1;
+  for(const m of u.matchAll(/(Rising|Established|Sovereign)\s+(Industry|Prowess|Cunning|Piety)/g)){const k=ST_ORDER.indexOf(m[1]);if(k>bk){bk=k;best=m[2];}}
+  return best||(/\d\s+(?:Rising|Established|Sovereign)/.test(u)?"Any Domain":"No Standing");}
+function holdCol(n){return HOLD_COL[holdCat(n)];}
+function holdTag(n){return [(R[n]||{}).monument?"Monument":"",NATURAL.has(n)?"Natural":""].filter(Boolean).join(" · ");}
+function holdNeed(n){const u=String((R[n]||{}).unlock_raw||"").trim();return /^[-\u2014]?$/.test(u)?"":u;}
+function holdCmp(a,b){const O=Object.keys(HOLD_COL),d=x=>window.dispName?dispName(x):x;return O.indexOf(holdCat(a))-O.indexOf(holdCat(b))||d(a).localeCompare(d(b));}
+function holdLegend(ds){return Object.keys(HOLD_COL).filter(d=>!ds||ds.includes(d)).map(d=>'<span style="--gc:'+HOLD_COL[d]+'"><i></i>'+d+'</span>').join("");}
 function settChains(p,s){const L=(p.board.placed||[]).filter(q=>String(q.sid)===String(s.id)&&!q.fac),names=new Set(L.map(q=>q.name));
   const kids=n=>L.filter(q=>q.rideOn===n),roots=L.filter(q=>!q.rideOn||!names.has(q.rideOn)),out=[];
   for(let i=0;i<roots.length&&i<60;i++){const ch=[];let cur=roots[i],g=0;while(cur&&g++<30){ch.push(cur);const k=kids(cur.name);cur=k[0];k.slice(1).forEach(x=>roots.push(x));}out.push(ch);}   // a branch (two Holdings built on one) is its own chain
   return out;}
-function holdChipHTML(q,pid){const r=R[q.name]||{},c=HOLD_TYPE_COL[r.monument?"Monument":r.type]||"#8b95a3";
-  return '<span class="hchip" role="button" tabindex="0" data-nav="1" data-hold="'+esc(pid+"|"+q.id)+'" style="--gc:'+c+'" title="'+esc((r.type||"")+(r.innate_raw?" · "+r.innate_raw:""))+'"><i></i>'+esc(q.name)+
+function holdChipHTML(q,pid){const r=R[q.name]||{};
+  return '<span class="hchip" role="button" tabindex="0" data-nav="1" data-hold="'+esc(pid+"|"+q.id)+'" style="--gc:'+holdCol(q.name)+'" title="'+esc([holdTag(q.name),holdNeed(q.name),r.innate_raw].filter(Boolean).join(" · "))+'"><i></i>'+esc(q.name)+(r.monument?' ◆':'')+
     (q.bt>0?' <span class="note">Build '+q.bt+'</span>':q.dmg>0?' <span class="neg">Damaged</span>':'')+'</span>';}
 function settChainsHTML(p,s){const C=settChains(p,s);if(!C.length)return '<div class="note">no Holdings</div>';
-  const types=[...new Set(C.flat().map(q=>(R[q.name]||{}).monument?"Monument":(R[q.name]||{}).type).filter(Boolean))];
   return C.map((ch,i)=>'<div class="hchain"><span class="note">'+(i+1)+'</span>'+ch.map(q=>holdChipHTML(q,p.id)).join('<span class="hsep">›</span>')+'</div>').join("")+
-    '<div class="hlegend">'+types.map(t=>'<span style="--gc:'+(HOLD_TYPE_COL[t]||"#8b95a3")+'"><i></i>'+esc(t)+'</span>').join("")+'</div>';}
+    '<div class="hlegend">'+holdLegend(C.flat().map(q=>holdCat(q.name)))+'</div>';}
 
 // ---- the header's resource strip as icons in map-first (the label moves to the hover; the hover text is unchanged) ----
 const HUD_ICON={
@@ -127,13 +134,13 @@ function eraNextTxt(key){const x=eraNext(key);return x?(x.d>0?"+":"")+x.d+" in "
 
 
 // ---- a Holding's card: click a Holding chip (or a name under Builds into) — what it is, what it does, its state ----
-function holdCardHTML(p,q,name,bodyOnly){const n=q?q.name:name,r=R[n];if(!r)return "";const c=HOLD_TYPE_COL[r.monument?"Monument":r.type]||"#8b95a3";
+function holdCardHTML(p,q,name,bodyOnly){const n=q?q.name:name,r=R[n];if(!r)return "";const c=holdCol(n);
   const lines=t=>String(t||"").split(/;\s*/).filter(Boolean).map(x=>'<div>'+kwify(x)+'</div>').join("");
   let earned=null;if(p&&q&&r.mastery_raw){try{earned=q.fac||withBoard(p.board,()=>!!computeEarned(new Set(Object.keys(PC))).earned[n]);}catch(e){}}
-  const st=q&&p?settById(p,q.sid):null,chip=x=>'<span class="hchip" role="button" tabindex="0" data-nav="1" data-holdn="'+esc(x)+'" style="--gc:'+(HOLD_TYPE_COL[(R[x]||{}).monument?"Monument":(R[x]||{}).type]||"#8b95a3")+'"><i></i>'+esc(x)+'</span>';
+  const st=q&&p?settById(p,q.sid):null,chip=x=>'<span class="hchip" role="button" tabindex="0" data-nav="1" data-holdn="'+esc(x)+'" style="--gc:'+holdCol(x)+'"><i></i>'+esc(x)+((R[x]||{}).monument?' ◆':'')+'</span>';
   const cost=[r.build_cost?(+r.build_cost).toLocaleString()+" gold":"",r.build_time?"Build Timer "+r.build_time:"",r.upkeep?"Upkeep "+(+r.upkeep).toLocaleString():""].filter(Boolean).join(" · ");
   const dm=q&&q.dmg>0?(q.dmgBy?(q.dmgBy.act||"")+(q.dmgBy.t?" (turn "+q.dmgBy.t+")":""):""):"";
-  return (bodyOnly?'':'<div class="hp-h" style="border-left:4px solid '+c+';padding-left:8px"><b>'+esc(n)+'</b> <span class="note">'+esc(r.monument?"Monument":r.type||"")+(r.natural?" · Natural":"")+'</span>'+
+  return (bodyOnly?'':'<div class="hp-h" style="border-left:4px solid '+c+';padding-left:8px"><b>'+esc(n)+'</b> <span class="note">'+holdTag(n)+'</span>'+
       '<button class="tb-mini" data-holdx="1" data-nav="1">✕</button></div>')+'<div class="hp-body hold-c">'+
     (q?(bodyOnly?'':'<div class="note">'+esc(p.name)+(st?' · '+esc(st.name||"")+'':'')+(q.rideOn?' · built on '+esc(q.rideOn):'')+'</div>')+
       (q.bt>0?'<div><b>Build Timer '+q.bt+'</b></div>':'')+(q.dmg>0?'<div class="neg"><b>Damaged</b>'+(dm?' · '+esc(dm):'')+'</div>':''):'')+
@@ -158,28 +165,46 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-hold],[dat
   const pop=document.getElementById("holdPop");if(pop&&!pop.hidden&&(!e.target.closest("#holdPop")||e.target.closest("[data-holdx]")))pop.hidden=true;},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const pop=document.getElementById("holdPop");if(pop&&!pop.hidden){pop.hidden=true;e.stopImmediatePropagation();}}});
 
-// ---- map zoom in map-first: the wheel zooms about the pointer, drag pans when zoomed in, − / fit / + on the map ----
-function mfZoomAt(dir,cx,cy){const box=document.getElementById("rlMap"),sv=box&&box.querySelector("svg.rmap");if(!sv)return;
-  const vb=sv.viewBox.baseVal,br=box.getBoundingClientRect(),sr=sv.getBoundingClientRect();
-  if(cx==null){cx=br.left+br.width/2;cy=br.top+br.height/2;}
-  const fitS=Math.min(br.width/vb.width,br.height/vb.height);
-  let s,ox,oy;if(MAPZ.fit){s=Math.min(sr.width/vb.width,sr.height/vb.height);ox=sr.left;oy=sr.top+(sr.height-vb.height*s)/2;}else{s=sr.width/vb.width;ox=sr.left;oy=sr.top;}
-  const mx=(cx-ox)/s,my=(cy-oy)/s,ns=dir==="fit"?0:s*(Math.abs(dir)<1?(dir>0?1+dir:1/(1-dir)):(dir>0?1.25:0.8));
-  const cross=(s<fitS*.98&&ns>fitS*1.02)||(s>fitS*1.02&&ns<fitS*.98);   // zooming past fit stops on it once; below fit the map shrinks inside a margin (Dec 15 2026)
-  if(dir==="fit"||Math.abs(ns/fitS-1)<=.02||cross)MAPZ.fit=true;else{MAPZ.fit=false;MAPZ.z=Math.max(Math.round(fitS*30)/100,Math.min(4,Math.round(ns*100)/100));}
-  try{localStorage.setItem(lkey("renown_mapz"),JSON.stringify({z:MAPZ.z,fit:MAPZ.fit}));}catch(e){}
-  render();
-  if(!MAPZ.fit){const b2=document.getElementById("rlMap"),s2=b2&&b2.querySelector("svg.rmap");if(!s2)return;const r2=s2.getBoundingClientRect();
-    b2.scrollLeft+=r2.left+mx*MAPZ.z-cx;b2.scrollTop+=r2.top+my*MAPZ.z-cy;}}
+// ---- map zoom in map-first: the wheel zooms about the pointer, − / fit / + on the map; the middle button drags the map from any zoom, the left
+// one when zoomed. Zoomed or moved, the map sits wherever it was put (MAPZ.cx, cy: the spot of the map at the middle of the view, 0 to 1), past
+// its own edges too, until "fit" (Dec 29 2026, designer: "such that the board isn't always centered") ----
+const MAP_KEEP=90;   // px of the map that stay in view however far it is dragged
+function mapPut(){const box=document.getElementById("rlMap"),sv=box&&box.querySelector("svg.rmap");if(!sv||sv.classList.contains("rmap-open"))return;
+  if(MAPZ.fit||!document.getElementById("viewTable")._mf){if(sv.style.position){sv.style.position=sv.style.left=sv.style.top="";}return;}
+  const w=box.clientWidth,h=box.clientHeight,W=+sv.getAttribute("width"),H=+sv.getAttribute("height"),lim=(c,v,M)=>{const r=Math.max(0,(v/2-Math.min(MAP_KEEP,M))/M);return Math.max(-r,Math.min(1+r,c));};
+  if(!Number.isFinite(MAPZ.cx)||!Number.isFinite(MAPZ.cy))MAPZ.cx=MAPZ.cy=.5;
+  if(w&&h){MAPZ.cx=lim(MAPZ.cx,w,W);MAPZ.cy=lim(MAPZ.cy,h,H);}
+  sv.style.position="absolute";sv.style.left="calc(50% - "+(MAPZ.cx*W).toFixed(1)+"px)";sv.style.top="calc(50% - "+(MAPZ.cy*H).toFixed(1)+"px)";}
+// where the map is on screen now: its scale, its top left corner, the view, and the scale "fit" gives
+function mapView(){const box=document.getElementById("rlMap"),sv=box&&box.querySelector("svg.rmap");if(!sv||sv.classList.contains("rmap-open"))return null;
+  const vb=sv.viewBox.baseVal,br=box.getBoundingClientRect(),sr=sv.getBoundingClientRect();let s,ox=sr.left,oy=sr.top;
+  if(MAPZ.fit){s=Math.min(sr.width/vb.width,sr.height/vb.height);oy=sr.top+(sr.height-vb.height*s)/2;}else s=sr.width/vb.width;
+  return {box,vb,br,s,ox,oy,mid:[br.left+br.width/2,br.top+br.height/2],fitS:Math.min(br.width/vb.width,br.height/vb.height)};}
+function mfZoomAt(dir,cx,cy){const v=mapView();if(!v)return;const {vb,s,fitS,mid}=v;if(cx==null)[cx,cy]=mid;
+  const mx=(cx-v.ox)/s,my=(cy-v.oy)/s,ns=dir==="fit"?0:s*(Math.abs(dir)<1?(dir>0?1+dir:1/(1-dir)):(dir>0?1.25:0.8));
+  const cross=!MAPZ.free&&((s<fitS*.98&&ns>fitS*1.02)||(s>fitS*1.02&&ns<fitS*.98));   // zooming past fit stops on it once; below fit the map shrinks inside a margin (Dec 15 2026). Not once it has been dragged
+  if(dir==="fit"||cross||!MAPZ.free&&Math.abs(ns/fitS-1)<=.02){MAPZ.fit=true;MAPZ.free=false;}
+  else{MAPZ.fit=false;MAPZ.z=Math.max(Math.round(fitS*30)/100,Math.min(4,Math.round(ns*100)/100));MAPZ.cx=(mx+(mid[0]-cx)/MAPZ.z)/vb.width;MAPZ.cy=(my+(mid[1]-cy)/MAPZ.z)/vb.height;}
+  render();mapzSave();}
 {let acc=0,t=0;document.addEventListener("wheel",e=>{if(!document.body.classList.contains("mf-on")||document.body.dataset.view!=="table")return;
   const box=e.target.closest&&e.target.closest("#rlMap");if(!box)return;e.preventDefault();acc+=e.deltaY;const now=Date.now();if(now-t<90&&Math.abs(acc)<100)return;
   t=now;const d=acc<0?0.15:-0.15;acc=0;mfZoomAt(d,e.clientX,e.clientY);},{passive:false});}
-{let P=null;document.addEventListener("pointerdown",e=>{if(e.button!==0||MAPZ.fit||!document.body.classList.contains("mf-on"))return;const box=e.target.closest&&e.target.closest("#rlMap");if(!box)return;
-    P={box,x:e.clientX,y:e.clientY,sl:box.scrollLeft,st:box.scrollTop,moved:false};});
-  document.addEventListener("pointermove",e=>{if(!P)return;const dx=e.clientX-P.x,dy=e.clientY-P.y;if(!P.moved&&Math.hypot(dx,dy)<5)return;
-    P.moved=true;P.box.classList.add("panning");P.box.scrollLeft=P.sl-dx;P.box.scrollTop=P.st-dy;});
-  document.addEventListener("pointerup",()=>{if(!P)return;const was=P.moved;P.box.classList.remove("panning");P=null;
-    if(was){const stop=ev=>{ev.stopPropagation();ev.preventDefault();};document.addEventListener("click",stop,{capture:true,once:true});setTimeout(()=>document.removeEventListener("click",stop,true),50);}});}
+{let P=null;const onMap=e=>document.body.classList.contains("mf-on")&&e.target.closest&&e.target.closest("#rlMap");
+  document.addEventListener("pointerdown",e=>{if(P||(e.button!==1&&(e.button!==0||MAPZ.fit)))return;const box=onMap(e);if(!box||!mapView())return;
+    P={box,b:e.button,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};if(P.b===1)try{box.setPointerCapture(e.pointerId);}catch(_){}});
+  document.addEventListener("mousedown",e=>{if(e.button===1&&onMap(e))e.preventDefault();});   // no browser auto-scroll under the middle button
+  document.addEventListener("pointermove",e=>{if(!P||e.pointerId!==P.id)return;const dx=e.clientX-P.x,dy=e.clientY-P.y;
+    if(!P.moved){if(Math.hypot(dx,dy)<(P.b===1?3:5))return;const v=mapView();if(!v){P=null;return;}
+      const cx=(v.mid[0]-v.ox)/v.s/v.vb.width,cy=(v.mid[1]-v.oy)/v.s/v.vb.height;P.moved=true;MAPZ.free=true;MAPZ.cx=cx;MAPZ.cy=cy;
+      if(MAPZ.fit){MAPZ.fit=false;MAPZ.z=v.s;render();}   // from "fit": the same size, now free to move
+      P.cx=cx;P.cy=cy;P.W=v.vb.width*v.s;P.H=v.vb.height*v.s;P.box.classList.add("panning");}
+    MAPZ.cx=P.cx-dx/P.W;MAPZ.cy=P.cy-dy/P.H;mapPut();});
+  const end=e=>{if(!P||e.pointerId!==P.id)return;const was=P.moved,b=P.b;P.box.classList.remove("panning");P=null;if(!was)return;mapzSave();
+    if(b===0){const stop=ev=>{ev.stopPropagation();ev.preventDefault();};document.addEventListener("click",stop,{capture:true,once:true});setTimeout(()=>document.removeEventListener("click",stop,true),50);}};
+  document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end);}
+// a Territory named elsewhere: with the map zoomed or moved, bring it to the middle of the view
+function mapShowCell(k){const v=!MAPZ.fit&&document.getElementById("viewTable")._mf&&mapView(),el=v&&v.box.querySelector('[data-cell="'+k+'"]');if(!el)return false;const r=el.getBoundingClientRect();
+  MAPZ.cx=(r.left+r.width/2-v.ox)/v.s/v.vb.width;MAPZ.cy=(r.top+r.height/2-v.oy)/v.s/v.vb.height;mapPut();mapzSave();return true;}
 DO.mfzoom=el=>mfZoomAt(el.dataset.z==="fit"?"fit":+el.dataset.z);
 
 // ---- the Settlement / Army / Bandit camp card (map inspect) moves like the panels: drag it by any part that isn't a control; the spot is kept ----

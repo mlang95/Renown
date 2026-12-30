@@ -479,7 +479,7 @@ function renderTurnStrip(){const el=document.getElementById("turnStrip");if(!el)
     '<span class="ts-i"><span class="note">Host</span> <b>'+(hp?esc(hp.name):'—')+'</b>'+(hp&&!TB().hostSet?' <span class="note">(default)</span>':'')+(unseated?'':firstHostBtn())+'</span>'+
     (pre?'':'<span class="ts-i ts-ph"><b>'+esc(T_PHL[ph])+'</b>'+(hc?'<button data-ts="ph" title="'+esc(T_PHL[nx])+'">▸</button>':'')+'</span>')+
     (steps.length?(()=>{const cs=phaseStepIdx();return '<span class="ts-steps">'+steps.map((s,k)=>'<span class="ts-step'+(k===cs?' on':cs>k?' done':'')+'" data-tip="'+esc(s[1])+'"><i>'+(k+1)+'</i>'+esc(cap(s[0]))+'</span>').join('')+'</span>';})():'')+
-    ((ADMIN||hc)?'<span class="ts-endg">'+(ADMIN?'<b style="color:var(--order)">♛ DUKE</b>':'')+(hc&&!pre&&ph==="rest"?'<button class="ts-end" data-ts="end">End turn</button>':'')+'</span>':'');}   // End turn: the Rest Phase only (the phase card has it too)
+    ((ADMIN||hc)?'<span class="ts-endg">'+(ADMIN?'<b style="color:var(--order)">♛ DUKE</b>':'')+(hc&&!pre&&ph==="rest"?'<button class="ts-end" data-ts="end">'+endTurnLabel()+'</button>':'')+'</span>':'');}   // End turn: the Rest Phase only (the phase card has it too)
 document.addEventListener("click",e=>{const b=e.target.closest("#turnStrip [data-ts]");if(!b)return;const k=b.dataset.ts;
   if(k==="sea-"||k==="sea+"){const ys=RC.AGE_YEAR_SEASON,was=curSeason();stepSeason(k==="sea+"?1:-1);
     if(ys&&k==="sea+"&&curSeason()===ys)D.yearsGone=(+D.yearsGone||0)+1;
@@ -492,7 +492,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("#turnStrip [data
     if(t.ready[mc.id])delete t.ready[mc.id];else t.ready[mc.id]=true;save();render();}
   else if(k==="host-on"){const t=TB();t.host=String(meP().id);t.hostSet=true;save();render();flash(meP().name+" takes the Host token");}
   else if(k==="host-off"){const t=TB();delete t.host;t.hostSet=false;save();render();flash("Host token is free");}
-  else if(k==="end"){if(tPhase()!=="rest"&&!confirm("End the turn now? (current phase: "+T_PHL[tPhase()]+")"))return;tEndTurn();}});
+  else if(k==="end"){if(tPhase()!=="rest"&&!confirm("End the turn now? (current phase: "+T_PHL[tPhase()]+")"))return;DO.endturn();}});
 // one End turn: with the Table's "every board" toggle on, the Treasury button defers to it
 function syncBoardEndBtn(){const b=document.getElementById("endturn");if(!b)return;const on=boardEndOn();
   b.disabled=on;b.style.display=on?"none":"";b.title="";}

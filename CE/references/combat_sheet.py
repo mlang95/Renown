@@ -47,12 +47,22 @@ def keywords():
     return [f"**{k}** {plain_ref(re.sub(r' See [A-Z][^.]*[.]$', '', v))}" for k, v in sorted(L.items(), key=lambda x: x[0].lower())]
 
 
+def limits(hd, rows):
+    """A weapon's own limits go under its table: as a column they are mostly dashes and push the page past its size (Dec 30 2026)."""
+    if hd[-1] != "Notes": return hd, rows, []
+    by = {}
+    for r in rows:
+        if r[-1].strip() not in ("", "\u2014"): by.setdefault(r[-1], []).append(r[0].strip("*"))
+    return hd[:-1], [r[:-1] for r in rows], [lines([f"**{', '.join(n)}:** {t}" for t, n in by.items()])] if by else []
+
+
 def back(c):
     top = head(c, "Gear, terrain and keywords")
     bold = lambda R: [[f"**{r[0].strip('*')}**"] + r[1:] for r in R]
     hw, rw = rows_of("weapons"); hr, rr = rows_of("ranged"); hs, rs = rows_of("shields"); ha, ra = rows_of("armor"); ht, rt = rows_of("terrain")
+    hw, rw, nw = limits(hw, rw); hr, rr, nr = limits(hr, rr)
     rs = [r for r in rs if r[0].strip("*") != "None"]; i = len(ht) - 1                    # terrain: what it does in a Battle
-    wl = [H1("Melee weapons"), table(hw, bold(rw))]; wr = [H1("Ranged weapons"), table(hr, bold(rr)), H1("Shields"), table(hs, bold(rs)), H1("Armor"), table(ha, bold(ra))]
+    wl = [H1("Melee weapons"), table(hw, bold(rw)), *nw]; wr = [H1("Ranged weapons"), table(hr, bold(rr)), *nr, H1("Shields"), table(hs, bold(rs)), H1("Armor"), table(ha, bold(ra))]
     ter = [H1("Terrain in a Battle"), table(["Terrain", "Effect"], [[f"**{r[0]}**", r[i] if r[i] not in ("", "\u2014") else r[1]] for r in rt if r[i] not in ("", "\u2014") or "Strained" in r[1]])]   # the Barrens strain a Force on the way in: said here too
     # the keywords in three columns of about equal length
     KW = keywords(); size_ = lambda x: len(x) + 26; tot = sum(map(size_, KW)); cols, acc = [[]], 0
