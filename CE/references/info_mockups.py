@@ -16,7 +16,7 @@ SP = SPR.PALETTES["scene"]
 import re
 _DATA = open(os.path.join(HERE, "..", ce_paths.DATA_FILE), encoding="utf8").read()
 STREAK = int(re.search(r"^EDICT_STREAK_TURNS\s*=\s*(\d+)", _DATA, re.M).group(1))   # Wealth / Living Saints / Imperium / Duress
-IMP_PCT = int(re.search(r"^IMPERIUM_PCT\s*=\s*(\d+)", _DATA, re.M).group(1))
+IMP_PCT = 50   # the rule these mock-ups drew (until Dec 30 2026)
 
 # the board's pixel theme (read from the live board, Dec 14 2026)
 THEME = {"--barbg": "#2c3548", "--battle": "#9aa6c0", "--bg": "#0e1220", "--build": "#8aa0ff", "--chip": "#161c28",

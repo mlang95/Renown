@@ -189,8 +189,8 @@ function empEconomy(b){const sn=seasonNet(b),net=Math.round(sn.net||0),g0=b.trea
   if(b.autoNet){const sea=curSeason(),part=[["Season income",Math.round(sn.base||0)],[sea+" (Season)",Math.round(sn.seasonal||0)],["Winter tax",Math.round(sn.tax||0)],["Trade",Math.round(sn.trade||0)],["Decline",-Math.round((sn.decline||0)-(sn.declineSupply||0))],["Decline Supply",-Math.round(sn.declineSupply||0)],["Supply",-Math.round(sn.supply||0)],["Upkeep",-Math.round(sn.upkeep||0)]];   // Dec 17 2026: Supply / Upkeep / Decline Supply named apart
     part[0][1]+=net-part.reduce((t,x)=>t+x[1],0);part.forEach(([k,v])=>tGold(b,v,k));}   // Winter tax, income, trade, upkeep (if auto-apply is on)
   return {sn,net,g0};}
-// Extort step, after every Extort effect: check the Treasury for the Wealth Edict and Uncontested Territories for the Imperium Edict
-function empEdicts(b){edictTick(b,"Wealth");edictTick(b,"Imperium");}
+// Extort step, after every Extort effect: check the Treasury for the Wealth Edict
+function empEdicts(b){edictTick(b,"Wealth");}
 function empPO(b,done){const m=boardMetrics(b),p0=b.po||0,fd=m.po||0,pm=poModTotal(b);let dpo=fd+pm;
   epRows(b).filter(r=>r.auto&&r.n>0).forEach(r=>done.push(r.k+": "+r.side[0].toUpperCase()+r.side.slice(1)+" +"+r.n+(r.desc?" ("+r.desc+")":"")));
   // each Doubt source (each Holding, each modifier) is one instance; it draws on the same per-turn first-Doubt slots as Doubt from actions (gainDoubt)
@@ -462,7 +462,7 @@ async function push(){
           else{SYNC.base[k]=parts[k];SYNC.ver[k]=res.json.version;}
         }else if(res.status===409){                       // someone wrote first: merge, retry
           const srv=res.json.data===null?undefined:res.json.data;
-          const merged=merge3(SYNC.base[k],del?undefined:parts[k],srv);
+          const merged=mergePart(k,SYNC.base[k],del?undefined:parts[k],srv);
           if(merged&&srv&&k.startsWith("board:")&&srv.claim&&!jeq(srv.claim,(SYNC.base[k]||{}).claim))merged.claim=clone(srv.claim);   // first claim wins
           SYNC.base[k]=srv;SYNC.ver[k]=res.json.version;
           if(srv===undefined){delete SYNC.base[k];delete SYNC.ver[k];}
@@ -485,7 +485,7 @@ async function poll(){
   const j=res.json,cur=splitD();let touched=false;
   Object.keys(j.parts).forEach(k=>{const srv=j.parts[k];
     if(SYNC.ver[k]===srv.version)return;
-    const m=merge3(SYNC.base[k],cur[k],srv.data);
+    const m=mergePart(k,SYNC.base[k],cur[k],srv.data);
     SYNC.base[k]=clone(srv.data);SYNC.ver[k]=srv.version;
     if(!jeq(m,cur[k])){cur[k]=m;touched=true;}});
   Object.keys(SYNC.base).forEach(k=>{if(!j.keys.includes(k)){          // removed remotely
@@ -735,7 +735,7 @@ function wonderRace(done,log){Object.keys(WON).forEach(n=>{
     const m=n+": build lost — "+(lead.length>1?lead.map(q=>q.name).join(", ")+" began first":lead[0].name+" built it first");sw(done[p.id],"built "+n,m);if(!done[p.id].includes(m))done[p.id].push(m);log.push(p.name+" · "+m);});
   if(lead.length===1&&lead[0].board.wstart)delete lead[0].board.wstart[n];});}
 function scopeBlock(n,sid){const sc=scopeOf(n);
-  if(sc==="Realm"){const h=realmHolder(n);if(h)return n+": "+h.name+" has it (Realm — one per game)";}
+  if(sc==="Realm"){const h=realmHolder(n);if(h&&!clashFree(n))return n+": "+h.name+" has it (Realm — one per game)";}
   if(sc==="Settlement")return sid!=null&&!hamletRepeat(n,sid)&&occupants(sid).some(o=>o.name===n)?n+": already in this Settlement (one per Settlement)":"";
   if(R[n]&&onBoard(n))return n+" already on board (one per "+(sc==="Realm"?"game":"player")+")";
   return "";}

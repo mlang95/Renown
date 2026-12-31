@@ -231,7 +231,7 @@ const LK_NAV='summary,.pcaret,.caret,.stitle,[data-nav],#export,#tabs .tab,#sear
 const LK_EDIT='button,input,select,textarea,[draggable="true"]';
 // shared Table state: Duke only (Renown moves by Edicts and End turn; Season by End turn); Bandit controls: Host (or Duke)
 const LK_DUKE='[data-ts="sea-"],[data-ts="sea+"],[data-ts="rn-"],[data-ts="rn+"],#rnMinus,#rnPlus,#rnVal,.sdbtn,#applyStart';
-const LK_MAPSETUP='#mGen,#mCodeGo,#mImp,#mFile,#mClear,#mPreset,#mSeedN,#mPl,#mW,#mH,#mCode';   // Host during setup, Duke always
+const LK_MAPSETUP='#mGen,#mCodeGo,#mImp,#mFile,#mClear,#mPreset,#mSeedN,#mPl,#mW,#mH,#mShape,#mCode';   // Host during setup, Duke always
 const LK_HOST='.bcn,.bct,.bcx,.bcr,.bcv,.bcm,#bGrow,#bSpawn,.bAuto';
 function lockTarget(el){if(!lockOn())return null;
   if(el.closest(LK_DUKE))return "duke";
@@ -359,12 +359,14 @@ DO.handstart=()=>{if(D.started)return;if(!seated().length)D.players.forEach((p,i
   D.started=true;if(!mapState().grid)mapState().auto=-1;setupAutoMap();SETUP_STEP=null;save();render();};
 // Setup opens on a map (Dec 24 2026), drawn again when players join or leave until the Host draws one or a piece is placed
 function setupAutoMap(){const M=D.map||{};if(!M.auto||!MG||!setupOn()||!canHost()||Object.keys(M.cells||{}).length)return;
-  const n=Math.max(2,Math.min(7,atTable().length));if(M.auto===n)return;const z=BOARD_SIZE[n]||BOARD_SIZE[6];
-  if(generateMap(MP.Default?"Default":Object.keys(MP)[0],Math.floor(Math.random()*100000),n,z[0],z[1])){M.auto=n;save();}}
+  const n=Math.max(2,Math.min(7,atTable().length));if(M.auto===n)return;const z=boardFor(n);
+  if(generateMap(MP.Default?"Default":Object.keys(MP)[0],Math.floor(Math.random()*100000),n,z.w,z.h,z.shape)){M.auto=n;save();}}
+const shapeName=x=>x[0].toUpperCase()+x.slice(1)+": a corner each";
 // Setup, Select Map: the Host draws it here, for the players at the table
-DO.sumap=()=>{const s=document.getElementById("suMap");if(!s||!canHost()||!setupOn())return;const M=mapState(),n=Math.max(2,Math.min(7,atTable().length)),z=BOARD_SIZE[n]||BOARD_SIZE[6];
+DO.sumap=()=>{const s=document.getElementById("suMap");if(!s||!canHost()||!setupOn())return;const M=mapState(),n=Math.max(2,Math.min(7,atTable().length)),sh=document.getElementById("suShape"),z=boardFor(n,sh?!!sh.value:null);
   if(Object.keys(M.cells||{}).length&&!confirm("Draw a new map? The pieces placed on this one are removed."))return;
-  if(!generateMap(s.value,Math.floor(Math.random()*100000),n,z[0],z[1]))return;
+  if(sh)M.shaped=!!sh.value;
+  if(!generateMap(s.value,Math.floor(Math.random()*100000),n,z.w,z.h,z.shape))return;
   Object.assign(M,{cells:{},outlaw:{},camps:{},markers:[]});delete M.auto;save();render();};
 // Setup, Determine Host: who is Host first
 DO.suhost=el=>{if(!el.value)return;TB().host=el.value;TB().hostSet=true;save();render();};
@@ -376,8 +378,8 @@ function renderSetup(){const el=document.getElementById("setupPanel");if(!el)ret
   const dep=P.map(p=>{const st=mapSetts().filter(x=>String(x.cell.player)===String(p.id));
     return {p,town:st.some(x=>x.cell.type==="Town"),ham:!HO||st.some(x=>x.cell.type==="Hamlet"),oc:outlawOf(p).filter(o=>!isWild(o)).length,fl:charterFlags(p).length};});
   const rows=[
-    ["Select Map",!!g,(g?esc(g.preset)+' · seed '+g.seed+' · '+g.width+'\u00d7'+g.height:canHost()?'':'the Host picks the map')+
-      (canHost()&&MG?'<div class="tb-row"><select id="suMap" aria-label="Map">'+Object.keys(MP).map(m=>'<option value="'+esc(m)+'"'+(m===(g?g.preset:"Default")?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select><button data-do="sumap">'+(g?'Draw another':'Draw the map')+'</button></div>':'')],
+    ["Select Map",!!g,(g?esc(g.preset)+' · seed '+g.seed+' · '+gridSize(g):canHost()?'':'the Host picks the map')+
+      (canHost()&&MG?'<div class="tb-row"><select id="suMap" aria-label="Map">'+Object.keys(MP).map(m=>'<option value="'+esc(m)+'"'+(m===(g?g.preset:"Default")?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select>'+(q=>q.shape?'<select id="suShape" aria-label="Map shape"><option value="">Rectangle</option><option value="1"'+(g&&!M.auto?g.shape?' selected':'':shapesOn()?' selected':'')+'>'+shapeName(q.shape)+'</option></select>':'')(boardFor(Math.max(2,Math.min(7,P.length)),true))+'<button data-do="sumap">'+(g?'Draw another':'Draw the map')+'</button></div>':'')],
     ["Select Age",!!a&&(!rise||rise.every(x=>x.d)),(canHost()?'<select data-ts-age aria-label="Age"><option value="">\u2014 choose \u2014</option>'+AGE_L.map(x=>'<option value="'+esc(x.name)+'"'+(x.name===D.age?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>':a?esc(a.name):'the Host picks the Age')+
       (a?' Year '+curYear()+(a.rising?' · everyone starts Rising in '+esc(a.rising):''):'')+(rise?'<br>'+(meP()&&canAct(meP())?'You start Rising in <select data-ts-rise aria-label="Rising"><option value="">\u2014 choose \u2014</option>'+
         DOMAINS.map(d=>'<option value="'+d+'"'+(d===meP().board.ageRising?' selected':'')+'>'+d+'</option>').join('')+'</select><br>':'')+rise.map(x=>dot(x.p)+esc(x.p.name)+' '+esc(x.d||"\u2014")).join(' · '):'')],

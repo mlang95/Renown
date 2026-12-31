@@ -37,7 +37,7 @@ function atlasBase(V,g,M,cols,rows,R,dx,dy,W,H,frost){
   const pick=(L,k)=>L[hStr(seed+"|"+k)%L.length],u=(id,x,y,s)=>'<use href="#at-'+id+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+(s*SC).toFixed(3)+')"/>';
   let sea='',glow='',ink='',fill='',patch='',grid='',hits='',snow='';const marks=[],v=(x,y)=>' cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'"';
   for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){
-    const k=c+","+r,cx=R+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0),h=V.hex[k],P=atlHex(cx,cy,R);
+    const k=c+","+r,cx=R+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0),h=V.hex[k],P=atlHex(cx,cy,R);if(!h&&g&&g.shape)continue;   // outside a shaped map
     grid+='<polygon points="'+P+'"/>';
     hits+='<polygon data-cell="'+k+'" points="'+P+'" fill="#000" fill-opacity="0" style="cursor:pointer"><title>'+k+(h?" · "+(RULE_NAME[h.t]||h.t)+(h.hill?" (Hill)":"")+(h.res&&resShown()?" · "+h.res:"")+(h.reg!=null?" · region "+h.reg:""):"")+'</title></polygon>';
     if(!h)continue;

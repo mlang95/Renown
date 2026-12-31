@@ -597,10 +597,10 @@ function fxFull(n){return String((R[n]&&R[n].innate_raw)||(INFRA[n]&&INFRA[n].ef
 function fxShort(n,max){const t=fxFull(n);max=max||44;return t.length>max?t.slice(0,max-1).replace(/[\s;,]+\S*$/,"")+"…":t;}
 function buildOpts(o){return withBoard(o.board,()=>{const ctx=legalCtx(),L=[],gs=gameStarted(),PS=planSteps(S),sn=id=>{const s=S.settlements.find(x=>x.id===id);return s?(s.name||s.tier):"no free Ward";};
   NAMES.forEach(n=>{const r=R[n]||{};
-    const pl=PS.get(n),pr=pl?pl.rank:1e3,src=pl?"▸ ambition: "+pl.goal:r.root?(rawRes(n)?"Raw Material":"Root"):"";   // a plan step names its goal (where it goes shows in the Settlement choice)
+    const pl=PS.get(n),pr=pl?pl.rank:1e3,amb=pl?pl.goal:"",src=r.root?(rawRes(n)?"Raw Material":"Root"):"";   // a plan step carries its goal (amb: pfChip outlines it and names the goal)
     const lab=x=>[n,fxShort(n),src,x].filter(Boolean).join(" · ");
-    if(!pLegal(n,null,ctx)){const miss=pReqMiss(n,null,ctx);if(miss)L.push({v:"b:"+n,root:!!r.root,pr,dis:true,label:lab("requires "+miss)});return;}
-    const sd=smartSid(n,ctx),ct=costTag(o,"Build","b:"+n);L.push({v:"b:"+n,root:!!r.root,pr,dis:(gs&&sd==null)||ct.poor,label:lab([ct.txt,sd==null?"no free Ward":""].filter(Boolean).join(" · "))});});
+    if(!pLegal(n,null,ctx)){const miss=pReqMiss(n,null,ctx);if(miss)L.push({v:"b:"+n,root:!!r.root,pr,amb,dis:true,label:lab("requires "+miss)});return;}
+    const sd=smartSid(n,ctx),ct=costTag(o,"Build","b:"+n);L.push({v:"b:"+n,root:!!r.root,pr,amb,dis:(gs&&sd==null)||ct.poor,label:lab([ct.txt,sd==null?"no free Ward":""].filter(Boolean).join(" · "))});});
   L.sort((a,b)=>a.dis-b.dis||a.pr-b.pr||a.root-b.root);
   L.push({v:"hand",label:"place it by hand"});return L;});}
 // Build target choices for one Holding (sub "b:<name>"): every built Settlement; the auto-placement target first and preselected
@@ -621,9 +621,9 @@ function runBuild(c){const b=c.o.board;if(c.sub==="hand"){c.pend("no Holding pla
 // Endorsed "Build Timer -X" (Dec 19 2026, designer): the Build Timer this action just set, X lower; at 0 it completes now
 function endorsedBT(c,act,ref){if(c.out!=="Endorsed"||!ref)return;const A=(DATA.actions||{})[act]||{},m=/Build Timer\s*[-\u2212](\d+)/i.exec(String(A.endorsed||((EOUT.Industry||{}).endorsed)||""));if(!m)return;
   const r=cutBuildTimer(ref,+m[1]);if(r)c.log(c.o.name+" (Endorsed): "+r);}
-function improveOpts(o){return withBoard(o.board,()=>{const L=[],PS=planSteps(S),pl=n=>{const p=PS.get(n);return p?{pr:p.rank,tag:" · ▸ ambition: "+p.goal}:{pr:1e3,tag:""};};
-  Object.keys(INFRA).filter(n=>iAvail("infra",n)).forEach(n=>{const p=pl(n),ct=costTag(o,"Improve","i:"+n);L.push({v:"i:"+n,pr:p.pr,dis:ct.poor,label:n+" · "+fxShort(n)+" · "+INFRA[n].tier+" · "+ct.txt+(INFRA[n].upkeep?" · Upkeep "+(+INFRA[n].upkeep*infraMult(S)).toLocaleString():"")+" · Build Timer "+infraBuildTime(n)+p.tag});});
-  {const wb=wonderBuilding(S);Object.keys(WON).filter(n=>iAvail("wonder",n)).forEach(n=>{const p=pl(n),ct=costTag(o,"Improve","w:"+n);L.push({v:"w:"+n,wb,pr:p.pr,dis:ct.poor||undefined,label:n+" · "+fxShort(n)+" · Wonder · "+ct.txt+" · Build Timer "+infraBuildTime(n)+p.tag+(wb?" · ⚑ "+wb+" still building":"")});});}
+function improveOpts(o){return withBoard(o.board,()=>{const L=[],PS=planSteps(S),pl=n=>{const p=PS.get(n);return p?{pr:p.rank,amb:p.goal}:{pr:1e3,amb:""};};
+  Object.keys(INFRA).filter(n=>iAvail("infra",n)).forEach(n=>{const p=pl(n),ct=costTag(o,"Improve","i:"+n);L.push({v:"i:"+n,pr:p.pr,amb:p.amb,dis:ct.poor,label:n+" · "+fxShort(n)+" · "+INFRA[n].tier+" · "+ct.txt+(INFRA[n].upkeep?" · Upkeep "+(+INFRA[n].upkeep*infraMult(S)).toLocaleString():"")+" · Build Timer "+infraBuildTime(n)});});
+  {const wb=wonderBuilding(S);Object.keys(WON).filter(n=>iAvail("wonder",n)).forEach(n=>{const p=pl(n),ct=costTag(o,"Improve","w:"+n);L.push({v:"w:"+n,wb,pr:p.pr,amb:p.amb,dis:ct.poor||undefined,label:n+" · "+fxShort(n)+" · Wonder · "+ct.txt+" · Build Timer "+infraBuildTime(n)+(wb?" · ⚑ "+wb+" still building":"")});});}
   L.sort((a,b)=>a.pr-b.pr);   // plan steps first, by goal priority
   L.push({v:"hand",label:"by hand"});return L;});}
 // Expand: a Settlement up one tier (Village → Town → City → Metropolis), Era and Standing limits shown as flags
@@ -771,9 +771,10 @@ let PFM=null;const PFM_LIVE={};   // the form the map picks for: the last one to
 function pfOptName(v){const m=/^(?:b|i|w|x|h|n|r):(.+)$/.exec(String(v||""));return m?m[1]:"";}
 function pfOptCol(v){const n=pfOptName(v);return R[n]?holdCol(n):"";}
 function pfWhy(label){const p=String(label||"").split(/ · | — /);return p.length>1?p[p.length-1]:"unavailable";}
-function pfChip(id,k,x,on,dis,col){const p=String(x.label||x.v).split(" · "),nm=p[0],rest=p.slice(1).join(" · ");
-  return '<button class="pf-chip'+(on?' on':'')+'" data-do="pf" data-pf="'+esc(id)+'|'+k+'" value="'+esc(x.v)+'"'+(dis?' disabled':'')+' title="'+esc(x.label||x.v)+'">'+
-    (col?'<i style="background:'+col+'"></i>':'')+'<span><b>'+esc(nm)+'</b>'+(rest&&!dis?'<small>'+esc(rest.length>70?rest.slice(0,69)+"…":rest)+'</small>':'')+'</span></button>';}
+// x.amb (Dec 30 2026, designer) = the Ambition this choice leads to: outlined as in the Reference trees, the goal on a line of its own
+function pfChip(id,k,x,on,dis,col){const p=String(x.label||x.v).split(" · "),nm=p[0],rest=p.slice(1).join(" · "),own=x.amb&&x.amb===pfOptName(x.v),am=x.amb?"▸ ambition"+(own?"":": "+x.amb):"";
+  return '<button class="pf-chip'+(on?' on':'')+(am?own?' plan-t':' plan-s':'')+'" data-do="pf" data-pf="'+esc(id)+'|'+k+'" value="'+esc(x.v)+'"'+(dis?' disabled':'')+' title="'+esc((x.label||x.v)+(am?" · "+am:""))+'">'+
+    (col?'<i style="background:'+col+'"></i>':'')+'<span><b>'+esc(nm)+'</b>'+(rest&&!dis?'<small>'+esc(rest.length>70?rest.slice(0,69)+"…":rest)+'</small>':'')+(am&&!dis?'<small class="pf-amb">'+esc(am)+'</small>':'')+'</span></button>';}
 // the Holding a new one would ride on in that Settlement (the board's own efficient pairing), "" = a Ward of its own
 function pfBuildHost(o,n,sid){if(sid==null||sid==="faction")return "";return withBoard(o.board,()=>{const occ=occupants(sid),ex=exemptionsOf(occ.concat([{id:1e9,name:n}]));return ex.hostOf[1e9]||"";});}
 function pfTimerOf(o,a,sub){const s=String(sub||""),n=s.slice(2);return withBoard(o.board,()=>{
@@ -829,7 +830,7 @@ function pfForm(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[i
         if(d.notOpen)h+='<div class="pf-not">'+Object.keys(G).map(w=>'<div class="why">'+esc(w)+'</div><div class="pf-chips">'+G[w].map(x=>pfChip(id,"sub",x,false,true,pfOptCol(x.v))).join("")+'</div>').join("")+'</div>';}}
     if(pls&&pls.length)h+='<div class="pf-lbl">Where'+(PFM_LIVE[id]?' <span class="note">— or click a lit hex on the map</span>':'')+'</div><div class="pf-chips">'+pls.map(x=>pfChip(id,"place",x,x.v===d.place,x.dis,"")).join("")+'</div>';
     {const sv=String(d.sub||""),m=/^(?:b|i|w):(.+)$/.exec(sv),fx=m?fxFull(m[1]):"";if(fx)h+='<div class="pf-fx"><b>'+esc(m[1])+'</b> '+kwify(fx)+'</div>';}   // the chosen option's full effect
-    if(!W&&!M){let cw=null;try{cw=contestWait(tSim(),E,d.action,d.sub);}catch(e){}if(cw)h+='<div class="note neg">⚑ '+esc(contestMsg(cw))+'</div>';}
+    if(!W&&!M){const q=clashAhead(E,d.action,d.sub);if(q)h+='<div class="note neg">⚑ '+esc(q.name)+' has it</div>';}
     const okGo=T&&T.legal&&(!L||T.ok)&&(!subs||subs.some(x=>x.v===d.sub&&!x.dis))&&(!pls||!pls.length||pls.some(x=>x.v===d.place&&!x.dis)||!gameStarted());
     // the result strip: what Perform does, the gold it costs, its Build Timer, the vote arithmetic
     h+='<div class="pf-res"><div>'+pfSummary(E,d,T)+'</div>';
@@ -843,7 +844,7 @@ function pfForm(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[i
         (!ev.ok&&!L?' · <span class="neg">if chosen, only other '+esc(E.dom)+' actions against this target remain</span>':'')+'</div>';}
     {const rd=actRiders(o,d.action,T&&T.ev.tgt);if(rd.length)h+='<div class="note">'+rd.map(esc).join(' · ')+'</div>';}
     h+='<div class="pf-go"><button class="pf-perform" data-do="'+(W?'whisperDeclare':M?'standingPerform':'perf')+'" data-env="'+esc(id)+'" data-who="'+o.id+'"'+(okGo?'':' disabled')+'>'+(W?'Declare action &amp; target':M?'Resolve effect':'Perform')+'</button>'+
-      (W||M||L?'':'<button data-do="perfskip" data-env="'+esc(id)+'" data-who="'+o.id+'" title="perform no action">Skip</button>')+'</div></div>';
+      (W||L?'':'<button data-do="'+(M?'empskip':'perfskip')+'" data-env="'+esc(id)+'" data-who="'+o.id+'" title="perform no action">Skip</button>')+'</div></div>';
     h+='<details><summary class="note">'+esc(d.action||"")+' — rules</summary>'+actInfoHTML(o,d.action||acts[0],T&&T.ev.tgt)+'</details>';}
   return h+'</div>';}
 // ---- pending Industry flags: cleared when the build shows up on the board, or by hand ----
@@ -1016,13 +1017,13 @@ function realmActsHTML(qp){const ph=tPhase(),T=tTurn(),t=(ph==="empire"||ph==="c
 // Spring has no Council Phase (SEASONS.Spring): the phase after the Empire Phase is the Envoy Phase
 const phShort=ph=>{const n=T_PHL[ph]||ph;return (window.dispName?dispName(n):n).replace(" Phase","");};
 // people whose Passed or Endorsed action still waits for its Perform (Dec 28 2026: the Host's bar said "nothing left to do", and moving on lost the action)
-function perfOwed(R){if(!R||!gameStarted()||!(tPhase()==="envoy"||tPhase()==="council")||!TB().phaseTs)return [];const out=[];
+function perfOwed(R){if(tPhase()==="empire"&&!setupOn())return empOwed();if(!R||!gameStarted()||!(tPhase()==="envoy"||tPhase()==="council")||!TB().phaseTs)return [];const out=[];
   withSlots(R.envoys||[]).forEach(E=>{const p=E.owner;if(!p||aiOn(p)||E.dom==="Diplomacy"||!(E.out==="Passed"||E.out==="Endorsed")||!resolveOpen(R,E)||(tCur(p).applied||{})[E.id]||envNoLegal(E))return;if(!out.some(q=>sameP(q,p)))out.push(p);});
   return out;}
 function tNext(ph){const i=T_PH.indexOf(ph);let nx=T_PH[(i+1)%T_PH.length];if(nx==="council"&&(councilOff()||(tTurn()===1&&!/council/i.test(DATA.startPhase||""))))nx="envoy";if(nx==="envoy"&&courtOff())nx="rest";return nx;}   // Turn 1 has no Season Phase (STARTING_TURN_PHASE_OPENER)
 // nobody has an Edict to issue this turn (ERAS personal_envoys 0): the turn has no Court Phase
 function courtOff(){return !springDiplo()&&D.players.length>0&&!D.players.some(p=>personalEnvoys(p)>0);}
-function tSetPhase(ph){if(ph==="council"&&councilOff())ph="envoy";const t=TB(),old=tPhase();inflGenerate(ph);if(ph!==old||!t.phaseTs){let snap;try{snap=JSON.parse(JSON.stringify(D));if(snap.tbl)delete snap.tbl.phaseStart;}catch(e){snap=null;}t.phaseStart=snap?{phase:ph,turn:tTurn(),data:snap}:null;}
+function tSetPhase(ph){if(ph==="council"&&councilOff())ph="envoy";const t=TB(),old=tPhase();if(ph!==old)courtKeep();inflGenerate(ph);if(ph!==old)clashFin(old);if(ph!==old||!t.phaseTs){let snap;try{snap=JSON.parse(JSON.stringify(D));if(snap.tbl)delete snap.tbl.phaseStart;}catch(e){snap=null;}t.phaseStart=snap?{phase:ph,turn:tTurn(),data:snap}:null;}
   if(typeof PLACE_OPEN!=="undefined"){mtool="Select";PLACE_OPEN=false;}   // a new phase disarms the map's Place tool (no stray placements)
   if(old==="empire"&&ph!=="empire")equipLock();
   t.phase=ph;t.begun=true;t.phaseTs=(ph==="council"||ph==="envoy")?tnow():0;t.skip={};t.extraTime={};t.deadlines={};t.moreUsed={};if(ph==="rest"){restOpen();grantDP();}if(ph==="empire"&&gameStarted()&&!setupOn())armStartStandings();
@@ -1055,14 +1056,14 @@ function atTable(){const s=seated();return s.length?s:D.players;}   // an empty 
 function lastTurnDone(){const n=+RC.GAME_TURN_LIMIT||0;return n>0&&tTurn()>=n;}
 function endTurnLabel(){return TB().over===tTurn()?"Play on":lastTurnDone()&&!TB().playOn?"End game":"End turn";}
 function gameEnds(){const t=TB();if(t.over===tTurn()){save();render();return;}
-  const old=t.edictNews&&t.edictNews.turn===tTurn()?t.edictNews.list:[];checkEdicts();t.edictNews.list=old.concat(t.edictNews.list);   // a capital taken this turn: Overlord
+  const old=t.edictNews&&t.edictNews.turn===tTurn()?t.edictNews.list:[];edictEnd();checkEdicts();t.edictNews.list=old.concat(t.edictNews.list);   // a capital taken this turn: Overlord
   t.over=tTurn();t.hist=t.hist||{};t.hist[tTurn()]=Object.assign(t.hist[tTurn()]||{},{sum:summaryLines(tTurn())});save();render();}
 // the final count (RULES > How to Win): own Renown, +1 in the largest Alliance, -1 with War Weariness; a Vassal can't win; ties share the victory
 function gameOverHTML(){const t=TB();if(!t.over||t.over!==tTurn())return "";const L=sideScores(),can=x=>x.pids.some(id=>!(RC.VASSAL_SHARES_WIN===false&&isVassal(id))),top=Math.max(...L.filter(can).map(x=>x.edicts));
   return dockCard("The game ends — final Renown",L.map(x=>{const w=can(x)&&x.edicts===top;return x.pids.map(id=>{const p=pById(id),v=RC.VASSAL_SHARES_WIN===false&&isVassal(id),n=renownNote(p),s=v?edictTotal(p):x.edicts;
     return '<div class="tb-row">'+tName(p)+'<span style="flex:1" class="note">'+esc(n)+'</span>'+(w&&!v?'<b class="pos">wins</b> ':'')+'<b>'+s+'</b></div>';}).join("");}).join(""),"now");}
 function dpOwed(){return atTable().filter(p=>(p.board.dp||0)>0);}
-function tEndTurn(){{restOpen();const g=grantDP(),ow=dpOwed();   // RULES › Rest Phase: Recover and Sally Forth (restOpen) before the Domain Point (Dec 5 2026; End turn from another phase granted it first)
+function tEndTurn(){courtKeep();{restOpen();const g=grantDP(),ow=dpOwed();   // RULES › Rest Phase: Recover and Sally Forth (restOpen) before the Domain Point (Dec 5 2026; End turn from another phase granted it first)
     if(ow.length&&!(ADMIN&&confirm("Domain Points unspent ("+ow.map(p=>p.name).join(", ")+"). End the turn anyway?"))){
       flash("Spend Domain Points first: "+ow.map(p=>p.name+" "+p.board.dp).join(", "));if(g||tPhase()!=="rest")TB().phase="rest";save();render();return;}}
   const t=TB(),ord=tOrder();
@@ -1078,7 +1079,7 @@ function tEndTurn(){{restOpen();const g=grantDP(),ow=dpOwed();   // RULES › Re
   if(RC.AGE_YEAR_SEASON&&curSeason()===RC.AGE_YEAR_SEASON)D.yearsGone=(+D.yearsGone||0)+1;   // AGE_YEAR_SEASON: the Year advances
   if(ord.length>1){t.host=String(ord[1].id);t.hostSet=true;}   // Rest Phase 4: the Host token passes clockwise (every turn, Spring included)
   {const R0=tSim();D.players.forEach(p=>{if(fxOf(p,"carry").length)PT(p).carry={turn:tTurn()+1,n:Math.max(0,(R0.pool[p.id]||inflPool(p))-(R0.spent[p.id]||0))};});}
-  const ended=tTurn();{const sm=summaryLines(ended);t.hist=t.hist||{};t.hist[ended]=Object.assign(t.hist[ended]||{},{sum:sm});}t.turn=ended+1;t.phase="empire";t.phaseTs=0;t.skip={};t.councilTie=null;   // next turn begins: its Empire Phase
+  const ended=tTurn();{const sm=summaryLines(ended);t.hist=t.hist||{};t.hist[ended]=Object.assign(t.hist[ended]||{},{sum:sm});}D.players.forEach(p=>{delete PT(p).clash;delete PT(p).empSkip;});t.turn=ended+1;t.phase="empire";t.phaseTs=0;t.skip={};t.councilTie=null;   // next turn begins: its Empire Phase
   if(boardEndOn()){const E=empirePhase(rec);
     t.hist=t.hist||{};t.hist[ended]={turn:ended,season:endedSeason,next:curSeason(),renown:[r0,D.renown],rows:E.rows,realm:(t.restLog||[]).concat(E.log),sum:(t.hist[ended]||{}).sum||[]};
     Object.keys(t.hist).map(Number).sort((a,b)=>b-a).slice(6).forEach(k=>delete t.hist[k]);}
@@ -1145,7 +1146,7 @@ function summaryLines(T){const L=[],H=TB().hist||{},h=H[T-1],B=BST();
   const by={};(B.slog||[]).filter(x=>x.t===T).forEach(x=>{const k=x.pid||"-";(by[k]=by[k]||[]).push(x.m);});
   Object.keys(by).forEach(k=>L.push({k:"Bandits",t:(k==="-"?"Bandits":pname(k)+"'s Outlaw Country")+": "+by[k].join(" · ")}));
   D.players.forEach(p=>{const c=PT(p).cur;if(!c||c.turn!==T)return;Object.keys(c.applied||{}).forEach(id=>{const a=c.applied[id];
-      L.push({k:"Envoy",t:p.name+" · "+(a.dom||id.split(":")[2]||"Council")+" · "+a.out+(a.act?" · "+a.act+(a.sub?" ("+a.sub+")":""):"")+((a.fx||[]).length?" — "+a.fx.join("; "):"")});});
+      L.push({k:"Envoy",t:p.name+" · "+(a.dom||id.split(":")[2]||"Council")+" · "+a.out+(a.act?" · "+a.act+(a.sub?" ("+a.sub+")":""):"")+courtTxt(T,id)+((a.fx||[]).length?" — "+a.fx.join("; "):"")});});
     (c.notes||[]).forEach(x=>L.push({k:"Notice",t:p.name+" · "+x}));});
   if(T===tTurn()){let R=null;try{R=tSim();}catch(e){R=null;}   // envoys resolved this turn but not applied (auto-resolve off / another client's envoy)
     ((R&&R.log)||[]).forEach(l=>{if(l.kind!=="envoy")return;const E=l.E,p=E.owner,c=p&&PT(p).cur;if(!p||(c&&c.turn===T&&(c.applied||{})[E.id]))return;

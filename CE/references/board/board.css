@@ -689,6 +689,7 @@
   .tn.mon{background:color-mix(in srgb,var(--sel) 45%,var(--panel));border-width:2px;border-left-width:5px}
   .tn.have{box-shadow:0 0 0 2px var(--income)}
   .tn.plan-t{outline:2px solid var(--order);outline-offset:2px}.tn.plan-s{outline:1.5px dashed var(--order);outline-offset:2px}
+  .pf-chip.plan-t{outline:2px solid var(--order);outline-offset:1px}.pf-chip.plan-s{outline:2px dashed var(--order);outline-offset:1px}.pf-chip small.pf-amb{color:var(--order);font-weight:600}
   .plang{border:1px solid var(--line2);border-left:4px solid var(--order);border-radius:var(--radius-sm);padding:6px 8px;margin:6px 0;background:var(--panel)}
   .plang.taken{border-left-color:var(--upkeep);opacity:.75}
   .planh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.planh .shb:first-of-type{margin-left:auto}
@@ -1100,7 +1101,8 @@ body.mf-on[data-view="table"] .hc .hi{display:inline-flex;color:var(--hcol)}
 .hsep{color:var(--dim)}
 .hlegend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--dim);margin-top:2px}.hlegend span{display:inline-flex;align-items:center;gap:4px}
 .rl.mf #rlDock{display:flex;flex-direction:column;gap:8px}.rl.mf #rlDock>.dock.now{order:-1}
-.mfp.hot #rlMove{display:none}
+.mfp.hot #rlMove .ym-bare,.mfp.hot #rlMove .ym-msg,.mfp.hot #rlMove [data-do="moveJump"]{display:none}.mfp.hot #rlMove .ym .tb-row>button{flex:1}
+#rlMove [data-do="phase"],#rlMove [data-do="endturn"]{border-color:var(--income);color:var(--income);font-weight:700;min-height:34px}
 #mfPlayers:not(.full) .rt-st .note{display:none}#mfPlayers:not(.full) .rt-era{display:none}
 /* the turn ribbon + resources over the map (map-first); the step the table is on */
 .mf-ribbon{position:fixed;left:10px;top:calc(var(--tbh,0px) + 8px);max-width:calc(100vw - 420px);z-index:29;display:flex;flex-direction:column;gap:2px;
@@ -1148,9 +1150,23 @@ body.mf-on[data-view="table"] .mf-zoom{display:flex;flex-direction:column;gap:2p
 #mfPhase{right:10px;top:calc(var(--tbh,0px) + 8px);width:280px;max-height:calc(42vh - var(--tbh,0px))}
 #mfPlayers{right:10px;top:calc(42vh + 16px);bottom:auto;width:280px;max-height:17vh}
 #mfLog{right:10px;bottom:10px;width:610px;max-height:calc(33vh - 10px)}
+/* Dec 31 2026 (designer): Your move is a column down the right side, the map fits beside it (--mvw: 15b_mapfirst.js); Players bottom left */
+#mfMove{right:0;top:var(--tbh,0px);width:clamp(360px,24vw,470px);height:calc(100vh - var(--tbh,0px));max-height:none;border-radius:0;border-width:0 0 0 1px}
+#mfMove .mfbody{font-size:15px;gap:10px;padding:10px 12px}
+#mfMove #rlDock .tb-row{flex-wrap:wrap}#mfMove #rlDock .tb-row>span[style*="flex:1"]{min-width:45%}
+#mfPhase{right:calc(var(--mvw,0px) + 10px)}
+#mfPlayers{right:auto;left:10px;top:auto;bottom:160px;width:400px;max-height:30vh}
+#mfPlayers.full{right:auto}
+body.insp-on:not(.mf-compact) #mfPlayers:not(.full){visibility:hidden}
+#mfLog{right:calc(var(--mvw,0px) + 10px);width:min(610px,calc(100vw - var(--mvw,0px) - 20px))}
+.rl.mf .rl-felt{right:var(--mvw,0px)}
+/* who Supported and Opposed an Edict, and what changed it */
+.cv-b{margin:1px 0 3px 17px;font-size:.92em}.cv-r{display:flex;flex-wrap:wrap;gap:1px 10px;align-items:baseline}.cv-l{min-width:72px;font-weight:600}.cv{white-space:nowrap}
+.cv-n{color:var(--envoy)}.cv-sum{white-space:nowrap}
+.court>summary{cursor:pointer}.rl.mf #rlDock>.dock.news{order:-1}
 /* the ribbon: a little room between the turn line and the stats */
 .mf-ribbon .hud{margin-top:5px;padding-top:6px}
-.mf-ribbon{max-width:calc(100vw - 660px)}   /* clear of Your move + the right-hand column in the default layout */
+.mf-ribbon{max-width:calc(100vw - var(--mvw,0px) - 30px)}   /* clear of Your move */
 /* the ribbon moves like a window: a grip down its left edge; solid so the map doesn't show through */
 .mf-ribbon{padding-left:20px;background:var(--topbar)}
 .mf-rgrip{position:absolute;left:0;top:0;bottom:0;width:14px;cursor:grab;border-right:1px solid var(--line);
@@ -1167,7 +1183,7 @@ body.mf-on[data-view="table"] .mf-zoom{display:flex;flex-direction:column;gap:2p
 /* ---- Dec 13 2026 upgrades (15c_upgrades.js) ---- */
 /* lenses: a button row on the map, bottom left beside the zoom buttons; a legend under it while one is on */
 .mf-lens{display:none}
-body.mf-on[data-view="table"] .mf-lens{display:flex;flex-wrap:wrap;gap:4px;position:fixed;left:54px;bottom:52px;z-index:20;max-width:calc(100vw - 760px)}
+body.mf-on[data-view="table"] .mf-lens{display:flex;flex-wrap:wrap;gap:4px;position:fixed;left:54px;bottom:52px;z-index:20;max-width:calc(100vw - var(--mvw,0px) - 380px)}
 .mf-lens button{height:30px;padding:0 10px;font-size:12px;background:color-mix(in srgb,var(--topbar) 88%,transparent);border:1px solid var(--line2)}
 .mf-lens button.on{background:var(--envoy);border-color:var(--envoy);color:#0f1115;font-weight:700}
 .mf-lens .mf-lleg{flex-basis:100%;background:color-mix(in srgb,var(--topbar) 90%,transparent);border:1px solid var(--line2);border-radius:var(--radius-sm,4px);padding:4px 8px}
@@ -1177,19 +1193,19 @@ body.mf-on[data-view="table"] .mf-lens{display:flex;flex-wrap:wrap;gap:4px;posit
 .maphover{position:fixed;z-index:70;max-width:300px;pointer-events:none;background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius);padding:7px 10px;
   font-size:12.5px;line-height:1.4;box-shadow:0 8px 22px #000a}.maphover b{font-size:13.5px}.maphover .note{margin-top:2px}
 .mfchip.on{border-color:var(--income);color:var(--income)}
-/* Compact layout (laptops): Your move at the right edge, Players under it, Phase beside it */
-body.mf-compact #mfMove{right:10px;width:340px;max-height:calc(58vh - var(--tbh,0px))}
-body.mf-compact #mfPlayers{right:10px;top:auto;bottom:10px;width:340px;max-height:32vh}
-body.mf-compact #mfPhase{right:360px;width:270px}
-body.mf-compact #mfLog{right:360px;bottom:10px;width:440px;max-height:40vh}
-body.mf-compact .mf-ribbon{max-width:min(560px,calc(100vw - 380px))}
-body.mf-compact .mf-lens{max-width:calc(100vw - 420px)}
+/* Compact layout (laptops): a narrower Your move, Players minimised */
+body.mf-compact #mfMove{width:360px}
+body.mf-compact #mfMove .mfbody{font-size:14px}
+body.mf-compact #mfPlayers{left:auto;right:calc(var(--mvw,0px) + 10px);bottom:10px;width:340px}
+body.mf-compact #mfPhase{width:270px}
+body.mf-compact #mfLog{width:440px;max-height:40vh}
+body.mf-compact .mf-lens{max-width:calc(100vw - var(--mvw,0px) - 80px)}
 /* the Army card's stat icons (Dec 13 2026) */
 .insp .ig .k.ki{display:flex;justify-content:center;margin-bottom:1px}.insp .ig .k.ki svg{width:20px;height:20px}
 
 /* Dec 13 2026: the Diplomacy table panel (map-first), bottom centre; hidden when the Diplomacy module is off */
-#mfDiplo{right:630px;bottom:10px;width:460px;max-height:40vh}
-body.mf-compact #mfDiplo{right:810px;bottom:90px;width:420px;max-height:40vh}
+#mfDiplo{right:calc(var(--mvw,0px) + 10px);bottom:10px;width:460px;max-height:40vh}
+body.mf-compact #mfDiplo{right:calc(var(--mvw,0px) + 10px);bottom:90px;width:420px;max-height:40vh}
 body.mf-nodiplo #mfDiplo{display:none}
 #mfDiplo #viewDash .tot{margin-top:0!important}
 #mfDiplo #viewDash h3{display:none}
@@ -1204,7 +1220,7 @@ body.mf-nodiplo #mfDiplo{display:none}
 .rel-cs{display:inline-flex;gap:3px;margin-left:4px;vertical-align:1px}
 .rel-c{font:600 10px var(--mono);padding:0 4px;border:1px solid currentColor;white-space:nowrap;line-height:1.5}
 .rel-c.war{color:var(--upkeep)}.rel-c.tru{color:var(--order)}.rel-c.tra{color:var(--craft)}.rel-c.all{color:var(--income)}.rel-c.vas{color:var(--influence)}
-.mf-ribbon{max-width:min(640px,calc(100vw - 660px))}   /* room for the money row on one line (Dec 14 2026) */
+.mf-ribbon{max-width:min(640px,var(--strip,640px),calc(100vw - var(--mvw,0px) - 30px))}   /* the money row on one line (Dec 14 2026), if the room left of the map allows (--strip) */
 body.mf-on[data-view="table"] .mf-ribbon .hmoney .hc{padding:2px 7px 2px 6px}
 /* Edicts in progress on the map (Dec 14 2026): Duress fire, Living Saints glow, Wealth coin glints */
 @keyframes efxfa{0%,49%{opacity:1}50%,100%{opacity:0}} @keyframes efxfb{0%,49%{opacity:0}50%,100%{opacity:1}}
@@ -1214,17 +1230,14 @@ body.mf-on[data-view="table"] .mf-ribbon .hmoney .hc{padding:2px 7px 2px 6px}
 @keyframes efxry{0%,100%{opacity:.25}50%{opacity:.9}} .efx-rays{animation:efxry 2.4s ease-in-out infinite}
 @keyframes efxgn{0%,70%,100%{opacity:0}80%{opacity:1}} .efx-glint{animation:efxgn 2.2s linear infinite}
 @media (prefers-reduced-motion:reduce){.efx-fire .fb,.efx-smoke,.efx-glow,.efx-rays,.efx-glint{animation:none}.efx-fire .fa{animation:none;opacity:1}}
-/* Phase panel: Imperium tug of war + Realm Timer chips (Dec 14 2026) */
+/* Phase panel: the Reach race + Realm Timer chips (Dec 14 / Dec 30 2026); the Renown pop-up's list */
 .imp-box{margin-top:8px;border:1px solid var(--line2);padding:6px 8px;background:var(--panel2)}
 .imp-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.imp-tug{position:relative;display:flex;height:20px;background:var(--barbg);margin:7px 0 5px;border:1px solid var(--line2)}
-.imp-s{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border-right:2px solid var(--bg);flex:0 0 auto}
-.imp-s b{font:700 11px var(--mono);color:#fff;text-shadow:0 1px 0 #000}
-.imp-s.imp-open{background:repeating-linear-gradient(45deg,#3b4660 0 4px,#2c3548 4px 8px);flex:1 1 auto;border-right:0}
-.imp-line{position:absolute;top:-5px;bottom:-5px;width:2px;background:#fff;box-shadow:0 0 0 1px #000}
-.imp-leg{display:flex;flex-direction:column;gap:2px;font-size:12px}.imp-leg span{display:flex;align-items:center;gap:6px}
-.imp-leg i{display:inline-block;width:10px;height:10px;flex:0 0 auto}.imp-leg i.imp-open{background:repeating-linear-gradient(45deg,#56638a 0 2px,#2c3548 2px 4px)}
-.imp-pips u{display:inline-block;width:8px;height:8px;border:1px solid var(--order);margin-left:2px;text-decoration:none}.imp-pips u.on{background:var(--order)}
+.rr-r{display:flex;align-items:center;gap:8px;font-size:12px;margin-top:4px}.rr-n{flex:0 0 38%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rr-r b{flex:0 0 2.4em;text-align:right}
+.rr-b{flex:1 1 auto;height:10px;background:var(--barbg);border:1px solid var(--line2)}.rr-b i{display:block;height:100%}
+.hudpop .rn-h{margin-top:8px;color:var(--order);font-weight:600;border-bottom:1px solid var(--line2);padding-bottom:2px}.hudpop .rn-got{margin-top:5px;color:var(--dim)}
+.hudpop .rn-v{text-align:right}.hudpop .rn-x{color:var(--upkeep);font-size:12px;padding:0 0 2px 10px}.hudpop .rn-x.dim{color:var(--dim)}
+.rn-pips u{display:inline-block;width:8px;height:8px;border:1px solid var(--order);margin-left:2px;text-decoration:none}.rn-pips u.on{background:var(--order)}
 .tm-cs{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:12px}.tm-c{display:inline-flex;align-items:center;gap:4px}.tm-c svg{width:18px;height:18px}
 .efx-lit{mix-blend-mode:screen;opacity:.7}
 /* ---- Battle pane, pared down (Dec 15 2026): one bar, ⋯ menu, folded Log / Siege calculator ---- */

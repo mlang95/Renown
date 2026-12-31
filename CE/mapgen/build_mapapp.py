@@ -8,6 +8,8 @@ Three inputs are baked into one self-contained page:
     gen.js            the generator, JS port
     region_presets.py -> presets.js               (generated, never hand-edited)
     hexstyle.py       -> glyphs + climate palettes (/*__STYLE__*/)
+    references/       -> the Atlas map style: its drawings (atlas_art.py) and the board's own
+                         painter (board/js/61_atlas.js), so both draw one map alike (/*__ATLAS__*/)
     renown_data.py    -> the terrain effects table (generated)
 
 Run it from the folder holding the mapgen files. renown_data is imported from
@@ -40,6 +42,7 @@ def rules_of(data_dir):
             "town_wards": rd.SETTLEMENTS["Town"]["wards"] + getattr(rd, "CAPITAL_EXTRA_WARDS", 0),   # NEW_ECON (Dec 23 2026): the capital's extra Wards, no Hamlet
             "hamlet_wards": rd.SETTLEMENTS.get("Hamlet", {}).get("wards", 0),
             "board_sizes": rd.BOARD_SIZES,
+            "board_shapes": getattr(rd, "BOARD_SHAPES", {}),   # Dec 31 2026: players -> (outline, columns, rows)
             "materials": materials_of(rd)}
 
 
@@ -205,6 +208,27 @@ def sprite_props():
     return None
 
 
+def atlas_js():
+    """The Atlas map style (Dec 31 2026, designer: an option on the wiki too) as a JS value {fill, base}, or null.
+    base() is atlasBase itself, cut out of the settlement board's 61_atlas.js; the drawings come from atlas_art.py."""
+    import re
+    refs = os.path.join(HERE, "..", "references")
+    js = os.path.join(refs, "board", "js", "61_atlas.js")
+    if not (os.path.isfile(js) and os.path.isfile(os.path.join(refs, "atlas_art.py"))):
+        print("  (references/atlas_art.py or board/js/61_atlas.js not found - map app has no Atlas style)")
+        return "null"
+    src = open(js, encoding="utf-8").read()
+    hexf = re.search(r"^function atlHex\(.*$", src, re.M)
+    base = re.search(r"^function atlasBase\(.*?^  return \{defs:A\.defs,base\};\}", src, re.M | re.S)
+    if not (hexf and base):
+        raise SystemExit("build_mapapp: atlHex / atlasBase not found in 61_atlas.js - update atlas_js()")
+    sys.path.append(os.path.abspath(refs))
+    import atlas_art
+    art = json.dumps({"defs": atlas_art.defs(), "fill": atlas_art.FILL}, separators=(",", ":"))
+    return ("(() => { const DATA = {atlas: " + art + "}, resShown = () => false;\n"
+            + hexf.group(0) + "\n" + base.group(0) + "\nreturn {fill: DATA.atlas.fill, base: atlasBase}; })()")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=None,
@@ -227,12 +251,13 @@ def main():
     import hexstyle
     style = json.dumps(hexstyle.export(), separators=(",", ":"))
     spr = json.dumps(sprite_props(), separators=(",", ":"))
-    for token in ("/*__GEN__*/", "/*__PRESETS__*/", "/*__TERRAIN__*/", "/*__STYLE__*/", "/*__SPRITES__*/"):
+    for token in ("/*__GEN__*/", "/*__PRESETS__*/", "/*__TERRAIN__*/", "/*__STYLE__*/", "/*__SPRITES__*/", "/*__ATLAS__*/"):
         if token not in shell:
             raise SystemExit(f"app_shell.html is missing {token}")
     html = (shell.replace("/*__TERRAIN__*/", json.dumps(ref, separators=(",", ":")))
                  .replace("/*__STYLE__*/", style)
                  .replace("/*__SPRITES__*/", spr)
+                 .replace("/*__ATLAS__*/", atlas_js())
                  .replace("/*__GEN__*/", gen)
                  .replace("/*__PRESETS__*/", pjs))
     open(a.out, "w", encoding="utf-8").write(html)

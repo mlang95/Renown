@@ -1089,9 +1089,7 @@ function aiSlotTurn(p,R){const c=tCurW(p),me=q=>q&&sameP(q,p);
   return false;}
 
 // ---- Setup: an AI seat does its own Setup steps (Rising, faction, Deploy, Starting Holdings, check-in) ----
-function aiEdgeDist(g,k){const a=hk(k),W=+g.width,H=+g.height;let d=1e9;
-  for(let c=0;c<W;c++)for(const r of [0,H-1])d=Math.min(d,hexDist(a,[c,r]));
-  for(let r=0;r<H;r++)for(const c of [0,W-1])d=Math.min(d,hexDist(a,[c,r]));return d;}
+function aiEdgeDist(g,k){return mapEdgeDist(g,k);}
 function aiClearOutlaw(p){const M=mapState(),own=terrOwners();Object.keys(M.outlaw||{}).forEach(k=>{if(M.outlaw[k]===true&&own[k]&&own[k].has(String(p.id)))delete M.outlaw[k];});}
 // the Town (Dec 15 2026): on a Hill within CAPITAL_EDGE_RANGE of the edge - the map's starting-zone Hills first (they have room for the
 // whole setup), as far as it can get from the Towns already placed; zones aren't seats. Then autoDeploy's Hamlet + Outlaw Country;
@@ -1099,10 +1097,10 @@ function aiClearOutlaw(p){const M=mapState(),own=terrOwners();Object.keys(M.outl
 function aiDeploy(p){const M=mapState(),g=M.grid;if(!g)return false;const V=decodeGrid(g);
   const land=k=>{const h=V.hex[k];return !!h&&h.t!=="water"&&h.t!=="mountain"&&!terrBlocked(h.t);};
   const others=mapSetts().filter(x=>x.cell.type==="Town"&&String(x.cell.player)!==String(p.id)).map(x=>hk(x.k));
-  const ce=RC.CAPITAL_EDGE_RANGE!=null?+RC.CAPITAL_EDGE_RANGE:99,towns=new Set((g.start_zones||[]).flatMap(z=>(z.towns||[]).map(x=>x.join(","))));
+  const ce=RC.CAPITAL_EDGE_RANGE!=null?+RC.CAPITAL_EDGE_RANGE:99,tw=f=>new Set((g.start_zones||[]).filter(f).flatMap(z=>(z.towns||[]).map(x=>x.join(",")))),towns=tw(()=>true),corner=tw(z=>z.corner);   // corner: a shaped map's own corners before its spare zones
   const gap=k=>others.length?Math.min(99,...others.map(a=>hexDist(hk(k),a))):12,sm=+RC.SETTLE_MIN_RANGE||4;
   let cand=Object.keys(V.hex).filter(k=>V.hex[k].hill&&land(k)&&hexFree(k)&&aiEdgeDist(g,k)<=ce&&gap(k)>=sm)
-    .map(k=>({k,s:(towns.has(k)?4:0)+Math.min(gap(k),12)*0.5-aiEdgeDist(g,k)*0.2+Math.random()*0.6})).sort((a,b)=>b.s-a.s);
+    .map(k=>({k,s:(towns.has(k)?4:0)+(corner.has(k)?4:0)+Math.min(gap(k),12)*0.5-aiEdgeDist(g,k)*0.2+Math.random()*0.6})).sort((a,b)=>b.s-a.s);
   if(!cand.length)cand=Object.keys(V.hex).filter(k=>land(k)&&hexFree(k)&&aiEdgeDist(g,k)<=ce)   // no free Hill: the best open spot, flagged
     .map(k=>({k,s:Math.min(gap(k),12)*0.5-aiEdgeDist(g,k)*0.2+Math.random()*0.1})).sort((a,b)=>b.s-a.s);
   const bad=()=>charterFlags(p).filter(f=>/^(Setup|Settle)/.test(f)).length>0;
@@ -1165,7 +1163,7 @@ function aiPlaceSetts(p){const M=mapState(),g=M.grid;if(!g)return false;const b=
       const ol=OL.length?Math.min(...OL.map(o=>hexDist(hk(o),hk(k)))):99;
       const sc=[...fresh].reduce((t,x)=>t+(x==="mountain"?3:x==="plains"?0:2),0)-(capK?hexDist(hk(k),hk(capK))*0.3:0)-(ol<=3?1.5:0)+aiSettleWant(p,V,k)+Math.random()*0.05;
       if(!best||sc>best.sc)best={k,sc};});
-    if(best){M.cells[best.k]={type:s.tier,player:p.id,sid:s.id};syncMapTiers();aiNote(p,(s.name||s.tier)+" placed @ "+best.k);ch=true;}});
+    if(best){M.cells[best.k]={type:s.tier,player:p.id,sid:s.id};clashHex(p,s.id,best.k);syncMapTiers();aiNote(p,(s.name||s.tier)+" placed @ "+best.k);ch=true;}});
   return ch;}
 // High Quartermaster ("Each Empire Phase: one of your Armies Reinforces N Retinues"): the fielded Army furthest below its cap, the
 // dearer Retinue on a tie; an Army still mustering only when none is fielded

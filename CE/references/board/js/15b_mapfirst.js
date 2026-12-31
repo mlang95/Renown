@@ -7,14 +7,15 @@ let MF=(()=>{try{return localStorage.getItem("renown_mf")!=="0";}catch(e){return
 function mfOn(){return MF&&window.innerWidth>=1100;}
 const MF_PANELS=[
   {id:"mfMove",t:"Your move",body:'<div id="rlMove"></div><div id="rlDock"></div><div id="mfSince"></div>'},
-  {id:"mfPhase",t:"Phase",body:'<div id="rlPhase"></div><div id="rlSeason"></div>',minC:true},
-  {id:"mfPlayers",t:"Players",body:'<div id="rlTable"></div>',full:true},
-  {id:"mfLog",t:"Log & tools",body:'<div id="viewRealm"></div>',minC:true},
+  {id:"mfPhase",t:"Phase",body:'<div id="rlPhase"></div><div id="rlSeason"></div>',min:true},
+  {id:"mfPlayers",t:"Players",body:'<div id="rlTable"></div>',full:true,minC:true},
+  {id:"mfLog",t:"Log & tools",body:'<div id="viewRealm"></div>',min:true},
   {id:"mfDiplo",t:"Diplomacy",body:'<div id="viewDash"></div>',min:true}];   // Dec 13 2026 (designer): the Diplomacy table, opens itself each Diplomacy step
 // Dec 13 2026 (designer): the default layout is the designer's own (Your move centre-right; Phase, Players stacked on the right;
 // Log & tools open bottom right). The key moved to _st2 so every device starts from it once; moves / sizes are kept from then on.
-let MF_ST=(()=>{try{return JSON.parse(localStorage.getItem(lkey("renown_mf_st2"))||"{}")||{};}catch(e){return {};}})();
-function mfSave(){try{localStorage.setItem(lkey("renown_mf_st2"),JSON.stringify(MF_ST));}catch(e){}}
+// Dec 31 2026 (designer): _st3. Your move fills the right side of the board, the map fits beside it; Phase and Log & tools start minimised.
+let MF_ST=(()=>{try{return JSON.parse(localStorage.getItem(lkey("renown_mf_st3"))||"{}")||{};}catch(e){return {};}})();
+function mfSave(){try{localStorage.setItem(lkey("renown_mf_st3"),JSON.stringify(MF_ST));}catch(e){}}
 function mfSt(id){const P=MF_PANELS.find(x=>x.id===id)||{};return MF_ST[id]=MF_ST[id]||{min:!!P.min||(!!P.minC&&typeof mfCompact==="function"&&mfCompact())};}
 const MF_RZ=["n","s","e","w","ne","nw","se","sw"];   // resize handles on each panel's edges and corners
 function mfTemplate(){
@@ -40,6 +41,12 @@ function mfRibbonPlace(){const rib=document.getElementById("mfRibbon");if(!rib)r
   if(s&&s.x!=null){rib.style.left=Math.max(0,Math.min(s.x,innerWidth-160))+"px";rib.style.top=Math.max(mfTop(),Math.min(s.y,innerHeight-40))+"px";rib.classList.add("moved");}
   else{rib.style.left="";rib.style.top="";rib.classList.remove("moved");}
   document.documentElement.style.setProperty("--ribh",rib.classList.contains("moved")?"0px":rib.offsetHeight+"px");}
+// Your move where the stylesheet puts it is a column down the right side: the map ends where it begins
+function mfDockW(){const el=document.getElementById("mfMove"),s=MF_ST.mfMove||{},w=el&&!s.min&&s.x==null&&getComputedStyle(el).display!=="none"?el.offsetWidth:0,R=document.documentElement;
+  document.body.classList.toggle("insp-on",!!document.getElementById("inspPanel")&&(MF_ST.mfPlayers||{}).x==null&&(MF_ST.inspPanel||{}).x==null);   // Players steps aside for the inspect card
+  const v=MAPZ.fit&&mfDocked()?mapView():null;if(v)R.style.setProperty("--strip",Math.max(400,Math.round(v.ox-v.br.left)-24)+"px");else R.style.removeProperty("--strip");   // the turn and resource box keeps to the room left of the map
+  if(R.style.getPropertyValue("--mvw")===w+"px")return;R.style.setProperty("--mvw",w+"px");setTimeout(renderTable,0);}
+function mfDocked(){return mfOn()&&(MF_ST.mfMove||{}).x==null;}
 function mfTop(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tbh"))||0;}
 let MF_HOT="";
 function mfAfter(host){document.body.classList.toggle("mf-on",mfOn());document.body.classList.toggle("mf-nodiplo",!mods().diplomacy);mfChrome();if(!host._mf)return;inspPlace();
@@ -49,7 +56,7 @@ function mfAfter(host){document.body.classList.toggle("mf-on",mfOn());document.b
     const key=now.join("|");if(key&&key!==MF_HOT&&mfSt("mfMove").min){mfSt("mfMove").min=false;mfSave();mv.classList.remove("min");}MF_HOT=key;}
   const dk=host.querySelector("#mfDock");if(dk){const h=MF_PANELS.filter(P=>mfSt(P.id).min).map(P=>'<button data-do="mfrestore" data-p="'+P.id+'" data-nav="1" class="mfchip'+(P.id==="mfMove"&&now.length?' hot':'')+'">'+P.t+' ▴</button>').join("")+
     '<details class="mf-view"><summary class="mfchip">View ▴</summary><div><button data-do="mftog" data-nav="1" class="mfchip">Classic layout</button>'+mfDockExtra()+'</div></details>';patch(dk,h);}
-  mfUpgrades(host,now);}
+  mfUpgrades(host,now);mfDockW();}
 DO.mfmin=el=>{const id=el.dataset.p,s=mfSt(id);s.min=true;mfSave();const p=document.getElementById(id);if(p)p.classList.add("min");renderTable();};
 DO.mfrestore=el=>{const id=el.dataset.p,s=mfSt(id);s.min=false;mfSave();const p=document.getElementById(id);if(p)p.classList.remove("min");renderTable();};
 DO.mffull=el=>{const id=el.dataset.p,s=mfSt(id);s.full=!s.full;delete s.w;delete s.h;mfSave();const q=document.getElementById(id);if(q){q.style.width="";q.style.height="";q.style.maxHeight="";}const p=document.getElementById(id);if(p)p.classList.toggle("full",s.full);};
@@ -63,11 +70,11 @@ document.addEventListener("pointermove",e=>{if(!MF_DRAG)return;const {p,dx,dy}=M
   const x=Math.max(0,Math.min(e.clientX-dx,window.innerWidth-Math.min(w,120))),y=Math.max(mfTop(),Math.min(e.clientY-dy,window.innerHeight-40));
   p.style.left=x+"px";p.style.top=y+"px";p.style.right="auto";p.style.bottom="auto";p.style.transform="none";MF_DRAG.x=x;MF_DRAG.y=y;});
 document.addEventListener("pointerup",()=>{if(!MF_DRAG)return;const {p,id,x,y}=MF_DRAG;p.classList.remove("drag");
-  if(x!=null){const s=mfSt(id);s.x=x;s.y=y;mfSave();if(id==="mfRibbon")mfRibbonPlace();}MF_DRAG=null;});
+  if(x!=null){const s=mfSt(id);s.x=x;s.y=y;mfSave();if(id==="mfRibbon")mfRibbonPlace();if(id==="mfMove")mfDockW();}MF_DRAG=null;});
 // a click on a panel brings it to the front
 document.addEventListener("pointerdown",e=>{const p=e.target.closest&&e.target.closest(".mfp,#mfRibbon");if(!p)return;document.querySelectorAll(".mfp.front,#mfRibbon.front").forEach(x=>x!==p&&x.classList.remove("front"));p.classList.add("front");},true);
 {let t=null;window.addEventListener("resize",()=>{clearTimeout(t);t=setTimeout(()=>{const host=document.getElementById("viewTable");if(!host)return;
-  if(host.querySelector(".rl")&&!!host._mf!==mfOn())renderTable();else if(host._mf)mfPlace(host);document.body.classList.toggle("mf-on",mfOn());},150);});}
+  if(host.querySelector(".rl")&&!!host._mf!==mfOn())renderTable();else if(host._mf){mfPlace(host);mfDockW();}document.body.classList.toggle("mf-on",mfOn());},150);});}
 
 // ---- a Settlement's Holdings, Ward by Ward: each chain from its root along the Holdings built onto it (the inspect card) ----
 // a Holding's color: the Domain of the highest Standing it needs (ties: the first listed), as in the Reference tree. The data's groups aren't shown (Dec 28 2026, designer)
@@ -178,7 +185,7 @@ function mapPut(){const box=document.getElementById("rlMap"),sv=box&&box.querySe
 // where the map is on screen now: its scale, its top left corner, the view, and the scale "fit" gives
 function mapView(){const box=document.getElementById("rlMap"),sv=box&&box.querySelector("svg.rmap");if(!sv||sv.classList.contains("rmap-open"))return null;
   const vb=sv.viewBox.baseVal,br=box.getBoundingClientRect(),sr=sv.getBoundingClientRect();let s,ox=sr.left,oy=sr.top;
-  if(MAPZ.fit){s=Math.min(sr.width/vb.width,sr.height/vb.height);oy=sr.top+(sr.height-vb.height*s)/2;}else s=sr.width/vb.width;
+  if(MAPZ.fit){s=Math.min(sr.width/vb.width,sr.height/vb.height);if(mfDocked())ox=sr.right-vb.width*s;oy=sr.top+(sr.height-vb.height*s)/2;}else s=sr.width/vb.width;
   return {box,vb,br,s,ox,oy,mid:[br.left+br.width/2,br.top+br.height/2],fitS:Math.min(br.width/vb.width,br.height/vb.height)};}
 function mfZoomAt(dir,cx,cy){const v=mapView();if(!v)return;const {vb,s,fitS,mid}=v;if(cx==null)[cx,cy]=mid;
   const mx=(cx-v.ox)/s,my=(cy-v.oy)/s,ns=dir==="fit"?0:s*(Math.abs(dir)<1?(dir>0?1+dir:1/(1-dir)):(dir>0?1.25:0.8));

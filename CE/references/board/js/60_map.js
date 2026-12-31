@@ -90,33 +90,45 @@ const RCOL={mine:'#161616',quarry:'#8a3b2e',arable:'#7a4f2a',forestry:'#2f5d2f',
 const C2T={p:'plains',f:'forest',w:'wetland',t:'tundra',m:'mountain','~':'water'};
 let MAPVIEW=null;                                   // decoded grid cache {sig, hex:{key:{t,res,reg,hill}}}
 function mapState(){const M=D.map;M.cells=M.cells||{};M.outlaw=M.outlaw||{};M.camps=M.camps||{};M.wards=M.wards||{};return M;}
+// ---- Map outlines: an option (Dec 31 2026, designer: "maps should have more corners depending on how many players are playing", with "the edges
+// starting settlement zones for players to deploy and the center meant to be sprawled"). RC.BOARD_SHAPES = players -> [outline, columns, rows],
+// RC.MAP_SHAPES = the build's default, mapState().shaped = this game's choice. A shaped grid has "." outside its outline (mapgen/gen.js).
+function shapesOn(){const v=mapState().shaped;return v==null?!!RC.MAP_SHAPES:!!v;}
+function boardFor(n,shaped){const s=(shaped==null?shapesOn():shaped)&&(RC.BOARD_SHAPES||{})[n],z=BOARD_SIZE[n]||BOARD_SIZE[6];return s?{w:+s[1],h:+s[2],shape:s[0]}:{w:z[0],h:z[1],shape:""};}
+function gridSize(g){return g.width+"\u00d7"+g.height+(g.shape?" "+g.shape:"");}
+function offMap(){const g=mapState().grid;if(!g||!g.shape)return null;const H=decodeGrid(g).hex;return k=>!H[k];}   // hexes outside a shaped map; null = a plain one
+function mapCentre(g){return g.centre?g.centre.slice():[Math.floor((+g.width-1)/2),Math.floor((+g.height-1)/2)];}
+function mapEdgeDist(g,k){const a=hk(k),W=+g.width,H=+g.height;let d=1e9;const at=q=>{d=Math.min(d,hexDist(a,q));};
+  if(g.shape){const V=decodeGrid(g);if(!V.rim)V.rim=Object.keys(V.hex).filter(q=>hexNb(q).some(n=>!V.hex[n])).map(hk);V.rim.forEach(at);return d;}
+  for(let c=0;c<W;c++){at([c,0]);at([c,H-1]);}for(let r=0;r<H;r++){at([0,r]);at([W-1,r]);}return d;}
 function hexDist(a,b){if(MG)return MG.dist(a,b);
   const cu=(c,r)=>{const x=c,z=r-((c-(c&1))>>1);return [x,-x-z,z];},A=cu(a[0],a[1]),B=cu(b[0],b[1]);
   return (Math.abs(A[0]-B[0])+Math.abs(A[1]-B[1])+Math.abs(A[2]-B[2]))/2;}
 function decodeGrid(g){
-  const sig=g?(g.preset+":"+g.seed+":"+g.width+"x"+g.height+":"+(g.terrain||[]).join("").length):"none";
+  const sig=g?(g.preset+":"+g.seed+":"+g.width+"x"+g.height+(g.shape||"")+":"+(g.terrain||[]).join("").length):"none";
   if(MAPVIEW&&MAPVIEW.sig===sig)return MAPVIEW;
   const hex={};
   if(g){let m=null;try{if(MG)m=MG.importMap(g);}catch(e){m=null;}
-    for(let c=0;c<g.width;c++)for(let r=0;r<g.height;r++){const k=c+","+r;
+    for(let c=0;c<g.width;c++)for(let r=0;r<g.height;r++){const k=c+","+r;if((g.terrain[c]||"")[r]===".")continue;   // outside a shaped map
       const h=m?m.get([c,r]):null;
       hex[k]={t:C2T[(g.terrain[c]||"")[r]]||"plains",res:(g.resources||{})[k]||null,reg:(g.regions||{})[k],hill:!!(h&&h.tactical==="hill")};}}
   MAPVIEW={sig,hex};return MAPVIEW;
 }
-function seedCode(g){return g?(g.preset+"/"+g.seed+"/"+g.players+"/"+g.width+"x"+g.height):"";}
-function generateMap(preset,seed,players,w,h){
+function seedCode(g){return g?(g.preset+"/"+g.seed+"/"+g.players+"/"+g.width+"x"+g.height+(g.shape?"/"+g.shape:"")):"";}
+function generateMap(preset,seed,players,w,h,shape){
   if(!MG||!MP[preset]){flash("map generator not bundled");return false;}
-  const res=MG.generateRegion(MP[preset],{seed:+seed,players:+players,width:+w,height:+h});
+  const res=MG.generateRegion(MP[preset],Object.assign({seed:+seed,players:+players,width:+w,height:+h},shape?{shape}:{}));
   const ex=MG.exportMap(res.map,res.params,+seed,res.violations);
   const M=mapState();M.grid=ex;M.cols=ex.width;M.rows=ex.height;M.seed=String(seed);MAPVIEW=null;
   if(ex.violations&&ex.violations.length)flash("generated with "+ex.violations.length+" validator note(s)");
   return true;
 }
-function parseSeedCode(s){ // Region/seed/players[/WxH]
+function parseSeedCode(s){ // Region/seed/players[/WxH][/outline]
   const p=String(s||"").split("/").map(x=>x.trim());if(p.length<3)return null;
-  const [preset,seed,pl]=p,wh=(p[3]||"").split("x"),n=+pl,def=BOARD_SIZE[n]||BOARD_SIZE[6];
+  const shape=((MG&&MG.SHAPES)||[]).find(x=>x===String(p[p.length-1]).toLowerCase())||"";if(shape)p.pop();if(p.length<3)return null;
+  const [preset,seed,pl]=p,wh=(p[3]||"").split("x"),n=+pl,own=boardFor(n,true),def=shape&&own.shape===shape?[own.w,own.h]:BOARD_SIZE[n]||BOARD_SIZE[6];
   if(!MP[preset]||isNaN(+seed)||!n)return null;
-  return {preset,seed:+seed,players:n,w:+wh[0]||def[0],h:+wh[1]||def[1]};
+  return {preset,seed:+seed,players:n,w:+wh[0]||def[0],h:+wh[1]||def[1],shape};
 }
 // map zoom (per device): +/−, or fit to the panel width
 // "wide": the Realm map takes the full width and the action panel drops below it (off by default)
@@ -131,15 +143,20 @@ let MAPSETUP_OPEN=null;   // null = open until terrain is loaded, then remember 
 document.addEventListener("click",e=>{const sm=e.target.closest("#mSetup > summary");if(sm)MAPSETUP_OPEN=!sm.parentElement.open;});   // user toggles only
 // ---- Reach overlay: tier reach (SETTLEMENTS[*].reach) + "Reach +N" on the owner's active pieces,
 // measured as a straight-line hex radius (Range as the crow flies). 1 owner = Controlled, 2+ = Contested.
+// {b, src, at}: b = the bonus every Settlement of p's gets. REACH_LOCAL (Dec 26 2026): a Holding's Reach +X counts only for the
+// Settlement it's in, at[Settlement id], once however many copies stand there ("Duplicate holdings don't double trigger"); Standings and Infrastructure still give theirs to all. reachPlus(s,rb) = what one Settlement gets.
+function reachPlus(s,rb){return rb.b+(s&&rb.at&&rb.at[s.id]||0);}
 function reachBonus(p){
   if(!p||!p.board)return {b:0,src:[]};
-  return withBoard(p.board,()=>{const src=[];let b=0;   // registry: reach_plus (Holding Innate, else its Mastery once earned; faction), reach_plus_rec (Infra / Wonder)
+  return withBoard(p.board,()=>{const src=[],at={},seen=new Set();let b=0;   // registry: reach_plus (Holding Innate, else its Mastery once earned; faction), reach_plus_rec (Infra / Wonder)
     const earned=SIMPLE?{}:computeEarned(new Set(Object.keys(PC))).earned;
-    Object.keys(PC).forEach(n=>{const m=hitOf("h:"+n,"reach_plus")||(earned[n]?hitOf("hm:"+n,"reach_plus"):null);if(m){b+=+m[1];src.push(n+" +"+m[1]);}});
+    if(RC.REACH_LOCAL)S.placed.forEach(q=>{const m=pActive(q)&&R[q.name]&&hitOf("h:"+q.name,"reach_plus");if(!m)return;const cap=q.sid==="faction"?capitalSett():null,sid=q.sid==="faction"?cap&&cap.id:q.sid;   // a Heritage's own Holding: the capital
+      if(sid!=null&&!seen.has(sid+"|"+q.name)){seen.add(sid+"|"+q.name);at[sid]=(at[sid]||0)+(+m[1]);src.push(q.name+" +"+m[1]);}});
+    else Object.keys(PC).forEach(n=>{const m=hitOf("h:"+n,"reach_plus")||(earned[n]?hitOf("hm:"+n,"reach_plus"):null);if(m){b+=+m[1];src.push(n+" +"+m[1]);}});
     Object.keys(S.infra||{}).concat(Object.keys(S.wonders||{})).filter(infraOn).forEach(n=>{const m=hitOf((INFRA[n]?"i:":"w:")+n,"reach_plus_rec");if(m){b+=+m[1];src.push(n+" +"+m[1]);}});
     for(const x of dbActive(p.board)){const m=efxOf("s:"+x.dom+":"+x.tier,"reach_plus_standing")[0];if(m){b+=+m[1];src.push(x.name+" +"+m[1]);}}   // Grand Architect (trial REACH_WARDS)
     if(S.faction){const m=hitOf("F:"+S.faction,"reach_plus");if(m){b+=+m[1];src.push(S.faction+" +"+m[1]);}}
-    return {b,src};});
+    return {b,src,at};});
 }
 // Nov 26 2026 (sim profile: ~70% of a 6-player game's time was here): the map is rebuilt only when a Settlement's hex, size, owner,
 // built state or Reach changes (REACH_C.key); the hexes within a radius come from per-(radius, column parity) offset lists, the
@@ -150,14 +167,14 @@ let REACH_C={key:null,own:null,prov:{}};const REACH_OFF={};
 function reachOffsets(rad,par){const id=rad+"|"+par;if(REACH_OFF[id])return REACH_OFF[id];const c0=2*rad+2+par,r0=2*rad+2,L=[];
   for(let dc=-rad;dc<=rad;dc++)for(let dr=-rad-1;dr<=rad+1;dr++)if(hexDist([c0,r0],[c0+dc,r0+dr])<=rad)L.push([dc,dr]);return REACH_OFF[id]=L;}
 function reachOwners(M,cols,rows){
-  const L=[],RB={};
+  const L=[],RB={},off=offMap();
   Object.keys(M.cells).forEach(k=>{const cell=M.cells[k];if(cell.type==="Army")return;
     const st=DATA.settlements[cell.type],pl=cellPlayer(cell);if(!st||!pl)return;const cs=cellSett(k).s;if(cs&&settUnbuilt(cs))return;
-    const rb=RB[pl.id]||(RB[pl.id]=reachBonus(pl));L.push(k+"/"+((+st.reach||0)+capReach(cs)+rb.b)+"/"+pl.id);});
-  const key=cols+"x"+rows+"|"+L.join(";");if(REACH_C.key===key)return REACH_C.own;
+    const rb=RB[pl.id]||(RB[pl.id]=reachBonus(pl));L.push(k+"/"+((+st.reach||0)+capReach(cs)+reachPlus(cs,rb))+"/"+pl.id);});
+  const key=(off?M.grid.shape+M.grid.seed:"")+cols+"x"+rows+"|"+L.join(";");if(REACH_C.key===key)return REACH_C.own;
   const own={};
   L.forEach(x=>{const [k,rs,pid]=x.split("/"),rad=+rs,a=k.split(",").map(Number);
-    reachOffsets(rad,a[0]&1).forEach(([dc,dr])=>{const c=a[0]+dc,r=a[1]+dr;if(c<0||r<0||c>=cols||r>=rows)return;(own[c+","+r]=own[c+","+r]||new Set()).add(pid);});});
+    reachOffsets(rad,a[0]&1).forEach(([dc,dr])=>{const c=a[0]+dc,r=a[1]+dr;if(c<0||r<0||c>=cols||r>=rows||(off&&off(c+","+r)))return;(own[c+","+r]=own[c+","+r]||new Set()).add(pid);});});
   REACH_C={key,own,prov:{}};return own;
 }
 // Holdings with a 'terrain' list need one of those terrains within the owner's Reach (nodes mode: map resources → pursuits);
@@ -180,9 +197,9 @@ function reachResources(p){
 // hexes within one Settlement's Reach (null = Settlement not on the map)
 function settReachHexes(p,s){
   const M=mapState(),g=M.grid;if(!g)return null;const k=settHex(p,s);if(!k)return null;
-  const rad=settReach(p,s),a=k.split(",").map(Number),out=[];
+  const rad=settReach(p,s),a=k.split(",").map(Number),out=[],off=offMap();
   for(let c=Math.max(0,a[0]-rad);c<=Math.min(g.width-1,a[0]+rad);c++)for(let r=Math.max(0,a[1]-rad-1);r<=Math.min(g.height-1,a[1]+rad+1);r++)
-    if(hexDist(a,[c,r])<=rad)out.push(c+","+r);
+    if(hexDist(a,[c,r])<=rad&&!(off&&off(c+","+r)))out.push(c+","+r);
   return out;
 }
 // Raw Materials per Settlement: the resource must lie within THAT Settlement's Reach.
@@ -422,7 +439,7 @@ function intrudersOf(p,own){if(!p)return [];own=own||terrOwners();const M=mapSta
   Object.keys(M.cells).forEach(k=>{const c=M.cells[k];if(c.type!=="Army"||c.player==null)return;const o=String(c.player);
     if(o===pid||!(own[k]&&own[k].size===1&&own[k].has(pid)))return;const x=effPair(pid,o);if(x.household)return;
     out.push({k,pid:o,ally:sameAlliance(pid,o),war:!!x.war});});return out;}
-function settReach(q,s){if(settUnbuilt(s))return 0;return (+((DATA.settlements||{})[s.tier]||{}).reach||0)+capReach(s)+reachBonus(q).b;}
+function settReach(q,s){if(settUnbuilt(s))return 0;return (+((DATA.settlements||{})[s.tier]||{}).reach||0)+capReach(s)+reachPlus(s,reachBonus(q));}
 // one Settlement's own numbers, from the Holdings in it (settFx) + its Winter tax
 function settEcon(p,s){return withBoard(p.board,()=>{const have=new Set(Object.keys(PC)),E=computeEarned(have),sea=curSeason();
   const occ=S.placed.filter(q=>String(q.sid)===String(s.id)),F=settFx(occ,have,E.craft,E.tc),a=F.acc;
@@ -710,7 +727,7 @@ function mapLayers(M){
     if(atlM){const A=atlasBase(V,g,M,cols,rows,R,dx,dy,W,H,frost);MAP_BASE={key,defs:defs+A.defs,base:A.base};}else{
     let base='',glyphs='',coast='',snow='';
     for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){
-      const k=c+","+r,cx=R+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0),h=V.hex[k];
+      const k=c+","+r,cx=R+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0),h=V.hex[k];if(!h&&g&&g.shape)continue;
       let fill=h?PAL[h.t]:"var(--chip)";
       if(meadow&&h&&h.t==="plains"&&hStr(((g&&g.seed)||M.seed||"")+"|"+k)%100<meadow*100)fill=tMix(fill,PAL0.plains,.5);   // Fall: meadow between the wheat
       if(h&&h.hill)fill=lighten(fill,1.16);
@@ -807,9 +824,9 @@ function mapLayers(M){
 // they match exactly; a side is {a, b, k: hex and side, off: beyond it the map ends (no line there)}
 const RR_VX=[2,1,-1,-2,-1,1],RR_VY=[0,1,1,0,-1,-1];
 function hexSide(c,r,e){const o=c%2?1:0;return e===1?[c,r+1]:e===4?[c,r-1]:[c+(e===0||e===5?1:-1),r+(e===0||e===2?o:o-1)];}   // the neighbor across side e
-function reachRings(own,id,cols,rows){const E={},out=[],seen={};
+function reachRings(own,id,cols,rows){const E={},out=[],seen={},off=offMap();
   Object.keys(own).forEach(k=>{if(!own[k].has(id))return;const [c,r]=hk(k),X=2+3*c,Y=1+2*r+(c%2?1:0),v=i=>[X+RR_VX[i%6],Y+RR_VY[i%6]];
-    for(let e=0;e<6;e++){const [nc,nr]=hexSide(c,r,e),n=own[nc+","+nr];if(!(n&&n.has(id)))E[v(e).join()]={a:v(e),b:v(e+1),k:k+"|"+e,off:nc<0||nr<0||nc>=cols||nr>=rows};}});
+    for(let e=0;e<6;e++){const [nc,nr]=hexSide(c,r,e),n=own[nc+","+nr];if(!(n&&n.has(id)))E[v(e).join()]={a:v(e),b:v(e+1),k:k+"|"+e,off:nc<0||nr<0||nc>=cols||nr>=rows||!!(off&&off(nc+","+nr))};}});
   Object.keys(E).forEach(q=>{if(seen[q])return;const L=[];while(E[q]&&!seen[q]){seen[q]=1;L.push(E[q]);q=E[q].b.join();}out.push(L);});return out;}
 // every player's rings, each in the first lane no player sharing a side with them has taken, so lines along the same border run side by side
 function reachLines(own,cols,rows){const ids=new Set();Object.values(own).forEach(x=>x.forEach(i=>ids.add(i)));const at={},out=[];
@@ -944,10 +961,10 @@ function wildDone(){const M=mapState(),n=Object.keys(wildZones()).length,c=wildC
 // exactly OUTLAW_BUFFER_RANGE from the capital (more than that from the Hamlet and every Settlement), inside p's Province,
 // behind the capital first, and grown compactly to OUTLAW_COUNTRY_START Territories. A layout that adds a charter flag is undone and the next tried.
 // Returns "" or why it couldn't.
-function autoDeploy(p){const M=mapState(),g=M.grid;if(!g)return "no map";const V=decodeGrid(g),W=+g.width,H=+g.height;
+function autoDeploy(p){const M=mapState(),g=M.grid;if(!g)return "no map";const V=decodeGrid(g);
   const cap=mapSetts().find(x=>String(x.cell.player)===String(p.id)&&x.cell.type==="Town");if(!cap)return "place your Town first";
   if(!hamletOn()&&!banOpt("bandits")){syncMapTiers();return "";}   // no Hamlet and no Outlaw Country: the Town is the whole layout
-  const hr=+RC.HAMLET_RANGE||2,ob=+RC.OUTLAW_BUFFER_RANGE||2,size=+BAN.outlawStart||3,ctr=[Math.floor((W-1)/2),Math.floor((H-1)/2)],ck=hk(cap.k);
+  const hr=+RC.HAMLET_RANGE||2,ob=+RC.OUTLAW_BUFFER_RANGE||2,size=+BAN.outlawStart||3,ctr=mapCentre(g),ck=hk(cap.k);
   const land=k=>{const h=V.hex[k];return !!h&&h.t!=="water"&&h.t!=="mountain"&&!terrBlocked(h.t);};
   const mineOC=()=>Object.keys(M.outlaw).filter(k=>M.outlaw[k]===true&&outlawOwner(k)&&sameP(outlawOwner(k),p));
   const oldHam=mapSetts().find(x=>String(x.cell.player)===String(p.id)&&x.cell.type==="Hamlet");
@@ -984,7 +1001,7 @@ function placeWildOutlaw(){const M=mapState();if(!M.grid||!banOpt("bandits"))ret
   const dProv={};Object.keys(V.hex).forEach(k=>{const a=hk(k);let d=1e9;for(const q of prov){const x=hexDist(a,q);if(x<d)d=x;if(d===0)break;}dProv[k]=d;});
   const dZone=(k,skipZ)=>{const a=hk(k);let d=1e9;Object.keys(M.outlaw).forEach(x=>{if(!M.outlaw[x]||(skipZ&&M.outlaw[x]===skipZ))return;d=Math.min(d,hexDist(a,hk(x)));});return d;};
   const fits=(k,z)=>land(k)&&dProv[k]>=bR&&dZone(k,z)>=sp;
-  const ctr=[Math.floor((M.grid.width-1)/2),Math.floor((M.grid.height-1)/2)],dC=k=>hexDist(hk(k),ctr);
+  const ctr=mapCentre(M.grid),dC=k=>hexDist(hk(k),ctr);
   let made=0;const tried=new Set();
   while(made<cap){let id=1;while(Object.values(M.outlaw).includes("w"+id))id++;const z="w"+id;
     const seeds=Object.keys(V.hex).filter(k=>!tried.has(k)&&fits(k,null)).map(k=>({k,o:dC(k),r:Math.random()})).sort((x,y)=>x.o-y.o||x.r-y.r);
@@ -1077,7 +1094,7 @@ function campInRange(ck,tk,own){const c=BAN.campReach;
 // Checked once, when it is placed — Province and Armies move afterwards. "" = fine, else the flag text
 // Dec 4 2026: and at least Range SETTLE_MIN_RANGE from every Settlement (any player's)
 function settleWhere(p,k){const M=mapState(),g=M.grid;if(!g)return "";const mn=+RC.SETTLE_MIN_RANGE||0;
-  if(mn>0){const near=mapSetts().filter(x=>x.k!==k).map(x=>hexDist(hk(x.k),hk(k))).filter(d=>d<mn);if(near.length)return "is range "+Math.min(...near)+" from a Settlement (min "+mn+")";}
+  if(mn>0){const sf=clashHexes(p),near=mapSetts().filter(x=>x.k!==k&&!sf.has(x.k)).map(x=>hexDist(hk(x.k),hk(k))).filter(d=>d<mn);if(near.length)return "is range "+Math.min(...near)+" from a Settlement (min "+mn+")";}
   const own=reachOwners(M,g.width,g.height)[k];
   if(own&&own.has(String(p.id)))return "";
   if(mapArmies().some(x=>String(x.cell.player)===String(p.id)&&hexDist(hk(x.k),hk(k))<=presR()))return "";
@@ -1091,8 +1108,8 @@ function settleBlock(p,k){const M=mapState(),g=M.grid;if(!g||!p)return "";
   if(M.outlaw[k])return "Outlaw Country";
   const ob=+RC.OUTLAW_BUFFER_RANGE||0;if(ob>0){const d=Math.min(Infinity,...Object.keys(M.outlaw).map(o=>hexDist(hk(o),hk(k))));if(d<ob)return "Range "+d+" from Outlaw Country (min "+ob+")";}
   return settleWhere(p,k).replace(/^is range/,"Range").replace(/^was placed /,"");}
-function settleOverlay(R_,dx,dy,pts){const P=mapAsP(),g=mapState().grid;if(!P||!g)return "";let s="";
-  Object.keys(decodeGrid(g).hex).forEach(k=>{if(!hexFree(k)||settleBlock(P,k))return;const [c,r]=hk(k),cx=R_+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0);
+function settleOverlay(R_,dx,dy,pts){const P=mapAsP(),g=mapState().grid;if(!P||!g)return "";let s="";const sf=clashHexes(P);
+  Object.keys(decodeGrid(g).hex).forEach(k=>{if((!hexFree(k)&&!sf.has(k))||settleBlock(P,k))return;const [c,r]=hk(k),cx=R_+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0);
     s+='<polygon points="'+pts(cx,cy)+'" fill="#ffffff" fill-opacity=".38" stroke="#111" stroke-width="1.4" pointer-events="none"/>';});return s;}
 function hexFree(k){const M=mapState();return !M.camps[k]&&!M.cells[k]&&!M.wards[k];}
 // Mountains / Water can't take a placed piece or a Move, except with a carve-out: Tunnellers (Mountains as Grassland),
@@ -1509,15 +1526,16 @@ function mapToolsHTML(){const M=mapState(),g=M.grid;
   const presets=Object.keys(MP),np=D.players.length>=2?Math.min(7,D.players.length):4,def=BOARD_SIZE[np]||BOARD_SIZE[6];
   const setupOpen=MAPSETUP_OPEN===null?!g:MAPSETUP_OPEN,bad=mapLinkBad();
   let h='<details class="tot" id="tMapTools"'+(MTOOLS_OPEN?' open':'')+'><summary><b style="font-size:13px">Map</b> <span class="note">— '+
-    (g?esc(g.preset)+' · seed '+g.seed+' · '+g.width+'×'+g.height:'no terrain loaded')+' · tool '+esc(mtool)+'</span>'+(bad?' <b class="note" style="color:var(--upkeep)">'+bad+' unlinked</b>':'')+'</summary>';
+    (g?esc(g.preset)+' · seed '+g.seed+' · '+gridSize(g):'no terrain loaded')+' · tool '+esc(mtool)+'</span>'+(bad?' <b class="note" style="color:var(--upkeep)">'+bad+' unlinked</b>':'')+'</summary>';
   h+='<details class="msetup" id="mSetup"'+(setupOpen?' open':'')+'><summary><b>Map setup</b> <span class="note">— '+
-    (g?esc(g.preset)+' · seed '+g.seed+' · '+g.players+' players · '+g.width+'×'+g.height:'no terrain loaded')+'</span></summary><div class="mtoolbar">'+
+    (g?esc(g.preset)+' · seed '+g.seed+' · '+g.players+' players · '+gridSize(g):'no terrain loaded')+'</span></summary><div class="mtoolbar">'+
     (MG?'<select id="mPreset">'+presets.map(n=>'<option'+((g?g.preset:"Default")===n?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'+
       ' seed <input id="mSeedN" type="number" value="'+esc(g?g.seed:(M.seed||Math.floor(Math.random()*100000)))+'" style="width:80px">'+
       ' players <input id="mPl" type="number" min="2" max="7" value="'+(g?g.players:np)+'" style="width:46px">'+
       ' size <input id="mW" type="number" value="'+(g?g.width:def[0])+'" style="width:46px">×<input id="mH" type="number" value="'+(g?g.height:def[1])+'" style="width:46px">'+
+      ' <select id="mShape" aria-label="Map shape"><option value="">rectangle</option>'+(MG.SHAPES||[]).map(x=>'<option'+(g&&g.shape===x?' selected':'')+'>'+x+'</option>').join('')+'</select>'+
       ' <button id="mGen">generate</button>':'<span class="note">map generator not bundled — JSON import only</span>')+
-    ' <input id="mCode" placeholder="Region/seed/players[/WxH]" style="width:210px" value="'+esc(seedCode(g))+'"><button id="mCodeGo">load code</button>'+
+    ' <input id="mCode" placeholder="Region/seed/players[/WxH][/shape]" style="width:210px" value="'+esc(seedCode(g))+'"><button id="mCodeGo">load code</button>'+
     ' <button id="mImp">import map JSON</button><input type="file" id="mFile" accept="application/json" style="display:none">'+
     '</div>'+(g?'<div class="note" style="margin:0 0 6px">generator '+esc(g.generator||'?')+' · climate '+esc(mapPal(g).label||mapClimate(g))+'</div>':'')+'</details>';
   h+='<div class="mtoolbar"><span class="note">tool '+esc(mtool)+' · placing as</span> '+pTok(mapAsP(),12)+' '+esc(mapAsP().name)+
@@ -1636,8 +1654,9 @@ function mapCellClick(k){const M=mapState();MAPSEL=k;
       INSP=k;SEL=null;const c=M.cells[k];
       if(c&&c.type==="Army"){const x=cellArmy(k);if(x.p&&x.a&&canMoveArmy(x.p))SEL={pid:String(x.p.id),aid:String(x.a.id)};}
       render();return;}
+    if(mtool==="Village"){const P=mapAsP();if(clashHexes(P).has(k)&&!settleBlock(P,k))delete M.cells[k];}   // a later player's, taken this phase
     {const why=mapEditBlock(k);if(why){flash(why);render();return;}}
-    if(mtool==="Erase"){if(M.cells[k]||M.camps[k]||M.wards[k]){delete M.cells[k];delete M.camps[k];delete M.wards[k];wardPrune();}   // first click: the piece; the next click: the Outlaw Country under it
+    if(mtool==="Erase"){if(M.cells[k]&&cellPlayer(M.cells[k]))clashHex(cellPlayer(M.cells[k]),M.cells[k].sid,"");if(M.cells[k]||M.camps[k]||M.wards[k]){delete M.cells[k];delete M.camps[k];delete M.wards[k];wardPrune();}   // first click: the piece; the next click: the Outlaw Country under it
       else if(M.outlaw[k])delete M.outlaw[k];}
     else if(mtool==="Outlaw Country"){if(M.outlaw[k])delete M.outlaw[k];
       else{const own=terrOwners(),nz=hexNb(k).map(q=>M.outlaw[q]).find(v=>typeof v==="string");   // joins a neighbouring Wild zone; outside every player's Reach it starts one
@@ -1656,16 +1675,17 @@ function mapCellClick(k){const M=mapState();MAPSEL=k;
         PLACE_PIN=null;}
       else if(setupOn()&&mtool!=="Army"&&setupRepin(P,k,mtool)){}   // a second click in Setup moves the piece
       else pinNewCell(P,k);
+      if(M.cells[k]&&M.cells[k].type!=="Army")clashHex(P,M.cells[k].sid,k);
       if(why){M.cells[k].settleWhy=why;flash("Settle: "+why);}
       mtool="Select";PLACE_OPEN=false;}
     save();render();}
 document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest("#rlMap [data-cell]");if(el)mapCellClick(el.dataset.cell);});
 function wireMap(host){const M=mapState(),g=M.grid,era=currentEra(),$=id=>host.querySelector("#"+id);
   if(MG&&$("mGen")){$("mGen").onclick=()=>{if(g&&!confirm("Replace the current terrain? Markers stay."))return;
-      if(generateMap($("mPreset").value,$("mSeedN").value,$("mPl").value,$("mW").value,$("mH").value)){save();render();}};
-    $("mPl").onchange=()=>{const d=BOARD_SIZE[+$("mPl").value];if(d){$("mW").value=d[0];$("mH").value=d[1];}};}
-  if($("mCodeGo"))$("mCodeGo").onclick=()=>{const c=parseSeedCode($("mCode").value);if(!c){flash("code format: Region/seed/players[/WxH]");return;}
-    if(generateMap(c.preset,c.seed,c.players,c.w,c.h)){save();render();}};
+      if(generateMap($("mPreset").value,$("mSeedN").value,$("mPl").value,$("mW").value,$("mH").value,$("mShape").value)){save();render();}};
+    $("mPl").onchange=$("mShape").onchange=()=>{const v=$("mShape").value,o=boardFor(+$("mPl").value,!!v),e=v&&o.shape!==v?Object.values(RC.BOARD_SHAPES||{}).find(x=>x[0]===v):null,d=e?[e[1],e[2]]:[o.w,o.h];$("mW").value=d[0];$("mH").value=d[1];};}
+  if($("mCodeGo"))$("mCodeGo").onclick=()=>{const c=parseSeedCode($("mCode").value);if(!c){flash("code format: Region/seed/players[/WxH][/shape]");return;}
+    if(generateMap(c.preset,c.seed,c.players,c.w,c.h,c.shape)){save();render();}};
   if($("mImp"))$("mImp").onclick=()=>$("mFile").click();
   if($("mFile"))$("mFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
     rd.onload=()=>{try{const j=JSON.parse(rd.result);if(!j.terrain||!j.width)throw 0;M.grid=j;M.cols=j.width;M.rows=j.height;M.seed=String(j.seed);MAPVIEW=null;save();render();}

@@ -1367,30 +1367,23 @@ function bumpRenown(d){D.renown=Math.max(1,Math.min(+RC.RENOWN_MAX||30,(D.renown
 // Edicts add Renown only while EDICT_RENOWN is on (Dec 4 2026 toggle)
 function edictRenown(d){if(+RC.EDICT_RENOWN)bumpRenown(d);}
 // Edicts the board can see are checked when they trigger and held as pending; the Rest Phase adds them (+1 Renown each) and announces them.
-// Each player completes each Edict once; a "unique" Edict (Imperium) once per game, for the first player (Imperium: the first side, for its lead member).
+// Each player completes each Edict once; a "unique" Edict once per game, for the first player.
 // Sovereign Standing / Monument / Wonder: noted the moment one is held (every save); with EDICT_UNIQUE, a Domain / Monument /
-// Wonder another player completed it with doesn't count. Wealth and Imperium: their timers advance at the Extort step's Edict check;
+// Wonder another player completed it with doesn't count. Wealth: its timer advances at the Extort step's Edict check;
 // Living Saints: at the Public Order step — otherwise the timer is removed; at its length the Edict is pending.
 // Duress: its own timers (below). Vassalize: at the end of the Rest Phase (70_rules.js vassalizeDue → vassalizeBy). Last Alliance Standing stays manual.
+// Imperium (Lord of the Realm): counted once, as the game ends (edictEnd).
 function edictCond(name,b){const e=EDICTS[name]||{};
   if(name==="Wealth")return +RC.WEALTH_EDICT_GOLD>0&&(b.treasury||0)>=+RC.WEALTH_EDICT_GOLD;
   if(name==="Living Saints")return (b.po||0)>=PO_MAX&&!poImmune(b);   // Ossuary Crypt (no Public Order effects): no Living Saints (Dec 5 2026, designer)
-  if(e.side_pct!=null){const g=mapState().grid,p=(D.players||[]).find(q=>q.board===b);if(!g||!p)return null;
-    return sideUncontested(p).n*100>(+e.side_pct)*realmLand();}   // more than side_pct % of the Realm's land Territories
   return null;}
-// Imperium (Dec 6 2026): a side = p and every player sameAlliance with them (their Alliance, and every member's Vassals; alone: p and
-// p's Vassals). Its Uncontested Territories: Controlled by a member and by no one outside the side. lead = the member who Controls the
-// most of them (tie: the first clockwise from the Host), who scores the Edict.
-// land Territories (Dec 6 2026, designer): every hex but Water and Impassable ones (Mountains)
-function isLandHex(h){return !!h&&h.t!=="water"&&h.t!=="mountain"&&!terrBlocked(h.t);}
-function realmLand(){const g=mapState().grid;if(!g)return 0;const H=decodeGrid(g).hex;return Object.keys(H).filter(k=>isLandHex(H[k])).length;}
-function sideOf(p){return D.players.filter(q=>sameP(q,p)||sameAlliance(String(p.id),String(q.id)));}
-function sideUncontested(p){const M=mapState(),g=M.grid,S=sideOf(p);if(!g)return {n:0,lead:p,side:S};const own=reachOwners(M,g.width,g.height),H=decodeGrid(g).hex,ids=new Set(S.map(q=>String(q.id))),per={};let n=0;
-  Object.keys(own).forEach(k=>{const o=own[k];if(!o.size||!isLandHex(H[k])||[...o].some(id=>!ids.has(String(id))))return;n++;o.forEach(id=>{per[id]=(per[id]||0)+1;});});
-  const ord=tOrder().filter(q=>ids.has(String(q.id)));let lead=ord[0]||p;ord.forEach(q=>{if((per[q.id]||0)>(per[lead.id]||0))lead=q;});
-  return {n,lead,side:S};}
-function uncontestedCount(p){const M=mapState(),g=M.grid;if(!g)return 0;const own=reachOwners(M,g.width,g.height),id=String(p.id);
-  return Object.keys(own).filter(k=>own[k].size===1&&own[k].has(id)).length;}
+// EDICTS[*].end "reach" (Lord of the Realm; Dec 30 2026, designer): the player with the most Territories in their Reach when the game ends,
+// Contested or not, every hex of the map; tied for the most = no one
+function reachCounts(){const M=mapState(),g=M.grid,n={};D.players.forEach(p=>{n[String(p.id)]=0;});if(!g)return n;
+  const own=reachOwners(M,g.width,g.height);Object.keys(own).forEach(k=>own[k].forEach(id=>{n[String(id)]=(n[String(id)]||0)+1;}));return n;}
+function reachLeads(){const n=reachCounts(),top=Math.max(0,...Object.values(n));return top?D.players.filter(p=>n[String(p.id)]===top):[];}
+function edictEnd(){EDICT_NAMES.forEach(name=>{if((EDICTS[name]||{}).end!=="reach"||D.players.some(p=>edictDone(p.board,name)))return;
+  const L=reachLeads();if(L.length===1&&!edictClosed(L[0].board,name))edictPend(L[0].board,name,"");});}
 // the finished Cities p Controls that p Settled (never the first capital, a captured, a converted or a traded one)
 function foundedCities(p){return (p.board.settlements||[]).filter(s=>s.stl!=null&&String(s.stl)===String(p.id)&&(s.tier==="City"||s.tier==="Metropolis"));}
 function edictHeld(name,b){const e=EDICTS[name]||{};
@@ -1414,14 +1407,12 @@ function edictClosed(b,name){if(edictPer(name))return false;const u=!!(EDICTS[na
   return edictDone(b,name)||(u&&(edictSpent(name,"")||(D.players||[]).some(q=>q.board&&q.board!==b&&((q.board.edictLog||{})[name]||[]).length>0)));}
 // spent Edicts (Nov 26 2026): two or more players completed the same one in the same turn — no one scores it, it can't be scored later
 function edictSpent(name,lab){return !!((TB().edictSpent||{})[name+"|"+(lab||"")]);}
-// timed Edict step (called from empEdicts (Extort step) for Wealth and Imperium, empPO for Living Saints)
+// timed Edict step (called from empEdicts (Extort step) for Wealth, empPO for Living Saints)
 function edictTick(b,name){if(!EDICTS[name])return;b.edictTimers=b.edictTimers||{};
   if(edictClosed(b,name)){b.edictTimers[name]=0;return;}
   const tl=edictTimerLen(EDICTS[name]),c=edictCond(name,b);if(!tl||c==null)return;
   if(!c){b.edictTimers[name]=0;return;}
   b.edictTimers[name]=(b.edictTimers[name]||0)+1;if(b.edictTimers[name]<tl)return;
-  if((EDICTS[name]||{}).side_pct!=null){const p=playerOfBoard(b),s=p&&sideUncontested(p);   // a side Edict: its lead member scores it; the side's timers end
-    if(s){s.side.forEach(q=>{(q.board.edictTimers=q.board.edictTimers||{})[name]=0;});if(!edictClosed(s.lead.board,name))edictPend(s.lead.board,name,"");return;}}
   edictPend(b,name,"");b.edictTimers[name]=0;}
 // ---- Duress (EDICTS.Duress): when a player reaches PO_MIN, every other player who gave them Doubt this turn or last turn starts a
 // Duress Timer on them — RC.DURESS_SOURCES "cunning": Cunning actions and Holding effects (a fostered camp's Local Unrest is its
@@ -1495,6 +1486,7 @@ function edictBoardHTML(){
       if(L.length)c+='<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px">'+
         L.map((lab,ix)=>'<span class="badge tier"'+(hv&&!hv.includes(lab)?' style="text-decoration:line-through;opacity:.6"':'')+'>'+esc(lab||"✓")+' <a href="#" class="edb-act" data-act="del" data-pi="'+pi+'" data-ek="'+ek+'" data-ix="'+ix+'" style="color:var(--upkeep);text-decoration:none">×</a></span>').join('')+'</div>';
       if(hv&&hv.some(l=>!L.includes(l)))c+='<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px">'+hv.filter(l=>!L.includes(l)).map(l=>'<span class="badge tier">'+esc(l)+'</span>').join('')+'</div>';
+      if(e.end==="reach"&&mapState().grid)c+='<div class="note" style="margin-top:4px">'+(reachCounts()[String(p.id)]||0)+' Territories in Reach</div>';
       if(tl){const t=(p.board.edictTimers||{})[name]||0,done=t>=tl;
         c+='<div style="display:flex;align-items:center;gap:4px;margin-top:4px;font-size:11px">'+
           '<span class="note" style="color:'+(done?'var(--income)':'var(--dim)')+'">timer '+t+'/'+tl+'</span>'+

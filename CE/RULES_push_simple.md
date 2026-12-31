@@ -25,7 +25,7 @@ Little of it happens on your word alone. The boldest things you do are **Edicts*
 
 The game ends after Winter of Year {{VAL:GAME_YEARS}} (turn {{VAL:GAME_TURN_LIMIT}}), or as soon as every remaining player is in one Alliance (Pax Regnorum; a Vassal counts with its Suzerain). Players may agree on another length before the game.
 
-{{IF:ALLIANCE_BONUS_RENOWN}}Each player then counts their own Renown. Each member of the largest Alliance gains Renown +{{VAL:ALLIANCE_BONUS_RENOWN}}; if Alliances tie for largest, none of their members do. Each player with War Weariness has Renown −{{VAL:WAR_WEARINESS_RENOWN}} (see Public Order Modifiers). The player with the most Renown wins, and players tied for the most share the victory.{{ELSE}}Each side then adds up its members' Renown. An Alliance is one side, a Vassal counts with its Suzerain, and a player in no Alliance is a side of their own (with their Vassals). The side with the most Renown wins, and every player on it shares the victory. If sides tie for the most, they share it.{{ENDIF}}
+When the game ends, score Lord of the Realm. {{IF:ALLIANCE_BONUS_RENOWN}}Each player then counts their own Renown. Each member of the largest Alliance gains Renown +{{VAL:ALLIANCE_BONUS_RENOWN}}; if Alliances tie for largest, none of their members do. Each player with War Weariness has Renown −{{VAL:WAR_WEARINESS_RENOWN}} (see Public Order Modifiers). The player with the most Renown wins, and players tied for the most share the victory.{{ELSE}}Each side then adds up its members' Renown. An Alliance is one side, a Vassal counts with its Suzerain, and a player in no Alliance is a side of their own (with their Vassals). The side with the most Renown wins, and every player on it shares the victory. If sides tie for the most, they share it.{{ENDIF}}
 
 {{TABLE:edicts}}
 
@@ -132,7 +132,7 @@ The Year sets the Era, and each Era raises everyone's limits. An Era begins in t
     - **Income.** In {{VAL:SEASONAL_ECONOMY.trade_season}}, collect Trade Income; in {{VAL:SEASONAL_ECONOMY.holding_season}}, Holding Income; in Fall, Fall Holding Income{{IF:!NEW_ECON}}, and the Holding Income of your Hamlet again{{ENDIF}}; in Winter, Tax Income. Gold that names a Season is gained in that Season. Gold gained Every Season is gained here each turn.
     - **Bills.** In {{VAL:SEASONAL_ECONOMY.bill_season}}, pay the Winter bill (see Treasury & Upkeep). In every Season, pay any gold per turn you owe from a deal.{{IF:DECLINE}} In the Decline, pay its Upkeep and Supply in every Season (see The Decline).{{ENDIF}}
     - **Extorts.** Resolve every Extort effect. One that names a Season ("In Spring: Extort …") resolves only in that Season.
-    - **Renown.** {{IF:NEW_ECON}}You may pay for Merchant King. Then check your side's Reach for Lord of the Realm.{{ELSE}}Check your Treasury for Merchant King and your side's Reach for Lord of the Realm.{{ENDIF}}
+    - **Renown.** {{IF:NEW_ECON}}You may pay for Merchant King.{{ELSE}}Check your Treasury for Merchant King.{{ENDIF}}
     - **Debt.** If your Treasury is now below 0, you're Insolvent (see Insolvency).
 {{IF:BANDIT_OPTIONS.bandits}}5. **Bandit Mechanics** — the Host resolves these in order: place the camp of any Bandit Foster Rebellion, and {{IF:BANDIT_OPTIONS.spring_spawn}}in Spring the Spring camps{{ELSE}}in Spring of Year {{VAL:ERAS.Ascension.year}} each player's first camp{{ENDIF}}; grow every Bandit Camp by the Era; {{IF:BANDIT_OPTIONS.bandit_armies}}send out a Bandit Force from every camp at {{VAL:BANDIT_ARMY_THRESHOLD}} Retinues; {{ENDIF}}perform the camps' Cunning actions; {{IF:BANDIT_OPTIONS.bandit_armies}}Move every Bandit Force; {{ENDIF}}then check for Uprisings. A camp grows and acts in the step it's placed in (see Bandits).{{IF:!BANDIT_OPTIONS.spring_mechanics}} In Spring, only place and grow camps.{{ENDIF}}{{ELSE}}5. **Insurrection** — check each player whose Public Order is {{VAL:PO_MIN}} for an Insurrection (see Public Order).{{ENDIF}}
 6. **Influence & Edicts** — gain the Era's Influence, plus every Influence +X and minus every Influence −X you have (see Influence). Then gain the Era's Edicts.
@@ -318,7 +318,7 @@ You can't Settle while you control as many Settlements as your Era's Max Settlem
 
 ## Settlement Reach
 
-At Reach X, every Territory within Range X of a Settlement is in its Reach. Your Reach is the Reach of all your Settlements together. A Territory in more than one player's Reach is **Contested**.{{IDX:Contested}}
+At Reach X, every Territory within Range X of a Settlement is in its Reach. Your Reach is the Reach of all your Settlements together. {{IF:REACH_LOCAL}}A Holding's Reach +X counts only for the Settlement it's in. Copies of the same Holding in one Settlement count once. {{ENDIF}}A Territory in more than one player's Reach is **Contested**.{{IDX:Contested}}
 
 {{TERM:Border}}
 

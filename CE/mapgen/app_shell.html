@@ -182,7 +182,7 @@ button.ghost:hover{background:var(--edge)}
   </div>
   <div class="row" style="margin-top:6px">
     <label style="flex:3"><span class="lb"><b>Seed code</b></span>
-      <input type="text" id="seedCode" placeholder="Region/seed/players/WxH"></label>
+      <input type="text" id="seedCode" placeholder="Region/seed/players/WxH[/shape]"></label>
     <label style="flex:1;align-self:end"><button class="ghost" id="copyCode">Copy</button></label>
   </div>
   <p class="note" id="codeNote">Paste a code and press Enter to load it. Codes
@@ -193,6 +193,8 @@ button.ghost:hover{background:var(--edge)}
     <label><span class="lb"><b>Players</b>
       <input class="num" type="number" id="vPlayers" min="2" max="7" value="4"></span>
       <input type="range" id="players" min="2" max="7" value="4"></label>
+    <label id="shapeRow"><span class="lb"><b>Map shape</b></span>
+      <select id="shape"><option value="">Rectangle</option></select></label>
     <label><span class="lb"><b>Width</b>
       <input class="num" type="number" id="vW" min="10" max="80" value="20"></span>
       <input type="range" id="width" min="14" max="48" value="20"></label>
@@ -215,7 +217,11 @@ button.ghost:hover{background:var(--edge)}
     <div id="legend" hidden></div>
   </fieldset>
 
-  <fieldset><legend>Colours</legend>
+  <fieldset id="styleSet"><legend>Style</legend>
+    <select id="mapStyle" aria-label="Map style"><option value="pixel">Pixel</option><option value="atlas">Atlas</option></select>
+  </fieldset>
+
+  <fieldset id="colourSet"><legend>Colours</legend>
     <label class="lock"><input type="checkbox" id="lockColors"> keep my colours</label>
     <div class="swatches" id="swatches"></div>
     <div class="chips" id="chips"></div>
@@ -273,6 +279,9 @@ const TERRAIN_REF = /*__TERRAIN__*/;
    same art and scatter the settlement board's map draws */
 const SPR = /*__SPRITES__*/;
 const SCAT = (SPR && SPR.scatter) || {};
+/* the settlement board's Atlas style: GENERATED from references/ (its own painter and drawings), null when they aren't there */
+const ATLAS = /*__ATLAS__*/;
+const atlasOn = () => !!ATLAS && $('mapStyle').value === 'atlas';
 /* map generator terrain key -> the name the rules use */
 const RULE_NAME = { plains:'Grassland', forest:'Forest', wetland:'Wetlands',
                     tundra:'Barrens', mountain:'Mountains', water:'Water' };
@@ -284,6 +293,8 @@ const TERRAINS = ['plains','forest','wetland','tundra','mountain','water'];
 /* Board size per player count: renown_data BOARD_SIZES (about 100 hexes a
    player), the table the game board, the sims and the printed map use. */
 const BOARD = (typeof RenownRules !== 'undefined' && RenownRules.board_sizes) || {};
+/* optional map outlines, a corner for each player: players -> [outline, width, height] */
+const BOARD_SHAPES = (typeof RenownRules !== 'undefined' && RenownRules.board_shapes) || {};
 let colors = Object.assign({}, BASE);
 let current = null, overrides = {};
 
@@ -293,6 +304,10 @@ const presetSel = $('preset');
 Object.keys(PRESETS).sort().forEach(n => {
   const o = document.createElement('option'); o.value = o.textContent = n;
   presetSel.appendChild(o);
+});
+(G.SHAPES || []).forEach(n => {
+  const o = document.createElement('option'); o.value = n; o.textContent = n[0].toUpperCase() + n.slice(1);
+  $('shape').appendChild(o);
 });
 /* Open on something different every time: a person arriving at the tool
    should land on a board, not on a blank default they have to go looking
@@ -370,6 +385,7 @@ function collectOverrides() {
   const p = PRESETS[presetSel.value];
   const o = { seed: +$('seed').value, players: +$('vPlayers').value,
               width: +$('vW').value, height: +$('vH').value };
+  if ($('shape').value) o.shape = $('shape').value;
   const shares = Object.assign({}, p.shares);
   const carve = Object.assign({}, p.carve || {});
   for (const k of Object.keys(overrides)) {
@@ -472,7 +488,8 @@ function render() {
         + `viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" `
         + `preserveAspectRatio="xMidYMid meet" role="img" `
         + `aria-label="Generated Renown board"><defs>`;
-  for (const g of Object.keys(STYLE.glyphs))
+  const atl = atlasOn();
+  if (!atl) for (const g of Object.keys(STYLE.glyphs))
     s += `<symbol id="g-${g}" viewBox="0 0 120 108"><g stroke-width="${STYLE.glyph_w}" `
        + `stroke-linecap="round" stroke-linejoin="round">${STYLE.glyphs[g]
          .replace(/stroke="SHADE"/g, 'style="stroke:var(--shade)"')
@@ -481,15 +498,25 @@ function render() {
          .replace(/fill="DEEP"/g, 'style="fill:var(--deep)"')}</g></symbol>`;
   for (const k of Object.keys(RES))
     s += `<symbol id="r-${k}" viewBox="0 0 120 108">${resBadge(k)}</symbol>`;
-  const pix = Object.keys(SCAT).length > 0;
+  const pix = !atl && Object.keys(SCAT).length > 0;
   if (pix) s += sprDefs();
-  s += `</defs><rect width="100%" height="100%" fill="#f7f5ef"/>`;
   const seedKey = String((current.params && current.params.seed) || '');
+  if (atl) {
+    const hex = {};
+    for (const h of m.all()) hex[h.col + ',' + h.row] = { t: h.terrain, hill: h.tactical === 'hill' };
+    const A = ATLAS.base({ hex }, { seed: seedKey, shape: m.shape }, {}, m.width, m.height, R, dx, dy, W, H, 0);
+    s += A.defs + `<clipPath id="at-sheet"><rect width="${W.toFixed(1)}" height="${H.toFixed(1)}"/></clipPath></defs><g clip-path="url(#at-sheet)">`
+      + A.base.replace(/<polygon data-cell=[\s\S]*?<\/polygon>/g, '') + '</g>';   // without the board's click targets
+  } else s += `</defs><rect width="100%" height="100%" fill="#f7f5ef"/>`;
   const badgeAt = [(STYLE.badge[0] - 60) * sc, (STYLE.badge[1] - 54) * sc, STYLE.badge[2] * sc + R * 1.6 / 16];
   const gw = (120 * sc).toFixed(2), gh = (108 * sc).toFixed(2);
   let tiles = '', glyphs = '', coast = '', res = '';
   for (const h of m.all()) {
     const [cx, cy] = ctr(h.col, h.row);
+    if (h.resource && showRes && RES[h.resource])
+      res += `<use href="#r-${h.resource}" xlink:href="#r-${h.resource}" x="${(cx - 60 * sc).toFixed(2)}" `
+           + `y="${(cy - 54 * sc).toFixed(2)}" width="${gw}" height="${gh}"><title>${RES[h.resource].name}</title></use>`;
+    if (atl) continue;
     const hill = h.tactical === 'hill';
     const fill = hill ? lighten(colors[h.terrain], 1.16) : colors[h.terrain];
     tiles += `<polygon points="${pts(cx, cy)}" fill="${fill}" stroke="${STYLE.grid}" `
@@ -509,9 +536,6 @@ function render() {
       const a = vtx(cx, cy, k), b = vtx(cx, cy, k + 1);
       coast += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
     }
-    if (h.resource && showRes && RES[h.resource])
-      res += `<use href="#r-${h.resource}" xlink:href="#r-${h.resource}" x="${(cx - 60 * sc).toFixed(2)}" `
-           + `y="${(cy - 54 * sc).toFixed(2)}" width="${gw}" height="${gh}"><title>${RES[h.resource].name}</title></use>`;
   }
   s += tiles + glyphs;
   if (coast) s += `<path d="${coast}" fill="none" stroke="${STYLE.ink}" `
@@ -532,10 +556,10 @@ function run() {
   current = G.generateRegion(p, collectOverrides());
   const ms = Math.round(performance.now() - t0);
   render();
-  const m = current.map, tot = m.width * m.height, c = {};
+  const m = current.map, tot = m.cells.size, c = {};
   for (const h of m.all()) c[h.terrain] = (c[h.terrain] || 0) + 1;
   $('stPreset').textContent = p.name;
-  $('stHex').textContent = `${m.width}×${m.height} = ${tot}`;
+  $('stHex').textContent = `${m.width}×${m.height}${m.shape ? ' ' + m.shape : ''} = ${tot}`;
   $('stHills').textContent = m.all().filter(h => h.tactical === 'hill').length;
   { const z = m.startZones || [];
     $('stZones').textContent = z.length ? z.length + ' × ' + Math.min.apply(null, z.map(q => q.towns.length))
@@ -552,10 +576,10 @@ function run() {
   $('stPreset').title = ms + ' ms';
 }
 
-/* ── seed code: Region/seed/players/WxH (read by the settlement board) ── */
+/* ── seed code: Region/seed/players/WxH[/shape] (read by the settlement board) ── */
 function seedCode() {
   return presetSel.value + '/' + $('seed').value + '/' + $('vPlayers').value
-    + '/' + $('vW').value + 'x' + $('vH').value;
+    + '/' + $('vW').value + 'x' + $('vH').value + ($('shape').value ? '/' + $('shape').value : '');
 }
 function updateCode() {
   $('seedCode').value = seedCode();
@@ -568,10 +592,13 @@ function updateCode() {
 }
 function loadCode(txt) {
   const p = String(txt || '').split('/').map(x => x.trim());
-  if (p.length < 3 || !PRESETS[p[0]] || isNaN(+p[1]) || !+p[2]) { $('codeNote').textContent = 'Bad code — expected Region/seed/players[/WxH].'; return; }
+  const shape = (G.SHAPES || []).find(x => x === p[p.length - 1].toLowerCase()) || '';
+  if (shape) p.pop();
+  if (p.length < 3 || !PRESETS[p[0]] || isNaN(+p[1]) || !+p[2]) { $('codeNote').textContent = 'Bad code — expected Region/seed/players[/WxH][/shape].'; return; }
   presetSel.value = p[0]; buildControls();
   $('seed').value = +p[1];
   $('players').value = +p[2]; $('vPlayers').value = +p[2];
+  $('shape').value = shape;
   const wh = (p[3] || '').split('x');
   if (+wh[0] && +wh[1]) {
     $('lockSize').checked = true;
@@ -658,12 +685,13 @@ function showImported(d) {
   if (d.players) { $('players').value = d.players; $('vPlayers').value = d.players; }
   $('width').value = d.width; $('vW').value = d.width;
   $('height').value = d.height; $('vH').value = d.height;
+  $('shape').value = current.map.shape || '';
   if (d.colors) { colors = Object.assign({}, BASE, d.colors); drawSwatches(); drawTerrainRef(); }
   render();
-  const m = current.map, tot = m.width * m.height, c = {};
+  const m = current.map, tot = m.cells.size, c = {};
   for (const h of m.all()) c[h.terrain] = (c[h.terrain] || 0) + 1;
   $('stPreset').textContent = (d.preset || 'imported');
-  $('stHex').textContent = `${m.width}×${m.height} = ${tot}`;
+  $('stHex').textContent = `${m.width}×${m.height}${m.shape ? ' ' + m.shape : ''} = ${tot}`;
   $('stHills').textContent = m.all().filter(h => h.tactical === 'hill').length;
   { const z = m.startZones || [];
     $('stZones').textContent = z.length ? z.length + ' × ' + Math.min.apply(null, z.map(q => q.towns.length))
@@ -699,14 +727,14 @@ $('reroll').addEventListener('click', () => {
   $('seed').value = Math.floor(Math.random() * 100000); run();
 });
 function drawTerrainRef() {
-  const T = TERRAIN_REF.terrain, X = TERRAIN_REF.tactical;
+  const T = TERRAIN_REF.terrain, X = TERRAIN_REF.tactical, F = atlasOn() ? ATLAS.fill : null;
   let h = '<table><tr><th>Terrain</th><th>On the map</th></tr>';
   for (const k of Object.keys(RULE_NAME)) {
     const nm = RULE_NAME[k], e = (T[nm] || {}).Effect || '—';
-    h += `<tr><td><i style="background:${colors[k]}"></i>${nm}</td><td>${e}</td></tr>`;
+    h += `<tr><td><i style="background:${F ? F[k][0] : colors[k]}"></i>${nm}</td><td>${e}</td></tr>`;
   }
   const hill = (T.Hill || {}).Effect || '';
-  h += `<tr><td><i style="background:${colors.plains};filter:brightness(1.16)"></i>Hill</td>`
+  h += `<tr><td><i style="${F ? 'background:' + F.hill[0] : 'background:' + colors.plains + ';filter:brightness(1.16)'}"></i>Hill</td>`
      + `<td>${hill}</td></tr></table>`;
   h += '<table style="margin-top:12px"><tr><th>In battle</th><th>Effect</th></tr>';
   for (const k of Object.keys(X))
@@ -762,21 +790,35 @@ function pair(sliderId, numId, onChange) {
 }
 function applyBoardSize(n) {
   if ($('lockSize').checked) return;
-  const [w, h] = BOARD[n] || BOARD[6];
+  const sh = $('shape').value, own = BOARD_SHAPES[n], z = sh && (own && own[0] === sh ? own : Object.values(BOARD_SHAPES).find(x => x[0] === sh));
+  const [w, h] = z ? z.slice(1) : BOARD[n] || BOARD[6];
   $('width').value = w; $('vW').value = w;
   $('height').value = h; $('vH').value = h;
 }
-pair('players', 'vPlayers', n => { applyBoardSize(n); run(); });
+pair('players', 'vPlayers', n => {
+  if ($('shape').value && BOARD_SHAPES[n]) $('shape').value = BOARD_SHAPES[n][0];   // a shaped map follows the player count
+  applyBoardSize(n); run();
+});
+$('shape').addEventListener('change', () => { applyBoardSize(+$('vPlayers').value); run(); });
 pair('width', 'vW', run);
 pair('height', 'vH', run);
 $('lockSize').addEventListener('change', () => {
   if (!$('lockSize').checked) { applyBoardSize(+$('vPlayers').value); run(); }
 });
 presetSel.addEventListener('change', () => { buildControls(); run(); });
+/* the style is this device's choice, kept between visits */
+if (!ATLAS) $('styleSet').hidden = true;
+else try { if (localStorage.getItem('renown_mapgen_style') === 'atlas') $('mapStyle').value = 'atlas'; } catch (e) { /* no storage */ }
+const showStyle = () => { $('colourSet').hidden = atlasOn(); drawTerrainRef(); };   // Atlas paints in its own colours
+$('mapStyle').addEventListener('change', () => {
+  try { localStorage.setItem('renown_mapgen_style', $('mapStyle').value); } catch (e) { /* no storage */ }
+  showStyle(); render();
+});
+if (!(G.SHAPES || []).length) $('shapeRow').hidden = true;
 
 $('seed').value = Math.floor(Math.random() * 100000);
-drawTerrainRef();
 buildControls();
+showStyle();
 run();
 </script>
 </body>

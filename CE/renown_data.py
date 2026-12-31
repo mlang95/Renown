@@ -62,7 +62,7 @@ DECLINE = _os.environ.get("RENOWN_DECLINE", "1") != "0" and not END_AFTER_ZENITH
 ERA_REWORK = _os.environ.get("RENOWN_ERA_REWORK", "0") == "1"
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.1.3"
+VERSION = f"0.5.1.4"
 # Dec 26 2026 (designer): "some sort of footer note that makes it clear it's an alpha product & a work in progress ... extended to all the outputs". Printed at the foot of the rulebook,
 # every sheet, the wiki, the board and the map maker; "" takes it out everywhere. The lobby page (references/lobby.html) has its own copy of the line.
 DRAFT_NOTE = "Alpha draft: work in progress, subject to change"
@@ -383,6 +383,12 @@ ENDURANCE_REGAIN    = 1    # Dec 10 2026 (designer): was 2 (Muster now restores 
 # after NODES; the Holding texts written for RENOWN_SIMPLE_GEAR aren't used. Bandits are off with it (BANDIT_OPTIONS).
 # Dec 26 2026 (designer): the Board Game's six new Monuments are in this game too (the Moot Hill tree, Concordant Archlavra, Absolving Seminary). RENOWN_NEW_MONUMENTS=0 = without them.
 NEW_MONUMENTS = _os.environ.get("RENOWN_NEW_MONUMENTS", "1") == "1"
+# Dec 26 2026 (designer). a Holding's Reach +X counts only for the Settlement it's in ("What if reach
+# effects didn't apply to all settlements but only the settlements they're in. Except standings & infrastructure would specifically say each
+# settlement"). Reach dropped from Grand Architect, Castle Hall, Tourney Grounds and Cathedral; Monastery and Black Hold to +1. The effects that
+# cover every Settlement say "Each Settlement gains". Recounts on recorded games: AI_PLANNING_LOG.md, "Reach only where the Holding is".
+# Dec 31 2026 (designer): ON in the RPG too ("I think it needs reach to by default apply to only the settlement it's in"). RENOWN_REACH_LOCAL=0 = the rule before.
+REACH_LOCAL = _os.environ.get("RENOWN_REACH_LOCAL", "1") == "1"
 NEW_MONUMENT_NODES = ("Moot Hill", "Great Hall", "War Hall", "Bishop's Mint", "Prince-Bishopric", "Paymaster's Hall", "Condotta House", "Assize Court", "Star Chamber", "Shire Hall", "Vehmic Court", "Relic Market", "Pardoner's Hall", "Concordant Archlavra", "Absolving Seminary")
 SHORT_PATHS = _os.environ.get("RENOWN_SHORT_PATHS", "0") == "1"
 SIMPLE_GEAR = _os.environ.get("RENOWN_SIMPLE_GEAR", "0") == "1" and not SHORT_PATHS
@@ -2865,6 +2871,19 @@ if REACH_WARDS:
         assert NODES[_n]["innate"].count(f"Reach +{_a}") == 1, _n
         NODES[_n]["innate"] = NODES[_n]["innate"].replace(f"Reach +{_a}", f"Reach +{_b}")
 
+if REACH_LOCAL:   # Dec 26 2026 (designer, trial): see the switch
+    assert REACH_WARDS, "RENOWN_REACH_LOCAL needs RENOWN_REACH_WARDS"
+    REACH_LOCAL_HOLDINGS = {"Castle Hall": ("Reach +1", ""), "Grand Tournament": ("Reach +1", ""), "Monastery": ("Reach +1", "Reach +1"), "Black Hold": ("Reach +2", "Reach +1"),
+                            "Citadel": ("Siege Timer +2", "Each Settlement gains Siege Timer +2"), "Office of Works": ("Siege Timer +2", "Each Settlement gains Siege Timer +2")}
+    for _n, (_a, _b) in REACH_LOCAL_HOLDINGS.items():
+        _c = NODES[_n]["innate"].split("; ")
+        assert _c.count(_a) == 1, _n
+        NODES[_n]["innate"] = "; ".join(x for x in (_b if y == _a else y for y in _c) if x)
+    import re as _re_reach
+    for _n, _v in INFRASTRUCTURE.items():   # the Reach leaves Cathedral; Reach and Siege Timer on the others say every Settlement gets it
+        _c = [x for x in _v["empire_bonus"].split("; ") if not (_n == "Cathedral" and x == "Reach +1")]
+        _v["empire_bonus"] = "; ".join(("Each Settlement gains " + x) if _re_reach.fullmatch(r"(Reach|Siege Timer) \+\d+", x) else x for x in _c)
+
 # Domain board: empire-side standing effects (combat-side lives in STANDING_EFFECTS).
 # Dec 2 2026: every Standing writes out its Standing Rank step ("<Domain> Authority +1; <Domain> Max Influence +1"), which
 # was only a "Rank N" in the table header. The step is STANDING_RANK's, and the board still counts it from STANDING_RANK; the
@@ -2877,8 +2896,8 @@ def _rank_step(dom, tier):
 DOMAIN_BOARD = {
     "Industry": {
         "Rising":      f"Trade Secrets: {_rank_step('Industry', 'Rising')} Perform Endorsed Build.",
-        "Established": f"Grand Architect: {_rank_step('Industry', 'Established')} Max Settlements +1.{' Reach +1.' if REACH_WARDS else ''} Siege Timer +1. Perform Endorsed Settle.",   # Dec 25 2026 (designer): + Siege Timer +1
-        "Sovereign":   f"Titan of Industry: {_rank_step('Industry', 'Sovereign')} Reach +1. Siege Timer +1. Your capital may Expand to a Metropolis. Perform Endorsed Expand.",   # Dec 25 2026 (designer): + Reach +1, Siege Timer +1
+        "Established": f"Grand Architect: {_rank_step('Industry', 'Established')} Max Settlements +1.{' Reach +1.' if REACH_WARDS and not REACH_LOCAL else ''} {'Each Settlement gains ' if REACH_LOCAL else ''}Siege Timer +1. Perform Endorsed Settle.",   # Dec 25 2026 (designer): + Siege Timer +1
+        "Sovereign":   f"Titan of Industry: {_rank_step('Industry', 'Sovereign')} {'Each Settlement gains Reach +1 & Siege Timer +1.' if REACH_LOCAL else 'Reach +1. Siege Timer +1.'} Your capital may Expand to a Metropolis. Perform Endorsed Expand.",   # Dec 25 2026 (designer): + Reach +1, Siege Timer +1
     },
     "Prowess": {
         "Rising":      f"Indomitable Warmonger: {_rank_step('Prowess', 'Rising')} Influence +2 while at War. Intrigue Phase: Authority +2 on one of your Prowess Envoys.",   # Dec 25 2026 (designer): the Authority was "Tally Phase: you may Support one of your own Prowess Envoys"; not tied to being at War (Declare War is a Prowess Envoy)
@@ -3150,6 +3169,11 @@ CAPITAL_EDGE_RANGE = 4       # capital Town is deployed within this range of the
 
 # Players: (columns, rows), about 100 hexes a player. The one table: the video game, the sims, the printed map and the map tool all read it.
 BOARD_SIZES = {1: (15, 14), 2: (15, 14), 3: (18, 17), 4: (20, 20), 5: (23, 22), 6: (25, 24), 7: (27, 26)}   # Dec 24 2026 (designer)
+# Dec 31 2026 (designer: "maps should have more corners depending on how many players are playing", with "the edges starting settlement zones for
+# players to deploy and the center meant to be sprawled"): an option. Players -> (outline, columns, rows of the box it fills). Hexes: pentagon 523
+# (the rectangle: 506), hexagon 774. RENOWN_MAP_SHAPES=1 = new games start with it; off, a game can still pick it (New game, Setup, map tools).
+BOARD_SHAPES = {5: ("pentagon", 31, 25), 6: ("hexagon", 37, 28)}
+MAP_SHAPES = _os.environ.get("RENOWN_MAP_SHAPES", "0") == "1"
 
 
 # ── Rest Phase gains (turn strip / Table End turn) ─────────────────────────────────────────────
@@ -3947,7 +3971,7 @@ ALLIANCE_RULES = [
 # Players read Edicts as Renown (Dec 7 2026). Each player may complete each
 # Edict once ("unique": once per game, first player only). Whoever has completed the most when the Last Alliance Standing
 # condition is met wins.
-EDICT_STREAK_TURNS = 5      # consecutive-turn Edicts (Wealth, Living Saints, Imperium, Duress)
+EDICT_STREAK_TURNS = 5      # consecutive-turn Edicts (Wealth, Living Saints, Duress)
 # Duress: what can start a Duress Timer on another player (puts them at Public Order PO_MIN).
 #   "cunning" — your Cunning actions and your Holdings' effects;  "any" — any action or effect of yours (Piety, war, Standings, …)
 DURESS_SOURCES = "cunning"
@@ -4000,13 +4024,8 @@ EDICT_UNIQUE_RULE = ("If two or more players complete the same achievement in th
                      "Monument does not score until it is Repaired.")
 _NUMWORD = {1:"one",2:"two",3:"three",4:"four",5:"five",6:"six",7:"seven",8:"eight",9:"nine",10:"ten"}
 
-# Imperium (Dec 6 2026, designer): more than IMPERIUM_PCT % of the Realm's land Territories (every hex but Water and Impassable ones) under
-# the Uncontested Control of a side (an Alliance with its members' Vassals; a player in no Alliance with their own Vassals), at every
-# player count (was 65 / 50 / 45 / 40 / 35% by player count, for one player alone). Uncontested here: Controlled by a member of the
-# side and by no player outside it. The Edict is scored by the member who Controls the most of those Territories.
-IMPERIUM_PCT = 50
-_IMPERIUM_TEXT = (f"Your side (your Alliance with its members' Vassals; in no Alliance, you and your Vassals) has more than {IMPERIUM_PCT}% of "
-                  "the Realm's land Territories (every Territory but Water and Impassable ones) in its Reach and in no other player's")
+# Imperium (Dec 30 2026, designer): most Territories in Reach when the game ends, Contested or not, for one player (was: more than 50% of the
+# land in a side's Reach alone, for five turns). "end": "reach" = the board counts and scores it as the game ends
 MASTERMIND_TOKENS = 10   # Dec 19 2026 (designer): Political Mastermind Renown at this many tokens
 # Dec 20 2026 (designer): the names players read for Renown objectives — used only where an objective is named (Renown tables, the
 # board's Renown panel and score notes), never as a word rename: Monument, Wonder, Vassalize and Sovereign Standing stay game terms elsewhere
@@ -4029,8 +4048,8 @@ EDICTS = {
                           {"type": "Economy",   "turns": EDICT_STREAK_TURNS, "unique": True, "requirement": f"Hold {WEALTH_EDICT_GOLD:,} gold in your Treasury for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns. Only the first player to complete it scores it."},
     "Vassalize":          {"type": "Conquest",  "per": "target", "requirement": "Vassalize a rival player (control their capital" + ("" if VASSAL_CAPITAL_ONLY else " while they Control no other Settlement" + (" or Army" if VASSAL_ARMIES_COUNT else "")) + "). 1 Renown for each player Vassalized for the first time."},
     "Living Saints":      {"type": "Piety",     "turns": EDICT_STREAK_TURNS, "unique": True, "requirement": f"Sustain Public Order {PO_MAX} (Living Saints) for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns (Pious Timer). Only the first player to complete it scores it."},   # Dec 4 2026 (designer): once per game, first player (was each player once)   # Dec 3 2026 (designer): per player (was first player only)
-    "Imperium":           {"type": "Control",   "turns": EDICT_STREAK_TURNS, "unique": True, "side_pct": IMPERIUM_PCT,
-                           "requirement": f"{_IMPERIUM_TEXT}, for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns. Only the first side to complete it scores it, for the member with the most of those Territories in their Reach (a tie: the first of them clockwise from the Host)."},
+    "Imperium":           {"type": "Control",   "unique": True, "end": "reach",
+                           "requirement": "When the game ends, have the most Territories in your Reach, Contested or not. If players tie for the most, no one scores it."},
     "Duress":             {"type": "Cunning",   "turns": EDICT_STREAK_TURNS, "per": "target", "deprecated": True,   # Dec 20 2026 (designer): deprecated (Agent of Chaos is the Cunning Renown)   # Dec 3 2026 (designer): once per rival, as Vassalize (was first player only)
                            "requirement": f"When another player reaches Public Order {PO_MIN} ({PO_BANDS[PO_MIN][0]}) and {_DURESS_BY} gave them Doubt this turn or last turn, start a Duress Timer on them. Keep them at {PO_MIN} for {_NUMWORD[EDICT_STREAK_TURNS]} consecutive turns; if their Public Order rises above {PO_MIN}, the timer is removed. One Edict for each player held under Duress for the first time (if two players complete it on the same player in the same turn, no one scores it)."},
     # Dec 19 2026 (designer): Political Mastermind — a decisive vote earns a token (own Influence only; a directed vote counts as its player's own,
@@ -5379,7 +5398,7 @@ GLOSSARY.update({
     "Adjacent": "Range 1.",
     "Range X": "The distance from one Territory to another, counted in Territories, whatever the terrain.",
     "Reach X": "Set by a Settlement's tier: every Territory within Range X of the Settlement is in its Reach. Your Reach is all your Settlements' Reach together.",
-    "Reach +X": "Each of your Settlements gains Reach +X.",
+    "Reach +X": "On a Holding, the Settlement it's in gains Reach +X. 'Each Settlement gains Reach +X' covers all your Settlements." if REACH_LOCAL else "Each of your Settlements gains Reach +X.",
 	"Host": "The player holding the Host token: every clockwise order starts with them, and ties are settled clockwise from them unless a rule says otherwise. The token passes clockwise each Rest Phase.",
     "Targeting you": "An effect or action targeting you also targets what you own: your Settlements, Armies and Holdings.",
     "Perform": "When you Perform an action, immediately do the description of the action. Pay the action's normal Cost.",
@@ -7130,7 +7149,7 @@ RENOWN_REMINDERS = {
     "Vassalize": "Control a rival's capital",
     **({"Metropolis": "Expand your capital to a Metropolis, once"} if "Metropolis" in EDICTS and not EDICTS["Metropolis"].get("deprecated") else {}),
     "Living Saints": f"First to hold Public Order {PO_MAX} for five turns",
-    "Imperium": "Your side alone reaches more than 50% of the land for five turns",
+    "Imperium": "Most Territories in your Reach when the game ends",
     "Political Mastermind": "First to gain 10 Mastermind tokens, one for each vote your Influence decides",
     "Agent of Chaos": "First with a Cunning action Endorsed against every other player",
     "Last Alliance Standing": "Every remaining player is in one Alliance. The game ends",

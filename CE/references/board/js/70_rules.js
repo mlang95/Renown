@@ -677,11 +677,11 @@ function sackLocks(){D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{delet
 function musterFull(){return !!RC.MUSTER_FULL;}
 function armyHex(p,a){{const x=armyInside(p,a),k=x?settHex(x.q,x.s):null;if(k)return k;}const M=mapState();return Object.keys(M.cells).find(k=>{const c=M.cells[k];return c.type==="Army"&&String(c.player)===String(p.id)&&cellArmy(k).a===a;})||null;}
 function settHex(p,s){const M=mapState();return Object.keys(M.cells).find(k=>{const c=M.cells[k];return c.type!=="Army"&&String(c.player)===String(p.id)&&cellSett(k).s===s;})||null;}
-function musterLimit(p,a){const k=armyHex(p,a),rb=reachBonus(p).b,out={lim:0,src:[],paused:[],onMap:!!k};
+function musterLimit(p,a){const k=armyHex(p,a),rb=reachBonus(p),out={lim:0,src:[],paused:[],onMap:!!k};
   if(RC.SIEGE_NO_MUSTER&&a&&armyHeld(p,a)&&!srcHas(p.board,"muster_besieged")){const x=armyInside(p,a);out.paused.push(x?x.s.name||x.s.tier:"Settlement");return out;}   // Dec 25 2026
   const each=srcMatch(p.board,"muster_plus_each"),eb=each.reduce((n,x)=>n+(+x.m[1]||0),0);   // "Each of your Settlements gains Muster Limit +X" (Garrison)
   (p.board.settlements||[]).forEach(s=>{if(settUnbuilt(s))return;const st=(DATA.settlements||{})[s.tier]||{},ml=musterFull()?+EQ.army_max||25:(srcMatch(p.board,"muster_set_each").length?+srcMatch(p.board,"muster_set_each")[0].m[1]:(+st.muster_limit||0))+eb;if(!ml)return;   // "Each of your Settlements has a Muster Limit of N" (Heritage) sets the base
-    let ok=!k;if(k){const sk=settHex(p,s);ok=!!sk&&hexDist(hk(sk),hk(k))<=(+st.reach||0)+capReach(s)+rb;}
+    let ok=!k;if(k){const sk=settHex(p,s);ok=!!sk&&hexDist(hk(sk),hk(k))<=(+st.reach||0)+capReach(s)+reachPlus(s,rb);}
     if(!ok)return;if(siegeOn(p.id,s.id)&&!srcHas(p.board,"muster_besieged")){out.paused.push(s.name||s.tier);return;}
     out.lim+=ml;out.src.push(musterFull()?(s.name||s.tier):(s.name||s.tier)+" "+ml+(eb?" (incl. +"+eb+" "+each.map(x=>x.n).join(", ")+")":""));});
   if(musterFull()){out.lim=out.lim?+EQ.army_max||25:0;return out;}
@@ -716,10 +716,9 @@ function charterFlags(p){const M=mapState(),g=M.grid,f=[];if(!g)return f;const V
     if(x.cell.type==="Hamlet"&&x.k===ownHamK){if(capK&&RC.HAMLET_RANGE!=null&&hexDist(hk(x.k),hk(capK))!==+RC.HAMLET_RANGE)f.push("Settle: Hamlet @ "+x.k+" is range "+hexDist(hk(x.k),hk(capK))+" from the capital (must be "+RC.HAMLET_RANGE+")");}
     if(RC.OUTLAW_BUFFER_RANGE!=null)Object.keys(M.outlaw).forEach(o=>{const d=hexDist(hk(x.k),hk(o));if(d<+RC.OUTLAW_BUFFER_RANGE)f.push("Settle: "+nm+" is range "+d+" from Outlaw Country @ "+o+" (min "+RC.OUTLAW_BUFFER_RANGE+")");});});
   // Setup › Deploy (checked on Turn 1): capital near the board edge; Outlaw Country seeded off the capital, clear of the Hamlet
-  if(tTurn()===1&&capK){const ca=hk(capK),W=+g.width||0,H=+g.height||0,ob=+RC.OUTLAW_BUFFER_RANGE;
+  if(tTurn()===1&&capK){const ca=hk(capK),ob=+RC.OUTLAW_BUFFER_RANGE;
     if(V.hex[capK]&&!V.hex[capK].hill)f.push("Setup: capital @ "+capK+" is not on a Hill");   // Dec 15 2026 (designer): a starting Town goes on a Hill
-    if(RC.CAPITAL_EDGE_RANGE!=null&&W&&H){let ed=1e9;
-      for(let c=0;c<W;c++)for(let r=0;r<H;r++){if(c>0&&r>0&&c<W-1&&r<H-1)continue;ed=Math.min(ed,hexDist(ca,[c,r]));}
+    if(RC.CAPITAL_EDGE_RANGE!=null&&+g.width&&+g.height){const ed=mapEdgeDist(g,capK);
       if(ed>+RC.CAPITAL_EDGE_RANGE)f.push("Setup: capital @ "+capK+" is range "+ed+" from the board edge (max "+RC.CAPITAL_EDGE_RANGE+")");}
     const oc=outlawOf(p).filter(o=>!isWild(o));
     if(oc.length&&RC.OUTLAW_BUFFER_RANGE!=null){
