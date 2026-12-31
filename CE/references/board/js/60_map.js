@@ -1077,7 +1077,7 @@ function campInRange(ck,tk,own){const c=BAN.campReach;
 // Checked once, when it is placed — Province and Armies move afterwards. "" = fine, else the flag text
 // Dec 4 2026: and at least Range SETTLE_MIN_RANGE from every Settlement (any player's)
 function settleWhere(p,k){const M=mapState(),g=M.grid;if(!g)return "";const mn=+RC.SETTLE_MIN_RANGE||0;
-  if(mn>0){const near=mapSetts().filter(x=>x.k!==k).map(x=>hexDist(hk(x.k),hk(k))).filter(d=>d<mn);if(near.length)return "is range "+Math.min(...near)+" from a Settlement (min "+mn+")";}
+  if(mn>0){const sf=clashHexes(p),near=mapSetts().filter(x=>x.k!==k&&!sf.has(x.k)).map(x=>hexDist(hk(x.k),hk(k))).filter(d=>d<mn);if(near.length)return "is range "+Math.min(...near)+" from a Settlement (min "+mn+")";}
   const own=reachOwners(M,g.width,g.height)[k];
   if(own&&own.has(String(p.id)))return "";
   if(mapArmies().some(x=>String(x.cell.player)===String(p.id)&&hexDist(hk(x.k),hk(k))<=presR()))return "";
@@ -1091,8 +1091,8 @@ function settleBlock(p,k){const M=mapState(),g=M.grid;if(!g||!p)return "";
   if(M.outlaw[k])return "Outlaw Country";
   const ob=+RC.OUTLAW_BUFFER_RANGE||0;if(ob>0){const d=Math.min(Infinity,...Object.keys(M.outlaw).map(o=>hexDist(hk(o),hk(k))));if(d<ob)return "Range "+d+" from Outlaw Country (min "+ob+")";}
   return settleWhere(p,k).replace(/^is range/,"Range").replace(/^was placed /,"");}
-function settleOverlay(R_,dx,dy,pts){const P=mapAsP(),g=mapState().grid;if(!P||!g)return "";let s="";
-  Object.keys(decodeGrid(g).hex).forEach(k=>{if(!hexFree(k)||settleBlock(P,k))return;const [c,r]=hk(k),cx=R_+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0);
+function settleOverlay(R_,dx,dy,pts){const P=mapAsP(),g=mapState().grid;if(!P||!g)return "";let s="";const sf=clashHexes(P);
+  Object.keys(decodeGrid(g).hex).forEach(k=>{if((!hexFree(k)&&!sf.has(k))||settleBlock(P,k))return;const [c,r]=hk(k),cx=R_+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0);
     s+='<polygon points="'+pts(cx,cy)+'" fill="#ffffff" fill-opacity=".38" stroke="#111" stroke-width="1.4" pointer-events="none"/>';});return s;}
 function hexFree(k){const M=mapState();return !M.camps[k]&&!M.cells[k]&&!M.wards[k];}
 // Mountains / Water can't take a placed piece or a Move, except with a carve-out: Tunnellers (Mountains as Grassland),
@@ -1636,8 +1636,9 @@ function mapCellClick(k){const M=mapState();MAPSEL=k;
       INSP=k;SEL=null;const c=M.cells[k];
       if(c&&c.type==="Army"){const x=cellArmy(k);if(x.p&&x.a&&canMoveArmy(x.p))SEL={pid:String(x.p.id),aid:String(x.a.id)};}
       render();return;}
+    if(mtool==="Village"){const P=mapAsP();if(clashHexes(P).has(k)&&!settleBlock(P,k))delete M.cells[k];}   // a later player's, taken this phase
     {const why=mapEditBlock(k);if(why){flash(why);render();return;}}
-    if(mtool==="Erase"){if(M.cells[k]||M.camps[k]||M.wards[k]){delete M.cells[k];delete M.camps[k];delete M.wards[k];wardPrune();}   // first click: the piece; the next click: the Outlaw Country under it
+    if(mtool==="Erase"){if(M.cells[k]&&cellPlayer(M.cells[k]))clashHex(cellPlayer(M.cells[k]),M.cells[k].sid,"");if(M.cells[k]||M.camps[k]||M.wards[k]){delete M.cells[k];delete M.camps[k];delete M.wards[k];wardPrune();}   // first click: the piece; the next click: the Outlaw Country under it
       else if(M.outlaw[k])delete M.outlaw[k];}
     else if(mtool==="Outlaw Country"){if(M.outlaw[k])delete M.outlaw[k];
       else{const own=terrOwners(),nz=hexNb(k).map(q=>M.outlaw[q]).find(v=>typeof v==="string");   // joins a neighbouring Wild zone; outside every player's Reach it starts one
@@ -1656,6 +1657,7 @@ function mapCellClick(k){const M=mapState();MAPSEL=k;
         PLACE_PIN=null;}
       else if(setupOn()&&mtool!=="Army"&&setupRepin(P,k,mtool)){}   // a second click in Setup moves the piece
       else pinNewCell(P,k);
+      if(M.cells[k]&&M.cells[k].type!=="Army")clashHex(P,M.cells[k].sid,k);
       if(why){M.cells[k].settleWhy=why;flash("Settle: "+why);}
       mtool="Select";PLACE_OPEN=false;}
     save();render();}

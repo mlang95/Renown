@@ -1165,7 +1165,7 @@ function aiPlaceSetts(p){const M=mapState(),g=M.grid;if(!g)return false;const b=
       const ol=OL.length?Math.min(...OL.map(o=>hexDist(hk(o),hk(k)))):99;
       const sc=[...fresh].reduce((t,x)=>t+(x==="mountain"?3:x==="plains"?0:2),0)-(capK?hexDist(hk(k),hk(capK))*0.3:0)-(ol<=3?1.5:0)+aiSettleWant(p,V,k)+Math.random()*0.05;
       if(!best||sc>best.sc)best={k,sc};});
-    if(best){M.cells[best.k]={type:s.tier,player:p.id,sid:s.id};syncMapTiers();aiNote(p,(s.name||s.tier)+" placed @ "+best.k);ch=true;}});
+    if(best){M.cells[best.k]={type:s.tier,player:p.id,sid:s.id};clashHex(p,s.id,best.k);syncMapTiers();aiNote(p,(s.name||s.tier)+" placed @ "+best.k);ch=true;}});
   return ch;}
 // High Quartermaster ("Each Empire Phase: one of your Armies Reinforces N Retinues"): the fielded Army furthest below its cap, the
 // dearer Retinue on a tie; an Army still mustering only when none is fielded

@@ -10,10 +10,10 @@ function standingHit(b,id){for(const x of dbActive(b)){const m=efxOf("s:"+x.dom+
 function tallySupportOf(p){const h=standingHit(p.board,"tally_support");return h?{dom:h.m[1],src:h.src}:null;}
 function tallyEndorseOf(p){const h=srcMatch(p.board,"tally_endorse")[0];return h?h.n:"";}
 // Indomitable Warmonger (Dec 25 2026): "Intrigue Phase: Authority +N on one of your <Domain> Envoys". A lone Envoy of that Domain gets it
-// by itself; with two or more the player picks one in the Intrigue Phase (tCur(p).authPlus = its id)
+// by itself; with two or more the player picks one in the Intrigue Phase (tCur(p).authPlus = its id), the first if they don't (Dec 31 2026)
 function authPlusOf(p){const h=standingHit(p.board,"envoy_auth_plus");return h?{n:+h.m[1]||0,dom:h.m[2],src:h.src}:null;}
 function authPlusOwn(p,plan){const h=authPlusOf(p);return h?(plan||[]).filter(E=>sameP(E.owner,p)&&!E.council&&!E.retry&&String(E.dom).toLowerCase()===h.dom.toLowerCase()):[];}
-function authPlusEnvoy(p,plan){const L=authPlusOwn(p,plan);return L.length===1?L[0]:L.find(E=>E.id===tCur(p).authPlus)||null;}
+function authPlusEnvoy(p,plan){const L=authPlusOwn(p,plan);return L.find(E=>E.id===tCur(p).authPlus)||L[0]||null;}
 // Resolve: Envoy Phase actions wait for the end of the Tally Phase; Diplomacy stays open during the vote (Rule: Diplomatic Mission)
 function resolveOpen(R,E){return !R||R.ph!=="envoy"||!!R.tallied||!!E.council||E.dom==="Diplomacy";}
 // what a player can do in the Intrigue Phase (they get a slot only if they hold one of these)
@@ -149,7 +149,7 @@ DO.inWhisper=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,E=whisperEligibl
 DO.inColossus=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,eid=el.dataset.env,E=R.plan.find(x=>x.id===eid&&sameP(x.owner,p));if(!E)return;
   const x=el.dataset.x==="0"?0:+selVal("inColX-"+tsId(eid))||0,c=tCurW(p);c.selfSup=c.selfSup||{};if(x>0)c.selfSup[eid]=x;else delete c.selfSup[eid];
   rlCommit();};
-DO.inDone=el=>{const t=inTurn(el);if(!t)return;tCurW(t.p).intrigue={ts:tnow()};rlCommit();};
+DO.inDone=el=>{const t=inTurn(el);if(!t)return;if(!tCur(t.p).authPlus&&authPlusOwn(t.p,t.R.plan).length>1)DO.inAuthPlus(el);tCurW(t.p).intrigue={ts:tnow()};rlCommit();};
 function tallyTurn(el,w){const p=pOf(el),R=tSim();return p&&R.waiting===w&&sameP(R.tallyWho,p)&&canAct(p)?{p,R}:null;}
 DO.tsSupport=el=>{const t=tallyTurn(el,"tally-support");if(!t)return;const k=tsId(t.p.id),eid=selVal("tsE-"+k),x=+selVal("tsX-"+k)||0;if(!t.R.tallyOpt.own.some(E=>E.id===eid)||x<=0)return;
   tCurW(t.p).tallySup={envoy:eid,x,ts:tnow()};rlCommit();};

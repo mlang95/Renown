@@ -108,6 +108,16 @@ T("renown list",`let P=fresh(16,"Summer");const nm=n=>esc(rnName(n)),row=(h,k)=>
   P[0].board.edictLog={"Sovereign Standing":["Piety"]};h=renownListHTML(P[1]);chk("a scored Domain leaves the open Paragons",!/<span>Piety<\\/span>/.test(h)&&/<span>Prowess<\\/span>/.test(h));h=renownListHTML(P[0]);chk("... and is listed as scored",/Scored: [^<]*\\(Piety\\)/.test(h));
   const mon=NAMES.find(n=>{if(!(R[n]&&R[n].monument))return false;PLANS[String(P[0].id)]=[n];const g=planGoals(P[0].board)[0];return !g.taken&&g.done<g.total;});h=renownListHTML(P[0]);chk("an Ambition Monument shows its path",/\\d+ \\/ \\d+/.test(row(h,esc(dispName(mon)))),row(h,esc(dispName(mon))));delete PLANS[String(P[0].id)];
   chk("Lord of the Realm shows the Reach race",/in Reach/.test(row(h,nm("Imperium"))),row(h,nm("Imperium")));hudData=hd;`);
+T("court",`let P=fresh(17,"Summer");P.forEach(p=>{Object.assign(p.board.domains,{Industry:4,Prowess:4,Cunning:4,Piety:4});p.board.edictPending=[];p.board.edictLog={};});P[0].board.domains.Prowess=10;reindex();delete TB().court;
+  const E=edict(P[0],"Prowess");tCurW(P[1]).votes[E.id]={a:"O",x:1,ts:1};tCurW(P[2]).votes[E.id]={a:"S",x:2,ts:1};const L=tSim(),e=L.envoys.find(x=>x.id===E.id),q=strip(envoyQueueHTML(L,P[3],"envoy"));
+  chk("the Court's queue names who Supported and Opposed an Edict",new RegExp("Supported [^+−]*"+P[2].name+" \\\\+2").test(q)&&new RegExp("Opposed [^+−]*"+P[1].name+" −1").test(q),q.slice(0,160));
+  const h=authPlusOf(P[0]);if(h)chk("... and Indomitable where it applied",q.includes(h.src+": Authority +"+h.n),h.src);
+  tSetPhase("rest");const C=lastCourtHTML();chk("the Court stays on screen in the Rest Phase",/Supported/.test(C)&&/Opposed/.test(C)&&TB().court.E.length===1&&TB().court.E[0].net===e.net,strip(C).slice(0,120));
+  chk("... and in the Turn log",summaryLines(tTurn()).some(x=>/Supported: .*Opposed: /.test(x.t))||!Object.keys(tCur(P[0]).applied||{}).length);
+  P.forEach(p=>p.board.dp=0);TB().edictNews={turn:tTurn(),list:[{p:P[0].name,name:"Sovereign Standing",lab:"Piety"}]};const dk=dockHTML(tSim()),fake=t=>({querySelectorAll:()=>t.map(x=>({textContent:x}))});
+  chk("a scored Renown isn't a move to make",/Renown earned/.test(dk)&&!/dock now"><div class="dk-h">Renown earned/.test(dk));
+  chk("the Host can end the turn from Your move, cards waiting or not",/data-do="endturn"/.test(yourMoveHTML(tSim(),fake([])))&&/data-do="endturn"/.test(yourMoveHTML(tSim(),fake(["a card"]))));
+  TB().phase="empire";chk("... and move on from the Empire Phase",/data-do="phase"/.test(yourMoveHTML(tSim(),fake(["a card"]))));`);
 T("rules",`const x=JSON.stringify(DATA).match(/counts down in \\?|\\{\\{VAL:/g);chk("no unread value in the rules text",!x,x&&x.length);`);
 console.log("seed",seed,"game",r("(typeof GAME_NAME!=='undefined'?GAME_NAME:'')+' limit '+RC.GAME_TURN_LIMIT"));console.log(r("OK.join('\\n')"));process.exit(r("OK.some(x=>x.startsWith('FAIL'))")?1:0);
 })().catch(e=>{console.log("ERR",e.stack);process.exit(1);});

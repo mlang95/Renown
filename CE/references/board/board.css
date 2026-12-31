@@ -1101,7 +1101,8 @@ body.mf-on[data-view="table"] .hc .hi{display:inline-flex;color:var(--hcol)}
 .hsep{color:var(--dim)}
 .hlegend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--dim);margin-top:2px}.hlegend span{display:inline-flex;align-items:center;gap:4px}
 .rl.mf #rlDock{display:flex;flex-direction:column;gap:8px}.rl.mf #rlDock>.dock.now{order:-1}
-.mfp.hot #rlMove{display:none}
+.mfp.hot #rlMove .ym-bare,.mfp.hot #rlMove .ym-msg,.mfp.hot #rlMove [data-do="moveJump"]{display:none}.mfp.hot #rlMove .ym .tb-row>button{flex:1}
+#rlMove [data-do="phase"],#rlMove [data-do="endturn"]{border-color:var(--income);color:var(--income);font-weight:700;min-height:34px}
 #mfPlayers:not(.full) .rt-st .note{display:none}#mfPlayers:not(.full) .rt-era{display:none}
 /* the turn ribbon + resources over the map (map-first); the step the table is on */
 .mf-ribbon{position:fixed;left:10px;top:calc(var(--tbh,0px) + 8px);max-width:calc(100vw - 420px);z-index:29;display:flex;flex-direction:column;gap:2px;
@@ -1149,9 +1150,23 @@ body.mf-on[data-view="table"] .mf-zoom{display:flex;flex-direction:column;gap:2p
 #mfPhase{right:10px;top:calc(var(--tbh,0px) + 8px);width:280px;max-height:calc(42vh - var(--tbh,0px))}
 #mfPlayers{right:10px;top:calc(42vh + 16px);bottom:auto;width:280px;max-height:17vh}
 #mfLog{right:10px;bottom:10px;width:610px;max-height:calc(33vh - 10px)}
+/* Dec 31 2026 (designer): Your move is a column down the right side, the map fits beside it (--mvw: 15b_mapfirst.js); Players bottom left */
+#mfMove{right:0;top:var(--tbh,0px);width:clamp(360px,24vw,470px);height:calc(100vh - var(--tbh,0px));max-height:none;border-radius:0;border-width:0 0 0 1px}
+#mfMove .mfbody{font-size:15px;gap:10px;padding:10px 12px}
+#mfMove #rlDock .tb-row{flex-wrap:wrap}#mfMove #rlDock .tb-row>span[style*="flex:1"]{min-width:45%}
+#mfPhase{right:calc(var(--mvw,0px) + 10px)}
+#mfPlayers{right:auto;left:10px;top:auto;bottom:160px;width:400px;max-height:30vh}
+#mfPlayers.full{right:auto}
+body.insp-on:not(.mf-compact) #mfPlayers:not(.full){visibility:hidden}
+#mfLog{right:calc(var(--mvw,0px) + 10px);width:min(610px,calc(100vw - var(--mvw,0px) - 20px))}
+.rl.mf .rl-felt{right:var(--mvw,0px)}
+/* who Supported and Opposed an Edict, and what changed it */
+.cv-b{margin:1px 0 3px 17px;font-size:.92em}.cv-r{display:flex;flex-wrap:wrap;gap:1px 10px;align-items:baseline}.cv-l{min-width:72px;font-weight:600}.cv{white-space:nowrap}
+.cv-n{color:var(--envoy)}.cv-sum{white-space:nowrap}
+.court>summary{cursor:pointer}.rl.mf #rlDock>.dock.news{order:-1}
 /* the ribbon: a little room between the turn line and the stats */
 .mf-ribbon .hud{margin-top:5px;padding-top:6px}
-.mf-ribbon{max-width:calc(100vw - 660px)}   /* clear of Your move + the right-hand column in the default layout */
+.mf-ribbon{max-width:calc(100vw - var(--mvw,0px) - 30px)}   /* clear of Your move */
 /* the ribbon moves like a window: a grip down its left edge; solid so the map doesn't show through */
 .mf-ribbon{padding-left:20px;background:var(--topbar)}
 .mf-rgrip{position:absolute;left:0;top:0;bottom:0;width:14px;cursor:grab;border-right:1px solid var(--line);
@@ -1168,7 +1183,7 @@ body.mf-on[data-view="table"] .mf-zoom{display:flex;flex-direction:column;gap:2p
 /* ---- Dec 13 2026 upgrades (15c_upgrades.js) ---- */
 /* lenses: a button row on the map, bottom left beside the zoom buttons; a legend under it while one is on */
 .mf-lens{display:none}
-body.mf-on[data-view="table"] .mf-lens{display:flex;flex-wrap:wrap;gap:4px;position:fixed;left:54px;bottom:52px;z-index:20;max-width:calc(100vw - 760px)}
+body.mf-on[data-view="table"] .mf-lens{display:flex;flex-wrap:wrap;gap:4px;position:fixed;left:54px;bottom:52px;z-index:20;max-width:calc(100vw - var(--mvw,0px) - 380px)}
 .mf-lens button{height:30px;padding:0 10px;font-size:12px;background:color-mix(in srgb,var(--topbar) 88%,transparent);border:1px solid var(--line2)}
 .mf-lens button.on{background:var(--envoy);border-color:var(--envoy);color:#0f1115;font-weight:700}
 .mf-lens .mf-lleg{flex-basis:100%;background:color-mix(in srgb,var(--topbar) 90%,transparent);border:1px solid var(--line2);border-radius:var(--radius-sm,4px);padding:4px 8px}
@@ -1178,19 +1193,19 @@ body.mf-on[data-view="table"] .mf-lens{display:flex;flex-wrap:wrap;gap:4px;posit
 .maphover{position:fixed;z-index:70;max-width:300px;pointer-events:none;background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius);padding:7px 10px;
   font-size:12.5px;line-height:1.4;box-shadow:0 8px 22px #000a}.maphover b{font-size:13.5px}.maphover .note{margin-top:2px}
 .mfchip.on{border-color:var(--income);color:var(--income)}
-/* Compact layout (laptops): Your move at the right edge, Players under it, Phase beside it */
-body.mf-compact #mfMove{right:10px;width:340px;max-height:calc(58vh - var(--tbh,0px))}
-body.mf-compact #mfPlayers{right:10px;top:auto;bottom:10px;width:340px;max-height:32vh}
-body.mf-compact #mfPhase{right:360px;width:270px}
-body.mf-compact #mfLog{right:360px;bottom:10px;width:440px;max-height:40vh}
-body.mf-compact .mf-ribbon{max-width:min(560px,calc(100vw - 380px))}
-body.mf-compact .mf-lens{max-width:calc(100vw - 420px)}
+/* Compact layout (laptops): a narrower Your move, Players minimised */
+body.mf-compact #mfMove{width:360px}
+body.mf-compact #mfMove .mfbody{font-size:14px}
+body.mf-compact #mfPlayers{left:auto;right:calc(var(--mvw,0px) + 10px);bottom:10px;width:340px}
+body.mf-compact #mfPhase{width:270px}
+body.mf-compact #mfLog{width:440px;max-height:40vh}
+body.mf-compact .mf-lens{max-width:calc(100vw - var(--mvw,0px) - 80px)}
 /* the Army card's stat icons (Dec 13 2026) */
 .insp .ig .k.ki{display:flex;justify-content:center;margin-bottom:1px}.insp .ig .k.ki svg{width:20px;height:20px}
 
 /* Dec 13 2026: the Diplomacy table panel (map-first), bottom centre; hidden when the Diplomacy module is off */
-#mfDiplo{right:630px;bottom:10px;width:460px;max-height:40vh}
-body.mf-compact #mfDiplo{right:810px;bottom:90px;width:420px;max-height:40vh}
+#mfDiplo{right:calc(var(--mvw,0px) + 10px);bottom:10px;width:460px;max-height:40vh}
+body.mf-compact #mfDiplo{right:calc(var(--mvw,0px) + 10px);bottom:90px;width:420px;max-height:40vh}
 body.mf-nodiplo #mfDiplo{display:none}
 #mfDiplo #viewDash .tot{margin-top:0!important}
 #mfDiplo #viewDash h3{display:none}
@@ -1205,7 +1220,7 @@ body.mf-nodiplo #mfDiplo{display:none}
 .rel-cs{display:inline-flex;gap:3px;margin-left:4px;vertical-align:1px}
 .rel-c{font:600 10px var(--mono);padding:0 4px;border:1px solid currentColor;white-space:nowrap;line-height:1.5}
 .rel-c.war{color:var(--upkeep)}.rel-c.tru{color:var(--order)}.rel-c.tra{color:var(--craft)}.rel-c.all{color:var(--income)}.rel-c.vas{color:var(--influence)}
-.mf-ribbon{max-width:min(640px,calc(100vw - 660px))}   /* room for the money row on one line (Dec 14 2026) */
+.mf-ribbon{max-width:min(640px,var(--strip,640px),calc(100vw - var(--mvw,0px) - 30px))}   /* the money row on one line (Dec 14 2026), if the room left of the map allows (--strip) */
 body.mf-on[data-view="table"] .mf-ribbon .hmoney .hc{padding:2px 7px 2px 6px}
 /* Edicts in progress on the map (Dec 14 2026): Duress fire, Living Saints glow, Wealth coin glints */
 @keyframes efxfa{0%,49%{opacity:1}50%,100%{opacity:0}} @keyframes efxfb{0%,49%{opacity:0}50%,100%{opacity:1}}

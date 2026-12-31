@@ -122,7 +122,7 @@ document.addEventListener("keydown",e=>{if(!document.body.classList.contains("mf
   if(k==="-"||k==="_"){mfZoomAt(-1);e.preventDefault();return;}
   if(/^[1-4]$/.test(k)){const id=MF_PANELS[+k-1].id,s=mfSt(id);s.min=!s.min;mfSave();const el=document.getElementById(id);if(el)el.classList.toggle("min",s.min);renderTable();e.preventDefault();return;}
   if(k==="?"){flash(KEY_HELP);return;}
-  if(k===" "){const card=document.querySelector("#mfMove .dock.now");if(!card)return;const B=[...card.querySelectorAll("button")].filter(b=>!b.disabled&&b.offsetParent);
+  if(k===" "){const card=document.querySelector("#rlDock .dock.now");if(!card)return;const B=[...card.querySelectorAll("button")].filter(b=>!b.disabled&&b.offsetParent);
     if(B.length===1&&/skip|pass|abstain|done|continue|no offer|^ok$/i.test(B[0].textContent.trim())){e.preventDefault();B[0].click();}}});
 
 // ---- after each Realm render in map-first ----

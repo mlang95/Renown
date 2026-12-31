@@ -830,7 +830,7 @@ function pfForm(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[i
         if(d.notOpen)h+='<div class="pf-not">'+Object.keys(G).map(w=>'<div class="why">'+esc(w)+'</div><div class="pf-chips">'+G[w].map(x=>pfChip(id,"sub",x,false,true,pfOptCol(x.v))).join("")+'</div>').join("")+'</div>';}}
     if(pls&&pls.length)h+='<div class="pf-lbl">Where'+(PFM_LIVE[id]?' <span class="note">— or click a lit hex on the map</span>':'')+'</div><div class="pf-chips">'+pls.map(x=>pfChip(id,"place",x,x.v===d.place,x.dis,"")).join("")+'</div>';
     {const sv=String(d.sub||""),m=/^(?:b|i|w):(.+)$/.exec(sv),fx=m?fxFull(m[1]):"";if(fx)h+='<div class="pf-fx"><b>'+esc(m[1])+'</b> '+kwify(fx)+'</div>';}   // the chosen option's full effect
-    if(!W&&!M){let cw=null;try{cw=contestWait(tSim(),E,d.action,d.sub);}catch(e){}if(cw)h+='<div class="note neg">⚑ '+esc(contestMsg(cw))+'</div>';}
+    if(!W&&!M){const q=clashAhead(E,d.action,d.sub);if(q)h+='<div class="note neg">⚑ '+esc(q.name)+' has it</div>';}
     const okGo=T&&T.legal&&(!L||T.ok)&&(!subs||subs.some(x=>x.v===d.sub&&!x.dis))&&(!pls||!pls.length||pls.some(x=>x.v===d.place&&!x.dis)||!gameStarted());
     // the result strip: what Perform does, the gold it costs, its Build Timer, the vote arithmetic
     h+='<div class="pf-res"><div>'+pfSummary(E,d,T)+'</div>';
@@ -844,7 +844,7 @@ function pfForm(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[i
         (!ev.ok&&!L?' · <span class="neg">if chosen, only other '+esc(E.dom)+' actions against this target remain</span>':'')+'</div>';}
     {const rd=actRiders(o,d.action,T&&T.ev.tgt);if(rd.length)h+='<div class="note">'+rd.map(esc).join(' · ')+'</div>';}
     h+='<div class="pf-go"><button class="pf-perform" data-do="'+(W?'whisperDeclare':M?'standingPerform':'perf')+'" data-env="'+esc(id)+'" data-who="'+o.id+'"'+(okGo?'':' disabled')+'>'+(W?'Declare action &amp; target':M?'Resolve effect':'Perform')+'</button>'+
-      (W||M||L?'':'<button data-do="perfskip" data-env="'+esc(id)+'" data-who="'+o.id+'" title="perform no action">Skip</button>')+'</div></div>';
+      (W||L?'':'<button data-do="'+(M?'empskip':'perfskip')+'" data-env="'+esc(id)+'" data-who="'+o.id+'" title="perform no action">Skip</button>')+'</div></div>';
     h+='<details><summary class="note">'+esc(d.action||"")+' — rules</summary>'+actInfoHTML(o,d.action||acts[0],T&&T.ev.tgt)+'</details>';}
   return h+'</div>';}
 // ---- pending Industry flags: cleared when the build shows up on the board, or by hand ----
@@ -1017,13 +1017,13 @@ function realmActsHTML(qp){const ph=tPhase(),T=tTurn(),t=(ph==="empire"||ph==="c
 // Spring has no Council Phase (SEASONS.Spring): the phase after the Empire Phase is the Envoy Phase
 const phShort=ph=>{const n=T_PHL[ph]||ph;return (window.dispName?dispName(n):n).replace(" Phase","");};
 // people whose Passed or Endorsed action still waits for its Perform (Dec 28 2026: the Host's bar said "nothing left to do", and moving on lost the action)
-function perfOwed(R){if(!R||!gameStarted()||!(tPhase()==="envoy"||tPhase()==="council")||!TB().phaseTs)return [];const out=[];
+function perfOwed(R){if(tPhase()==="empire"&&!setupOn())return empOwed();if(!R||!gameStarted()||!(tPhase()==="envoy"||tPhase()==="council")||!TB().phaseTs)return [];const out=[];
   withSlots(R.envoys||[]).forEach(E=>{const p=E.owner;if(!p||aiOn(p)||E.dom==="Diplomacy"||!(E.out==="Passed"||E.out==="Endorsed")||!resolveOpen(R,E)||(tCur(p).applied||{})[E.id]||envNoLegal(E))return;if(!out.some(q=>sameP(q,p)))out.push(p);});
   return out;}
 function tNext(ph){const i=T_PH.indexOf(ph);let nx=T_PH[(i+1)%T_PH.length];if(nx==="council"&&(councilOff()||(tTurn()===1&&!/council/i.test(DATA.startPhase||""))))nx="envoy";if(nx==="envoy"&&courtOff())nx="rest";return nx;}   // Turn 1 has no Season Phase (STARTING_TURN_PHASE_OPENER)
 // nobody has an Edict to issue this turn (ERAS personal_envoys 0): the turn has no Court Phase
 function courtOff(){return !springDiplo()&&D.players.length>0&&!D.players.some(p=>personalEnvoys(p)>0);}
-function tSetPhase(ph){if(ph==="council"&&councilOff())ph="envoy";const t=TB(),old=tPhase();inflGenerate(ph);if(ph!==old||!t.phaseTs){let snap;try{snap=JSON.parse(JSON.stringify(D));if(snap.tbl)delete snap.tbl.phaseStart;}catch(e){snap=null;}t.phaseStart=snap?{phase:ph,turn:tTurn(),data:snap}:null;}
+function tSetPhase(ph){if(ph==="council"&&councilOff())ph="envoy";const t=TB(),old=tPhase();if(ph!==old)courtKeep();inflGenerate(ph);if(ph!==old)clashFin(old);if(ph!==old||!t.phaseTs){let snap;try{snap=JSON.parse(JSON.stringify(D));if(snap.tbl)delete snap.tbl.phaseStart;}catch(e){snap=null;}t.phaseStart=snap?{phase:ph,turn:tTurn(),data:snap}:null;}
   if(typeof PLACE_OPEN!=="undefined"){mtool="Select";PLACE_OPEN=false;}   // a new phase disarms the map's Place tool (no stray placements)
   if(old==="empire"&&ph!=="empire")equipLock();
   t.phase=ph;t.begun=true;t.phaseTs=(ph==="council"||ph==="envoy")?tnow():0;t.skip={};t.extraTime={};t.deadlines={};t.moreUsed={};if(ph==="rest"){restOpen();grantDP();}if(ph==="empire"&&gameStarted()&&!setupOn())armStartStandings();
@@ -1063,7 +1063,7 @@ function gameOverHTML(){const t=TB();if(!t.over||t.over!==tTurn())return "";cons
   return dockCard("The game ends — final Renown",L.map(x=>{const w=can(x)&&x.edicts===top;return x.pids.map(id=>{const p=pById(id),v=RC.VASSAL_SHARES_WIN===false&&isVassal(id),n=renownNote(p),s=v?edictTotal(p):x.edicts;
     return '<div class="tb-row">'+tName(p)+'<span style="flex:1" class="note">'+esc(n)+'</span>'+(w&&!v?'<b class="pos">wins</b> ':'')+'<b>'+s+'</b></div>';}).join("");}).join(""),"now");}
 function dpOwed(){return atTable().filter(p=>(p.board.dp||0)>0);}
-function tEndTurn(){{restOpen();const g=grantDP(),ow=dpOwed();   // RULES › Rest Phase: Recover and Sally Forth (restOpen) before the Domain Point (Dec 5 2026; End turn from another phase granted it first)
+function tEndTurn(){courtKeep();{restOpen();const g=grantDP(),ow=dpOwed();   // RULES › Rest Phase: Recover and Sally Forth (restOpen) before the Domain Point (Dec 5 2026; End turn from another phase granted it first)
     if(ow.length&&!(ADMIN&&confirm("Domain Points unspent ("+ow.map(p=>p.name).join(", ")+"). End the turn anyway?"))){
       flash("Spend Domain Points first: "+ow.map(p=>p.name+" "+p.board.dp).join(", "));if(g||tPhase()!=="rest")TB().phase="rest";save();render();return;}}
   const t=TB(),ord=tOrder();
@@ -1079,7 +1079,7 @@ function tEndTurn(){{restOpen();const g=grantDP(),ow=dpOwed();   // RULES › Re
   if(RC.AGE_YEAR_SEASON&&curSeason()===RC.AGE_YEAR_SEASON)D.yearsGone=(+D.yearsGone||0)+1;   // AGE_YEAR_SEASON: the Year advances
   if(ord.length>1){t.host=String(ord[1].id);t.hostSet=true;}   // Rest Phase 4: the Host token passes clockwise (every turn, Spring included)
   {const R0=tSim();D.players.forEach(p=>{if(fxOf(p,"carry").length)PT(p).carry={turn:tTurn()+1,n:Math.max(0,(R0.pool[p.id]||inflPool(p))-(R0.spent[p.id]||0))};});}
-  const ended=tTurn();{const sm=summaryLines(ended);t.hist=t.hist||{};t.hist[ended]=Object.assign(t.hist[ended]||{},{sum:sm});}t.turn=ended+1;t.phase="empire";t.phaseTs=0;t.skip={};t.councilTie=null;   // next turn begins: its Empire Phase
+  const ended=tTurn();{const sm=summaryLines(ended);t.hist=t.hist||{};t.hist[ended]=Object.assign(t.hist[ended]||{},{sum:sm});}D.players.forEach(p=>{delete PT(p).clash;delete PT(p).empSkip;});t.turn=ended+1;t.phase="empire";t.phaseTs=0;t.skip={};t.councilTie=null;   // next turn begins: its Empire Phase
   if(boardEndOn()){const E=empirePhase(rec);
     t.hist=t.hist||{};t.hist[ended]={turn:ended,season:endedSeason,next:curSeason(),renown:[r0,D.renown],rows:E.rows,realm:(t.restLog||[]).concat(E.log),sum:(t.hist[ended]||{}).sum||[]};
     Object.keys(t.hist).map(Number).sort((a,b)=>b-a).slice(6).forEach(k=>delete t.hist[k]);}
@@ -1146,7 +1146,7 @@ function summaryLines(T){const L=[],H=TB().hist||{},h=H[T-1],B=BST();
   const by={};(B.slog||[]).filter(x=>x.t===T).forEach(x=>{const k=x.pid||"-";(by[k]=by[k]||[]).push(x.m);});
   Object.keys(by).forEach(k=>L.push({k:"Bandits",t:(k==="-"?"Bandits":pname(k)+"'s Outlaw Country")+": "+by[k].join(" · ")}));
   D.players.forEach(p=>{const c=PT(p).cur;if(!c||c.turn!==T)return;Object.keys(c.applied||{}).forEach(id=>{const a=c.applied[id];
-      L.push({k:"Envoy",t:p.name+" · "+(a.dom||id.split(":")[2]||"Council")+" · "+a.out+(a.act?" · "+a.act+(a.sub?" ("+a.sub+")":""):"")+((a.fx||[]).length?" — "+a.fx.join("; "):"")});});
+      L.push({k:"Envoy",t:p.name+" · "+(a.dom||id.split(":")[2]||"Council")+" · "+a.out+(a.act?" · "+a.act+(a.sub?" ("+a.sub+")":""):"")+courtTxt(T,id)+((a.fx||[]).length?" — "+a.fx.join("; "):"")});});
     (c.notes||[]).forEach(x=>L.push({k:"Notice",t:p.name+" · "+x}));});
   if(T===tTurn()){let R=null;try{R=tSim();}catch(e){R=null;}   // envoys resolved this turn but not applied (auto-resolve off / another client's envoy)
     ((R&&R.log)||[]).forEach(l=>{if(l.kind!=="envoy")return;const E=l.E,p=E.owner,c=p&&PT(p).cur;if(!p||(c&&c.turn===T&&(c.applied||{})[E.id]))return;
