@@ -192,7 +192,7 @@ var SIM = (function () {
   const RNG = () => Math.random();
 
   // ---- setup ----
-  function edgeDist(g, k) { const a = hk(k), W = +g.width, H = +g.height; let d = 1e9;
+  function edgeDist(g, k) { if (typeof mapEdgeDist === "function") return mapEdgeDist(g, k); const a = hk(k), W = +g.width, H = +g.height; let d = 1e9;
     for (let c = 0; c < W; c++) for (const r of [0, H - 1]) d = Math.min(d, hexDist(a, [c, r]));
     for (let r = 0; r < H; r++) for (const c of [0, W - 1]) d = Math.min(d, hexDist(a, [c, r])); return d; }
   function deploy(p, i, zones) {
@@ -201,12 +201,12 @@ var SIM = (function () {
     // Dec 15 2026 (designer): the Town goes on a Hill within CAPITAL_EDGE_RANGE of the edge - the map's starting-zone Hills first
     // (zones aren't seats: N + half N of them), as far as it can get from the Towns already placed (as the board's aiDeploy)
     const others = mapSetts().filter(x => x.cell.type === "Town" && String(x.cell.player) !== String(p.id)).map(x => hk(x.k));
-    const ctr = [Math.floor((+g.width - 1) / 2), Math.floor((+g.height - 1) / 2)];
+    const ctr = typeof mapCentre === "function" ? mapCentre(g) : [Math.floor((+g.width - 1) / 2), Math.floor((+g.height - 1) / 2)];
     const ce = RC.CAPITAL_EDGE_RANGE != null ? +RC.CAPITAL_EDGE_RANGE : 99, hr = +RC.HAMLET_RANGE || 2, ob = +RC.OUTLAW_BUFFER_RANGE || 2, osz = +BAN.outlawStart || 3;
-    const towns = new Set(zones.flatMap(x => (x.towns || []).map(t => t.join(","))));
+    const towns = new Set(zones.flatMap(x => (x.towns || []).map(t => t.join(",")))), corner = new Set(zones.filter(x => x.corner).flatMap(x => (x.towns || []).map(t => t.join(","))));   // a shaped map's corners first
     const gap = k => others.length ? Math.min(99, ...others.map(a => hexDist(hk(k), a))) : 12, sm = +RC.SETTLE_MIN_RANGE || 4;
     let cand = Object.keys(V.hex).filter(k => V.hex[k].hill && land(k) && hexFree(k) && edgeDist(g, k) <= ce && gap(k) >= sm)
-      .map(k => ({ k, s: (towns.has(k) ? 4 : 0) + Math.min(gap(k), 12) * 0.5 - edgeDist(g, k) * 0.2 + RNG() * 0.6 })).sort((a, b) => b.s - a.s);
+      .map(k => ({ k, s: (towns.has(k) ? 4 : 0) + (corner.has(k) ? 4 : 0) + Math.min(gap(k), 12) * 0.5 - edgeDist(g, k) * 0.2 + RNG() * 0.6 })).sort((a, b) => b.s - a.s);
     if (!cand.length) cand = Object.keys(V.hex).filter(k => land(k) && hexFree(k) && edgeDist(g, k) <= ce)
       .map(k => ({ k, s: Math.min(gap(k), 12) * 0.5 - edgeDist(g, k) * 0.2 + RNG() * 0.1 })).sort((a, b) => b.s - a.s);
     for (const c of cand.slice(0, 12)) {
@@ -255,12 +255,12 @@ var SIM = (function () {
     });
   }
   function setup(cfg) {
-    const n = cfg.players | 0, sz = BOARD_SIZE[n] || [20, 20];
+    const n = cfg.players | 0, shp = cfg.shaped && boardFor(n, true).shape ? boardFor(n, true) : null, sz = shp ? [shp.w, shp.h] : BOARD_SIZE[n] || [20, 20];   // shaped: a corner each, where the data has one
     D.players = []; for (let i = 1; i <= n; i++) D.players.push(newPlayer(i));
     HOTSEAT = true;                                                                         // one device acts for every seat
     D.renown = 1; D.started = true; D.tbl = { seats: n, auto: true, boardEnd: true, skip: {}, turn: 1, phase: "empire" };
     D.map = { seed: "", cols: sz[0], rows: sz[1], markers: [], cells: {}, outlaw: {}, camps: {}, wards: {} };
-    if (!generateMap(cfg.map, cfg.mapSeed, n, sz[0], sz[1])) throw new Error("map generator failed: " + cfg.map);
+    if (!generateMap(cfg.map, cfg.mapSeed, n, sz[0], sz[1], shp ? shp.shape : "")) throw new Error("map generator failed: " + cfg.map);
     const age = cfg.age === "random" || !cfg.age ? AGE_L[Math.floor(RNG() * AGE_L.length)] : AGE_L.find(a => a.name === cfg.age);
     if (age) { D.age = age.name; D.year0 = rollAgeYear(age); }
     D.players.forEach((p, i) => {

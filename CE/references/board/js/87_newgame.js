@@ -2,13 +2,14 @@
 // One card: players, who plays each seat, Age and map. Start draws the map, seats everyone, keeps each seat's AI and opens Setup.
 // A new server game opens on it too (Dec 29 2026), until someone holds a seat: Start gives this device the first Person seat, the other Person
 // seats stay open for whoever joins by the link. "Set it up by hand" brings the panels back (server: claim a seat, ready up, Start game).
-var NEWG={n:0,who:[""],age:"Age of Plenty",map:"Default",off:false};   // n 0 = four, or everyone at the table; a seat not named in who is an AI
+var NEWG={n:0,who:[""],age:"Age of Plenty",map:"Default",shape:null,off:false};   // n 0 = four, or everyone at the table; a seat not named in who is an AI
 // a page under /g/<id>/ waits for the server's state, so a game that has started never shows it
 function newGameOn(){return (localGame()?!GAME_ID||GUIDE_PAGE:!D.players.some(claimOf))&&!!MG&&!NEWG.off&&!D.started&&!tBegun()&&!mapState().grid&&!escOn();}
 function newGameN(){return NEWG.n||Math.max(GAME_ID?2:4,D.players.length);}
+const newGameShape=()=>NEWG.shape==null?!!RC.MAP_SHAPES:!!NEWG.shape;
 const newGameWho=i=>NEWG.who[i]??"ai";
 // "new game…" on a local game: back to the start screen, with the last game's players and Age picked
-function newGameFrom(o){o.map={};SETUP_STEP=null;NEWG={n:D.players.length,who:D.players.map(p=>PT(p).ai?PT(p).aiLevel||"ai":""),age:AGE_L.some(a=>a.name===D.age)?D.age:NEWG.age,map:NEWG.map,off:false};}
+function newGameFrom(o){const sh=shapesOn()?"1":"";o.map={};SETUP_STEP=null;NEWG={n:D.players.length,who:D.players.map(p=>PT(p).ai?PT(p).aiLevel||"ai":""),age:AGE_L.some(a=>a.name===D.age)?D.age:NEWG.age,map:NEWG.map,shape:sh,off:false};}
 function newGameHTML(){
   const sel=(k,L,cur,lab)=>'<select data-do="newg" data-k="'+k+'" aria-label="'+esc(lab)+'">'+L.map(([v,l])=>'<option value="'+esc(v)+'"'+(String(v)===String(cur)?' selected':'')+'>'+esc(l)+'</option>').join("")+'</select>';
   const n=newGameN(),row=(l,h)=>'<div class="ng-r"><span>'+l+'</span>'+h+'</div>';
@@ -19,15 +20,17 @@ function newGameHTML(){
     Array.from({length:n},(_,i)=>seat(i)).join("")+
     row("Age",sel("age",AGE_L.map(a=>[a.name,a.name+(a.rising?": start Rising in "+a.rising:": choose your own start")]),NEWG.age,"Age"))+
     row("Map",sel("map",Object.keys(MP).map(m=>[m,m]),NEWG.map,"Map"))+
+    (q=>q.shape?row("Map shape",sel("shape",[["","Rectangle"],["1",shapeName(q.shape)]],newGameShape()?"1":"","Map shape")):"")(boardFor(n,true))+
     '<div class="ng-go"><button data-do="newgo" class="ng-start">Start</button><button data-do="newgoff" data-nav="1">Set it up by hand</button>'+guideBtnHTML()+'</div></div>';}
 DO.newg=el=>{const k=el.dataset.k,v=el.value;if(k==="n")NEWG.n=+v;else if(k.startsWith("who"))NEWG.who[+k.slice(3)]=v;else NEWG[k]=v;renderTable();};
 DO.newgoff=()=>{NEWG.off=true;renderTable();if(!localGame())welcomeOpen();};
 DO.newgo=()=>{const local=localGame();if(!newGameOn())return;
   if(!local&&!ADMIN&&!Array.from({length:newGameN()},(_,i)=>newGameWho(i)).includes("")){flash("Set one seat to Person: that one is yours");return;}
-  const n=newGameN(),a=AGE_L.find(x=>x.name===NEWG.age),z=BOARD_SIZE[n]||BOARD_SIZE[6];
+  const n=newGameN(),a=AGE_L.find(x=>x.name===NEWG.age),z=boardFor(n,newGameShape());
   if(D.players.length>n)D.players.length=n;
   while(D.players.length<n){const p=newPlayer(D.players.length+1);p.id=Math.max(Date.now(),1+Math.max(0,...D.players.map(q=>+q.id||0)));D.players.push(p);(p.board.settlements||[]).forEach(s=>nameSett(p,s));}
-  if(!generateMap(NEWG.map,Math.floor(Math.random()*100000),n,z[0],z[1]))return;
+  if(!generateMap(NEWG.map,Math.floor(Math.random()*100000),n,z.w,z.h,z.shape))return;
+  mapState().shaped=newGameShape();
   D.players.forEach((p,i)=>{const x=PT(p),w=newGameWho(i);x.seat=i;x.seatTs=i+1;x.ai=!!w;x.aiLevel=w==="hard"||w==="trained"?w:"";x.aiStyle=x.aiLevel?"domain":"";});
   if(a){D.age=a.name;D.yearsGone=0;D.year0=rollAgeYear(a);}
   D.active=Math.max(0,D.players.findIndex(p=>!aiOn(p)));

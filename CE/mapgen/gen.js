@@ -56,13 +56,31 @@ function nbrCoords(c, r) {
   return d.map(([dc, dr]) => [c + dc, r + dr]);
 }
 
-function HexMap(w, h, fill) {
-  this.width = w; this.height = h; this.cells = new Map();
+/* ── map outlines ───────────────────────────────────────────────────────────
+   Dec 31 2026 (designer): "maps should have more corners depending on how many players are playing", with the edges still
+   the starting zones and the centre still the open land everyone spreads into. p.shape = 'pentagon' | 'hexagon' keeps only
+   the hexes inside that polygon, drawn to fill the width x height box; no shape = the whole box, exactly as before.
+   Corners run clockwise from the top, as fractions of the box. */
+const SHAPES = {
+  pentagon: [[0.5, 0], [1, 0.381966], [0.809017, 1], [0.190983, 1], [0, 0.381966]],
+  hexagon: [[0.25, 0], [0.75, 0], [1, 0.5], [0.75, 1], [0.25, 1], [0, 0.5]] };
+const SQ3 = Math.sqrt(3), hexXY = (c, r) => [1.5 * c, SQ3 * (r + (c & 1) / 2)];
+function outline(shape, w, h) {          // the polygon's corners on the hex grid; the middle column's parity keeps it mirror-even
+  const y0 = (((w - 1) >> 1) & 1) ? SQ3 / 2 : 0;
+  return SHAPES[shape].map(([x, y]) => [x * 1.5 * (w - 1), y0 + y * SQ3 * (h - 1)]);
+}
+function insideOf(P, x, y) {
+  return P.every((a, i) => { const b = P[(i + 1) % P.length]; return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) >= -0.5 * Math.hypot(b[0] - a[0], b[1] - a[1]); });   // half a step of slack: a corner between two hexes keeps both
+}
+function HexMap(w, h, fill, shape) {
+  this.width = w; this.height = h; this.cells = new Map(); this.shape = SHAPES[shape] ? shape : null;
+  const P = this.shape ? outline(shape, w, h) : null;
   for (let c = 0; c < w; c++) for (let r = 0; r < h; r++)
-    this.cells.set(key(c, r), { col: c, row: r, terrain: fill || 'plains',
+    if (!P || insideOf(P, ...hexXY(c, r))) this.cells.set(key(c, r), { col: c, row: r, terrain: fill || 'plains',
                                 resource: null, region: null, tactical: null });
 }
 HexMap.prototype.inb = function (co) {
+  if (this.shape) return this.cells.has(key(co[0], co[1]));
   return co[0] >= 0 && co[0] < this.width && co[1] >= 0 && co[1] < this.height;
 };
 HexMap.prototype.get = function (co) { return this.cells.get(key(co[0], co[1])); };
@@ -81,6 +99,66 @@ HexMap.prototype.within = function (co, rad) {
     if (dist(co, [h.col, h.row]) <= rad) out.push(h);
   return out;
 };
+
+/* what a shaped map measures instead of its four sides (a plain board keeps its own sums) */
+function rimDepth(m) {                   // steps from the rim, 0 = on it
+  if (m._depth) return m._depth;
+  const d = new Map(), q = [];
+  for (const h of m.cells.values()) if (m.nbrs([h.col, h.row]).length < 6) { d.set(key(h.col, h.row), 0); q.push([h.col, h.row]); }
+  for (let i = 0; i < q.length; i++) for (const n of m.nbrs(q[i])) {
+    const k = key(n.col, n.row);
+    if (!d.has(k)) { d.set(k, d.get(key(q[i][0], q[i][1])) + 1); q.push([n.col, n.row]); }
+  }
+  return (m._depth = d);
+}
+function edgeDist(m, c) {
+  if (m.shape) { const d = rimDepth(m).get(key(c[0], c[1])); return d === undefined ? -1 : d; }
+  return Math.min(c[0], c[1], m.width - 1 - c[0], m.height - 1 - c[1]);
+}
+function sides(m, h) {                   // hexes between h and the map's west / east / north / south side, along its row or column
+  if (!m.shape) return { w: h.col, e: m.width - 1 - h.col, n: h.row, s: m.height - 1 - h.row };
+  if (!m._span) {
+    m._span = { c: new Map(), r: new Map() };
+    const put = (M, k, v) => { const x = M.get(k); if (!x) M.set(k, [v, v]); else { x[0] = Math.min(x[0], v); x[1] = Math.max(x[1], v); } };
+    for (const x of m.cells.values()) { put(m._span.c, x.col, x.row); put(m._span.r, x.row, x.col); }
+  }
+  const C = m._span.c.get(h.col), R = m._span.r.get(h.row);
+  return { w: h.col - R[0], e: R[1] - h.col, n: h.row - C[0], s: C[1] - h.row };
+}
+function nearHex(m, x, y) {              // the map hex nearest a point
+  let best = null, bd = Infinity;
+  for (const h of m.cells.values()) { const [a, b] = hexXY(h.col, h.row), d = (a - x) * (a - x) + (b - y) * (b - y); if (d < bd - 1e-9) { bd = d; best = [h.col, h.row]; } }
+  return best;
+}
+function midOf(m, c, r) {                // the middle of the map; [c, r] = what a plain board calls its middle
+  if (!m.shape) return [c, r];
+  if (!m._mid) { const P = outline(m.shape, m.width, m.height), n = P.length; m._mid = nearHex(m, P.reduce((t, q) => t + q[0], 0) / n, P.reduce((t, q) => t + q[1], 0) / n); }
+  return m._mid.slice();
+}
+function shapeRim(m) {                   // the rim walked clockwise from the first corner: its length in hexes, and where each corner falls
+  if (m._rim) return m._rim;
+  const P = outline(m.shape, m.width, m.height), len = P.map((a, i) => { const b = P[(i + 1) % P.length]; return dist(nearHex(m, a[0], a[1]), nearHex(m, b[0], b[1])); });
+  const corners = []; let L = 0; for (const x of len) { corners.push(L); L += x; }
+  const at = (s) => { s = ((s % L) + L) % L; let i = 0; while (i < len.length - 1 && s >= corners[i] + len[i]) i++;
+    const a = P[i], b = P[(i + 1) % P.length], t = (s - corners[i]) / len[i]; return nearHex(m, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); };
+  return (m._rim = { L, corners, len, at });
+}
+function shapeSeats(m, n, turn) {
+  /* n places round a shaped map's rim: one at every corner first, the rest at the middle of sides spread evenly
+     (turn = which side comes first); fewer places than corners = evenly round the rim. */
+  const R = shapeRim(m), k = R.corners.length;
+  if (n < k) return Array.from({ length: n }, (_, i) => ((turn || 0) * R.L / k + i * R.L / n) % R.L);
+  const out = R.corners.slice(), more = n - k;
+  for (let j = 0; j < more; j++) {
+    const lap = Math.floor(j / k), inLap = Math.min(k, more - lap * k), i = (Math.floor((j % k) * k / inLap) + (turn || 0)) % k;
+    out.push(R.corners[i] + R.len[i] * (lap % 2 ? 0.25 : 0.5));
+  }
+  return out;
+}
+function shapeInsets(m, s) {             // insetOpts for a shaped map: the hexes 1-2 in from the rim at s, [col, row, how far off]
+  const a = shapeRim(m).at(s);
+  return m.within(a, 3).map(h => [h.col, h.row]).filter(c => { const d = edgeDist(m, c); return d >= 1 && d <= 2; }).map(c => [c[0], c[1], dist(c, a)]);
+}
 
 /* ── tables (from mapgen.py) ────────────────────────────────────────────── */
 const PARAMS = { width: 32, height: 26, players: 6, seed: 7,
@@ -168,15 +246,16 @@ function seatPositions(w, h, n, rot) {
 
 /* ── settlement placement (port of mapgen._place_regions) ───────────────── */
 function placeRegions(m, p, rng) {
-  const n = p.players, W = m.width, H = m.height, L = ringLength(W, H);
+  const n = p.players, W = m.width, H = m.height, L = m.shape ? shapeRim(m).L : ringLength(W, H);
   let ring = null;
   if (n === 1) m.seatRot = 0;
+  else if (m.shape) { m.seatRot = 0; ring = shapeSeats(m, n, 0); }   // a player's region at every corner
   else { m.seatRot = ringRotation(W, H, n, p._seat_keepout || [], rng); ring = seatPositions(W, H, n, m.seatRot); }
   const clampi = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
-  const edgeHex = (s) => { const [x, y] = ringPoint(W, H, s); return [clampi(x, 0, W - 1), clampi(y, 0, H - 1)]; };
+  const edgeHex = (s) => { if (m.shape) return shapeRim(m).at(s); const [x, y] = ringPoint(W, H, s); return [clampi(x, 0, W - 1), clampi(y, 0, H - 1)]; };
   const anchors = [];
   for (let i = 0; i < n; i++) {
-    if (!ring) { anchors.push([Math.floor(W / 2), Math.floor(H / 2)]); continue; }
+    if (!ring) { anchors.push(midOf(m, Math.floor(W / 2), Math.floor(H / 2))); continue; }
     const [c, r] = edgeHex(ring[i]);
     anchors.push([Math.min(W - 3, Math.max(2, c)), Math.min(H - 3, Math.max(2, r))]);
   }
@@ -301,10 +380,11 @@ function borderWater(m, edges) {
   const g = (e) => edges[e] || [0, 0, -1];
   const [wn, ln, hn] = g('n'), [ws, ls, hs] = g('s'), [ww, lw, hw] = g('w'), [we, le, he] = g('e');
   for (const h of m.all()) {
-    if ((h.row < wn && h.col >= ln && h.col <= hn) ||
-        (m.height - 1 - h.row < ws && h.col >= ls && h.col <= hs) ||
-        (h.col < ww && h.row >= lw && h.row <= hw) ||
-        (m.width - 1 - h.col < we && h.row >= le && h.row <= he)) h.terrain = 'water';
+    const d = sides(m, h);
+    if ((d.n < wn && h.col >= ln && h.col <= hn) ||
+        (d.s < ws && h.col >= ls && h.col <= hs) ||
+        (d.w < ww && h.row >= lw && h.row <= hw) ||
+        (d.e < we && h.row >= le && h.row <= he)) h.terrain = 'water';
   }
 }
 
@@ -366,14 +446,13 @@ function routeNetwork(m, pts, extra, width, temp, rng) {
 /* Rivers: heading momentum, loop cutting, thinning. Both ends off-map. */
 function carveRiver(m, count, rng, temp, turnP) {
   temp = temp === undefined ? 1.0 : temp; turnP = turnP === undefined ? 0.38 : turnP;
-  const depth = (c) => Math.min(c[0], m.width - 1 - c[0], c[1], m.height - 1 - c[1]);
+  const depth = (c) => edgeDist(m, c);
   const inland = Math.max(2, Math.floor(Math.min(m.width, m.height) / 4));
   const bw = m.borders || {};
   const wet = new Set(['n', 's', 'e', 'w'].filter(e => (bw[e] || [0])[0] > 0));
-  const side = (c) => c[1] === 0 ? 'n' : (c[1] === m.height - 1 ? 's'
+  const side = (c) => m.shape ? (d => 'nswe'.split('').reduce((a, b) => d[b] < d[a] ? b : a))(sides(m, m.get(c))) : c[1] === 0 ? 'n' : (c[1] === m.height - 1 ? 's'
     : (c[0] === 0 ? 'w' : (c[0] === m.width - 1 ? 'e' : null)));
-  const edges = m.all().filter(h => h.col === 0 || h.col === m.width - 1
-    || h.row === 0 || h.row === m.height - 1).map(h => [h.col, h.row]);
+  const edges = m.all().filter(h => edgeDist(m, [h.col, h.row]) === 0).map(h => [h.col, h.row]);
   if (edges.length < 2) return 0;
   const mouths = edges.concat(edges.filter(c => wet.has(side(c))));
   let laid = 0;
@@ -469,7 +548,7 @@ function carveRadial(m, rng, hubRadius, width, temp) {
      Spoke hexes are reserved so later terrain passes can't close the lanes. */
   hubRadius = hubRadius === undefined ? 2 : hubRadius;
   width = width || 1; temp = temp === undefined ? 0.45 : temp;
-  const hub = [Math.floor(m.width / 2), Math.floor(m.height / 2)];
+  const hub = midOf(m, Math.floor(m.width / 2), Math.floor(m.height / 2));
   for (const h of m.within(hub, hubRadius))
     if (h.terrain !== 'water') { h.terrain = 'plains'; m.reserved.add(key(h.col, h.row)); }
   for (const ctr of (m.centers || [])) {
@@ -542,7 +621,7 @@ function stampCompartments(m, rng, cells, wall, gate, opt, ok) {
 
   const pool = m.all().filter(h => h.terrain !== 'water').map(h => [h.col, h.row]);
   let inner = m.all().filter(h => h.terrain !== 'water'
-    && Math.min(h.col, m.width - 1 - h.col, h.row, m.height - 1 - h.row) >= inset)
+    && edgeDist(m, [h.col, h.row]) >= inset)
     .map(h => [h.col, h.row]);
   if (inner.length < cells) inner = pool;
   if (pool.length < cells) return;
@@ -621,7 +700,7 @@ function stampRing(m, terrain, radius, thickness, gaps, rng, ok) {
      central obstruction: the middle is the prize, and the ring decides how
      many ways there are in. */
   ok = ok || (() => true);
-  const mid = [Math.floor(m.width / 2), Math.floor(m.height / 2)];
+  const mid = midOf(m, Math.floor(m.width / 2), Math.floor(m.height / 2));
   const band = m.all().filter(h => {
     const d = dist([h.col, h.row], mid);
     return d >= radius && d < radius + thickness && h.terrain !== 'water' && ok(h);
@@ -801,12 +880,12 @@ function carveMaze(m, count, rng, temp, junctionP) {
   if (count <= 0) return 0;
   const rim = m.all().filter(h => h.terrain !== 'water' &&
     (m.nbrs([h.col, h.row]).some(n => n.terrain === 'water')
-      || h.col === 0 || h.col === m.width - 1 || h.row === 0 || h.row === m.height - 1))
+      || edgeDist(m, [h.col, h.row]) === 0))
     .map(h => [h.col, h.row]);
   if (rim.length < 2) return 0;
   let junction = null;
   if (rng.random() < junctionP) {
-    const mid = [Math.floor(m.width / 2), Math.floor(m.height / 2)];
+    const mid = midOf(m, Math.floor(m.width / 2), Math.floor(m.height / 2));
     const plains = m.all().filter(h => h.terrain === 'plains').map(h => [h.col, h.row]);
     const inner = m.all().filter(h => h.terrain !== 'water' && h.terrain !== 'plains'
       && dist([h.col, h.row], mid) <= Math.floor(Math.max(m.width, m.height) / 3))
@@ -982,7 +1061,7 @@ function stampMassif(m, terrain, count, lo, hi, minSep, bbox, keepout, ok, rng) 
      past `bbox` is refused, so a massif stays a block rather than sprawling
      into a range; `keepout` bars seeding near the board centre, where high
      ground would cut the map in half. */
-  const mid = [Math.floor(m.width / 2), Math.floor(m.height / 2)];
+  const mid = midOf(m, Math.floor(m.width / 2), Math.floor(m.height / 2));
   const seeds = []; let guard = 0;
   while (seeds.length < count && guard < 2000) {
     guard++;
@@ -1023,7 +1102,7 @@ function stampCore(m, terrain, count, lo, hi, radiusFrac, minSep, target, ok, rn
   /* Small blobs seeded near the board centre - a bog or a few lakes in the
      middle of a region rather than along its margins. Stops at `count` seeds
      or once the terrain's share target is reached. */
-  const mid = [Math.floor(m.width / 2), Math.floor(m.height / 2)];
+  const mid = midOf(m, Math.floor(m.width / 2), Math.floor(m.height / 2));
   const r = Math.max(2, Math.round(radiusFrac * Math.min(m.width, m.height) / 2));
   const seeds = []; let guard = 0;
   while (seeds.length < count && m.count(terrain) < target && guard < 2000) {
@@ -1087,13 +1166,12 @@ function stampPerimeter(m, terrain, count, length, width, depth, ok, rng, jitter
   jitter = jitter === undefined ? 0.30 : jitter;
   for (let i = 0; i < count; i++) {
     const band = m.all().filter(h => ok(h) && (() => {
-      const d = Math.min(h.col, m.width - 1 - h.col, h.row, m.height - 1 - h.row);
+      const d = edgeDist(m, [h.col, h.row]);
       return d >= depth[0] && d <= depth[1];
     })()).map(h => [h.col, h.row]);
     if (!band.length) break;
     const start = rng.choice(band);
-    const dd = { w: start[0], e: m.width - 1 - start[0],
-                 n: start[1], s: m.height - 1 - start[1] };
+    const dd = sides(m, { col: start[0], row: start[1] });
     let near = 'w'; for (const k of ['w', 'e', 'n', 's']) if (dd[k] < dd[near]) near = k;
     const vertical = (near === 'w' || near === 'e');
     const step = rng.random() < 0.5 ? -1 : 1;
@@ -1116,7 +1194,7 @@ function stampPerimeter(m, terrain, count, length, width, depth, ok, rng, jitter
 function stampFringe(m, terrain, target, ok, rng, depth) {
   depth = depth === undefined ? 3 : depth;
   const cands = m.all().filter(ok);
-  const d = (h) => Math.min(h.col, m.width - 1 - h.col, h.row, m.height - 1 - h.row);
+  const d = (h) => edgeDist(m, [h.col, h.row]);
   cands.sort((a, b) => d(a) - d(b));
   let n = 0;
   for (const h of cands) {
@@ -1151,7 +1229,7 @@ function groupRegions(m, k) {
 function liftIslands(m, groups, sizeRng, rng, islets, landTarget, gap) {
   islets = islets || [0, 0]; landTarget = landTarget === undefined ? 0.55 : landTarget;
   gap = gap || [2, 4];
-  let budget = Math.floor(landTarget * m.width * m.height) - m.count('plains');
+  let budget = Math.floor(m.shape ? landTarget * m.cells.size : landTarget * m.width * m.height) - m.count('plains');
   for (const grp of groups) {
     let want = Math.floor(rng.randint(sizeRng[0], sizeRng[1]) * Math.max(1, grp.length / 3));
     want = Math.max(grp.length * 8, Math.min(want, Math.floor(budget / Math.max(1, groups.length))));
@@ -1475,7 +1553,7 @@ function validate(m, p) {
     for (const h of m.all()) {
       if (h.terrain !== 'water') continue;
       const runs = m.nbrs([h.col, h.row]).filter(n => n.terrain === 'water').length;
-      if (runs >= 5 && h.col > 1 && h.col < m.width - 2 && h.row > 1 && h.row < m.height - 2) {
+      if (runs >= 5 && edgeDist(m, [h.col, h.row]) > 1) {
         v.push('interior open water wider than a one-hex strait'); break;
       }
     }
@@ -1528,7 +1606,6 @@ function zoneCount(n, p) {
   if (p && p.start_zones) return p.start_zones;
   return n <= 1 ? 1 : n + Math.ceil(n / 2);
 }
-function edgeDist(m, c) { return Math.min(c[0], c[1], m.width - 1 - c[0], m.height - 1 - c[1]); }
 function insetOpts(w, h, s) {
   /* Anchor candidates for the zone at perimeter position s: 1-2 hexes in from
      each edge it is near (a corner zone varies both), with a second column /
@@ -1553,12 +1630,14 @@ function seatLayout(w, h, n, ZR, rot) {
      moves an anchor here. */
   ZR = ZR || START_ZONE_RANGE;
   if (n <= 1) return { anchors: [[Math.floor(w / 2), Math.floor(h / 2)]], common: null, pos: [] };
-  const blank = new HexMap(w, h, 'plains'), R = rules();
+  return layoutAt(new HexMap(w, h, 'plains'), seatPositions(w, h, n, rot || 0), s => insetOpts(w, h, s), ZR);
+}
+function layoutAt(blank, pos, insets, ZR) {   // the choice above, for any rim: blank = an empty board, insets(s) = the anchors on offer at s
+  const R = rules();
   const size = (a) => blank.within(a, ZR).length;
   const spots = (a) => blank.within(a, ZR).map(x => [x.col, x.row])   // empty-board legal Town spots, tie-break only
     .filter(c => blank.nbrs(c).length === 6 && edgeDist(blank, c) <= R.capital_edge_range && setupFits(blank, null, c, R)).length;
-  const pos = seatPositions(w, h, n, rot || 0);
-  const opts = pos.map(s => insetOpts(w, h, s));
+  const opts = pos.map(insets);
   const sizes = opts.map(op => new Set(op.map(o => size(o))));
   let common = Array.from(sizes[0]).sort((a, b) => a - b).find(sz => sizes.every(S => S.has(sz)));
   if (common === undefined) {
@@ -1626,7 +1705,7 @@ function equalizeStarts(m, p) {
   const keep = new Set(), mark = (c, r) => { for (const h of m.within(c, r)) keep.add(key(h.col, h.row)); };
   for (const z of m.startZones || []) for (const t of z.towns || []) mark(t, FP);   // the Grassland footprint stays Grassland
   for (const st of m.settlements || []) for (const s of st) mark(s, 1);
-  const ctr = [Math.floor((m.width - 1) / 2), Math.floor((m.height - 1) / 2)];
+  const ctr = midOf(m, Math.floor((m.width - 1) / 2), Math.floor((m.height - 1) / 2));
   m.equalized = [];
   for (const z of m.startZones || []) for (const t of z.towns || []) for (const T of want) {
     if (m.within(t, R).some(h => h.terrain === T)) continue;
@@ -1657,7 +1736,7 @@ function placeStartZones(m, p, rng) {
     return k;
   };
   const carve = (c) => { for (const h of m.within(c, FP)) if (h.terrain !== 'water') h.terrain = 'plains'; };
-  const choose = (a) => {
+  const choose = (a, near) => {        // near: how much a corner zone's Town keeps to its corner (0 on a plain board)
     let best = null;
     for (const h of m.within(a, ZR)) {
       const c = [h.col, h.row], k = cost(c);
@@ -1667,32 +1746,42 @@ function placeStartZones(m, p, rng) {
       const fits = setupFits(m, null, c, R);
       fp.forEach((x, j) => { x.terrain = before[j]; });
       if (!fits) continue;
-      const s = k + rng.random() * 0.5;
+      const s = k + rng.random() * 0.5 + (near ? near * dist(c, a) : 0);
       if (!best || s < best.k) best = { c, k: s };
     }
     return best ? best.c : null;
   };
-  const rot = Z === p.players ? (m.seatRot || 0) : ringRotation(m.width, m.height, Z, p._seat_keepout || [], rng);
-  const blank = new HexMap(m.width, m.height, 'plains');
-  const lay = seatLayout(m.width, m.height, Z, ZR, rot);
+  const rot = m.shape ? 0 : Z === p.players ? (m.seatRot || 0) : ringRotation(m.width, m.height, Z, p._seat_keepout || [], rng);
+  const blank = new HexMap(m.width, m.height, 'plains', m.shape);
+  // a shaped map: a zone at every corner, the spare ones (N + half N) at the middle of sides
+  const lay = m.shape ? layoutAt(blank, shapeSeats(m, Z, rng.randrange(SHAPES[m.shape].length)), s => shapeInsets(blank, s), ZR)
+    : seatLayout(m.width, m.height, Z, ZR, rot);
   const insetAt = (s) => {
-    const op = insetOpts(m.width, m.height, s);
+    const op = m.shape ? shapeInsets(blank, s) : insetOpts(m.width, m.height, s);
     const sc = (o) => [Math.abs(blank.within(o, ZR).length - lay.common), o[2]];
     return op.reduce((b, o) => { const x = sc(o), y = sc(b); return (x[0] - y[0] || x[1] - y[1]) < 0 ? o : b; }).slice(0, 2);
   };
+  const nCorner = m.shape && Z >= SHAPES[m.shape].length ? SHAPES[m.shape].length : 0;
   lay.anchors.forEach((a0, i) => {
-    const offsets = [0];
+    const offsets = [0], corner = i < nCorner;
     if (lay.pos.length) for (let k = 1; k <= 2 * maxSlide; k++) offsets.push(k, -k);
     let got = null, slide = 0, anchor = a0;
     for (const off of offsets) {
       const a = off === 0 ? a0 : insetAt(lay.pos[i] + off);
-      const c = choose(a);
+      const c = choose(a, corner ? 0.6 : 0);
       if (c) { got = c; slide = off; anchor = a; break; }
+    }
+    if (!got && nCorner && !corner) {      // a spare zone with no room on its side (a gulf, a lake): the other sides, nearest the middle of each
+      const R0 = shapeRim(m);
+      for (let j = 0; j < nCorner && !got; j++) for (const off of offsets) {
+        const a = insetAt(R0.corners[j] + R0.len[j] / 2 + off), c = choose(a);
+        if (c) { got = c; slide = off; anchor = a; break; }
+      }
     }
     if (!got) { m.zoneNotes.push(`start zone ${i}: no Town Hill with room for a legal setup`); return; }
     carve(got); pins.push(got);
-    m.startZones.push({ seat: m.startZones.length, anchor: anchor.slice(), slide: slide, range: ZR,
-                        hexes: m.within(got, ZR).map(h => [h.col, h.row]), towns: [got] });
+    m.startZones.push(Object.assign({ seat: m.startZones.length, anchor: anchor.slice(), slide: slide, range: ZR,
+                        hexes: m.within(got, ZR).map(h => [h.col, h.row]), towns: [got] }, corner ? { corner: true } : {}));
   });
   if (m.startZones.length < (p.players || 0))
     m.zoneNotes.push(`only ${m.startZones.length} starting zones for ${p.players} players`);
@@ -1789,11 +1878,11 @@ function hillPins(m) { return zonePins(m.startZones).concat(m.carvedHills || [])
 /* ── pipeline ───────────────────────────────────────────────────────────── */
 function build(p, seed) {
   const rng = new RNG(seed);
-  const m = new HexMap(p.width, p.height, 'plains');
+  const m = new HexMap(p.width, p.height, 'plains', p.shape);
   m.reserved = new Set(); m.carved = new Set();
   const palette = p.palette, substrate = p.substrate;
   const buffers = new Set((p.buffers || []).map(b => b.slice().sort().join('|')));
-  const tot = p.width * p.height;
+  const tot = m.cells.size;
 
   m.borders = resolveBorders(p.border || 0, p.players, rng, p.width, p.height,
                              p.border_mirror || 'ns');
@@ -1930,8 +2019,8 @@ function build(p, seed) {
 }
 
 function generateRegion(preset, over, attempts) {
-  attempts = attempts || 12;
   const p = Object.assign({}, PARAMS, preset, over || {});
+  attempts = attempts || (SHAPES[p.shape] ? 24 : 12);
   p.settlement_range = rules().charter_min_range;   // ruling: generator spacing = CHARTER_MIN_RANGE
   let best = null, bestV = null;
   for (let k = 0; k < attempts; k++) {
@@ -1945,13 +2034,13 @@ function generateRegion(preset, over, attempts) {
 
 /* ── export ─────────────────────────────────────────────────────────────── */
 const FORMAT_VERSION = 1, GENERATOR_VERSION = '0.1.0';
-const T2C = { plains: 'p', forest: 'f', wetland: 'w', tundra: 't', mountain: 'm', water: '~' };
+const OFF = '.', T2C = { plains: 'p', forest: 'f', wetland: 'w', tundra: 't', mountain: 'm', water: '~' };
 
 function exportMap(m, p, seed, violations) {
   const terrain = [];
   for (let c = 0; c < m.width; c++) {
     let s = '';
-    for (let r = 0; r < m.height; r++) s += T2C[m.get([c, r]).terrain];
+    for (let r = 0; r < m.height; r++) { const h = m.get([c, r]); s += h ? T2C[h.terrain] : OFF; }   // '.' = outside a shaped map
     terrain.push(s);
   }
   const res = {}, reg = {};
@@ -1961,17 +2050,17 @@ function exportMap(m, p, seed, violations) {
   }
   const borders = {};
   for (const k of Object.keys(m.borders || {})) borders[k] = m.borders[k].slice();
-  return { format: FORMAT_VERSION, generator: GENERATOR_VERSION,
+  return Object.assign({ format: FORMAT_VERSION, generator: GENERATOR_VERSION,
     preset: p.name || '?', seed: seed, width: m.width, height: m.height,
     players: p.players, substrate: p.substrate, borders: borders,
     terrain: terrain, resources: res, regions: reg,
     settlements: m.settlements.map(r => r.map(s => s.slice())),
     centers: m.centers.map(c => c.slice()),
     settlement_range: m.settlement_range, climate: p.climate || 'temperate',
-    start_zones: (m.startZones || []).map(z => ({ seat: z.seat, anchor: z.anchor.slice(),
-      slide: z.slide || 0, range: z.range, hexes: z.hexes.map(c => c.slice()), towns: z.towns.map(c => c.slice()) })),
+    start_zones: (m.startZones || []).map(z => Object.assign({ seat: z.seat, anchor: z.anchor.slice(),
+      slide: z.slide || 0, range: z.range, hexes: z.hexes.map(c => c.slice()), towns: z.towns.map(c => c.slice()) }, z.corner ? { corner: true } : {})),
     hills: (m.carvedHills || []).map(c => c.slice()),
-    violations: violations || [] };
+    violations: violations || [] }, m.shape ? { shape: m.shape, centre: midOf(m) } : {});
 }
 
 const C2T = {}; for (const k of Object.keys(T2C)) C2T[T2C[k]] = k;
@@ -1985,8 +2074,10 @@ function importMap(data) {
   if (data.format !== FORMAT_VERSION)
     throw new Error('unsupported map format ' + data.format);
   const m = new HexMap(data.width, data.height, 'plains');
+  if (SHAPES[data.shape]) m.shape = data.shape;
   data.terrain.forEach((col, c) => {
     for (let r = 0; r < col.length; r++) {
+      if (col[r] === OFF) { m.cells.delete(key(c, r)); continue; }
       const t = C2T[col[r]];
       if (!t) throw new Error('unknown terrain code ' + col[r]);
       m.get([c, r]).terrain = t;
@@ -2003,15 +2094,15 @@ function importMap(data) {
   m.settlement_range = data.settlement_range;
   m.borders = {};
   for (const k of Object.keys(data.borders || {})) m.borders[k] = data.borders[k].slice();
-  m.startZones = (data.start_zones || []).map(z => ({ seat: z.seat, anchor: z.anchor.slice(),
-    slide: z.slide || 0, range: z.range, hexes: z.hexes.map(c => c.slice()), towns: z.towns.map(c => c.slice()) }));
+  m.startZones = (data.start_zones || []).map(z => Object.assign({ seat: z.seat, anchor: z.anchor.slice(),
+    slide: z.slide || 0, range: z.range, hexes: z.hexes.map(c => c.slice()), towns: z.towns.map(c => c.slice()) }, z.corner ? { corner: true } : {}));
   m.carvedHills = (data.hills || []).map(c => c.slice());
   markHills(m, data.hill_sep === undefined ? HILL_SEP : data.hill_sep,
             hillPins(m), zoneBlock(m.startZones));
   return m;
 }
 
-root.RenownGen = { RNG, HexMap, dist, key, generateRegion, exportMap, importMap,
+root.RenownGen = { SHAPES: Object.keys(SHAPES), RNG, HexMap, edgeDist, midOf, dist, key, generateRegion, exportMap, importMap,
   validate, markHills, carveHills, PARAMS, RESOURCE_MIN, MATERIAL_TERRAINS,
   seatAnchors, setupFits, rules, zoneOverlaySVG, zoneCount, START_ZONE_RANGE, START_TOWNS, START_FOOTPRINT };
 

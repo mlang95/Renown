@@ -3169,6 +3169,11 @@ CAPITAL_EDGE_RANGE = 4       # capital Town is deployed within this range of the
 
 # Players: (columns, rows), about 100 hexes a player. The one table: the video game, the sims, the printed map and the map tool all read it.
 BOARD_SIZES = {1: (15, 14), 2: (15, 14), 3: (18, 17), 4: (20, 20), 5: (23, 22), 6: (25, 24), 7: (27, 26)}   # Dec 24 2026 (designer)
+# Dec 31 2026 (designer: "maps should have more corners depending on how many players are playing", with "the edges starting settlement zones for
+# players to deploy and the center meant to be sprawled"): an option. Players -> (outline, columns, rows of the box it fills). Hexes: pentagon 523
+# (the rectangle: 506), hexagon 774. RENOWN_MAP_SHAPES=1 = new games start with it; off, a game can still pick it (New game, Setup, map tools).
+BOARD_SHAPES = {5: ("pentagon", 31, 25), 6: ("hexagon", 37, 28)}
+MAP_SHAPES = _os.environ.get("RENOWN_MAP_SHAPES", "0") == "1"
 
 
 # ── Rest Phase gains (turn strip / Table End turn) ─────────────────────────────────────────────

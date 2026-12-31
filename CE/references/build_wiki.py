@@ -314,7 +314,7 @@ for _d in MAPGEN_DIRS:
         print(f"  [map generator] build_mapapp.py -> rc={_sp.run(_cmd, cwd=_d).returncode}")
     _srcf = os.path.join(_d, MAPGEN_SRC)
     # stale check: output older than any of its inputs
-    _ins = [p for p in ("app_shell.html","gen.js",MAPGEN_SRC.replace("renown-maps","presets").replace(".html",".js"),"build_mapapp.py","region_presets.py","../sprites.py")
+    _ins = [p for p in ("app_shell.html","gen.js",MAPGEN_SRC.replace("renown-maps","presets").replace(".html",".js"),"build_mapapp.py","region_presets.py","../sprites.py","../references/atlas_art.py","../references/board/js/61_atlas.js")
             if os.path.isfile(os.path.join(_d, p))
             and os.path.getmtime(os.path.join(_d, p)) > os.path.getmtime(_srcf)]
     if _ins:

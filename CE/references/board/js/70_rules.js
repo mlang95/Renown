@@ -716,10 +716,9 @@ function charterFlags(p){const M=mapState(),g=M.grid,f=[];if(!g)return f;const V
     if(x.cell.type==="Hamlet"&&x.k===ownHamK){if(capK&&RC.HAMLET_RANGE!=null&&hexDist(hk(x.k),hk(capK))!==+RC.HAMLET_RANGE)f.push("Settle: Hamlet @ "+x.k+" is range "+hexDist(hk(x.k),hk(capK))+" from the capital (must be "+RC.HAMLET_RANGE+")");}
     if(RC.OUTLAW_BUFFER_RANGE!=null)Object.keys(M.outlaw).forEach(o=>{const d=hexDist(hk(x.k),hk(o));if(d<+RC.OUTLAW_BUFFER_RANGE)f.push("Settle: "+nm+" is range "+d+" from Outlaw Country @ "+o+" (min "+RC.OUTLAW_BUFFER_RANGE+")");});});
   // Setup › Deploy (checked on Turn 1): capital near the board edge; Outlaw Country seeded off the capital, clear of the Hamlet
-  if(tTurn()===1&&capK){const ca=hk(capK),W=+g.width||0,H=+g.height||0,ob=+RC.OUTLAW_BUFFER_RANGE;
+  if(tTurn()===1&&capK){const ca=hk(capK),ob=+RC.OUTLAW_BUFFER_RANGE;
     if(V.hex[capK]&&!V.hex[capK].hill)f.push("Setup: capital @ "+capK+" is not on a Hill");   // Dec 15 2026 (designer): a starting Town goes on a Hill
-    if(RC.CAPITAL_EDGE_RANGE!=null&&W&&H){let ed=1e9;
-      for(let c=0;c<W;c++)for(let r=0;r<H;r++){if(c>0&&r>0&&c<W-1&&r<H-1)continue;ed=Math.min(ed,hexDist(ca,[c,r]));}
+    if(RC.CAPITAL_EDGE_RANGE!=null&&+g.width&&+g.height){const ed=mapEdgeDist(g,capK);
       if(ed>+RC.CAPITAL_EDGE_RANGE)f.push("Setup: capital @ "+capK+" is range "+ed+" from the board edge (max "+RC.CAPITAL_EDGE_RANGE+")");}
     const oc=outlawOf(p).filter(o=>!isWild(o));
     if(oc.length&&RC.OUTLAW_BUFFER_RANGE!=null){
