@@ -133,6 +133,12 @@ T("court",`let P=fresh(17,"Summer");P.forEach(p=>{Object.assign(p.board.domains,
   chk("a scored Renown isn't a move to make",/Renown earned/.test(dk)&&!/dock now"><div class="dk-h">Renown earned/.test(dk));
   chk("the Host can end the turn from Your move, cards waiting or not",/data-do="endturn"/.test(yourMoveHTML(tSim(),fake([])))&&/data-do="endturn"/.test(yourMoveHTML(tSim(),fake(["a card"]))));
   TB().phase="empire";chk("... and move on from the Empire Phase",/data-do="phase"/.test(yourMoveHTML(tSim(),fake(["a card"]))));`);
+T("start of phase",`const P=fresh(17,"Summer");TB().phase="empire";const no=/No active Build Timer/,now=p=>/class="tot dock now"/.test(empireHoldingHTML(p)),ctl=p=>/<(button|select)/.test(empireHoldingHTML(p));
+  P.forEach(p=>{p.board.placed.forEach(x=>{delete x.bt;});p.board.settlements.forEach(x=>{x.bt=0;});p.board.itimer={};p.board.po=eurekaKey();});reindex();
+  P.forEach(p=>{const h=PT(p).holdingActs=PT(p).holdingActs||{};standingPhaseActions(p).forEach(z=>{h[z.key]=tTurn();});});
+  const p=P.find(x=>no.test(empireHoldingHTML(x))&&!ctl(x));if(!p){chk("Inspired with nothing to Build (no seat has it alone here)",true);return;}
+  chk("Inspired with no Build Timer to reduce isn't a move to make",!now(p),strip(empireHoldingHTML(p)).slice(0,120));
+  p.board.placed.find(x=>x.sid!=null&&!x.fac).bt=3;chk("... with one, it is",now(p)&&ctl(p),strip(empireHoldingHTML(p)).slice(0,120));`);
 T("rules",`const x=JSON.stringify(DATA).match(/counts down in \\?|\\{\\{VAL:/g);chk("no unread value in the rules text",!x,x&&x.length);`);
 console.log("seed",seed,"game",r("(typeof GAME_NAME!=='undefined'?GAME_NAME:'')+' limit '+RC.GAME_TURN_LIMIT"));console.log(r("OK.join('\\n')"));process.exit(r("OK.some(x=>x.startsWith('FAIL'))")?1:0);
 })().catch(e=>{console.log("ERR",e.stack);process.exit(1);});
