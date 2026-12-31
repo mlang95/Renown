@@ -182,7 +182,7 @@ button.ghost:hover{background:var(--edge)}
   </div>
   <div class="row" style="margin-top:6px">
     <label style="flex:3"><span class="lb"><b>Seed code</b></span>
-      <input type="text" id="seedCode" placeholder="Region/seed/players/WxH"></label>
+      <input type="text" id="seedCode" placeholder="Region/seed/players/WxH[/shape]"></label>
     <label style="flex:1;align-self:end"><button class="ghost" id="copyCode">Copy</button></label>
   </div>
   <p class="note" id="codeNote">Paste a code and press Enter to load it. Codes
@@ -193,6 +193,8 @@ button.ghost:hover{background:var(--edge)}
     <label><span class="lb"><b>Players</b>
       <input class="num" type="number" id="vPlayers" min="2" max="7" value="4"></span>
       <input type="range" id="players" min="2" max="7" value="4"></label>
+    <label id="shapeRow"><span class="lb"><b>Map shape</b></span>
+      <select id="shape"><option value="">Rectangle</option></select></label>
     <label><span class="lb"><b>Width</b>
       <input class="num" type="number" id="vW" min="10" max="80" value="20"></span>
       <input type="range" id="width" min="14" max="48" value="20"></label>
@@ -215,7 +217,11 @@ button.ghost:hover{background:var(--edge)}
     <div id="legend" hidden></div>
   </fieldset>
 
-  <fieldset><legend>Colours</legend>
+  <fieldset id="styleSet"><legend>Style</legend>
+    <select id="mapStyle" aria-label="Map style"><option value="pixel">Pixel</option><option value="atlas">Atlas</option></select>
+  </fieldset>
+
+  <fieldset id="colourSet"><legend>Colours</legend>
     <label class="lock"><input type="checkbox" id="lockColors"> keep my colours</label>
     <div class="swatches" id="swatches"></div>
     <div class="chips" id="chips"></div>
@@ -311,13 +317,31 @@ function nbrCoords(c, r) {
   return d.map(([dc, dr]) => [c + dc, r + dr]);
 }
 
-function HexMap(w, h, fill) {
-  this.width = w; this.height = h; this.cells = new Map();
+/* ── map outlines ───────────────────────────────────────────────────────────
+   Dec 31 2026 (designer): "maps should have more corners depending on how many players are playing", with the edges still
+   the starting zones and the centre still the open land everyone spreads into. p.shape = 'pentagon' | 'hexagon' keeps only
+   the hexes inside that polygon, drawn to fill the width x height box; no shape = the whole box, exactly as before.
+   Corners run clockwise from the top, as fractions of the box. */
+const SHAPES = {
+  pentagon: [[0.5, 0], [1, 0.381966], [0.809017, 1], [0.190983, 1], [0, 0.381966]],
+  hexagon: [[0.25, 0], [0.75, 0], [1, 0.5], [0.75, 1], [0.25, 1], [0, 0.5]] };
+const SQ3 = Math.sqrt(3), hexXY = (c, r) => [1.5 * c, SQ3 * (r + (c & 1) / 2)];
+function outline(shape, w, h) {          // the polygon's corners on the hex grid; the middle column's parity keeps it mirror-even
+  const y0 = (((w - 1) >> 1) & 1) ? SQ3 / 2 : 0;
+  return SHAPES[shape].map(([x, y]) => [x * 1.5 * (w - 1), y0 + y * SQ3 * (h - 1)]);
+}
+function insideOf(P, x, y) {
+  return P.every((a, i) => { const b = P[(i + 1) % P.length]; return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) >= -0.5 * Math.hypot(b[0] - a[0], b[1] - a[1]); });   // half a step of slack: a corner between two hexes keeps both
+}
+function HexMap(w, h, fill, shape) {
+  this.width = w; this.height = h; this.cells = new Map(); this.shape = SHAPES[shape] ? shape : null;
+  const P = this.shape ? outline(shape, w, h) : null;
   for (let c = 0; c < w; c++) for (let r = 0; r < h; r++)
-    this.cells.set(key(c, r), { col: c, row: r, terrain: fill || 'plains',
+    if (!P || insideOf(P, ...hexXY(c, r))) this.cells.set(key(c, r), { col: c, row: r, terrain: fill || 'plains',
                                 resource: null, region: null, tactical: null });
 }
 HexMap.prototype.inb = function (co) {
+  if (this.shape) return this.cells.has(key(co[0], co[1]));
   return co[0] >= 0 && co[0] < this.width && co[1] >= 0 && co[1] < this.height;
 };
 HexMap.prototype.get = function (co) { return this.cells.get(key(co[0], co[1])); };
@@ -336,6 +360,66 @@ HexMap.prototype.within = function (co, rad) {
     if (dist(co, [h.col, h.row]) <= rad) out.push(h);
   return out;
 };
+
+/* what a shaped map measures instead of its four sides (a plain board keeps its own sums) */
+function rimDepth(m) {                   // steps from the rim, 0 = on it
+  if (m._depth) return m._depth;
+  const d = new Map(), q = [];
+  for (const h of m.cells.values()) if (m.nbrs([h.col, h.row]).length < 6) { d.set(key(h.col, h.row), 0); q.push([h.col, h.row]); }
+  for (let i = 0; i < q.length; i++) for (const n of m.nbrs(q[i])) {
+    const k = key(n.col, n.row);
+    if (!d.has(k)) { d.set(k, d.get(key(q[i][0], q[i][1])) + 1); q.push([n.col, n.row]); }
+  }
+  return (m._depth = d);
+}
+function edgeDist(m, c) {
+  if (m.shape) { const d = rimDepth(m).get(key(c[0], c[1])); return d === undefined ? -1 : d; }
+  return Math.min(c[0], c[1], m.width - 1 - c[0], m.height - 1 - c[1]);
+}
+function sides(m, h) {                   // hexes between h and the map's west / east / north / south side, along its row or column
+  if (!m.shape) return { w: h.col, e: m.width - 1 - h.col, n: h.row, s: m.height - 1 - h.row };
+  if (!m._span) {
+    m._span = { c: new Map(), r: new Map() };
+    const put = (M, k, v) => { const x = M.get(k); if (!x) M.set(k, [v, v]); else { x[0] = Math.min(x[0], v); x[1] = Math.max(x[1], v); } };
+    for (const x of m.cells.values()) { put(m._span.c, x.col, x.row); put(m._span.r, x.row, x.col); }
+  }
+  const C = m._span.c.get(h.col), R = m._span.r.get(h.row);
+  return { w: h.col - R[0], e: R[1] - h.col, n: h.row - C[0], s: C[1] - h.row };
+}
+function nearHex(m, x, y) {              // the map hex nearest a point
+  let best = null, bd = Infinity;
+  for (const h of m.cells.values()) { const [a, b] = hexXY(h.col, h.row), d = (a - x) * (a - x) + (b - y) * (b - y); if (d < bd - 1e-9) { bd = d; best = [h.col, h.row]; } }
+  return best;
+}
+function midOf(m, c, r) {                // the middle of the map; [c, r] = what a plain board calls its middle
+  if (!m.shape) return [c, r];
+  if (!m._mid) { const P = outline(m.shape, m.width, m.height), n = P.length; m._mid = nearHex(m, P.reduce((t, q) => t + q[0], 0) / n, P.reduce((t, q) => t + q[1], 0) / n); }
+  return m._mid.slice();
+}
+function shapeRim(m) {                   // the rim walked clockwise from the first corner: its length in hexes, and where each corner falls
+  if (m._rim) return m._rim;
+  const P = outline(m.shape, m.width, m.height), len = P.map((a, i) => { const b = P[(i + 1) % P.length]; return dist(nearHex(m, a[0], a[1]), nearHex(m, b[0], b[1])); });
+  const corners = []; let L = 0; for (const x of len) { corners.push(L); L += x; }
+  const at = (s) => { s = ((s % L) + L) % L; let i = 0; while (i < len.length - 1 && s >= corners[i] + len[i]) i++;
+    const a = P[i], b = P[(i + 1) % P.length], t = (s - corners[i]) / len[i]; return nearHex(m, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); };
+  return (m._rim = { L, corners, len, at });
+}
+function shapeSeats(m, n, turn) {
+  /* n places round a shaped map's rim: one at every corner first, the rest at the middle of sides spread evenly
+     (turn = which side comes first); fewer places than corners = evenly round the rim. */
+  const R = shapeRim(m), k = R.corners.length;
+  if (n < k) return Array.from({ length: n }, (_, i) => ((turn || 0) * R.L / k + i * R.L / n) % R.L);
+  const out = R.corners.slice(), more = n - k;
+  for (let j = 0; j < more; j++) {
+    const lap = Math.floor(j / k), inLap = Math.min(k, more - lap * k), i = (Math.floor((j % k) * k / inLap) + (turn || 0)) % k;
+    out.push(R.corners[i] + R.len[i] * (lap % 2 ? 0.25 : 0.5));
+  }
+  return out;
+}
+function shapeInsets(m, s) {             // insetOpts for a shaped map: the hexes 1-2 in from the rim at s, [col, row, how far off]
+  const a = shapeRim(m).at(s);
+  return m.within(a, 3).map(h => [h.col, h.row]).filter(c => { const d = edgeDist(m, c); return d >= 1 && d <= 2; }).map(c => [c[0], c[1], dist(c, a)]);
+}
 
 /* ── tables (from mapgen.py) ────────────────────────────────────────────── */
 const PARAMS = { width: 32, height: 26, players: 6, seed: 7,
@@ -423,15 +507,16 @@ function seatPositions(w, h, n, rot) {
 
 /* ── settlement placement (port of mapgen._place_regions) ───────────────── */
 function placeRegions(m, p, rng) {
-  const n = p.players, W = m.width, H = m.height, L = ringLength(W, H);
+  const n = p.players, W = m.width, H = m.height, L = m.shape ? shapeRim(m).L : ringLength(W, H);
   let ring = null;
   if (n === 1) m.seatRot = 0;
+  else if (m.shape) { m.seatRot = 0; ring = shapeSeats(m, n, 0); }   // a player's region at every corner
   else { m.seatRot = ringRotation(W, H, n, p._seat_keepout || [], rng); ring = seatPositions(W, H, n, m.seatRot); }
   const clampi = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
-  const edgeHex = (s) => { const [x, y] = ringPoint(W, H, s); return [clampi(x, 0, W - 1), clampi(y, 0, H - 1)]; };
+  const edgeHex = (s) => { if (m.shape) return shapeRim(m).at(s); const [x, y] = ringPoint(W, H, s); return [clampi(x, 0, W - 1), clampi(y, 0, H - 1)]; };
   const anchors = [];
   for (let i = 0; i < n; i++) {
-    if (!ring) { anchors.push([Math.floor(W / 2), Math.floor(H / 2)]); continue; }
+    if (!ring) { anchors.push(midOf(m, Math.floor(W / 2), Math.floor(H / 2))); continue; }
     const [c, r] = edgeHex(ring[i]);
     anchors.push([Math.min(W - 3, Math.max(2, c)), Math.min(H - 3, Math.max(2, r))]);
   }
@@ -556,10 +641,11 @@ function borderWater(m, edges) {
   const g = (e) => edges[e] || [0, 0, -1];
   const [wn, ln, hn] = g('n'), [ws, ls, hs] = g('s'), [ww, lw, hw] = g('w'), [we, le, he] = g('e');
   for (const h of m.all()) {
-    if ((h.row < wn && h.col >= ln && h.col <= hn) ||
-        (m.height - 1 - h.row < ws && h.col >= ls && h.col <= hs) ||
-        (h.col < ww && h.row >= lw && h.row <= hw) ||
-        (m.width - 1 - h.col < we && h.row >= le && h.row <= he)) h.terrain = 'water';
+    const d = sides(m, h);
+    if ((d.n < wn && h.col >= ln && h.col <= hn) ||
+        (d.s < ws && h.col >= ls && h.col <= hs) ||
+        (d.w < ww && h.row >= lw && h.row <= hw) ||
+        (d.e < we && h.row >= le && h.row <= he)) h.terrain = 'water';
   }
 }
 
@@ -621,14 +707,13 @@ function routeNetwork(m, pts, extra, width, temp, rng) {
 /* Rivers: heading momentum, loop cutting, thinning. Both ends off-map. */
 function carveRiver(m, count, rng, temp, turnP) {
   temp = temp === undefined ? 1.0 : temp; turnP = turnP === undefined ? 0.38 : turnP;
-  const depth = (c) => Math.min(c[0], m.width - 1 - c[0], c[1], m.height - 1 - c[1]);
+  const depth = (c) => edgeDist(m, c);
   const inland = Math.max(2, Math.floor(Math.min(m.width, m.height) / 4));
   const bw = m.borders || {};
   const wet = new Set(['n', 's', 'e', 'w'].filter(e => (bw[e] || [0])[0] > 0));
-  const side = (c) => c[1] === 0 ? 'n' : (c[1] === m.height - 1 ? 's'
+  const side = (c) => m.shape ? (d => 'nswe'.split('').reduce((a, b) => d[b] < d[a] ? b : a))(sides(m, m.get(c))) : c[1] === 0 ? 'n' : (c[1] === m.height - 1 ? 's'
     : (c[0] === 0 ? 'w' : (c[0] === m.width - 1 ? 'e' : null)));
-  const edges = m.all().filter(h => h.col === 0 || h.col === m.width - 1
-    || h.row === 0 || h.row === m.height - 1).map(h => [h.col, h.row]);
+  const edges = m.all().filter(h => edgeDist(m, [h.col, h.row]) === 0).map(h => [h.col, h.row]);
   if (edges.length < 2) return 0;
   const mouths = edges.concat(edges.filter(c => wet.has(side(c))));
   let laid = 0;
@@ -724,7 +809,7 @@ function carveRadial(m, rng, hubRadius, width, temp) {
      Spoke hexes are reserved so later terrain passes can't close the lanes. */
   hubRadius = hubRadius === undefined ? 2 : hubRadius;
   width = width || 1; temp = temp === undefined ? 0.45 : temp;
-  const hub = [Math.floor(m.width / 2), Math.floor(m.height / 2)];
+  const hub = midOf(m, Math.floor(m.width / 2), Math.floor(m.height / 2));
   for (const h of m.within(hub, hubRadius))
     if (h.terrain !== 'water') { h.terrain = 'plains'; m.reserved.add(key(h.col, h.row)); }
   for (const ctr of (m.centers || [])) {
@@ -797,7 +882,7 @@ function stampCompartments(m, rng, cells, wall, gate, opt, ok) {
 
   const pool = m.all().filter(h => h.terrain !== 'water').map(h => [h.col, h.row]);
   let inner = m.all().filter(h => h.terrain !== 'water'
-    && Math.min(h.col, m.width - 1 - h.col, h.row, m.height - 1 - h.row) >= inset)
+    && edgeDist(m, [h.col, h.row]) >= inset)
     .map(h => [h.col, h.row]);
   if (inner.length < cells) inner = pool;
   if (pool.length < cells) return;
@@ -876,7 +961,7 @@ function stampRing(m, terrain, radius, thickness, gaps, rng, ok) {
      central obstruction: the middle is the prize, and the ring decides how
      many ways there are in. */
   ok = ok || (() => true);
-  const mid = [Math.floor(m.width / 2), Math.floor(m.height / 2)];
+  const mid = midOf(m, Math.floor(m.width / 2), Math.floor(m.height / 2));
   const band = m.all().filter(h => {
     const d = dist([h.col, h.row], mid);
     return d >= radius && d < radius + thickness && h.terrain !== 'water' && ok(h);
@@ -1056,12 +1141,12 @@ function carveMaze(m, count, rng, temp, junctionP) {
   if (count <= 0) return 0;
   const rim = m.all().filter(h => h.terrain !== 'water' &&
     (m.nbrs([h.col, h.row]).some(n => n.terrain === 'water')
-      || h.col === 0 || h.col === m.width - 1 || h.row === 0 || h.row === m.height - 1))
+      || edgeDist(m, [h.col, h.row]) === 0))
     .map(h => [h.col, h.row]);
   if (rim.length < 2) return 0;
   let junction = null;
   if (rng.random() < junctionP) {
-    const mid = [Math.floor(m.width / 2), Math.floor(m.height / 2)];
+    const mid = midOf(m, Math.floor(m.width / 2), Math.floor(m.height / 2));
     const plains = m.all().filter(h => h.terrain === 'plains').map(h => [h.col, h.row]);
     const inner = m.all().filter(h => h.terrain !== 'water' && h.terrain !== 'plains'
       && dist([h.col, h.row], mid) <= Math.floor(Math.max(m.width, m.height) / 3))
@@ -1237,7 +1322,7 @@ function stampMassif(m, terrain, count, lo, hi, minSep, bbox, keepout, ok, rng) 
      past `bbox` is refused, so a massif stays a block rather than sprawling
      into a range; `keepout` bars seeding near the board centre, where high
      ground would cut the map in half. */
-  const mid = [Math.floor(m.width / 2), Math.floor(m.height / 2)];
+  const mid = midOf(m, Math.floor(m.width / 2), Math.floor(m.height / 2));
   const seeds = []; let guard = 0;
   while (seeds.length < count && guard < 2000) {
     guard++;
@@ -1278,7 +1363,7 @@ function stampCore(m, terrain, count, lo, hi, radiusFrac, minSep, target, ok, rn
   /* Small blobs seeded near the board centre - a bog or a few lakes in the
      middle of a region rather than along its margins. Stops at `count` seeds
      or once the terrain's share target is reached. */
-  const mid = [Math.floor(m.width / 2), Math.floor(m.height / 2)];
+  const mid = midOf(m, Math.floor(m.width / 2), Math.floor(m.height / 2));
   const r = Math.max(2, Math.round(radiusFrac * Math.min(m.width, m.height) / 2));
   const seeds = []; let guard = 0;
   while (seeds.length < count && m.count(terrain) < target && guard < 2000) {
@@ -1342,13 +1427,12 @@ function stampPerimeter(m, terrain, count, length, width, depth, ok, rng, jitter
   jitter = jitter === undefined ? 0.30 : jitter;
   for (let i = 0; i < count; i++) {
     const band = m.all().filter(h => ok(h) && (() => {
-      const d = Math.min(h.col, m.width - 1 - h.col, h.row, m.height - 1 - h.row);
+      const d = edgeDist(m, [h.col, h.row]);
       return d >= depth[0] && d <= depth[1];
     })()).map(h => [h.col, h.row]);
     if (!band.length) break;
     const start = rng.choice(band);
-    const dd = { w: start[0], e: m.width - 1 - start[0],
-                 n: start[1], s: m.height - 1 - start[1] };
+    const dd = sides(m, { col: start[0], row: start[1] });
     let near = 'w'; for (const k of ['w', 'e', 'n', 's']) if (dd[k] < dd[near]) near = k;
     const vertical = (near === 'w' || near === 'e');
     const step = rng.random() < 0.5 ? -1 : 1;
@@ -1371,7 +1455,7 @@ function stampPerimeter(m, terrain, count, length, width, depth, ok, rng, jitter
 function stampFringe(m, terrain, target, ok, rng, depth) {
   depth = depth === undefined ? 3 : depth;
   const cands = m.all().filter(ok);
-  const d = (h) => Math.min(h.col, m.width - 1 - h.col, h.row, m.height - 1 - h.row);
+  const d = (h) => edgeDist(m, [h.col, h.row]);
   cands.sort((a, b) => d(a) - d(b));
   let n = 0;
   for (const h of cands) {
@@ -1406,7 +1490,7 @@ function groupRegions(m, k) {
 function liftIslands(m, groups, sizeRng, rng, islets, landTarget, gap) {
   islets = islets || [0, 0]; landTarget = landTarget === undefined ? 0.55 : landTarget;
   gap = gap || [2, 4];
-  let budget = Math.floor(landTarget * m.width * m.height) - m.count('plains');
+  let budget = Math.floor(m.shape ? landTarget * m.cells.size : landTarget * m.width * m.height) - m.count('plains');
   for (const grp of groups) {
     let want = Math.floor(rng.randint(sizeRng[0], sizeRng[1]) * Math.max(1, grp.length / 3));
     want = Math.max(grp.length * 8, Math.min(want, Math.floor(budget / Math.max(1, groups.length))));
@@ -1730,7 +1814,7 @@ function validate(m, p) {
     for (const h of m.all()) {
       if (h.terrain !== 'water') continue;
       const runs = m.nbrs([h.col, h.row]).filter(n => n.terrain === 'water').length;
-      if (runs >= 5 && h.col > 1 && h.col < m.width - 2 && h.row > 1 && h.row < m.height - 2) {
+      if (runs >= 5 && edgeDist(m, [h.col, h.row]) > 1) {
         v.push('interior open water wider than a one-hex strait'); break;
       }
     }
@@ -1783,7 +1867,6 @@ function zoneCount(n, p) {
   if (p && p.start_zones) return p.start_zones;
   return n <= 1 ? 1 : n + Math.ceil(n / 2);
 }
-function edgeDist(m, c) { return Math.min(c[0], c[1], m.width - 1 - c[0], m.height - 1 - c[1]); }
 function insetOpts(w, h, s) {
   /* Anchor candidates for the zone at perimeter position s: 1-2 hexes in from
      each edge it is near (a corner zone varies both), with a second column /
@@ -1808,12 +1891,14 @@ function seatLayout(w, h, n, ZR, rot) {
      moves an anchor here. */
   ZR = ZR || START_ZONE_RANGE;
   if (n <= 1) return { anchors: [[Math.floor(w / 2), Math.floor(h / 2)]], common: null, pos: [] };
-  const blank = new HexMap(w, h, 'plains'), R = rules();
+  return layoutAt(new HexMap(w, h, 'plains'), seatPositions(w, h, n, rot || 0), s => insetOpts(w, h, s), ZR);
+}
+function layoutAt(blank, pos, insets, ZR) {   // the choice above, for any rim: blank = an empty board, insets(s) = the anchors on offer at s
+  const R = rules();
   const size = (a) => blank.within(a, ZR).length;
   const spots = (a) => blank.within(a, ZR).map(x => [x.col, x.row])   // empty-board legal Town spots, tie-break only
     .filter(c => blank.nbrs(c).length === 6 && edgeDist(blank, c) <= R.capital_edge_range && setupFits(blank, null, c, R)).length;
-  const pos = seatPositions(w, h, n, rot || 0);
-  const opts = pos.map(s => insetOpts(w, h, s));
+  const opts = pos.map(insets);
   const sizes = opts.map(op => new Set(op.map(o => size(o))));
   let common = Array.from(sizes[0]).sort((a, b) => a - b).find(sz => sizes.every(S => S.has(sz)));
   if (common === undefined) {
@@ -1881,7 +1966,7 @@ function equalizeStarts(m, p) {
   const keep = new Set(), mark = (c, r) => { for (const h of m.within(c, r)) keep.add(key(h.col, h.row)); };
   for (const z of m.startZones || []) for (const t of z.towns || []) mark(t, FP);   // the Grassland footprint stays Grassland
   for (const st of m.settlements || []) for (const s of st) mark(s, 1);
-  const ctr = [Math.floor((m.width - 1) / 2), Math.floor((m.height - 1) / 2)];
+  const ctr = midOf(m, Math.floor((m.width - 1) / 2), Math.floor((m.height - 1) / 2));
   m.equalized = [];
   for (const z of m.startZones || []) for (const t of z.towns || []) for (const T of want) {
     if (m.within(t, R).some(h => h.terrain === T)) continue;
@@ -1912,7 +1997,7 @@ function placeStartZones(m, p, rng) {
     return k;
   };
   const carve = (c) => { for (const h of m.within(c, FP)) if (h.terrain !== 'water') h.terrain = 'plains'; };
-  const choose = (a) => {
+  const choose = (a, near) => {        // near: how much a corner zone's Town keeps to its corner (0 on a plain board)
     let best = null;
     for (const h of m.within(a, ZR)) {
       const c = [h.col, h.row], k = cost(c);
@@ -1922,32 +2007,42 @@ function placeStartZones(m, p, rng) {
       const fits = setupFits(m, null, c, R);
       fp.forEach((x, j) => { x.terrain = before[j]; });
       if (!fits) continue;
-      const s = k + rng.random() * 0.5;
+      const s = k + rng.random() * 0.5 + (near ? near * dist(c, a) : 0);
       if (!best || s < best.k) best = { c, k: s };
     }
     return best ? best.c : null;
   };
-  const rot = Z === p.players ? (m.seatRot || 0) : ringRotation(m.width, m.height, Z, p._seat_keepout || [], rng);
-  const blank = new HexMap(m.width, m.height, 'plains');
-  const lay = seatLayout(m.width, m.height, Z, ZR, rot);
+  const rot = m.shape ? 0 : Z === p.players ? (m.seatRot || 0) : ringRotation(m.width, m.height, Z, p._seat_keepout || [], rng);
+  const blank = new HexMap(m.width, m.height, 'plains', m.shape);
+  // a shaped map: a zone at every corner, the spare ones (N + half N) at the middle of sides
+  const lay = m.shape ? layoutAt(blank, shapeSeats(m, Z, rng.randrange(SHAPES[m.shape].length)), s => shapeInsets(blank, s), ZR)
+    : seatLayout(m.width, m.height, Z, ZR, rot);
   const insetAt = (s) => {
-    const op = insetOpts(m.width, m.height, s);
+    const op = m.shape ? shapeInsets(blank, s) : insetOpts(m.width, m.height, s);
     const sc = (o) => [Math.abs(blank.within(o, ZR).length - lay.common), o[2]];
     return op.reduce((b, o) => { const x = sc(o), y = sc(b); return (x[0] - y[0] || x[1] - y[1]) < 0 ? o : b; }).slice(0, 2);
   };
+  const nCorner = m.shape && Z >= SHAPES[m.shape].length ? SHAPES[m.shape].length : 0;
   lay.anchors.forEach((a0, i) => {
-    const offsets = [0];
+    const offsets = [0], corner = i < nCorner;
     if (lay.pos.length) for (let k = 1; k <= 2 * maxSlide; k++) offsets.push(k, -k);
     let got = null, slide = 0, anchor = a0;
     for (const off of offsets) {
       const a = off === 0 ? a0 : insetAt(lay.pos[i] + off);
-      const c = choose(a);
+      const c = choose(a, corner ? 0.6 : 0);
       if (c) { got = c; slide = off; anchor = a; break; }
+    }
+    if (!got && nCorner && !corner) {      // a spare zone with no room on its side (a gulf, a lake): the other sides, nearest the middle of each
+      const R0 = shapeRim(m);
+      for (let j = 0; j < nCorner && !got; j++) for (const off of offsets) {
+        const a = insetAt(R0.corners[j] + R0.len[j] / 2 + off), c = choose(a);
+        if (c) { got = c; slide = off; anchor = a; break; }
+      }
     }
     if (!got) { m.zoneNotes.push(`start zone ${i}: no Town Hill with room for a legal setup`); return; }
     carve(got); pins.push(got);
-    m.startZones.push({ seat: m.startZones.length, anchor: anchor.slice(), slide: slide, range: ZR,
-                        hexes: m.within(got, ZR).map(h => [h.col, h.row]), towns: [got] });
+    m.startZones.push(Object.assign({ seat: m.startZones.length, anchor: anchor.slice(), slide: slide, range: ZR,
+                        hexes: m.within(got, ZR).map(h => [h.col, h.row]), towns: [got] }, corner ? { corner: true } : {}));
   });
   if (m.startZones.length < (p.players || 0))
     m.zoneNotes.push(`only ${m.startZones.length} starting zones for ${p.players} players`);
@@ -2044,11 +2139,11 @@ function hillPins(m) { return zonePins(m.startZones).concat(m.carvedHills || [])
 /* ── pipeline ───────────────────────────────────────────────────────────── */
 function build(p, seed) {
   const rng = new RNG(seed);
-  const m = new HexMap(p.width, p.height, 'plains');
+  const m = new HexMap(p.width, p.height, 'plains', p.shape);
   m.reserved = new Set(); m.carved = new Set();
   const palette = p.palette, substrate = p.substrate;
   const buffers = new Set((p.buffers || []).map(b => b.slice().sort().join('|')));
-  const tot = p.width * p.height;
+  const tot = m.cells.size;
 
   m.borders = resolveBorders(p.border || 0, p.players, rng, p.width, p.height,
                              p.border_mirror || 'ns');
@@ -2185,8 +2280,8 @@ function build(p, seed) {
 }
 
 function generateRegion(preset, over, attempts) {
-  attempts = attempts || 12;
   const p = Object.assign({}, PARAMS, preset, over || {});
+  attempts = attempts || (SHAPES[p.shape] ? 24 : 12);
   p.settlement_range = rules().charter_min_range;   // ruling: generator spacing = CHARTER_MIN_RANGE
   let best = null, bestV = null;
   for (let k = 0; k < attempts; k++) {
@@ -2200,13 +2295,13 @@ function generateRegion(preset, over, attempts) {
 
 /* ── export ─────────────────────────────────────────────────────────────── */
 const FORMAT_VERSION = 1, GENERATOR_VERSION = '0.1.0';
-const T2C = { plains: 'p', forest: 'f', wetland: 'w', tundra: 't', mountain: 'm', water: '~' };
+const OFF = '.', T2C = { plains: 'p', forest: 'f', wetland: 'w', tundra: 't', mountain: 'm', water: '~' };
 
 function exportMap(m, p, seed, violations) {
   const terrain = [];
   for (let c = 0; c < m.width; c++) {
     let s = '';
-    for (let r = 0; r < m.height; r++) s += T2C[m.get([c, r]).terrain];
+    for (let r = 0; r < m.height; r++) { const h = m.get([c, r]); s += h ? T2C[h.terrain] : OFF; }   // '.' = outside a shaped map
     terrain.push(s);
   }
   const res = {}, reg = {};
@@ -2216,17 +2311,17 @@ function exportMap(m, p, seed, violations) {
   }
   const borders = {};
   for (const k of Object.keys(m.borders || {})) borders[k] = m.borders[k].slice();
-  return { format: FORMAT_VERSION, generator: GENERATOR_VERSION,
+  return Object.assign({ format: FORMAT_VERSION, generator: GENERATOR_VERSION,
     preset: p.name || '?', seed: seed, width: m.width, height: m.height,
     players: p.players, substrate: p.substrate, borders: borders,
     terrain: terrain, resources: res, regions: reg,
     settlements: m.settlements.map(r => r.map(s => s.slice())),
     centers: m.centers.map(c => c.slice()),
     settlement_range: m.settlement_range, climate: p.climate || 'temperate',
-    start_zones: (m.startZones || []).map(z => ({ seat: z.seat, anchor: z.anchor.slice(),
-      slide: z.slide || 0, range: z.range, hexes: z.hexes.map(c => c.slice()), towns: z.towns.map(c => c.slice()) })),
+    start_zones: (m.startZones || []).map(z => Object.assign({ seat: z.seat, anchor: z.anchor.slice(),
+      slide: z.slide || 0, range: z.range, hexes: z.hexes.map(c => c.slice()), towns: z.towns.map(c => c.slice()) }, z.corner ? { corner: true } : {})),
     hills: (m.carvedHills || []).map(c => c.slice()),
-    violations: violations || [] };
+    violations: violations || [] }, m.shape ? { shape: m.shape, centre: midOf(m) } : {});
 }
 
 const C2T = {}; for (const k of Object.keys(T2C)) C2T[T2C[k]] = k;
@@ -2240,8 +2335,10 @@ function importMap(data) {
   if (data.format !== FORMAT_VERSION)
     throw new Error('unsupported map format ' + data.format);
   const m = new HexMap(data.width, data.height, 'plains');
+  if (SHAPES[data.shape]) m.shape = data.shape;
   data.terrain.forEach((col, c) => {
     for (let r = 0; r < col.length; r++) {
+      if (col[r] === OFF) { m.cells.delete(key(c, r)); continue; }
       const t = C2T[col[r]];
       if (!t) throw new Error('unknown terrain code ' + col[r]);
       m.get([c, r]).terrain = t;
@@ -2258,15 +2355,15 @@ function importMap(data) {
   m.settlement_range = data.settlement_range;
   m.borders = {};
   for (const k of Object.keys(data.borders || {})) m.borders[k] = data.borders[k].slice();
-  m.startZones = (data.start_zones || []).map(z => ({ seat: z.seat, anchor: z.anchor.slice(),
-    slide: z.slide || 0, range: z.range, hexes: z.hexes.map(c => c.slice()), towns: z.towns.map(c => c.slice()) }));
+  m.startZones = (data.start_zones || []).map(z => Object.assign({ seat: z.seat, anchor: z.anchor.slice(),
+    slide: z.slide || 0, range: z.range, hexes: z.hexes.map(c => c.slice()), towns: z.towns.map(c => c.slice()) }, z.corner ? { corner: true } : {}));
   m.carvedHills = (data.hills || []).map(c => c.slice());
   markHills(m, data.hill_sep === undefined ? HILL_SEP : data.hill_sep,
             hillPins(m), zoneBlock(m.startZones));
   return m;
 }
 
-root.RenownGen = { RNG, HexMap, dist, key, generateRegion, exportMap, importMap,
+root.RenownGen = { SHAPES: Object.keys(SHAPES), RNG, HexMap, edgeDist, midOf, dist, key, generateRegion, exportMap, importMap,
   validate, markHills, carveHills, PARAMS, RESOURCE_MIN, MATERIAL_TERRAINS,
   seatAnchors, setupFits, rules, zoneOverlaySVG, zoneCount, START_ZONE_RANGE, START_TOWNS, START_FOOTPRINT };
 
@@ -3898,7 +3995,7 @@ root.RenownGen = { RNG, HexMap, dist, key, generateRegion, exportMap, importMap,
   "core": {},
   "ridge": {}
  }
-};root.RenownRules={"charter_min_range": 4, "hamlet_range": 2, "outlaw_buffer": 2, "outlaw_start": 4, "start_tiers": ["Town", "Hamlet"], "capital_edge_range": 4, "town_wards": 2, "hamlet_wards": 3, "board_sizes": {"1": [15, 14], "2": [15, 14], "3": [18, 17], "4": [20, 20], "5": [23, 22], "6": [25, 24], "7": [27, 26]}, "materials": {"plains": [], "forest": ["forestry"], "wetland": ["salt", "peat"], "tundra": ["quarry", "salt"], "mountain": ["mine", "quarry"], "water": ["fish"]}};})(typeof module!=='undefined'&&module.exports?module.exports:(typeof window!=='undefined'?window:globalThis));
+};root.RenownRules={"charter_min_range": 4, "hamlet_range": 2, "outlaw_buffer": 2, "outlaw_start": 4, "start_tiers": ["Town", "Hamlet"], "capital_edge_range": 4, "town_wards": 2, "hamlet_wards": 3, "board_sizes": {"1": [15, 14], "2": [15, 14], "3": [18, 17], "4": [20, 20], "5": [23, 22], "6": [25, 24], "7": [27, 26]}, "board_shapes": {"5": ["pentagon", 31, 25], "6": ["hexagon", 37, 28]}, "materials": {"plains": [], "forest": ["forestry"], "wetland": ["salt", "peat"], "tundra": ["quarry", "salt"], "mountain": ["mine", "quarry"], "water": ["fish"]}};})(typeof module!=='undefined'&&module.exports?module.exports:(typeof window!=='undefined'?window:globalThis));
 </script>
 <script>
 'use strict';
@@ -3913,11 +4010,65 @@ for (const k of Object.keys(STYLE.climates)) {
   PALETTES[k] = o;
 }
 const BASE = PALETTES[STYLE.default_climate];
-const TERRAIN_REF = {"terrain":{"Grassland":{"Effect":"Where Settlements can be founded and their Wards placed (a Hill counts).","Raw Materials":[]},"Wetlands":{"Effect":"Speed \u22121 per Territory moved through","Raw Materials":["Salt Works","Peat Bog"]},"Barrens":{"Effect":"A Force that moves onto or through it gains Strained","Raw Materials":["Quarry","Salt Works"]},"Mountains":{"Effect":"Impassable","Raw Materials":["Furnace","Quarry"]},"Water":{"Effect":"Must end move after moving over 1 Water Territory (must end on land)","Raw Materials":["Fishmongery"]},"Forest":{"Effect":"Speed \u22121 per Territory moved through","Raw Materials":["Carpentry"]},"Hill":{"Effect":"While your Force is on a Hill: Initiative +1 every Skirmish, and you can't play Fall Back. A Hill counts as Grassland: Ranged Weapons gain Strike +1."}},"tactical":{"Hill":{"identify":"Grassland fully ringed by grassland","effect":"While your Force is on a Hill: Initiative +1 every Skirmish, and you can't play Fall Back. A Hill counts as Grassland: Ranged Weapons gain Strike +1."},"Grassland":{"identify":"Any other grassland","effect":"Ranged Weapons gain Strike +1."},"Forest":{"identify":"Forest","effect":"You may only play Scout, Ambush, Flank, or Defensive Formation. The defending player Seizes the Initiative."},"Wetlands":{"identify":"Wetlands","effect":"Gain Unwieldy and Immune Steady; Save \u22121."},"Barrens":{"identify":"Barrens","effect":"A Force here counts as Strained for the whole Battle."},"Mountains":{"identify":"Mountains","effect":"Impassable."},"Water":{"identify":"Water","effect":"Must end Move after moving 1 Water Territory. Cannot Skirmish or Siege move."}},"tactical_global":["Any player may Fall Back after the first Skirmish."],"movement":{"Dirt Roads":{"Effect":"Speed +1"},"Stone Roads":{"Effect":"Speed +2"},"Bridge":{"Effect":"Immune Water Effect."},"Tunneler":{"Effect":"Immune Mountain Effect"},"Ancient Wilds":{"Effect":["Ignore all Speed -X from Terrain","Other armies gain Speed -2 in your Reach."]},"Sea Lanes":{"Effect":"Immune Water Effect"}},"version":"0.5.1.3","note":"Alpha draft: work in progress, subject to change","source":"CE"};
+const TERRAIN_REF = {"terrain":{"Grassland":{"Effect":"Where Settlements can be founded and their Wards placed (a Hill counts).","Raw Materials":[]},"Wetlands":{"Effect":"Speed \u22121 per Territory moved through","Raw Materials":["Salt Works","Peat Bog"]},"Barrens":{"Effect":"A Force that moves onto or through it gains Strained","Raw Materials":["Quarry","Salt Works"]},"Mountains":{"Effect":"Impassable","Raw Materials":["Furnace","Quarry"]},"Water":{"Effect":"Must end move after moving over 1 Water Territory (must end on land)","Raw Materials":["Fishmongery"]},"Forest":{"Effect":"Speed \u22121 per Territory moved through","Raw Materials":["Carpentry"]},"Hill":{"Effect":"While your Force is on a Hill: Initiative +1 every Skirmish, and you can't play Fall Back. A Hill counts as Grassland: Ranged Weapons gain Strike +1."}},"tactical":{"Hill":{"identify":"Grassland fully ringed by grassland","effect":"While your Force is on a Hill: Initiative +1 every Skirmish, and you can't play Fall Back. A Hill counts as Grassland: Ranged Weapons gain Strike +1."},"Grassland":{"identify":"Any other grassland","effect":"Ranged Weapons gain Strike +1."},"Forest":{"identify":"Forest","effect":"You may only play Scout, Ambush, Flank, or Defensive Formation. The defending player Seizes the Initiative."},"Wetlands":{"identify":"Wetlands","effect":"Gain Unwieldy and Immune Steady; Save \u22121."},"Barrens":{"identify":"Barrens","effect":"A Force here counts as Strained for the whole Battle."},"Mountains":{"identify":"Mountains","effect":"Impassable."},"Water":{"identify":"Water","effect":"Must end Move after moving 1 Water Territory. Cannot Skirmish or Siege move."}},"tactical_global":["Any player may Fall Back after the first Skirmish."],"movement":{"Dirt Roads":{"Effect":"Speed +1"},"Stone Roads":{"Effect":"Speed +2"},"Bridge":{"Effect":"Immune Water Effect."},"Tunneler":{"Effect":"Immune Mountain Effect"},"Ancient Wilds":{"Effect":["Ignore all Speed -X from Terrain","Other armies gain Speed -2 in your Reach."]},"Sea Lanes":{"Effect":"Immune Water Effect"}},"version":"0.5.1.4","note":"Alpha draft: work in progress, subject to change","source":"CE"};
 /* pixel terrain props: GENERATED from sprites.py (prop: sprites + SCATTER), the
    same art and scatter the settlement board's map draws */
 const SPR = {"scatter":{"plains":{"layers":[{"p":[["tuft_a",2],["tuft_b",2],["tuft_c",1]],"n":[3,5],"r":0.72},{"p":[["flower",1]],"n":[0,1],"r":0.7}]},"water":{"layers":[{"p":[["wave_a",1],["wave_b",2]],"n":[1,3],"r":0.68}]},"forest":{"layers":[{"p":[["pine",1],["pine_s",2]],"n":[4,6],"r":0.6,"g":-3}]},"mountain":{"layers":[{"p":[["peak",1]],"n":[1,1],"r":0.12},{"p":[["peak_s",1]],"n":[1,2],"r":0.68,"g":-4}]},"hill":{"layers":[{"p":[["hump",1]],"n":[2,2],"r":0.42},{"p":[["tuft_a",1],["tuft_b",1]],"n":[1,2],"r":0.72}]},"tundra":{"tone":[0.16,0.1,0.42],"layers":[{"p":[["boulder",2],["blocks",1],["blocks_b",1]],"n":[1,2],"r":0.6},{"p":[["saltpan",1]],"n":[0,1],"r":0.55},{"p":[["crack_l",1]],"n":[1,2],"r":0.62}]},"wetland":{"layers":[{"p":[["pool",2],["pool_s",2]],"n":[2,3],"r":0.6},{"p":[["reeds",2],["cattail",2]],"n":[2,3],"r":0.66}]}},"S":{"prop:tuft_a":[".H.","HSH","ggg"],"prop:tuft_b":["H.H","SHS","ggg"],"prop:tuft_c":["H..H",".HH.","gggg"],"prop:wave_a":["HHH..","...HH","ggggg"],"prop:wave_b":["HH.","..H","ggg"],"prop:pine":["...D...","..DHD..",".DHHSD.","..DHD..",".DHHSD.","DHHHSSD","DDDDDDD","...D...","ggggggg"],"prop:pine_s":["..D..",".DHD.","DHHSD",".DHD.","DHHSD","DDDDD","..D..","ggggg"],"prop:peak":[".....D......","....DHD.....","...DHHSD....","...DHHSSD...","..DHHHSDSD..","..DHHHSSSD..",".DHHHSSSDSD.",".DHHSSSSSSD.","DHHSSSSDSSSD","DDDDDDDDDDDD","gggggggggggg"],"prop:peak_s":["...D...","..DHD..",".DHHSD.","DHHSSSD","DDDDDDD","ggggggg"],"prop:hump":["..DDDD..",".DHHHSD.","DHHHHSDD","DDDDDDDD","gggggggg"],"prop:pool":[".DDDDDD.","DHHHDDDD",".DDDDDD.","gggggggg"],"prop:pool_s":[".DDDD.","DHHDDD",".DDDD.","gggggg"],"prop:reeds":["H..H","H.H.","HH.H",".HH.","gggg"],"prop:cattail":["D..D","D..D","H.H.","HHH.","gggg"],"prop:boulder":[".DDDD.","DHHSSD","DHSSSD",".DDDD.","gggggg"],"prop:blocks":["..DDDDD..","..DHHSD..","..DHSSD..","DDDDDDDDD","DHHSDHHSD","DHSSDHSSD","DDDDDDDDD","ggggggggg"],"prop:blocks_b":["DDDDD....","DHHSD....","DHSSDDDDD","DDDDDHHSD","....DHSSD","....DDDDD","ggggggggg"],"prop:saltpan":["..DDDDD..",".DHHHHHD.","DHHHDHHHD",".DDDDDDD.","ggggggggg"],"prop:crack_l":["D......",".DD....","...D.DD","....D..","ggggggg"],"prop:flower":["y","S","g"]},"P":{"o":"#c9b385","O":"#a99366","v":"#cdc6b6","V":"#a29a8a","i":"#cfa552","I":"#9a7634","k":"#0e1220","w":"#e8d8b0","t":"#a8a0a0","u":"#605a68","r":"#a03a3a","d":"#2a1f30","y":"#ffd27a","f":"#ff9a3a","s":"#e8e4dc","m":"#8a96b0","b":"#8a5a3a","l":"#3a7a2a","c":"#c83a3a","a":"#5a4ab0","e":"#3a7ac8","n":"#24563a","g":"#2f4a2a","h":"#e0b088","p":"#9aa0b0","P":"#686e7c","q":"#c4c8d2","x":"#c8c0b4","H":"#a8c878","S":"#5a7a3a","D":"#34481f","W":"#afa08a","R":"#7d3237","B":"#6d4837","T":"#82797e","U":"#504857","Y":"#ec9d64","M":"#6d728a","C":"#993237","L":"#355f2c","E":"#355f9a","Z":"#afa9a8","A":"#4c3d8a","F":"#ec783a","N":"#264637","K":"#0e1220","j":"#a9846e"}};
 const SCAT = (SPR && SPR.scatter) || {};
+/* the settlement board's Atlas style: GENERATED from references/ (its own painter and drawings), null when they aren't there */
+const ATLAS = (() => { const DATA = {atlas: {"defs":"<filter id=\"at-soft\" x=\"-5%\" y=\"-5%\" width=\"110%\" height=\"110%\"><feGaussianBlur stdDeviation=\"1.15\"/></filter><filter id=\"at-grain\"><feTurbulence type=\"fractalNoise\" baseFrequency=\"2\" numOctaves=\"2\" seed=\"3\"/><feColorMatrix values=\"0 0 0 0 .17  0 0 0 0 .13  0 0 0 0 .08  0 0 0 .55 0\"/></filter><filter id=\"at-mottle\"><feTurbulence type=\"fractalNoise\" baseFrequency=\".04\" numOctaves=\"3\" seed=\"9\"/><feColorMatrix values=\"0 0 0 0 .15  0 0 0 0 .12  0 0 0 0 .05  0 0 0 .6 -.12\"/></filter><radialGradient id=\"at-paper\" cx=\".38\" cy=\".32\" r=\".78\"><stop offset=\"0\" stop-color=\"#faf5e6\"/><stop offset=\".55\" stop-color=\"#efe6cf\"/><stop offset=\"1\" stop-color=\"#d9cba8\"/></radialGradient><radialGradient id=\"at-lite\"><stop offset=\"0\" stop-color=\"#f6efd6\" stop-opacity=\".3\"/><stop offset=\"1\" stop-color=\"#f6efd6\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"at-dark\"><stop offset=\"0\" stop-color=\"#2b2118\" stop-opacity=\".22\"/><stop offset=\"1\" stop-color=\"#2b2118\" stop-opacity=\"0\"/></radialGradient><g id=\"at-tree0\"><rect x=\"-0.8\" y=\"2\" width=\"1.6\" height=\"3.4\" fill=\"#3a2a18\"/><path d=\"M0 -9 L4.6 -1.5 L2.4 -1.5 L5.6 3 L-5.6 3 L-2.4 -1.5 L-4.6 -1.5 Z\" fill=\"#244a22\" stroke=\"#15270f\" stroke-width=\".8\" stroke-linejoin=\"round\"/><path d=\"M0 -9 L-4.6 -1.5 L-2.4 -1.5 L-5.6 3 L0 3 Z\" fill=\"#355f2c\"/></g><g id=\"at-tree1\"><rect x=\"-0.8\" y=\"1.5\" width=\"1.6\" height=\"3.6\" fill=\"#3a2a18\"/><path d=\"M-5 0 C-6.5 -4 -3 -8 0 -7.5 C3 -8.5 6.5 -4 5 0 C4.5 3 -4.5 3 -5 0 Z\" fill=\"#3d6c2d\" stroke=\"#18300f\" stroke-width=\".8\"/><path d=\"M-3.5 -1 C-4 -4 -1.5 -6 0.5 -5.5\" stroke=\"#6f9a45\" stroke-width=\"1.1\" fill=\"none\"/></g><g id=\"at-tree2\"><rect x=\"-.7\" y=\"3\" width=\"1.4\" height=\"2.6\" fill=\"#3a2a18\"/><path d=\"M0 -11 L3.2 -5 L1.8 -5 L4.2 -.6 L2.4 -.6 L5 3.4 L-5 3.4 L-2.4 -.6 L-4.2 -.6 L-1.8 -5 L-3.2 -5 Z\" fill=\"#22461f\" stroke=\"#15270f\" stroke-width=\".8\" stroke-linejoin=\"round\"/><path d=\"M0 -11 L-3.2 -5 L-1.8 -5 L-4.2 -.6 L-2.4 -.6 L-5 3.4 L0 3.4 Z\" fill=\"#33592a\"/></g><g id=\"at-mount\"><path d=\"M-15 8 L-2 -14 L3 -7 L6 -10 L15 8 Z\" fill=\"#e8e2d4\"/><path d=\"M-2 -14 L1 -5 L-1 2 L4 8 L15 8 L6 -10 L3 -7 Z\" fill=\"#8a8476\"/><path d=\"M5 -4 L8 1 M8 -6.5 L11 -.5 M9.5 2 L12 7 M3.6 3 L5.6 7 M1.6 -6 L3 -2.6\" stroke=\"#4a4237\" stroke-width=\".6\" stroke-linecap=\"round\"/><path d=\"M-6 -5 L-4 -2.6 M-9.5 1 L-7.4 2.8 M-12 5.6 L-10.4 6.6\" stroke=\"#2d261d\" stroke-width=\".7\" stroke-linecap=\"round\"/><path d=\"M-15 8 L-2 -14 L3 -7 L6 -10 L15 8\" fill=\"none\" stroke=\"#2d261d\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><path d=\"M-2 -14 L-5.4 -8.2 L-3.5 -9.1 L-2.3 -7 L-.7 -9.6 Z\" fill=\"#fbf9f4\"/><path d=\"M6 -10 L4.5 -7.4 L5.8 -8 L6.9 -6.7 L7.8 -8.3 Z\" fill=\"#fbf9f4\"/></g><g id=\"at-mount2\"><path d=\"M-10 7 L0 -13 L10 7 Z\" fill=\"#e8e2d4\"/><path d=\"M0 -13 L-1 -4 L2 2 L0 7 L10 7 Z\" fill=\"#8a8476\"/><path d=\"M3 -3 L5 1 M5 -6.5 L7 -2.4 M6 2 L8 6\" stroke=\"#4a4237\" stroke-width=\".6\" stroke-linecap=\"round\"/><path d=\"M-10 7 L0 -13 L10 7\" fill=\"none\" stroke=\"#2d261d\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/><path d=\"M0 -13 L-2.8 -7.4 L-1.2 -8.2 L0 -6.4 L1.4 -8 Z\" fill=\"#fbf9f4\"/></g><g id=\"at-hill\"><path d=\"M-13 5 C-10 -7 6 -8 11 5 Z\" fill=\"#c09a5f\"/><path d=\"M1 -5.6 C6 -4.4 9.4 -.4 11 5 L2.6 5 C4.4 1 3.6 -2.4 1 -5.6 Z\" fill=\"#9c7a47\"/><path d=\"M4.4 -2 L6.2 1.4 M6.8 -.4 L8.2 2.8 M8.8 1.8 L9.8 4.2\" stroke=\"#3a2c1a\" stroke-width=\".7\" stroke-linecap=\"round\"/><path d=\"M-13 5 C-10 -7 6 -8 11 5\" fill=\"none\" stroke=\"#3a2c1a\" stroke-width=\"1.2\" stroke-linecap=\"round\"/><path d=\"M-7 -1.6 l-.8 -2.2 M-6 -1.9 l0 -2.6 M-5 -1.7 l.8 -2.2\" stroke=\"#5d5a2e\" stroke-width=\".7\" stroke-linecap=\"round\"/></g><g id=\"at-reed\"><path d=\"M-2 0 l-2 -6 M0 0 l0 -7 M2 0 l2 -6\" stroke=\"#2c3a1e\" stroke-width=\"1\" stroke-linecap=\"round\"/><ellipse cx=\"0\" cy=\"-7.4\" rx=\".75\" ry=\"1.7\" fill=\"#5a3e22\"/></g><g id=\"at-tuft\"><path d=\"M-1.5 0 l-1.5 -4 M0 0 l0 -5 M1.5 0 l1.5 -4\" stroke=\"#5d5a2e\" stroke-width=\".9\" stroke-linecap=\"round\"/></g><g id=\"at-tuft2\"><path d=\"M-1 0 q-1 -2.5 -2.4 -3.6 M0 0 q0 -3 .6 -4.4 M1 0 q1.2 -2 2.6 -2.8\" stroke=\"#6d6a36\" stroke-width=\".8\" fill=\"none\" stroke-linecap=\"round\"/></g><g id=\"at-flower\"><circle cx=\"-1.7\" cy=\"0\" r=\".9\" fill=\"#f1e9d2\"/><circle cx=\"1.3\" cy=\"-.9\" r=\".8\" fill=\"#e3c35a\"/><circle cx=\".2\" cy=\"1.3\" r=\".75\" fill=\"#f1e9d2\"/><circle cx=\"2.4\" cy=\"1.2\" r=\".6\" fill=\"#c98a8a\"/></g><g id=\"at-bush\"><ellipse cx=\"0\" cy=\"1.6\" rx=\"4.4\" ry=\"1.3\" fill=\"#2b2118\" opacity=\".25\"/><path d=\"M-3.6 1 C-4.6 -2 -2 -4 0 -3.2 C2 -4.4 4.6 -2 3.6 1 Z\" fill=\"#5b6e31\" stroke=\"#2c3a1e\" stroke-width=\".7\"/><path d=\"M-2 -1 C-1.8 -2.4 -.6 -2.8 .4 -2.6\" stroke=\"#8a9a52\" stroke-width=\".8\" fill=\"none\" stroke-linecap=\"round\"/></g><g id=\"at-rock\"><ellipse cx=\".5\" cy=\"3.2\" rx=\"5.4\" ry=\"1.2\" fill=\"#2b2118\" opacity=\".2\"/><path d=\"M-4.5 3 L-2.5 -1.5 L.5 -3 L4 -.5 L5 3 Z\" fill=\"#b2ab9d\"/><path d=\"M.5 -3 L1.2 1 L5 3 L4 -.5 Z\" fill=\"#857e70\"/><path d=\"M-4.5 3 L-2.5 -1.5 L.5 -3 L4 -.5 L5 3 Z\" fill=\"none\" stroke=\"#3a342b\" stroke-width=\".8\" stroke-linejoin=\"round\"/></g><g id=\"at-stone\"><path d=\"M-2.2 1 L-1.2 -1 L1.4 -1.3 L2.4 1 Z\" fill=\"#a39d90\" stroke=\"#3a342b\" stroke-width=\".6\" stroke-linejoin=\"round\"/></g><g id=\"at-crack\"><path d=\"M-7 -1 L-3 .5 L-1 -1.5 L2.5 .8 L6 -.6 M-1 -1.5 L-.4 -4 M2.5 .8 L3.4 3\" stroke=\"#5c5548\" stroke-width=\".7\" fill=\"none\" stroke-linejoin=\"round\" stroke-linecap=\"round\" opacity=\".85\"/></g><g id=\"at-pool\"><ellipse rx=\"6.5\" ry=\"2.4\" fill=\"#5e7f7d\"/><ellipse rx=\"6.5\" ry=\"2.4\" fill=\"none\" stroke=\"#2c3a1e\" stroke-width=\".6\" opacity=\".7\"/><path d=\"M-3.6 -.6 L.4 -.6\" stroke=\"#b9d0cb\" stroke-width=\".7\" stroke-linecap=\"round\"/></g><g id=\"at-ripple\"><path d=\"M-6 0 q3 -3 6 0 t6 0\" stroke=\"#86a6a8\" stroke-width=\"1\" fill=\"none\" opacity=\".55\"/></g>","fill":{"plains":["#a39b63","#9c9a5e","#aca267","#97935a"],"forest":["#3f6b30","#36612b","#47753a"],"hill":["#a8854f","#9f7c48"],"mountain":["#aba495","#a39c8d"],"tundra":["#d8d4c9","#cfcabd"],"wetland":["#6f7e52","#677a4e"],"water":["#4c6d73","#4f7178","#486a70"]}}}, resShown = () => false;
+function atlHex(cx,cy,r){let a=[];for(let i=0;i<6;i++){const t=Math.PI/3*i;a.push((cx+r*Math.cos(t)).toFixed(1)+","+(cy+r*Math.sin(t)).toFixed(1));}return a.join(" ");}
+function atlasBase(V,g,M,cols,rows,R,dx,dy,W,H,frost){
+  const A=DATA.atlas,SC=R/34,seed=String((g&&g.seed)||M.seed||""),rf=(k,i)=>(hStr(seed+"|"+k+"|"+i)%10007)/10007;
+  const pick=(L,k)=>L[hStr(seed+"|"+k)%L.length],u=(id,x,y,s)=>'<use href="#at-'+id+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+(s*SC).toFixed(3)+')"/>';
+  let sea='',glow='',ink='',fill='',patch='',grid='',hits='',snow='';const marks=[],v=(x,y)=>' cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'"';
+  for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){
+    const k=c+","+r,cx=R+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0),h=V.hex[k],P=atlHex(cx,cy,R);if(!h&&g&&g.shape)continue;   // outside a shaped map
+    grid+='<polygon points="'+P+'"/>';
+    hits+='<polygon data-cell="'+k+'" points="'+P+'" fill="#000" fill-opacity="0" style="cursor:pointer"><title>'+k+(h?" · "+(RULE_NAME[h.t]||h.t)+(h.hill?" (Hill)":"")+(h.res&&resShown()?" · "+h.res:"")+(h.reg!=null?" · region "+h.reg:""):"")+'</title></polygon>';
+    if(!h)continue;
+    if(h.t==="water"){if(rf(k,0)<.5)marks.push([cy,u("ripple",cx+(rf(k,1)-.5)*16*SC,cy+(rf(k,2)-.5)*20*SC,1)]);continue;}
+    glow+='<polygon points="'+P+'"/>';ink+='<polygon points="'+P+'"/>';
+    fill+='<polygon points="'+atlHex(cx,cy,R+1.2*SC)+'" fill="'+pick(A.fill[h.hill?"hill":h.t]||A.fill.plains,k)+'"/>';
+    if(frost)snow+='<polygon points="'+P+'"/>';
+    const at=(i,rx,ry)=>[cx+(rf(k,i)-.5)*2*rx*SC,cy+(rf(k,i+50)-.5)*2*ry*SC],
+          ur=(id,x,y,s,a)=>'<use href="#at-'+id+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+a.toFixed(0)+') scale('+(s*SC).toFixed(3)+')"/>';
+    // a soft light or shade patch: the same terrain is not the same flat colour in every hex
+    {const [x,y]=at(80,8,7);patch+='<ellipse'+v(x,y)+' rx="'+((14+rf(k,81)*6)*SC).toFixed(1)+'" ry="'+((9+rf(k,82)*4)*SC).toFixed(1)+'" fill="url(#at-'+(rf(k,83)<.6?'lite':'dark')+')"/>';}
+    if(h.t==="forest"){marks.push([cy-30*SC,'<ellipse'+v(cx,cy+3*SC)+' rx="'+(22*SC).toFixed(1)+'" ry="'+(15*SC).toFixed(1)+'" fill="url(#at-dark)"/>']);   // canopy shade
+      for(let i=0;i<9;i++){const a=rf(k,i)*6.283,d=Math.sqrt(rf(k,i+20))*19*SC,x=cx+d*Math.cos(a),y=cy+d*Math.sin(a)*.85,q=rf(k,i+40);
+        marks.push([y,u(q<.4?"tree0":q<.75?"tree1":"tree2",x,y,1+rf(k,i+60)*.35)]);}}
+    else if(h.t==="mountain"){const fl=rf(k,3)<.5?-1:1;   // a near peak and a far one, the far side chosen per hex; a shadow at their foot
+      marks.push([cy-30*SC,'<ellipse'+v(cx,cy+10*SC)+' rx="'+(21*SC).toFixed(1)+'" ry="'+(6.5*SC).toFixed(1)+'" fill="url(#at-dark)"/>']);
+      marks.push([cy-2*SC,u("mount2",cx+fl*10*SC,cy-1*SC,.78+rf(k,2)*.15)]);
+      marks.push([cy+3*SC,u("mount",cx-fl*4*SC,cy+4*SC,1.02+rf(k,1)*.13)]);
+      marks.push([cy+13*SC,u("stone",cx+fl*12*SC,cy+13*SC,1)]);}
+    else if(h.hill){marks.push([cy-3*SC,u("hill",cx+7*SC,cy-4*SC,.78+rf(k,2)*.14)]);marks.push([cy+4*SC,u("hill",cx-5*SC,cy+5*SC,1.05+rf(k,1)*.14)]);
+      if(rf(k,4)<.6){const [x,y]=at(5,14,4);marks.push([y+14*SC,u("tuft2",x,y+14*SC,1)]);}}
+    else if(h.t==="wetland"){for(let i=0;i<2;i++){const [x,y]=at(30+i,12,10);marks.push([y-3*SC,u("pool",x,y,.75+rf(k,32+i)*.45)]);}
+      for(let i=0;i<5;i++){const [x,y]=at(i,17,14);marks.push([y,u("reed",x,y,.9+rf(k,i+60)*.3)]);}}
+    else if(h.t==="tundra"){let d='';for(let i=0;i<7;i++){const [x,y]=at(i,20,17);d+='<circle'+v(x,y)+' r="'+((.5+rf(k,i+70)*.6)*SC).toFixed(2)+'"/>';}
+      marks.push([cy-20*SC,'<g fill="#6c665a" opacity=".5">'+d+'</g>']);
+      for(let i=0;i<2;i++){const [x,y]=at(20+i,13,11);marks.push([y-10*SC,ur("crack",x,y,.9+rf(k,22+i)*.4,(rf(k,24+i)-.5)*70)]);}
+      {const [x,y]=at(25,12,9);marks.push([y,u("rock",x,y,.85+rf(k,26)*.3)]);}
+      {const [x,y]=at(27,17,13);marks.push([y,u("stone",x,y,1)]);}}
+    else{const n=2+(rf(k,9)<.5?1:0);   // grassland: two or three tufts, now and then flowers or a shrub
+      for(let i=0;i<n;i++){const [x,y]=at(10+i,18,15);marks.push([y,u(rf(k,13+i)<.5?"tuft":"tuft2",x,y,.9+rf(k,16+i)*.3)]);}
+      if(rf(k,19)<.3){const [x,y]=at(20,16,13);marks.push([y,u("flower",x,y,1)]);}
+      if(rf(k,21)<.14){const [x,y]=at(22,15,12);marks.push([y,u("bush",x,y,1)]);}}}
+  marks.sort((a,b)=>a[0]-b[0]);
+  const base='<rect width="'+W.toFixed(0)+'" height="'+H.toFixed(0)+'" fill="#4b6b71" pointer-events="none"/>'+
+    '<g pointer-events="none">'+marks.filter(m=>m[1].indexOf("ripple")>0).map(m=>m[1]).join("")+
+    '<g fill="none" stroke="#a7c6bf" stroke-width="'+(16*SC).toFixed(1)+'" stroke-linejoin="round" opacity=".7">'+glow+'</g>'+
+    '<g fill="none" stroke="#24353a" stroke-width="'+(3.4*SC).toFixed(1)+'" stroke-linejoin="round">'+ink+'</g>'+
+    '<g filter="url(#at-soft)">'+fill+'</g>'+patch+
+    '<rect width="'+W.toFixed(0)+'" height="'+H.toFixed(0)+'" filter="url(#at-mottle)" opacity=".75"/><rect width="'+W.toFixed(0)+'" height="'+H.toFixed(0)+'" filter="url(#at-grain)" opacity=".35"/>'+
+    '<g fill="none" stroke="#2b2118" stroke-opacity=".16" stroke-width="'+(1*SC+.2).toFixed(2)+'">'+grid+'</g>'+
+    marks.filter(m=>m[1].indexOf("ripple")<0).map(m=>m[1]).join("")+
+    (snow?'<g fill="url(#frost)" opacity="'+frost+'">'+snow+'</g>':'')+'</g>'+hits;
+  return {defs:A.defs,base};}
+return {fill: DATA.atlas.fill, base: atlasBase}; })();
+const atlasOn = () => !!ATLAS && $('mapStyle').value === 'atlas';
 /* map generator terrain key -> the name the rules use */
 const RULE_NAME = { plains:'Grassland', forest:'Forest', wetland:'Wetlands',
                     tundra:'Barrens', mountain:'Mountains', water:'Water' };
@@ -3929,6 +4080,8 @@ const TERRAINS = ['plains','forest','wetland','tundra','mountain','water'];
 /* Board size per player count: renown_data BOARD_SIZES (about 100 hexes a
    player), the table the game board, the sims and the printed map use. */
 const BOARD = (typeof RenownRules !== 'undefined' && RenownRules.board_sizes) || {};
+/* optional map outlines, a corner for each player: players -> [outline, width, height] */
+const BOARD_SHAPES = (typeof RenownRules !== 'undefined' && RenownRules.board_shapes) || {};
 let colors = Object.assign({}, BASE);
 let current = null, overrides = {};
 
@@ -3938,6 +4091,10 @@ const presetSel = $('preset');
 Object.keys(PRESETS).sort().forEach(n => {
   const o = document.createElement('option'); o.value = o.textContent = n;
   presetSel.appendChild(o);
+});
+(G.SHAPES || []).forEach(n => {
+  const o = document.createElement('option'); o.value = n; o.textContent = n[0].toUpperCase() + n.slice(1);
+  $('shape').appendChild(o);
 });
 /* Open on something different every time: a person arriving at the tool
    should land on a board, not on a blank default they have to go looking
@@ -4015,6 +4172,7 @@ function collectOverrides() {
   const p = PRESETS[presetSel.value];
   const o = { seed: +$('seed').value, players: +$('vPlayers').value,
               width: +$('vW').value, height: +$('vH').value };
+  if ($('shape').value) o.shape = $('shape').value;
   const shares = Object.assign({}, p.shares);
   const carve = Object.assign({}, p.carve || {});
   for (const k of Object.keys(overrides)) {
@@ -4117,7 +4275,8 @@ function render() {
         + `viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" `
         + `preserveAspectRatio="xMidYMid meet" role="img" `
         + `aria-label="Generated Renown board"><defs>`;
-  for (const g of Object.keys(STYLE.glyphs))
+  const atl = atlasOn();
+  if (!atl) for (const g of Object.keys(STYLE.glyphs))
     s += `<symbol id="g-${g}" viewBox="0 0 120 108"><g stroke-width="${STYLE.glyph_w}" `
        + `stroke-linecap="round" stroke-linejoin="round">${STYLE.glyphs[g]
          .replace(/stroke="SHADE"/g, 'style="stroke:var(--shade)"')
@@ -4126,15 +4285,25 @@ function render() {
          .replace(/fill="DEEP"/g, 'style="fill:var(--deep)"')}</g></symbol>`;
   for (const k of Object.keys(RES))
     s += `<symbol id="r-${k}" viewBox="0 0 120 108">${resBadge(k)}</symbol>`;
-  const pix = Object.keys(SCAT).length > 0;
+  const pix = !atl && Object.keys(SCAT).length > 0;
   if (pix) s += sprDefs();
-  s += `</defs><rect width="100%" height="100%" fill="#f7f5ef"/>`;
   const seedKey = String((current.params && current.params.seed) || '');
+  if (atl) {
+    const hex = {};
+    for (const h of m.all()) hex[h.col + ',' + h.row] = { t: h.terrain, hill: h.tactical === 'hill' };
+    const A = ATLAS.base({ hex }, { seed: seedKey, shape: m.shape }, {}, m.width, m.height, R, dx, dy, W, H, 0);
+    s += A.defs + `<clipPath id="at-sheet"><rect width="${W.toFixed(1)}" height="${H.toFixed(1)}"/></clipPath></defs><g clip-path="url(#at-sheet)">`
+      + A.base.replace(/<polygon data-cell=[\s\S]*?<\/polygon>/g, '') + '</g>';   // without the board's click targets
+  } else s += `</defs><rect width="100%" height="100%" fill="#f7f5ef"/>`;
   const badgeAt = [(STYLE.badge[0] - 60) * sc, (STYLE.badge[1] - 54) * sc, STYLE.badge[2] * sc + R * 1.6 / 16];
   const gw = (120 * sc).toFixed(2), gh = (108 * sc).toFixed(2);
   let tiles = '', glyphs = '', coast = '', res = '';
   for (const h of m.all()) {
     const [cx, cy] = ctr(h.col, h.row);
+    if (h.resource && showRes && RES[h.resource])
+      res += `<use href="#r-${h.resource}" xlink:href="#r-${h.resource}" x="${(cx - 60 * sc).toFixed(2)}" `
+           + `y="${(cy - 54 * sc).toFixed(2)}" width="${gw}" height="${gh}"><title>${RES[h.resource].name}</title></use>`;
+    if (atl) continue;
     const hill = h.tactical === 'hill';
     const fill = hill ? lighten(colors[h.terrain], 1.16) : colors[h.terrain];
     tiles += `<polygon points="${pts(cx, cy)}" fill="${fill}" stroke="${STYLE.grid}" `
@@ -4154,9 +4323,6 @@ function render() {
       const a = vtx(cx, cy, k), b = vtx(cx, cy, k + 1);
       coast += `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
     }
-    if (h.resource && showRes && RES[h.resource])
-      res += `<use href="#r-${h.resource}" xlink:href="#r-${h.resource}" x="${(cx - 60 * sc).toFixed(2)}" `
-           + `y="${(cy - 54 * sc).toFixed(2)}" width="${gw}" height="${gh}"><title>${RES[h.resource].name}</title></use>`;
   }
   s += tiles + glyphs;
   if (coast) s += `<path d="${coast}" fill="none" stroke="${STYLE.ink}" `
@@ -4177,10 +4343,10 @@ function run() {
   current = G.generateRegion(p, collectOverrides());
   const ms = Math.round(performance.now() - t0);
   render();
-  const m = current.map, tot = m.width * m.height, c = {};
+  const m = current.map, tot = m.cells.size, c = {};
   for (const h of m.all()) c[h.terrain] = (c[h.terrain] || 0) + 1;
   $('stPreset').textContent = p.name;
-  $('stHex').textContent = `${m.width}×${m.height} = ${tot}`;
+  $('stHex').textContent = `${m.width}×${m.height}${m.shape ? ' ' + m.shape : ''} = ${tot}`;
   $('stHills').textContent = m.all().filter(h => h.tactical === 'hill').length;
   { const z = m.startZones || [];
     $('stZones').textContent = z.length ? z.length + ' × ' + Math.min.apply(null, z.map(q => q.towns.length))
@@ -4197,10 +4363,10 @@ function run() {
   $('stPreset').title = ms + ' ms';
 }
 
-/* ── seed code: Region/seed/players/WxH (read by the settlement board) ── */
+/* ── seed code: Region/seed/players/WxH[/shape] (read by the settlement board) ── */
 function seedCode() {
   return presetSel.value + '/' + $('seed').value + '/' + $('vPlayers').value
-    + '/' + $('vW').value + 'x' + $('vH').value;
+    + '/' + $('vW').value + 'x' + $('vH').value + ($('shape').value ? '/' + $('shape').value : '');
 }
 function updateCode() {
   $('seedCode').value = seedCode();
@@ -4213,10 +4379,13 @@ function updateCode() {
 }
 function loadCode(txt) {
   const p = String(txt || '').split('/').map(x => x.trim());
-  if (p.length < 3 || !PRESETS[p[0]] || isNaN(+p[1]) || !+p[2]) { $('codeNote').textContent = 'Bad code — expected Region/seed/players[/WxH].'; return; }
+  const shape = (G.SHAPES || []).find(x => x === p[p.length - 1].toLowerCase()) || '';
+  if (shape) p.pop();
+  if (p.length < 3 || !PRESETS[p[0]] || isNaN(+p[1]) || !+p[2]) { $('codeNote').textContent = 'Bad code — expected Region/seed/players[/WxH][/shape].'; return; }
   presetSel.value = p[0]; buildControls();
   $('seed').value = +p[1];
   $('players').value = +p[2]; $('vPlayers').value = +p[2];
+  $('shape').value = shape;
   const wh = (p[3] || '').split('x');
   if (+wh[0] && +wh[1]) {
     $('lockSize').checked = true;
@@ -4303,12 +4472,13 @@ function showImported(d) {
   if (d.players) { $('players').value = d.players; $('vPlayers').value = d.players; }
   $('width').value = d.width; $('vW').value = d.width;
   $('height').value = d.height; $('vH').value = d.height;
+  $('shape').value = current.map.shape || '';
   if (d.colors) { colors = Object.assign({}, BASE, d.colors); drawSwatches(); drawTerrainRef(); }
   render();
-  const m = current.map, tot = m.width * m.height, c = {};
+  const m = current.map, tot = m.cells.size, c = {};
   for (const h of m.all()) c[h.terrain] = (c[h.terrain] || 0) + 1;
   $('stPreset').textContent = (d.preset || 'imported');
-  $('stHex').textContent = `${m.width}×${m.height} = ${tot}`;
+  $('stHex').textContent = `${m.width}×${m.height}${m.shape ? ' ' + m.shape : ''} = ${tot}`;
   $('stHills').textContent = m.all().filter(h => h.tactical === 'hill').length;
   { const z = m.startZones || [];
     $('stZones').textContent = z.length ? z.length + ' × ' + Math.min.apply(null, z.map(q => q.towns.length))
@@ -4344,14 +4514,14 @@ $('reroll').addEventListener('click', () => {
   $('seed').value = Math.floor(Math.random() * 100000); run();
 });
 function drawTerrainRef() {
-  const T = TERRAIN_REF.terrain, X = TERRAIN_REF.tactical;
+  const T = TERRAIN_REF.terrain, X = TERRAIN_REF.tactical, F = atlasOn() ? ATLAS.fill : null;
   let h = '<table><tr><th>Terrain</th><th>On the map</th></tr>';
   for (const k of Object.keys(RULE_NAME)) {
     const nm = RULE_NAME[k], e = (T[nm] || {}).Effect || '—';
-    h += `<tr><td><i style="background:${colors[k]}"></i>${nm}</td><td>${e}</td></tr>`;
+    h += `<tr><td><i style="background:${F ? F[k][0] : colors[k]}"></i>${nm}</td><td>${e}</td></tr>`;
   }
   const hill = (T.Hill || {}).Effect || '';
-  h += `<tr><td><i style="background:${colors.plains};filter:brightness(1.16)"></i>Hill</td>`
+  h += `<tr><td><i style="${F ? 'background:' + F.hill[0] : 'background:' + colors.plains + ';filter:brightness(1.16)'}"></i>Hill</td>`
      + `<td>${hill}</td></tr></table>`;
   h += '<table style="margin-top:12px"><tr><th>In battle</th><th>Effect</th></tr>';
   for (const k of Object.keys(X))
@@ -4407,21 +4577,35 @@ function pair(sliderId, numId, onChange) {
 }
 function applyBoardSize(n) {
   if ($('lockSize').checked) return;
-  const [w, h] = BOARD[n] || BOARD[6];
+  const sh = $('shape').value, own = BOARD_SHAPES[n], z = sh && (own && own[0] === sh ? own : Object.values(BOARD_SHAPES).find(x => x[0] === sh));
+  const [w, h] = z ? z.slice(1) : BOARD[n] || BOARD[6];
   $('width').value = w; $('vW').value = w;
   $('height').value = h; $('vH').value = h;
 }
-pair('players', 'vPlayers', n => { applyBoardSize(n); run(); });
+pair('players', 'vPlayers', n => {
+  if ($('shape').value && BOARD_SHAPES[n]) $('shape').value = BOARD_SHAPES[n][0];   // a shaped map follows the player count
+  applyBoardSize(n); run();
+});
+$('shape').addEventListener('change', () => { applyBoardSize(+$('vPlayers').value); run(); });
 pair('width', 'vW', run);
 pair('height', 'vH', run);
 $('lockSize').addEventListener('change', () => {
   if (!$('lockSize').checked) { applyBoardSize(+$('vPlayers').value); run(); }
 });
 presetSel.addEventListener('change', () => { buildControls(); run(); });
+/* the style is this device's choice, kept between visits */
+if (!ATLAS) $('styleSet').hidden = true;
+else try { if (localStorage.getItem('renown_mapgen_style') === 'atlas') $('mapStyle').value = 'atlas'; } catch (e) { /* no storage */ }
+const showStyle = () => { $('colourSet').hidden = atlasOn(); drawTerrainRef(); };   // Atlas paints in its own colours
+$('mapStyle').addEventListener('change', () => {
+  try { localStorage.setItem('renown_mapgen_style', $('mapStyle').value); } catch (e) { /* no storage */ }
+  showStyle(); render();
+});
+if (!(G.SHAPES || []).length) $('shapeRow').hidden = true;
 
 $('seed').value = Math.floor(Math.random() * 100000);
-drawTerrainRef();
 buildControls();
+showStyle();
 run();
 </script>
 </body>
