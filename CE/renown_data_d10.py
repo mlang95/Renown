@@ -383,6 +383,12 @@ ENDURANCE_REGAIN    = 1    # Dec 10 2026 (designer): was 2 (Muster now restores 
 # after NODES; the Holding texts written for RENOWN_SIMPLE_GEAR aren't used. Bandits are off with it (BANDIT_OPTIONS).
 # Dec 26 2026 (designer): the Board Game's six new Monuments are in this game too (the Moot Hill tree, Concordant Archlavra, Absolving Seminary). RENOWN_NEW_MONUMENTS=0 = without them.
 NEW_MONUMENTS = _os.environ.get("RENOWN_NEW_MONUMENTS", "1") == "1"
+# Dec 26 2026 (designer). a Holding's Reach +X counts only for the Settlement it's in ("What if reach
+# effects didn't apply to all settlements but only the settlements they're in. Except standings & infrastructure would specifically say each
+# settlement"). Reach dropped from Grand Architect, Castle Hall, Tourney Grounds and Cathedral; Monastery and Black Hold to +1. The effects that
+# cover every Settlement say "Each Settlement gains". Recounts on recorded games: AI_PLANNING_LOG.md, "Reach only where the Holding is".
+# Dec 31 2026 (designer): ON in the RPG too ("I think it needs reach to by default apply to only the settlement it's in"). RENOWN_REACH_LOCAL=0 = the rule before.
+REACH_LOCAL = _os.environ.get("RENOWN_REACH_LOCAL", "1") == "1"
 NEW_MONUMENT_NODES = ("Moot Hill", "Great Hall", "War Hall", "Bishop's Mint", "Prince-Bishopric", "Paymaster's Hall", "Condotta House", "Assize Court", "Star Chamber", "Shire Hall", "Vehmic Court", "Relic Market", "Pardoner's Hall", "Concordant Archlavra", "Absolving Seminary")
 SHORT_PATHS = _os.environ.get("RENOWN_SHORT_PATHS", "0") == "1"
 SIMPLE_GEAR = _os.environ.get("RENOWN_SIMPLE_GEAR", "0") == "1" and not SHORT_PATHS
@@ -2865,6 +2871,19 @@ if REACH_WARDS:
         assert NODES[_n]["innate"].count(f"Reach +{_a}") == 1, _n
         NODES[_n]["innate"] = NODES[_n]["innate"].replace(f"Reach +{_a}", f"Reach +{_b}")
 
+if REACH_LOCAL:   # Dec 26 2026 (designer, trial): see the switch
+    assert REACH_WARDS, "RENOWN_REACH_LOCAL needs RENOWN_REACH_WARDS"
+    REACH_LOCAL_HOLDINGS = {"Castle Hall": ("Reach +1", ""), "Grand Tournament": ("Reach +1", ""), "Monastery": ("Reach +1", "Reach +1"), "Black Hold": ("Reach +2", "Reach +1"),
+                            "Citadel": ("Siege Timer +2", "Each Settlement gains Siege Timer +2"), "Office of Works": ("Siege Timer +2", "Each Settlement gains Siege Timer +2")}
+    for _n, (_a, _b) in REACH_LOCAL_HOLDINGS.items():
+        _c = NODES[_n]["innate"].split("; ")
+        assert _c.count(_a) == 1, _n
+        NODES[_n]["innate"] = "; ".join(x for x in (_b if y == _a else y for y in _c) if x)
+    import re as _re_reach
+    for _n, _v in INFRASTRUCTURE.items():   # the Reach leaves Cathedral; Reach and Siege Timer on the others say every Settlement gets it
+        _c = [x for x in _v["empire_bonus"].split("; ") if not (_n == "Cathedral" and x == "Reach +1")]
+        _v["empire_bonus"] = "; ".join(("Each Settlement gains " + x) if _re_reach.fullmatch(r"(Reach|Siege Timer) \+\d+", x) else x for x in _c)
+
 # Domain board: empire-side standing effects (combat-side lives in STANDING_EFFECTS).
 # Dec 2 2026: every Standing writes out its Standing Rank step ("<Domain> Authority +1; <Domain> Max Influence +1"), which
 # was only a "Rank N" in the table header. The step is STANDING_RANK's, and the board still counts it from STANDING_RANK; the
@@ -2877,8 +2896,8 @@ def _rank_step(dom, tier):
 DOMAIN_BOARD = {
     "Industry": {
         "Rising":      f"Trade Secrets: {_rank_step('Industry', 'Rising')} Perform Endorsed Build.",
-        "Established": f"Grand Architect: {_rank_step('Industry', 'Established')} Max Settlements +1.{' Reach +1.' if REACH_WARDS else ''} Siege Timer +1. Perform Endorsed Settle.",   # Dec 25 2026 (designer): + Siege Timer +1
-        "Sovereign":   f"Titan of Industry: {_rank_step('Industry', 'Sovereign')} Reach +1. Siege Timer +1. Your capital may Expand to a Metropolis. Perform Endorsed Expand.",   # Dec 25 2026 (designer): + Reach +1, Siege Timer +1
+        "Established": f"Grand Architect: {_rank_step('Industry', 'Established')} Max Settlements +1.{' Reach +1.' if REACH_WARDS and not REACH_LOCAL else ''} {'Each Settlement gains ' if REACH_LOCAL else ''}Siege Timer +1. Perform Endorsed Settle.",   # Dec 25 2026 (designer): + Siege Timer +1
+        "Sovereign":   f"Titan of Industry: {_rank_step('Industry', 'Sovereign')} {'Each Settlement gains Reach +1 & Siege Timer +1.' if REACH_LOCAL else 'Reach +1. Siege Timer +1.'} Your capital may Expand to a Metropolis. Perform Endorsed Expand.",   # Dec 25 2026 (designer): + Reach +1, Siege Timer +1
     },
     "Prowess": {
         "Rising":      f"Indomitable Warmonger: {_rank_step('Prowess', 'Rising')} Influence +2 while at War. Intrigue Phase: Authority +2 on one of your Prowess Envoys.",   # Dec 25 2026 (designer): the Authority was "Tally Phase: you may Support one of your own Prowess Envoys"; not tied to being at War (Declare War is a Prowess Envoy)
@@ -5374,7 +5393,7 @@ GLOSSARY.update({
     "Adjacent": "Range 1.",
     "Range X": "The distance from one Territory to another, counted in Territories, whatever the terrain.",
     "Reach X": "Set by a Settlement's tier: every Territory within Range X of the Settlement is in its Reach. Your Reach is all your Settlements' Reach together.",
-    "Reach +X": "Each of your Settlements gains Reach +X.",
+    "Reach +X": "On a Holding, the Settlement it's in gains Reach +X. 'Each Settlement gains Reach +X' covers all your Settlements." if REACH_LOCAL else "Each of your Settlements gains Reach +X.",
 	"Host": "The player holding the Host token: every clockwise order starts with them, and ties are settled clockwise from them unless a rule says otherwise. The token passes clockwise each Rest Phase.",
     "Targeting you": "An effect or action targeting you also targets what you own: your Settlements, Armies and Holdings.",
     "Perform": "When you Perform an action, immediately do the description of the action. Pay the action's normal Cost.",

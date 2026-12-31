@@ -677,11 +677,11 @@ function sackLocks(){D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{delet
 function musterFull(){return !!RC.MUSTER_FULL;}
 function armyHex(p,a){{const x=armyInside(p,a),k=x?settHex(x.q,x.s):null;if(k)return k;}const M=mapState();return Object.keys(M.cells).find(k=>{const c=M.cells[k];return c.type==="Army"&&String(c.player)===String(p.id)&&cellArmy(k).a===a;})||null;}
 function settHex(p,s){const M=mapState();return Object.keys(M.cells).find(k=>{const c=M.cells[k];return c.type!=="Army"&&String(c.player)===String(p.id)&&cellSett(k).s===s;})||null;}
-function musterLimit(p,a){const k=armyHex(p,a),rb=reachBonus(p).b,out={lim:0,src:[],paused:[],onMap:!!k};
+function musterLimit(p,a){const k=armyHex(p,a),rb=reachBonus(p),out={lim:0,src:[],paused:[],onMap:!!k};
   if(RC.SIEGE_NO_MUSTER&&a&&armyHeld(p,a)&&!srcHas(p.board,"muster_besieged")){const x=armyInside(p,a);out.paused.push(x?x.s.name||x.s.tier:"Settlement");return out;}   // Dec 25 2026
   const each=srcMatch(p.board,"muster_plus_each"),eb=each.reduce((n,x)=>n+(+x.m[1]||0),0);   // "Each of your Settlements gains Muster Limit +X" (Garrison)
   (p.board.settlements||[]).forEach(s=>{if(settUnbuilt(s))return;const st=(DATA.settlements||{})[s.tier]||{},ml=musterFull()?+EQ.army_max||25:(srcMatch(p.board,"muster_set_each").length?+srcMatch(p.board,"muster_set_each")[0].m[1]:(+st.muster_limit||0))+eb;if(!ml)return;   // "Each of your Settlements has a Muster Limit of N" (Heritage) sets the base
-    let ok=!k;if(k){const sk=settHex(p,s);ok=!!sk&&hexDist(hk(sk),hk(k))<=(+st.reach||0)+capReach(s)+rb;}
+    let ok=!k;if(k){const sk=settHex(p,s);ok=!!sk&&hexDist(hk(sk),hk(k))<=(+st.reach||0)+capReach(s)+reachPlus(s,rb);}
     if(!ok)return;if(siegeOn(p.id,s.id)&&!srcHas(p.board,"muster_besieged")){out.paused.push(s.name||s.tier);return;}
     out.lim+=ml;out.src.push(musterFull()?(s.name||s.tier):(s.name||s.tier)+" "+ml+(eb?" (incl. +"+eb+" "+each.map(x=>x.n).join(", ")+")":""));});
   if(musterFull()){out.lim=out.lim?+EQ.army_max||25:0;return out;}

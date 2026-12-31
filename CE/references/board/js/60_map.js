@@ -131,15 +131,20 @@ let MAPSETUP_OPEN=null;   // null = open until terrain is loaded, then remember 
 document.addEventListener("click",e=>{const sm=e.target.closest("#mSetup > summary");if(sm)MAPSETUP_OPEN=!sm.parentElement.open;});   // user toggles only
 // ---- Reach overlay: tier reach (SETTLEMENTS[*].reach) + "Reach +N" on the owner's active pieces,
 // measured as a straight-line hex radius (Range as the crow flies). 1 owner = Controlled, 2+ = Contested.
+// {b, src, at}: b = the bonus every Settlement of p's gets. REACH_LOCAL (Dec 26 2026): a Holding's Reach +X counts only for the
+// Settlement it's in, at[Settlement id], once however many copies stand there ("Duplicate holdings don't double trigger"); Standings and Infrastructure still give theirs to all. reachPlus(s,rb) = what one Settlement gets.
+function reachPlus(s,rb){return rb.b+(s&&rb.at&&rb.at[s.id]||0);}
 function reachBonus(p){
   if(!p||!p.board)return {b:0,src:[]};
-  return withBoard(p.board,()=>{const src=[];let b=0;   // registry: reach_plus (Holding Innate, else its Mastery once earned; faction), reach_plus_rec (Infra / Wonder)
+  return withBoard(p.board,()=>{const src=[],at={},seen=new Set();let b=0;   // registry: reach_plus (Holding Innate, else its Mastery once earned; faction), reach_plus_rec (Infra / Wonder)
     const earned=SIMPLE?{}:computeEarned(new Set(Object.keys(PC))).earned;
-    Object.keys(PC).forEach(n=>{const m=hitOf("h:"+n,"reach_plus")||(earned[n]?hitOf("hm:"+n,"reach_plus"):null);if(m){b+=+m[1];src.push(n+" +"+m[1]);}});
+    if(RC.REACH_LOCAL)S.placed.forEach(q=>{const m=pActive(q)&&R[q.name]&&hitOf("h:"+q.name,"reach_plus");if(!m)return;const cap=q.sid==="faction"?capitalSett():null,sid=q.sid==="faction"?cap&&cap.id:q.sid;   // a Heritage's own Holding: the capital
+      if(sid!=null&&!seen.has(sid+"|"+q.name)){seen.add(sid+"|"+q.name);at[sid]=(at[sid]||0)+(+m[1]);src.push(q.name+" +"+m[1]);}});
+    else Object.keys(PC).forEach(n=>{const m=hitOf("h:"+n,"reach_plus")||(earned[n]?hitOf("hm:"+n,"reach_plus"):null);if(m){b+=+m[1];src.push(n+" +"+m[1]);}});
     Object.keys(S.infra||{}).concat(Object.keys(S.wonders||{})).filter(infraOn).forEach(n=>{const m=hitOf((INFRA[n]?"i:":"w:")+n,"reach_plus_rec");if(m){b+=+m[1];src.push(n+" +"+m[1]);}});
     for(const x of dbActive(p.board)){const m=efxOf("s:"+x.dom+":"+x.tier,"reach_plus_standing")[0];if(m){b+=+m[1];src.push(x.name+" +"+m[1]);}}   // Grand Architect (trial REACH_WARDS)
     if(S.faction){const m=hitOf("F:"+S.faction,"reach_plus");if(m){b+=+m[1];src.push(S.faction+" +"+m[1]);}}
-    return {b,src};});
+    return {b,src,at};});
 }
 // Nov 26 2026 (sim profile: ~70% of a 6-player game's time was here): the map is rebuilt only when a Settlement's hex, size, owner,
 // built state or Reach changes (REACH_C.key); the hexes within a radius come from per-(radius, column parity) offset lists, the
@@ -153,7 +158,7 @@ function reachOwners(M,cols,rows){
   const L=[],RB={};
   Object.keys(M.cells).forEach(k=>{const cell=M.cells[k];if(cell.type==="Army")return;
     const st=DATA.settlements[cell.type],pl=cellPlayer(cell);if(!st||!pl)return;const cs=cellSett(k).s;if(cs&&settUnbuilt(cs))return;
-    const rb=RB[pl.id]||(RB[pl.id]=reachBonus(pl));L.push(k+"/"+((+st.reach||0)+capReach(cs)+rb.b)+"/"+pl.id);});
+    const rb=RB[pl.id]||(RB[pl.id]=reachBonus(pl));L.push(k+"/"+((+st.reach||0)+capReach(cs)+reachPlus(cs,rb))+"/"+pl.id);});
   const key=cols+"x"+rows+"|"+L.join(";");if(REACH_C.key===key)return REACH_C.own;
   const own={};
   L.forEach(x=>{const [k,rs,pid]=x.split("/"),rad=+rs,a=k.split(",").map(Number);
@@ -422,7 +427,7 @@ function intrudersOf(p,own){if(!p)return [];own=own||terrOwners();const M=mapSta
   Object.keys(M.cells).forEach(k=>{const c=M.cells[k];if(c.type!=="Army"||c.player==null)return;const o=String(c.player);
     if(o===pid||!(own[k]&&own[k].size===1&&own[k].has(pid)))return;const x=effPair(pid,o);if(x.household)return;
     out.push({k,pid:o,ally:sameAlliance(pid,o),war:!!x.war});});return out;}
-function settReach(q,s){if(settUnbuilt(s))return 0;return (+((DATA.settlements||{})[s.tier]||{}).reach||0)+capReach(s)+reachBonus(q).b;}
+function settReach(q,s){if(settUnbuilt(s))return 0;return (+((DATA.settlements||{})[s.tier]||{}).reach||0)+capReach(s)+reachPlus(s,reachBonus(q));}
 // one Settlement's own numbers, from the Holdings in it (settFx) + its Winter tax
 function settEcon(p,s){return withBoard(p.board,()=>{const have=new Set(Object.keys(PC)),E=computeEarned(have),sea=curSeason();
   const occ=S.placed.filter(q=>String(q.sid)===String(s.id)),F=settFx(occ,have,E.craft,E.tc),a=F.acc;

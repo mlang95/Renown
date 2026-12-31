@@ -2182,6 +2182,7 @@ assert all(v.get("upkeep", 0) == SETTLEMENT_UPKEEP_PER_REACH * v["reach"] for v 
 # Wards, the capital's extra ones included. Tax, Upkeep, costs and Build Timers keep their numbers. Grand Architect gains
 # Reach +1 (designer: "maybe Industry domain standings can grant it too"), and the Holdings' bonuses shrink (REACH_WARDS_HOLDINGS)
 REACH_WARDS = _os.environ.get("RENOWN_REACH_WARDS", "1") == "1"   # LIVE since Dec 25 2026 (designer: yes); RENOWN_REACH_WARDS=0 = Reach 2 / 4 / 6 / 8 by size
+REACH_LOCAL = False   # Dec 31 2026: on in the RPG; the Board Game's version is in dev only
 CAPITAL_EXTRA_REACH = 0
 SETTLEMENT_REACH_VALUES = f"Settlements have a Reach value set by their tier, from {SETTLEMENTS['Village']['reach']} up to {SETTLEMENTS['Metropolis']['reach']}."
 if REACH_WARDS:

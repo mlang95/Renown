@@ -265,7 +265,7 @@ REG = {
     "repair_timer":        ("all", "hiwM", "Repair Timer\\s*([+\\-−])\\s?(\\d+)"),
     "reach_plus":          ("text", "hMF", r"Reach\s*\+\s*(\d+)"),
     "reach_plus_rec":      ("json", "iw", r"Reach\s*\+\s*(\d+)"),
-    "reach_plus_standing": ("clause", "s", r"^Reach \+(\d+)$"),   # Grand Architect, Titan of Industry (Dec 25 2026)
+    "reach_plus_standing": ("clause", "s", r"^(?:Each Settlement gains )?Reach \+(\d+)(?: & Siege Timer \+\d+)?$"),   # Grand Architect, Titan of Industry (Dec 25 2026; "Each Settlement gains": REACH_LOCAL)
     "garrison":            ("text", "i", r"Your Settlements gain Garrisons"),
     # March-Tower: in place of a Move, one of your Garrisons Battles a non-allied Army within its Settlement's Presence
     # Dec 19 2026 (designer): March-Tower: your Garrisons may Intercept (and Intercept Bandit Camps)

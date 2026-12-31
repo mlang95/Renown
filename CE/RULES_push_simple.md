@@ -318,7 +318,7 @@ You can't Settle while you control as many Settlements as your Era's Max Settlem
 
 ## Settlement Reach
 
-At Reach X, every Territory within Range X of a Settlement is in its Reach. Your Reach is the Reach of all your Settlements together. A Territory in more than one player's Reach is **Contested**.{{IDX:Contested}}
+At Reach X, every Territory within Range X of a Settlement is in its Reach. Your Reach is the Reach of all your Settlements together. {{IF:REACH_LOCAL}}A Holding's Reach +X counts only for the Settlement it's in. Copies of the same Holding in one Settlement count once. {{ENDIF}}A Territory in more than one player's Reach is **Contested**.{{IDX:Contested}}
 
 {{TERM:Border}}
 
