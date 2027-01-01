@@ -1,6 +1,6 @@
   :root{
     --bg:#0f1115; --panel:#161a21; --panel2:#1c222b; --line:#262d38;
-    --ink:#e6eaf0; --dim:#8b95a3; --dim2:#5c6674;
+    --ink:#e6eaf0; --dim:#929ba8; --dim2:#838b95;
     --income:#4caf50; --craft:#26c6da; --influence:#ab47bc; --order:#ffb300;
     --upkeep:#ef5350; --season:#8d6e63; --build:#5c6bc0; --battle:#78909c;
     --envoy:#ec407a; --other:#7a828e;
@@ -96,7 +96,7 @@
   /* values stay on show read-only (Treasury, names, faction, culture) */
   :is(body.lk-board,body.spectating) .keepval{pointer-events:none;background:transparent!important;border-color:transparent!important;opacity:1!important;appearance:none;-webkit-appearance:none}
   :is(body.lk-board,body.spectating) .snm.keepval:placeholder-shown{display:none}
-  body.lk-spec #viewTable :is(button,input,select):not(:is([data-claim],[data-nav],.rl-maptog)),body.lk-spec #turnStrip :is(button,select,input):not(.ts-seat),body.lk-spec #phPill button{display:none!important}
+  body.lk-spec #viewTable :is(button,input,select):not(:is([data-claim],[data-nav])),body.lk-spec #turnStrip :is(button,select,input):not(.ts-seat),body.lk-spec #phPill button{display:none!important}
   body.lk-spec #viewTable .rl-dock-spec{display:block}
   #playerBar [data-claim]{white-space:nowrap}
   .setuppanel{border-bottom:1px solid var(--line);padding:6px 12px;font-size:13px;background:var(--topbar)}
@@ -590,7 +590,6 @@
   @keyframes seaHerald{0%{opacity:0;transform:scale(.92)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0}}
   @media (prefers-reduced-motion:reduce){.rl-herald.show{animation:seaHeraldFade 3s linear forwards}@keyframes seaHeraldFade{0%,75%{opacity:1}100%{opacity:0}}}
   .insp .sea-spd{font-size:10px;margin-left:3px}
-  .rl-maptog{display:none}
   .rl-dr,#viewTable [id],#viewReference [id]{scroll-margin-top:calc(var(--tbh,0px) + 8px)}
   .rl-dr{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:6px 10px}
   .rl-dr>summary{cursor:pointer;padding:2px 0;font-family:var(--serif)}
@@ -758,7 +757,6 @@
     /* Realm on a phone: action panel first, map behind a toggle */
     .rl{padding:8px}
     .rl-side{order:-1}
-    .rl-maptog{display:block;width:100%}
     .rl:not(.rl-mapon) .rl-felt{display:none}
     .bside-nav{display:flex;gap:4px;margin:8px 0}.bside-nav button{flex:1}.bside-nav button.on{border-color:var(--ink);font-weight:600}
     .bsides[data-bs="A"] .bside[data-side="B"],.bsides[data-bs="B"] .bside[data-side="A"]{display:none}
@@ -831,7 +829,6 @@
   .rl-hover{position:absolute;z-index:30;width:290px;max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius);
     padding:8px 10px;font-size:12px;box-shadow:0 8px 22px rgba(0,0,0,.45);pointer-events:none}
   .rl-hover .mc-h{display:flex;align-items:center;gap:4px;margin-bottom:4px}.rl-hover .mc-s{margin:3px 0}.rl-hover .mc-l{color:var(--dim)}
-  .rl-maptog{display:none}
   .lgf{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}.lgf button{padding:1px 9px;min-height:0}.lgf button.on{border-color:var(--ink);font-weight:700}
   .lg-turn{margin:6px 0}.lg-th{font-weight:600;font-family:var(--serif);margin:4px 0}
   details.lg-turn>summary{cursor:pointer}
@@ -958,7 +955,6 @@
     body{padding-bottom:120px}
     #flash.toast{bottom:112px}
     #chatDock{bottom:112px}
-    .rl-maptog{display:block;width:100%}
     .inbox{top:auto;bottom:110px;max-height:60vh}
     .rl-hover{display:none}
   }
@@ -1105,7 +1101,6 @@ body.mf-on[data-view="table"]{overflow:hidden}
 #mfPlayers:not(.full) .rtable :is(th,td):is(:nth-child(1),:nth-child(5),:nth-child(9),:nth-child(7),:nth-child(8),:nth-child(10),:nth-child(11),:nth-child(12),:nth-child(13)){display:none}
 #mfPlayers:not(.full) .rtable .rt-p select,#mfPlayers:not(.full) .rtable .rt-p .tb-mini{display:none}
 #mfPhase #rlSeason .sea-plate{position:static;max-width:none}
-.mf-dock{position:fixed;left:10px;bottom:10px;z-index:31;display:flex;gap:6px;flex-wrap:wrap}
 .mfchip{background:color-mix(in srgb,var(--panel) 95%,transparent);border:1px solid var(--line2);border-radius:var(--pill);min-height:34px;padding:0 12px;box-shadow:0 4px 12px #0008}
 .mfchip.hot{border-color:var(--envoy);color:var(--envoy);font-weight:600}
 .rl.mf .rl-hover{position:fixed;z-index:40}
@@ -1129,8 +1124,6 @@ body.mf-on[data-view="table"] .hc .hi{display:inline-flex;color:var(--hcol)}
   background:color-mix(in srgb,var(--topbar) 88%,transparent);border:1px solid var(--line2);border-radius:var(--radius);padding:4px 10px;box-shadow:0 6px 18px #0008}
 .mf-ribbon:empty{display:none}
 .mf-ribbon .tstrip{border-top:0;padding:0}.mf-ribbon .hud{border-top:1px solid var(--line);padding-top:3px}
-body.mf-on[data-view="table"] .rl.mf .rl-felt .mapbar{top:calc(var(--ribh,70px) + 14px)}
-body.mf-on[data-view="table"] .rl.mf .rl-felt .insp{top:calc(var(--ribh,70px) + 58px);max-height:calc(100% - var(--ribh,70px) - 120px)}
 .ts-step.on{background:var(--envoy);border-color:var(--envoy);color:#0f1115;font-weight:700}.ts-step.on i{background:#0f1115;color:var(--envoy)}
 .ts-step.done{opacity:.55}
 .mf-ribbon .ts-steps{flex:1 1 100%;flex-wrap:wrap;overflow:visible;order:9}.mf-ribbon .ts-endg{order:8}
@@ -1145,9 +1138,6 @@ body.mf-on[data-view="table"] .hud .hc em{display:none}
 .hold-c .lbl{margin-top:8px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}.hold-c>div{margin:2px 0}
 /* map zoom (map-first): buttons on the map; drag to pan when zoomed in */
 .mf-zoom{display:none}
-body.mf-on[data-view="table"] .mf-zoom{display:flex;flex-direction:column;gap:2px;position:fixed;left:10px;bottom:52px;z-index:20}
-.mf-zoom button{width:34px;height:30px;padding:0;font-size:16px;font-weight:700;background:color-mix(in srgb,var(--topbar) 88%,transparent);border:1px solid var(--line2)}
-.mf-zoom button[data-z="fit"]{font-size:11px;font-weight:600}
 .rl.mf .tb-map.zm{cursor:grab}.rl.mf .tb-map.zm.panning{cursor:grabbing;user-select:none}
 .rl.mf .tb-map.zm{overflow:clip;touch-action:pinch-zoom}   /* the map is placed by mapPut (15b_mapfirst.js), not scrolled */
 .rmap-open{pointer-events:none}
@@ -1163,7 +1153,7 @@ body.mf-on[data-view="table"] .mf-zoom{display:flex;flex-direction:column;gap:2p
 .mfrz-nw{top:-3px;left:-3px;cursor:nwse-resize}.mfrz-se{bottom:-3px;right:-3px;cursor:nwse-resize}
 .mfrz-se::after{content:"";position:absolute;right:5px;bottom:5px;width:7px;height:7px;border-right:2px solid var(--line2);border-bottom:2px solid var(--line2);opacity:.8}
 .mfp .mfbody{flex:1 1 auto}
-.kwlink{color:var(--accent,#e0b062);cursor:pointer;font-weight:600;border-bottom:1px dotted currentColor}
+.kwlink{color:var(--order,#e0b062);cursor:pointer;font-weight:600;border-bottom:1px dotted currentColor}
 /* Dec 13 2026 default layout (designer's arrangement at 1920 x 1080, scaled by the window): Your move centre-right, Phase over Players
    on the right edge, Log & tools open bottom right */
 #mfMove{right:300px;top:calc(var(--tbh,0px) + 8px);width:340px;max-height:calc(50vh - 10px)}
@@ -1186,7 +1176,6 @@ body.insp-on:not(.mf-compact) #mfPlayers:not(.full){visibility:hidden}
 .court>summary{cursor:pointer}.rl.mf #rlDock>.dock.news{order:-1}
 /* the ribbon: a little room between the turn line and the stats */
 .mf-ribbon .hud{margin-top:5px;padding-top:6px}
-.mf-ribbon{max-width:calc(100vw - var(--mvw,0px) - 30px)}   /* clear of Your move */
 /* the ribbon moves like a window: a grip down its left edge; solid so the map doesn't show through */
 .mf-ribbon{padding-left:20px;background:var(--topbar)}
 .mf-rgrip{position:absolute;left:0;top:0;bottom:0;width:14px;cursor:grab;border-right:1px solid var(--line);
@@ -1196,15 +1185,10 @@ body.insp-on:not(.mf-compact) #mfPlayers:not(.full){visibility:hidden}
 .mf-ribbon.front{z-index:32}
 /* the ribbon as a box (designer, Dec 13 2026): stats in two rows (Gold, Influence, Edicts, Public Order, Craft / Domains, Armies,
    Settlements, Renown), the turn line wraps to the same width */
-.mf-ribbon{width:max-content;max-width:min(560px,calc(100vw - 660px))}
-.mf-ribbon .hrow{display:flex;flex-wrap:wrap;gap:4px 6px;overflow:visible}
-.mf-ribbon .hc[data-pop="dom"]{grid-column:span 2}
 .mf-ribbon .tstrip{flex-wrap:wrap;row-gap:2px}
 /* ---- Dec 13 2026 upgrades (15c_upgrades.js) ---- */
 /* lenses: a button row on the map, bottom left beside the zoom buttons; a legend under it while one is on */
 .mf-lens{display:none}
-body.mf-on[data-view="table"] .mf-lens{display:flex;flex-wrap:wrap;gap:4px;position:fixed;left:54px;bottom:52px;z-index:20;max-width:calc(100vw - var(--mvw,0px) - 380px)}
-.mf-lens button{height:30px;padding:0 10px;font-size:12px;background:color-mix(in srgb,var(--topbar) 88%,transparent);border:1px solid var(--line2)}
 .mf-lens button.on{background:var(--envoy);border-color:var(--envoy);color:#0f1115;font-weight:700}
 .mf-lens .mf-lleg{flex-basis:100%;background:color-mix(in srgb,var(--topbar) 90%,transparent);border:1px solid var(--line2);border-radius:var(--radius-sm,4px);padding:4px 8px}
 /* the "since your last turn" card */
@@ -1219,20 +1203,18 @@ body.mf-compact #mfMove .mfbody{font-size:14px}
 body.mf-compact #mfPlayers{left:auto;right:calc(var(--mvw,0px) + 10px);bottom:10px;width:340px}
 body.mf-compact #mfPhase{width:270px}
 body.mf-compact #mfLog{width:440px;max-height:40vh}
-body.mf-compact .mf-lens{max-width:calc(100vw - var(--mvw,0px) - 80px)}
 /* the Army card's stat icons (Dec 13 2026) */
 .insp .ig .k.ki{display:flex;justify-content:center;margin-bottom:1px}.insp .ig .k.ki svg{width:20px;height:20px}
 
 /* Dec 13 2026: the Diplomacy table panel (map-first), bottom centre; hidden when the Diplomacy module is off */
-#mfDiplo{right:calc(var(--mvw,0px) + 10px);bottom:10px;width:460px;max-height:40vh}
-body.mf-compact #mfDiplo{right:calc(var(--mvw,0px) + 10px);bottom:90px;width:420px;max-height:40vh}
+#mfDiplo{right:calc(var(--mvw,0px) + 10px);bottom:10px;width:560px;max-height:46vh}
+body.mf-compact #mfDiplo{right:calc(var(--mvw,0px) + 10px);bottom:10px;width:min(560px,calc(100vw - var(--mvw,0px) - var(--lcol,336px) - 30px));max-height:52vh}
 body.mf-nodiplo #mfDiplo{display:none}
 #mfDiplo #viewDash .tot{margin-top:0!important}
 #mfDiplo #viewDash h3{display:none}
 /* HUD money row (designer, Dec 14 2026): each Season's gold under its tree, the year, Craft, Extort */
 .hbr{display:none}
 .hrow.hmoney{border-top:1px solid var(--line);padding-top:3px;margin-top:2px}
-.mf-ribbon .hrow.hmoney{display:flex;flex-wrap:wrap;gap:4px 6px}
 .hc.hsea.cur{background:color-mix(in srgb,var(--season) 22%,transparent);outline:1px solid var(--season);outline-offset:-1px}
 .hc.hsea.nx{background:color-mix(in srgb,var(--season) 9%,transparent)}
 .hc .hv b.up{color:var(--income)}.hc .hv b.dn{color:var(--upkeep)}
@@ -1240,8 +1222,7 @@ body.mf-nodiplo #mfDiplo{display:none}
 .rel-cs{display:inline-flex;gap:3px;margin-left:4px;vertical-align:1px}
 .rel-c{font:600 10px var(--mono);padding:0 4px;border:1px solid currentColor;white-space:nowrap;line-height:1.5}
 .rel-c.war{color:var(--upkeep)}.rel-c.tru{color:var(--order)}.rel-c.tra{color:var(--craft)}.rel-c.all{color:var(--income)}.rel-c.vas{color:var(--influence)}.rel-c.pea{color:var(--dim)}
-:is(.insp,.maphover) .rel-c{font-size:12px;line-height:1.45;padding:0 6px;border-radius:3px;color:#fff;border-color:#ffffff66}:is(.insp,.maphover) .rel-c.war{background:#a3231a}:is(.insp,.maphover) .rel-c.tru{background:#7d5a10}:is(.insp,.maphover) .rel-c.tra{background:#1d6271}:is(.insp,.maphover) .rel-c.all{background:#2c6b2f}:is(.insp,.maphover) .rel-c.vas{background:#5a2a80}:is(.insp,.maphover) .rel-c.pea{background:none;color:inherit;border-color:currentColor}   /* the same colours as the tags on the map (REL_FILL) */
-.mf-ribbon{max-width:min(640px,var(--strip,640px),calc(100vw - var(--mvw,0px) - 30px))}   /* the money row on one line (Dec 14 2026), if the room left of the map allows (--strip) */
+:is(.insp,.maphover,.dptab) .rel-c{font-size:12px;line-height:1.45;padding:0 6px;border-radius:3px;color:#fff;border-color:#ffffff66}:is(.insp,.maphover,.dptab) .rel-c.war{background:#a3231a}:is(.insp,.maphover,.dptab) .rel-c.tru{background:#7d5a10}:is(.insp,.maphover,.dptab) .rel-c.tra{background:#1d6271}:is(.insp,.maphover,.dptab) .rel-c.all{background:#2c6b2f}:is(.insp,.maphover,.dptab) .rel-c.vas{background:#5a2a80}:is(.insp,.maphover,.dptab) .rel-c.pea{background:none;color:inherit;border-color:currentColor}   /* the same colours as the tags on the map (REL_FILL) */
 body.mf-on[data-view="table"] .mf-ribbon .hmoney .hc{padding:2px 7px 2px 6px}
 /* Edicts in progress on the map (Dec 14 2026): Duress fire, Living Saints glow, Wealth coin glints */
 @keyframes efxfa{0%,49%{opacity:1}50%,100%{opacity:0}} @keyframes efxfb{0%,49%{opacity:0}50%,100%{opacity:1}}
@@ -1334,7 +1315,7 @@ body.mf-on[data-view="table"] .mf-ribbon .hmoney .hc{padding:2px 7px 2px 6px}
 .act{border:1px solid var(--line);border-radius:var(--radius-sm);padding:6px 10px;margin:8px 0}
 
 /* the first screen of a local game (87_newgame.js): only the card */
-body.ng-on :is(.mfp,.mf-lens,.mf-zoom,.mf-dock,.mf-ribbon,#turnStrip,#hud,#playerBar,#rlTable,#rlSeason,#rlBar,.rl-maptog,#rlPhase,#rlDock,#rlMove,#viewRealm){display:none!important}
+body.ng-on :is(.mfp,.mf-lens,.mf-zoom,.mf-dock,.mf-ribbon,#turnStrip,#hud,#playerBar,#rlTable,#rlSeason,#rlBar,#rlPhase,#rlDock,#rlMove,#viewRealm){display:none!important}
 .ng{width:min(420px,calc(100vw - 24px));max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-top:3px solid var(--order);border-radius:var(--radius);padding:18px 20px;font-size:15px;box-shadow:0 12px 32px #0009}
 .ng h2{font-size:24px;margin:0 0 10px}
 .ng-r{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;margin:7px 0}.ng-r select{width:100%;min-width:0;font-size:14px;padding:7px 8px}
@@ -1403,7 +1384,7 @@ body.setup-on #phPill{display:none!important}
 .hplus{position:absolute;right:-6px;top:-9px;padding:0 7px;border-radius:9px;background:#101418;border:1px solid currentColor;font-size:15px;font-weight:700;white-space:nowrap;pointer-events:none;z-index:5}
 .hplus.pos{color:#7ddc8a}.hplus.neg{color:#ff9d8f}
 #feelLog{display:none}
-body.mf-on[data-view="table"]:not(.insp-on):not(.ng-on):not(.setup-on) #feelLog{display:block;position:fixed;left:10px;top:calc(var(--tbh,0px) + var(--ribh,70px) + 58px);width:min(400px,var(--strip,400px));z-index:21;pointer-events:none}
+body.mf-on[data-view="table"]:not(.insp-on):not(.ng-on):not(.setup-on) #feelLog{display:block;position:fixed;left:10px;top:calc(var(--tbh,0px) + var(--ribh,70px) + 54px);width:min(400px,var(--lcol,400px));z-index:21;pointer-events:none}
 #feelLog .fg-h{pointer-events:auto;opacity:.75}#feelLog.hold .fg-h{opacity:1}
 #feelLog .fg-l{display:flex;flex-direction:column;gap:4px;margin-top:4px;max-height:34vh;overflow:hidden;scrollbar-width:thin}
 #feelLog.hold .fg-l{overflow-y:auto;pointer-events:auto}
@@ -1423,3 +1404,249 @@ body[data-view="table"] #feelCourt.on{display:block;animation:fcin .22s ease-out
 .fc-o{margin-top:9px;text-align:center;font-family:var(--serif,Georgia,serif);font-size:25px;font-weight:700;letter-spacing:.04em;border:2px solid currentColor;border-radius:6px;padding:2px 0;animation:fcst .3s cubic-bezier(.2,1.6,.4,1)}
 @keyframes fcst{0%{opacity:0;transform:scale(1.7) rotate(-3deg)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.mp-feel .fl{animation:flstill 1.4s linear both}@keyframes flstill{0%,80%{opacity:1}100%{opacity:0}}.fg,.fc-s,.fc-o,.fc-n.hit,#feelCourt.on{animation:none!important}}
+
+/* ===== The round table (Court Phase, js/15e_round_table.js; Dec 31 2026) ===== */
+#courtT .ct-box{display:none}#courtT.on .ct-box{display:flex}#courtT.on .ct-strip{display:none}
+#courtT.on::before{content:"";position:fixed;inset:var(--tbh,0px) var(--mvw,0px) 0 0;z-index:33;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,#0b0704cc 30%,#0b0704a6 75%,#0b070480)}
+.ct-box,.ct-strip{--ink:#f3e6c8;--dim:#cbb68c;--line:#6d5128;--line2:#9c7a40;--gold:#d9b45a;font-family:var(--serif);color:var(--ink)}
+.ct-box{position:fixed;z-index:33;flex-direction:column;font-size:15px;line-height:1.3}
+.ct-box button{font-family:var(--serif)}
+.ct-top{display:flex;align-items:flex-start;gap:14px;flex:none;position:relative;z-index:3;padding:0 6px}
+.ct-ti{display:flex;flex-direction:column;min-width:150px;padding:4px 16px 7px;border:1px solid var(--line2);border-radius:7px;background:linear-gradient(#3a2410,#24150a);box-shadow:0 5px 14px #000a}
+.ct-ti b{font-size:23px;font-weight:600;letter-spacing:.02em;color:var(--gold)}.ct-ti span{font-size:15px;color:var(--ink)}
+.ct-bn{flex:1;display:flex;justify-content:center;gap:8px}
+.ct-bn button{position:relative;display:flex;flex-direction:column;align-items:center;min-width:88px;padding:5px 10px 17px;border:0;cursor:pointer;color:#f7ecd2;font-size:15px;
+  background:linear-gradient(#0000 0,#0003 100%),color-mix(in srgb,var(--dc) 62%,#20140a);clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 11px),0 100%);opacity:.72;border-radius:0}
+.ct-bn button::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--gold)}
+.ct-bn button.on{opacity:1;padding-bottom:22px}.ct-bn button:hover{opacity:1}.ct-bn button.live b{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--gold)}
+.ct-bn b{font-weight:600}.ct-bn svg,.ct-di svg{width:20px;height:20px}
+.ct-pips{display:flex;gap:3px;min-height:8px;margin-top:2px}.ct-pips i{width:8px;height:8px;border-radius:50%;border:1px solid #f7ecd2aa;background:#0004}
+.ct-pips .o-endorsed{background:#f0cf62}.ct-pips .o-passed{background:#8fce83}.ct-pips .o-failed{background:#9b8b74}.ct-pips .o-condemned{background:#d8523f}
+.ct-x{width:34px;height:34px;border-radius:50%;border:1px solid var(--line2);background:#241709;color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
+.ct-ring{position:relative;flex:1;min-height:0;margin-top:4px}
+/* the table: boards, an inlay in each player's colour round the edge, an iron rim */
+.ct-wood{position:absolute;inset:44px 64px;border-radius:50%;box-shadow:0 22px 50px #000d,0 3px 0 6px #2a1809,0 0 0 9px #14100c,0 0 0 11px #6f6047,inset 0 0 70px #0009;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 32%,#ffdf9c2e,transparent 62%),repeating-linear-gradient(90deg,#0000 0 86px,#1b0e04aa 86px 88px,#ffd99a12 88px 89px),
+    repeating-linear-gradient(91.3deg,#00000014 0 3px,#0000 3px 9px,#ffcf8a0d 9px 11px,#0000 11px 19px),linear-gradient(175deg,#7a4f27,#5d3917 55%,#48290e)}
+.ct-wood::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--wedge,none);-webkit-mask:radial-gradient(closest-side,#0000 84%,#000 84.4%);mask:radial-gradient(closest-side,#0000 84%,#000 84.4%)}
+.ct-wood::after{content:"";position:absolute;inset:7.8%;border-radius:50%;border:2px solid #c9a24a88;box-shadow:0 0 0 1px #0006,inset 0 0 0 1px #0006}
+.ct-emb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:.13;filter:sepia(1)}.ct-emb svg{width:230px;height:230px}
+.ct-in{position:absolute;inset:92px 138px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:1}
+.ct-mid{flex:0 1 auto;min-height:0;overflow:auto;max-width:100%;width:100%;scrollbar-width:thin}.ct-mid .dock{margin:0 auto!important}.ct-mid:empty{display:none}.ct-mid:not(:empty)+.ct-well{flex-shrink:999;min-height:84px}
+.ct-well{flex:0 1 auto;min-height:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;align-content:flex-start;gap:12px 14px;overflow-y:auto;overflow-x:hidden;padding:9px 8px 12px;scrollbar-width:thin;width:100%;box-sizing:border-box}
+.ct-well:empty{display:none}
+.ct-n5:not(.ct-flat) .ct-in{inset:106px 182px 96px}.ct-well.many .ct-n{display:none}
+/* a scroll: parchment between two rolled ends */
+.ct-sc,.ct-mid .dock{--ink:#2b1c0b;--dim:#6a5334;--dim2:#8b7450;--panel:#f0e2bf;--panel2:#e6d5ab;--chip:#e6d5ab;--line:#b99f6b;--line2:#97793f;--sel:#dcc48c;--order:#7a4d00;--envoy:#8c1f3f;--influence:#5a2a80;--income:#2c6b2f;--upkeep:#a02a1b;color:var(--ink)}
+.ct-sc{position:relative;width:clamp(156px,calc((100% - 44px)/4),190px);box-sizing:border-box;padding:12px 9px 13px;font-size:15px;background:linear-gradient(90deg,#c9ab6a55,#0000 9% 91%,#c9ab6a55),radial-gradient(ellipse at 30% 20%,#fbf1d5,#ecdcb3 70%,#dfca97);box-shadow:0 6px 14px #000a;animation:ctlay .42s ease-out backwards;animation-delay:calc(var(--i,0)*70ms)}
+.ct-sc::before,.ct-sc::after{content:"";position:absolute;left:-5px;right:-5px;height:9px;border-radius:5px;background:linear-gradient(#f7e9c4,#cdb077 55%,#8f7038);box-shadow:0 1px 3px #0008}
+.ct-sc::before{top:-4px}.ct-sc::after{bottom:-4px}
+.ct-sc.mine{box-shadow:0 0 0 2px var(--gold,#d9b45a),0 6px 14px #000a}.ct-sc.cur{box-shadow:0 0 0 3px #f0cf62,0 0 26px #f0cf6288}
+@keyframes ctlay{0%{opacity:0;transform:translateY(-26px) rotate(-2deg) scale(1.06)}100%{opacity:1;transform:none}}
+.ct-h{display:flex;align-items:center;gap:7px;font-size:16px}.ct-h>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.ct-di{display:inline-flex;align-items:flex-start;color:var(--dc)}.ct-di sup{font-size:11px;line-height:1}
+.ct-rw{display:flex;align-items:center;gap:5px;min-height:25px;font-size:14.5px;border-top:1px solid #b99f6b88}.ct-h+.ct-rw{margin-top:6px}
+.ct-rw>span:first-child{color:var(--dim);min-width:58px}.ct-rw>b{margin-left:auto;font-size:17px;font-variant-numeric:tabular-nums}.ct-rw.S>b{color:#2c6b2f}.ct-rw.O>b{color:#a02a1b}
+.ct-tk{display:flex;flex-wrap:wrap;gap:2px 4px;flex:1;min-width:0;padding:2px 0}.ct-rw.rs{border-top:2px solid #97793f}.ct-rw.rs i{margin-left:auto}.ct-rw.rs>b{margin-left:6px}
+.o-endorsed{color:#8a5f00}.o-passed{color:#2c6b2f}.o-failed{color:#6a5334}.o-condemned{color:#a02a1b}
+.ct-w{display:inline-flex;align-items:center;gap:1px;padding:0 5px 0 2px;border-radius:12px;background:#2b1c0b;color:#f7ecd2;font-size:14px;box-shadow:0 1px 3px #0007}.ct-w b{font-variant-numeric:tabular-nums}
+.ct-w.ghost{background:#0000;color:var(--ink);box-shadow:inset 0 0 0 1.5px #5a2a80}
+.ct-ab,.ct-n,.ct-ds,.ct-blk,.ct-act{font-size:13.5px;line-height:1.25;margin-top:4px;color:var(--dim)}.ct-n{color:#5a3a00}.ct-blk{color:#a02a1b}.ct-act{color:var(--ink);text-align:center}
+.ct-c{display:flex;align-items:center;justify-content:space-between;gap:3px;margin-top:8px}.ct-c>b,.ct-c>span{flex:1;text-align:center;font-size:15.5px;white-space:nowrap}
+.ct-c .pos{color:#2c6b2f}.ct-c .neg{color:#a02a1b}
+.ct-c button{width:32px;height:32px;flex:none;border:1px solid #6d5128;border-radius:6px;background:linear-gradient(#7a4f27,#54330f);color:#fdf0d0;font-size:20px;line-height:1;cursor:pointer;padding:0}
+.ct-c button:disabled{opacity:.3;cursor:default}.ct-c.sealed button{width:auto;height:26px;padding:0 9px;font-size:14px}.ct-c.sealed .ct-wax{flex:none}
+.ct-wax,.ct-roll{display:inline-block;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e2604c,#9c2415 60%,#6b140a);box-shadow:0 1px 3px #0009,inset 0 0 0 3px #7d1c10}
+.ct-st{margin:8px -2px 0;text-align:center;font-size:20px;font-weight:700;letter-spacing:.03em;border:2px solid currentColor;border-radius:5px;padding:1px 0;transform:rotate(-2deg)}
+.ct-w.new,.ct-n.new{animation:ctvote .38s ease-out backwards;animation-delay:var(--d,0ms)}.ct-st.new{animation:ctstamp .34s ease-in backwards;animation-delay:var(--d,0ms)}
+@keyframes ctvote{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:none}}@keyframes ctstamp{0%{opacity:0;transform:rotate(-9deg) scale(1.9)}100%{opacity:1;transform:rotate(-2deg)}}
+.ct-well.mini .ct-sc{width:150px;padding:9px 9px 10px;font-size:14px}.ct-well.mini .ct-st{font-size:16px;margin-top:5px;border-width:1px}
+:root .ct-mid .tot.dock{background:radial-gradient(ellipse at 30% 20%,#fbf1d5,#ecdcb3 70%,#dfca97);border:1px solid #97793f;margin:0;font-size:15px;max-width:640px}.ct-mid .dock .dk-h{color:var(--ink);font-size:17px}
+.ct-mid .dock .tb-row>span:first-child{min-width:230px}.ct-flat .ct-mid .dock .tb-row>span:first-child{min-width:100%}
+.ct-mid .dock button,.ct-mid .dock select{font-size:15px;background:#fbf1d5;color:#2b1c0b;border:1px solid #97793f}.ct-mid .dock button.on{background:#54330f;color:#fdf0d0}
+.ct-dl{display:flex;flex-wrap:wrap;gap:12px 14px;justify-content:center;padding:9px 8px 12px;box-sizing:border-box}.ct-dc.on{box-shadow:0 0 0 2px #d9b45a,0 6px 14px #000a}.ct-dc .ct-h{color:var(--ink)}.ct-ct{font-size:21px!important;font-variant-numeric:tabular-nums}
+.ct-dc select{max-width:100%;background:#fbf1d5;color:#2b1c0b;border:1px solid #97793f}.ct-dc .ct-ds{min-height:52px;border-top:1px solid #b99f6b88;padding-top:4px;margin-top:0}
+.ct-say{display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;text-shadow:0 1px 3px #000}
+.ct-box .go,.ct-strip .go{border:1px solid #f0cf62;border-radius:7px;background:linear-gradient(#b3372a,#7d1c10);color:#fff3d6;font-size:17px;font-weight:600;padding:6px 18px;cursor:pointer}
+.ct-say button:not(.go),.ct-foot button:not(.go){border:1px solid var(--line2);border-radius:7px;background:#241709;color:var(--ink);font-size:15px;padding:5px 12px;cursor:pointer}
+/* the seats: arms on a shield */
+.ct-sh{display:inline-block;flex:none;width:var(--sz);height:calc(var(--sz)*1.14);background:linear-gradient(#f0d58a,#8a6a28);clip-path:polygon(0 0,100% 0,100% 55%,93% 73%,77% 89%,50% 100%,23% 89%,7% 73%,0 55%)}
+.ct-sh>span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;padding-bottom:12%;background:linear-gradient(140deg,#fff3 0,#0000 45%,#0004),var(--pc);clip-path:polygon(6% 5%,94% 5%,94% 55%,88% 71%,74% 85%,50% 95%,26% 85%,12% 71%,6% 55%);color:#fff;text-shadow:0 1px 2px #000}
+.ct-sh b{font-size:calc(var(--sz)*.5);line-height:1}.ct-sh svg{display:block}
+.ct-seat{position:absolute;z-index:2;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;width:124px;text-align:center}
+.ct-seat .ct-sh{filter:drop-shadow(0 3px 5px #000c)}
+.ct-nm{margin-top:-3px;max-width:124px;padding:0 9px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600;background:#1d1207f0;border:1px solid var(--line);border-radius:4px;color:var(--ink)}.ct-nm i{font-style:normal;color:var(--gold)}
+.ct-sub{display:flex;align-items:center;gap:7px;margin-top:2px;padding:0 7px;min-height:21px;border-radius:10px;background:#120b04d9;font-size:14px;font-variant-numeric:tabular-nums}.ct-sub:empty{display:none}
+.ct-inf,.ct-cap{display:inline-flex;align-items:center;gap:3px}.ct-inf svg,.ct-cap svg{width:15px;height:15px}.ct-ord{color:var(--gold);font-weight:700}
+.ct-inf.big{font-size:20px;font-weight:700}.ct-inf.big svg{width:20px;height:20px}
+.ct-seat.now .ct-sh{animation:ctnow 1.6s ease-in-out infinite}.ct-seat.now .ct-nm{border-color:#f0cf62;color:#ffe9a8}.ct-seat.in .ct-nm{color:var(--dim)}.ct-seat.due .ct-sh{filter:drop-shadow(0 3px 5px #000c) saturate(.55)}
+@keyframes ctnow{0%,100%{filter:drop-shadow(0 0 4px #f0cf62)}50%{filter:drop-shadow(0 0 15px #ffd95e)}}
+.ct-seat .tbcd{font-size:13px;background:#120b04d9;border-radius:8px;padding:0 6px}.ct-seat .tbcd:empty{display:none}
+.ct-foot{flex:none;display:flex;align-items:center;gap:12px;min-height:46px;margin:4px 40px 0;padding:5px 14px;border:1px solid var(--line2);border-radius:8px;background:linear-gradient(#3a2410,#24150a);box-shadow:0 6px 16px #000a;font-size:16px;position:relative;z-index:3}
+.ct-foot:empty{visibility:hidden}.ct-sp{flex:1}.ct-foot label{font-size:14px;color:var(--dim)}.ct-foot .tbcd:empty{display:none}
+/* folded: a strip of the Edicts and their results over the map */
+.ct-strip{position:fixed;z-index:27;transform:translateX(-50%)}
+.ct-strip button{display:flex;align-items:center;gap:9px;padding:4px 14px;border:1px solid #9c7a40;border-radius:18px;background:linear-gradient(#3a2410,#24150a);color:var(--ink);font-family:var(--serif);font-size:16px;cursor:pointer;box-shadow:0 4px 14px #000a}
+.ct-strip b{font-weight:600;color:var(--gold)}.ct-strip button.go b{color:#fff3d6}
+.ct-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 5px;border-radius:5px;border-bottom:3px solid #0000;color:var(--ink)}.ct-chip svg{width:16px;height:16px}
+.ct-chip.o-endorsed{border-color:#f0cf62}.ct-chip.o-passed{border-color:#8fce83}.ct-chip.o-failed{border-color:#9b8b74;opacity:.75}.ct-chip.o-condemned{border-color:#d8523f}.ct-chip.used{opacity:.5}
+/* phones and the classic layout: the table fills the screen, the seats in a row */
+.ct-flat.on::before{display:none}
+.ct-flat .ct-box{left:0;right:0;top:var(--tbh,0px);bottom:0;z-index:45;padding:8px 8px 6px;background:repeating-linear-gradient(90deg,#0000 0 86px,#1b0e04aa 86px 88px,#ffd99a12 88px 89px),linear-gradient(175deg,#6b4421,#3f240c)}
+.ct-flat .ct-top{flex-wrap:wrap;gap:4px 8px;padding:0}.ct-flat .ct-ti{flex:1;flex-direction:row;align-items:baseline;gap:9px}.ct-flat .ct-bn{order:3;flex-basis:100%;gap:4px}.ct-flat .ct-bn button{min-width:0;flex:1;padding:4px 3px 14px;font-size:14px}
+.ct-flat .ct-ring{display:flex;flex-direction:column;min-height:0}.ct-flat .ct-wood{display:none}
+.ct-flat .ct-seats{order:-1;flex:none;display:flex;gap:4px;overflow-x:auto;padding:4px 0 6px;scrollbar-width:none}.ct-flat .ct-seat{position:static;transform:none;flex:1 0 74px;width:auto}.ct-flat .ct-seat .ct-sh{--sz:30px!important}.ct-flat .ct-nm{max-width:96px;font-size:13.5px;padding:0 5px}.ct-flat .ct-sub{gap:5px;padding:0 4px;font-size:13px}
+.ct-flat .ct-in{position:static;flex:1;min-height:0;justify-content:flex-start;overflow-y:auto}.ct-flat .ct-mid,.ct-flat .ct-well{flex:none;overflow:visible}.ct-flat .ct-well,.ct-flat .ct-dl{padding:8px 6px}
+.ct-flat .ct-foot{margin:4px 0 0;padding:5px 8px;gap:8px;flex-wrap:wrap}.ct-flat .ct-strip{position:static;transform:none;margin:0 0 6px}.ct-flat .ct-strip button{width:100%;flex-wrap:wrap}
+@media (max-width:640px){.ct-flat .ct-sc:not(.ct-dc){width:min(330px,100%)}.ct-flat .ct-well.mini .ct-sc,.ct-flat .ct-dc{width:calc(50% - 8px)}}
+@media (prefers-reduced-motion:reduce){.ct-sc,.ct-w.new,.ct-n.new,.ct-st.new,.ct-seat.now .ct-sh{animation:none}}
+
+/* ==== Dec 31 2026 (designer): the map screen. The left column (--lcol, 15b_mapfirst.js mfColFit) holds the turn box, the click card and the
+   tools; the whole map is drawn beside it (--lres), so nothing lies over it ==== */
+.rl.mf #rlMap:not(.zm)>svg.rmap:not(.rmap-open){width:calc(100% - var(--lres,0px));margin-left:auto}
+.mf-ribbon{width:var(--lcol,400px);max-width:none;box-sizing:border-box;container-type:inline-size;gap:0;padding:5px 8px 6px 21px}
+.mf-ribbon .tstrip{gap:1px 9px;font-size:13px;padding:0}
+.mf-ribbon .tstrip button{min-height:22px;padding:0 6px}
+.mf-ribbon .ts-ho{margin-left:auto;order:3}.mf-ribbon .ts-ph{order:2;flex:1 1 55%}.mf-ribbon .ts-pen{order:1;margin-left:auto}
+.mf-ribbon .ts-ph b{font-size:17px}.ts-now{color:var(--envoy);font-weight:600}.ts-now:not(:empty)::before{content:"· "}
+.ts-more,.ts-pen{border-color:transparent!important;background:none!important;color:var(--dim)}.ts-more:hover,.ts-pen:hover{color:var(--ink)}.ts-pen.on{color:var(--order);border-color:var(--order)!important}
+body.mf-on[data-view="table"].mv-ph :is(.ts-nx:not(.fix),.ts-end){display:none}
+.mf-ribbon .hud{margin-top:4px;padding-top:4px}
+.mf-ribbon .hrow,.mf-ribbon .hrow.hmoney{display:flex;flex-wrap:wrap;gap:3px 4px;overflow:visible}
+.mf-ribbon .hrow.hmoney{margin-top:4px;padding-top:4px}
+body.mf-on[data-view="table"] .mf-ribbon .hud .hc{flex:1 0 auto;padding:0 5px 1px;column-gap:4px}
+.mf-ribbon .hc .hi svg,.mf-ribbon .hc .hi svg.px{width:20px;height:20px}
+.mf-ribbon .hc .hv{white-space:nowrap;font:700 15px/1.15 var(--serif);font-variant-numeric:lining-nums tabular-nums}.mf-ribbon .hc .hv small,.mf-ribbon .hc .hv .note{font:600 12.5px/1 var(--serif);font-variant-numeric:lining-nums}
+.mf-ribbon .hdom .hi svg{width:18px!important;height:18px!important}.mf-ribbon .hc .hdom{gap:6px}.mf-ribbon .hc .hdom span{font:700 15px/1.15 var(--serif);font-variant-numeric:lining-nums}.mf-ribbon .hc .hdom sup{font:600 10px var(--serif)}
+.mf-ribbon .hc[data-pop="armies"]{order:1}.mf-ribbon .hc[data-pop="edicts"]{order:2}.mf-ribbon .hc[data-pop="dom"]{order:3}.mf-ribbon .hc[data-pop="setts"]{order:4}
+@container (max-width:400px){.mf-ribbon .hud .hc[data-pop="setts"] small,.mf-ribbon .hud .hdom sup{display:none}.mf-ribbon .hrow,.mf-ribbon .hrow.hmoney{gap:3px 2px!important}.mf-ribbon .hud .hc{padding:0 2px 1px 4px!important;column-gap:3px!important}.mf-ribbon .hc .hi svg,.mf-ribbon .hc .hi svg.px{width:17px;height:17px}.mf-ribbon .hud .hc .hl{letter-spacing:.02em}
+  .mf-ribbon .hc .hdom{gap:4px}.mf-ribbon .hc .hv{font-size:14px}.mf-ribbon .hc .hv small,.mf-ribbon .hc .hv .note{font-size:12px;margin-left:1px}}
+.mf-ribbon .hc small i{display:none}.mf-ribbon .hbr{display:none}
+@container (max-width:470px){.mf-ribbon .ts-yr,.mf-ribbon .ts-age{display:none}}
+/* the click card: from under the turn box to the tools */
+body.mf-on[data-view="table"] .rl.mf .rl-felt .mapbar{left:10px;top:calc(var(--ribh,70px) + 14px);max-width:var(--lcol,400px)}
+body.mf-on[data-view="table"] .rl.mf .rl-felt .insp{left:10px;width:min(430px,var(--lcol,330px));box-sizing:border-box;top:calc(var(--ribh,70px) + 54px);max-height:calc(100% - var(--ribh,70px) - var(--footh,80px) - 82px)}
+/* the tools under it: zoom and what the map shows, then the panels */
+.mf-foot{display:none}
+body.mf-on[data-view="table"] .mf-foot{position:fixed;left:10px;bottom:20px;width:var(--lcol,400px);z-index:31;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.mf-foot>*>*{pointer-events:auto}
+.mf-tools,.mf-dock{display:flex;flex-wrap:wrap;gap:4px}.mf-dock>.mfchip,.mf-dock>.mf-view>summary{min-height:30px;padding:0 9px;font-size:13px}
+body.mf-compact .mf-dock>.mfchip,body.mf-compact .mf-dock>.mf-view>summary{padding:0 6px;font-size:12.5px}body.mf-compact .mf-dock .up,body.mf-compact .mf-lens .mf-lab{display:none}
+body.mf-on[data-view="table"] .mf-zoom{display:flex;gap:0}body.mf-on[data-view="table"] .mf-lens{display:flex;flex-wrap:wrap;gap:0 4px;align-items:center;flex:1}
+.mf-zoom button,.mf-lens button{height:28px;min-height:0;min-width:28px;padding:0 7px;font-size:12.5px;background:color-mix(in srgb,var(--topbar) 88%,transparent);border:1px solid var(--line2)}
+.mf-zoom button:not([data-z="fit"]){font-size:16px;font-weight:700}
+.mf-lens .mf-lab{font-size:12.5px;color:var(--dim);margin-left:4px}.mf-lens .mf-lleg{order:-1;margin-bottom:4px}
+body.mf-on[data-view="table"] #mfPlayers{left:10px;bottom:calc(var(--footh,80px) + 30px);width:min(430px,var(--lcol,400px))}
+body.mf-on[data-view="table"] #mfPlayers.full{width:min(1100px,calc(100vw - 20px))}
+body.mf-compact.mf-on[data-view="table"] #mfPlayers:not(.full){left:auto;right:calc(var(--mvw,0px) + 10px);bottom:10px;width:340px}
+body.mf-on[data-view="table"] #draftNote{left:10px;bottom:1px;transform:none;background:none;padding:0;color:var(--dim);max-width:var(--lcol,400px)}
+
+/* ==== Dec 31 2026 (designer): a Battle opens over the map, like the Court: the battlefield first, the two Forces at its sides, no realm numbers ==== */
+body.bat-on #viewBattle{position:fixed;inset:var(--tbh,0px) 0 0;z-index:44;padding:8px 10px 10px;align-items:stretch;justify-content:center;background:radial-gradient(ellipse at 50% 45%,#0b1018a8,#05080ee8)}
+body.bat-on #viewBattle>.bm-card{width:100%;max-width:1500px;box-sizing:border-box;display:flex;flex-direction:column;min-height:0;overflow:auto;padding:8px 12px 10px;background:var(--panel);border:2px solid var(--line2);border-radius:8px;box-shadow:0 18px 50px #000c}
+body.bat-on #bPre{flex:none}body.bat-on #phPill{display:none!important}body.bat-on #courtT{display:none!important}   /* the Court waits behind the Battle */
+.bm-h h2{font-size:22px;margin:0 6px 0 0}
+#viewBattle .bfield-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+#viewBattle .bfield-col>*{flex:none}#viewBattle .bcmd,#viewBattle .bflow,#viewBattle .btacs{margin-bottom:0}#bCmd{display:flex;flex-direction:column;gap:8px}
+#viewBattle .bf-head{display:none}
+#viewBattle .bf-stage{overflow:hidden;background:#7c7748}#viewBattle .bf-stage>svg.bf{display:block;width:100%;height:clamp(200px,34vh,430px);overflow:visible}
+#viewBattle .bgrid{gap:10px;grid-template-columns:minmax(270px,330px) minmax(0,1fr) minmax(270px,330px)}
+#viewBattle .gl{padding:6px 10px;margin-bottom:8px}#viewBattle .gl-bar{margin:3px 0 2px}#viewBattle .gl-side{padding:2px 8px}#viewBattle .gl-nm{font-size:16px}
+#viewBattle .gl-cnt,#viewBattle .gl-stats{font-size:13px}#viewBattle .gl-cnt{display:inline-flex}#viewBattle .gl-stats{display:inline-flex;margin:0 0 0 14px}
+.btacs.one{grid-template-columns:1fr}.btacs.one .btac-side[data-side="B"]{text-align:left}.btacs.one .btac-side[data-side="B"]>div{justify-content:flex-start}
+.btacs.one .btac-h{font-size:15px;gap:8px;min-height:34px}.btacs.one .btlock{margin-left:auto;min-width:150px;font-weight:700;border-color:var(--income);color:var(--income)}
+.btacs.one .btlock:disabled{border-color:var(--line2);color:var(--dim)}
+.btac-who.on{border-color:var(--ink);font-weight:700}
+.btacs.one .tcards{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}.btacs.one .tcard b{font-size:14px}.btacs.one .tc-l{font-size:12.5px}
+.btacs.one .tcards>label{grid-column:1/-1}.btmode.on{border-color:var(--ink);font-weight:700}
+@media(min-width:1181px){
+  body.bat-on #viewBattle>.bm-card{overflow:hidden}
+  body.bat-on #viewBattle .bsides{flex:1;min-height:0;align-items:stretch;grid-template-rows:minmax(0,1fr)}
+  body.bat-on #viewBattle .bsides>*{overflow:auto;min-height:0;scrollbar-width:thin}body.bat-on #viewBattle .bside{padding:0;border:0;background:none;box-shadow:none}
+  body.bat-on #viewBattle .bqlist{max-height:84px;overflow:auto}}
+@media(min-width:1700px){body.bat-on.mf-on #viewBattle{right:var(--mvw,0px)}}
+@media(max-width:1180px){body.bat-on #viewBattle{padding:0}body.bat-on #viewBattle>.bm-card{border:0;border-radius:0}#viewBattle .bfield-col{order:-1;grid-column:1/-1}}
+@media(max-width:700px){body.bat-on #viewBattle{bottom:calc(52px + env(safe-area-inset-bottom))}#viewBattle .bgrid{grid-template-columns:minmax(0,1fr)}#viewBattle .bf-stage>svg.bf{height:min(62vw,300px)}.btacs.one .tcards{grid-template-columns:1fr 1fr}
+  #viewBattle .gl-stats{margin-left:0}}
+/* the strip on two lines, the end of the last Skirmish on one */
+.bm-eos{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:5px 12px!important;margin-bottom:8px}.bm-eos>.note{margin-top:0!important}
+@media(min-width:1181px){
+  body.bat-on .gl-mid{display:grid;grid-template-columns:auto auto;gap:2px 8px;align-content:center;justify-content:center;align-items:baseline;min-width:0;padding:0 6px}
+  body.bat-on .gl-mid .gl-sk{grid-column:1}body.bat-on .gl-mid .gl-vs{grid-column:2;font-size:14px}
+  body.bat-on .gl-first{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px 6px;align-items:baseline}
+  body.bat-on .gl-top{grid-template-columns:minmax(0,1fr) minmax(200px,auto) minmax(0,1fr)}
+  body.bat-on #viewBattle .gl-ex{margin-top:5px;padding-top:4px}body.bat-on #viewBattle .gl-prev{margin-top:3px}}
+@media(min-width:1181px) and (max-width:1500px){
+  #viewBattle .bgrid{grid-template-columns:minmax(0,258px) minmax(0,1fr) minmax(0,258px)}#viewBattle .ds-st{flex-basis:34px;min-width:0}#viewBattle .bf-stage>svg.bf{height:clamp(180px,30vh,300px)}
+  .btacs.one .tcards{grid-template-columns:repeat(4,minmax(0,1fr))}.btacs.one .tcard{padding:4px 7px;line-height:1.25}.btacs.one .tcards,.btacs.one .tcards+*{margin-top:4px}
+  #viewBattle .bcmd{padding:6px 10px}}
+
+/* ==== Dec 31 2026 (designer): the phone. The numbers in three rows, the phase button in the bar at the bottom instead of over the choices, a Map tab ==== */
+.ph-z{display:none}
+@media(max-width:700px){
+  .topbar .players{order:0;width:auto;flex:1 1 0;min-width:0}
+  .tstrip .ts-yr,.tstrip .ts-age,.tstrip .ts-nx,.tstrip .ts-end{display:none}
+  .tstrip{gap:2px 12px}
+  .hud .hrow{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px 2px}.hud .hbr{display:none}
+  .hud .hc{padding:1px 2px 1px 5px;min-width:0}.hud .hc .hl{font-size:9px;letter-spacing:-.02em;text-transform:none;overflow:visible}.hud .hc[data-pop="setts"] .hl{font-size:8.5px;letter-spacing:-.045em}
+  .hud .hc .hv{font:600 14px var(--serif);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}.hud .hc .hv small{font:500 11.5px var(--serif);margin:0 0 0 3px}.hud .hc .hv .note{display:none}
+  .hud .hc[data-pop="gold"]{grid-column:span 2}.hud .hc[data-pop="setts"] small{display:none}
+  .hud .hc[data-pop="po"]{grid-column:1/5;grid-row:2}.hud .hc[data-pop="dom"]{grid-column:5/8;grid-row:2}
+  .hud .hc .hdom{display:flex;gap:7px}.hud .hc .hdom span{font:600 14px var(--serif)}.hud .hc .hdom .hi{display:inline-flex}.hud .hc .hdom .hi svg{width:15px;height:15px}.hud .hc .hdom em,.hud .hc .hdom sup{display:none}
+  .hud .hmoney .hv small{display:none}
+  .phpill{left:0;right:0;transform:none;bottom:calc(53px + env(safe-area-inset-bottom));max-width:none;border-radius:0;border:0;border-top:1px solid var(--line2);background:var(--topbar);box-shadow:none;padding:4px 12px}
+  .phpill .note{flex:1}.phpill button{white-space:nowrap;min-height:32px;padding:0 14px;border-radius:var(--radius-sm);border-color:var(--order)}
+  .rl-felt .insp{position:fixed;left:8px;right:8px;top:auto;bottom:calc(100px + env(safe-area-inset-bottom));width:auto;max-height:46vh;z-index:40}
+  .mapbar .mseg button{white-space:nowrap}
+  body.ph-map{overflow:hidden}
+  body.ph-map :is(#hud .hmoney,#hud [data-pop="po"],#hud [data-pop="dom"],#setupPanel,#courtT,.rl-side,#rlMove,#rlTable,#viewRealm,#rlSeason){display:none!important}
+  body.ph-map .rl-felt{position:fixed;z-index:30;left:0;right:0;top:var(--tbo,0px);bottom:calc(94px + env(safe-area-inset-bottom));height:auto;margin:0;padding:0;border:0;border-radius:0;gap:0;background:var(--bg)}
+  body.ph-map .rl-felt #rlMap{flex:1;min-height:0;height:auto;overflow:auto;border-radius:0}
+  body.ph-map #rlMap>svg.rmap{width:calc(100%*var(--phz,1));height:calc(100%*var(--phz,1));max-width:none;max-height:none;flex:none;margin:auto}
+  body.ph-map .rl-felt #rlMap{align-items:flex-start;justify-content:flex-start}
+  body.ph-map .rl-felt .mapbar{position:absolute;left:8px;top:8px;max-width:calc(100% - 110px)}
+  body.ph-map .ph-z{display:flex;gap:4px;position:absolute;right:8px;top:8px;z-index:3}body.ph-map .ph-z button{width:40px;height:40px;font-size:20px;padding:0;background:var(--panel)}
+}
+
+/* ==== Dec 31 2026 (designer): the Court look (THEMES.court, the default). Wood panels with a gold line; what you open to read is parchment ==== */
+:root[data-look="court"]{--gold:#d9b45a;--woodp:linear-gradient(#33210f,#26170b)}
+:root[data-look="court"] body *{font-variant-numeric:lining-nums tabular-nums}
+:root[data-look="court"] body{background:repeating-linear-gradient(90deg,#0000 0 158px,#0d0704 158px 160px,#ffd99a08 160px 161px),linear-gradient(#22150b,#170e07) fixed}
+:root[data-look="court"] .topbar{background:linear-gradient(#2a1a0d,#1a1008);border-bottom:1px solid var(--line2)}
+:where(:root[data-look="court"]) :is(button,select){background:linear-gradient(#452f18,#332110);border-color:#7a5c30;box-shadow:inset 0 1px 0 #ffe9b814}
+:root[data-look="court"] :is(.mf-view>summary,.mfchip){background:linear-gradient(#452f18,#332110);border-color:#7a5c30}
+:where(:root[data-look="court"]) :is(button,select):hover:not(:disabled){border-color:var(--gold)}
+:where(:root[data-look="court"]) :is(input,textarea){background:#1b1109;border-color:#6b4f29}
+:root[data-look="court"] :is(button,.vtab,.tab).on{background:linear-gradient(#6b4a22,#523817);border-color:var(--gold);color:#fff3d6}
+:root[data-look="court"] button:disabled{box-shadow:none}
+:root[data-look="court"] :is(.tot,details.section,.modalcard,.appmenu){border:1px solid #6b4f29;background:var(--woodp);box-shadow:none}
+:root[data-look="court"] :is(.mfp,.mf-ribbon,.appmenu,.inbox){background:var(--woodp);border:1px solid var(--line2);border-radius:7px;box-shadow:0 8px 24px #000a,inset 0 1px 0 #ffe9b81f}
+:root[data-look="court"] .mfh{background:linear-gradient(#3f2812,#28180b);border-bottom:1px solid var(--line2);border-radius:6px 6px 0 0}
+:root[data-look="court"] .mfh b{color:var(--gold)}
+:root[data-look="court"] .mfp.hot{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 8px 28px #000a}:root[data-look="court"] .mfp.hot .mfh :is(b,.mfs){color:var(--gold)}
+/* the button that moves the game on: the Court's red seal */
+:root[data-look="court"] :is(.btlock,.pf-perform,.phpill button,#rlMove [data-do="phase"],#rlMove [data-do="endturn"],.bm-go,.bEndSk2):not(:disabled){background:linear-gradient(#b3372a,#7d1c10);border:1px solid #f0cf62;color:#fff6e0;font-weight:700}
+/* parchment: the click card, what a hover or a number opens, a Force's sheet and the Tactics in a Battle */
+:root[data-look="court"] :is(.insp,.maphover,.rl-hover,.hudpop,.holdpop,#gkTip,.gkpop,#viewBattle .bside,#viewBattle .tcard,#viewBattle .tcp){--ink:#2b1c0b;--dim:#5b4727;--dim2:#6b5530;--panel:#f3e7c8;--panel2:#e9dab4;--chip:#e9dab4;--barbg:#d3bd88;--sel:#dcc48c;--line:#c6ae7b;--line2:#97793f;
+  --income:#23602a;--craft:#0c5d68;--influence:#5a2a80;--order:#7a4d00;--upkeep:#a02a1b;--season:#6d4422;--build:#33409a;--battle:#44525e;--envoy:#8c1f3f;--other:#61553f;--gold:#97793f;
+  color-scheme:light;color:var(--ink);background:radial-gradient(ellipse at 30% 10%,#fbf1d5,#f0e2bd 65%,#e4d2a2);border-color:#97793f}
+:root[data-look="court"] :is(.insp,.hudpop,.holdpop,#viewBattle .bside) :is(button,select){background:linear-gradient(#fdf4da,#e6d5ab);border-color:#a98b50;color:#2b1c0b;box-shadow:none}
+:root[data-look="court"] :is(.insp,.hudpop,.holdpop) button.on{background:#d6bd80}
+:root[data-look="court"] :is(.insp,.hudpop,.holdpop) .tot{background:#fbf2d8;border-color:#c6ae7b}
+:root[data-look="court"] .tb-b.h{color:#2b1c0b}
+:root[data-look="court"] :is(.insp,.hudpop,.holdpop) :is(input,textarea){background:#fffaf0;border-color:#a98b50;color:#2b1c0b}
+:root[data-look="court"] :is(.insp,.maphover,.hudpop,.holdpop){box-shadow:0 8px 24px #000b,inset 0 0 0 1px #fff8}
+:root[data-look="court"] #viewBattle .bside{border:1px solid #97793f!important;border-radius:6px;box-shadow:inset 0 0 0 1px #fff8}
+:root[data-look="court"] #viewBattle .tcard.on{border-color:#23602a;box-shadow:0 0 0 2px #23602a inset}
+:root[data-look="court"] body.bat-on #viewBattle>.bm-card{background:var(--woodp)}
+:root[data-look="court"] .bm-h h2{color:var(--gold)}
+#viewBattle .bside>.ds{margin:0;border-radius:inherit}
+.dptab .rel-c{display:inline-block;margin:1px}.dptab td{vertical-align:middle}
+:where(:root[data-look="court"]) a{color:var(--order)}
+/* the narrow turn box: Forces, Settlements and Renown share a row */
+@container (max-width:400px){.mf-ribbon .hc[data-pop="dom"]{order:1}.mf-ribbon .hc[data-pop="edicts"]{order:2}.mf-ribbon .hc[data-pop="armies"]{order:3}.mf-ribbon .hc[data-pop="setts"]{order:4}}
+.dptab tbody th{white-space:nowrap}.dptab thead th{text-align:center;overflow-wrap:anywhere;line-height:1.15;min-width:74px}.dptab th,.dptab td{padding:5px 7px}.dptab td.dpcell{text-align:center}.dptab td,.dptab .note{font-family:var(--serif)}
+/* the Empire screen's Edit button: what corrects things by hand is out of the way until it's on */
+body.emp-ro :is(.emp-m,.goldbtns,#poMinus,#poPlus,#addArmy),body.emp-ro #boardcol .rm,body.emp-ro #lsTreas .treas :is(.k,#treasury),body.emp-ro #lsTreas label:has(#autoNet),body.emp-ro #boardcol :is(.endr,.tmr) button{display:none!important}
+body.emp-ro .emp-v{pointer-events:none}body.emp-ro input.emp-v{border-color:transparent;background:none;box-shadow:none;text-align:right;padding-right:2px}
+.pcard .emp-ed{margin-left:auto;min-width:64px}.pcard .emp-ed.on{border-color:var(--order);font-weight:700}

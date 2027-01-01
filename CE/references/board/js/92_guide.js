@@ -54,13 +54,13 @@ function guideNews(me){const sea=curSeason(),E=seasonEcon()||{},x=seasonNet(me.b
   if(sea===E.bill_season)return sea+": "+gN(x.tax)+" tax, less "+gN(x.upkeep)+" "+UPKEEP()+(x.supply?" and "+gN(x.supply)+" "+SUPPLY():"")+". ";
   const g=guidePaid(me);return tTurn()>1&&g>0?sea+" paid "+gN(g)+" gold. ":"";}
 function guidePhaseTo(ph){const nx=tNext(ph);return {id:"go"+tTurn()+ph,line:"Go to the "+T_PHL[nx]+".",
-  at:['#phPill [data-do="phase"]','#turnStrip [data-ts="ph"]','.rl-hostbar [data-do="phase"]']};}
+  at:['#phPill [data-do="phase"]','#rlMove [data-do="phase"]','#turnStrip [data-ts="ph"]','.rl-hostbar [data-do="phase"]']};}
 function guideNow(){if(!guideOn())return null;const G=RC.GUIDED_GAME,me=guideMe(),id=String(me.id),t=tTurn(),ph=tPhase(),B=(G.builds||{})[t]||{};
   if(t>+G.last_turn)return {id:"end",line:"The guided turns are done. The game goes on from here.",end:true,at:[]};
   const lost=ph!=="rest"&&mapUnplaced(me)[0];   // a Settlement with no hex yet
   const place=lost&&(()=>{const on=PLACE_PIN&&String(PLACE_PIN.id)===String(lost.id)&&String(PLACE_PIN.pid)===id;
     return {id:"place"+t+(on?"b":""),line:on?"Click a lit hex to place it.":"Place your "+lost.tier+" on the map.",
-      at:on?guideSites(me).map(k=>'#rlMap [data-cell="'+k+'"]').concat('.rl-maptog'):['[data-mpin="'+gq(lost.id)+'"]','.rl-maptog'],area:on};})();
+      at:on?guideSites(me).map(k=>'#rlMap [data-cell="'+k+'"]').concat('#tabbar [data-v="map"]'):['[data-mpin="'+gq(lost.id)+'"]','#tabbar [data-v="map"]'],area:on};})();
   if(ph==="empire"){const rows=standingPhaseActions(me),st=rows.find(z=>z.action&&!z.tag),era=rows.find(z=>z.tag==="Era");
     if(st){const go=st.action==="Move"?"standingMove":"standingPerform",f=guideForm(st.env,go,st.action,B.standing),cut=st.fin==="Endorsed"?+(/-(\d+)/.exec(((DATA.actions||{})[st.action]||{}).endorsed||"")||[])[1]||0:0;
       let line=st.source+": perform "+(st.fin==="Endorsed"?"an Endorsed ":"a Passed ")+st.action+".";
@@ -78,7 +78,7 @@ function guideNow(){if(!guideOn())return null;const G=RC.GUIDED_GAME,me=guideMe(
   if(ph==="rest"){const dp=+me.board.dp||0,dom=G.domain,v=+(me.board.domains||{})[dom]||0,up=domBand(v+1);
     if(dp>0&&t<4&&v<SOV)return {id:"dp"+t,line:up!==domBand(v)?"Raise "+dom+" to "+(v+1)+": you become "+up+".":"Raise "+dom+" by 1.",at:['.dpsp[data-pi="0"][data-dom="'+dom+'"]']};
     if(dp>0)return {id:"dp"+t,line:"Raise a Domain by 1.",at:['#rlDock .dpask']};
-    return {id:"turn"+t,line:"End the turn.",at:['#phPill [data-do="endturn"]','#turnStrip [data-ts="end"]','.rl-hostbar [data-do="endturn"]']};}
+    return {id:"turn"+t,line:"End the turn.",at:['#phPill [data-do="endturn"]','#rlMove [data-do="endturn"]','#turnStrip [data-ts="end"]','.rl-hostbar [data-do="endturn"]']};}
   if(dsOn()){if(dsDone(me))return guidePhaseTo(ph);
     const L=DS().offers.filter(o=>o.to===id&&o.status==="open"&&pById(o.from)&&!dsDone(pById(o.from))&&!dsPartner(me,pById(o.from))),tr=L.find(o=>o.type==="Trade Agreement"),o=tr||L[0];
     if(o)return {id:"ds"+(tr?"t":"o"),line:tr?"Accept a "+o.type+". It pays gold in "+((seasonEcon()||{}).trade_season||"Spring")+".":"Accept or decline "+pname(o.from)+"'s offer.",at:['[data-do="dsAcc"][data-o="'+gq(o.id)+'"]'],row:!tr};
@@ -95,9 +95,9 @@ function guideNow(){if(!guideOn())return null;const G=RC.GUIDED_GAME,me=guideMe(
   if(ph==="envoy"){const who=S0.cur&&S0.cur.who,E=S0.curEnvoy;
     if(S0.waiting==="declare"&&S0.declPending.some(p=>sameP(p,me))){if(!sameP(S0.declPending[0],me))return {id:"wait",line:"Waiting for the other players.",at:[]};
       const nn=(tCur(me).decl||{}).n||{},tot=Object.keys(nn).reduce((a,k)=>a+(+nn[k]||0),0),w='[data-who="'+gq(id)+'"]';
-      return tot<personalEnvoys(me)?{id:"decl",line:"Issue an "+G.domain+" Envoy. Its Authority is "+voteCap(me,G.domain,false)+".",at:['[data-do="decl"][data-dom="'+G.domain+'"][data-dv="1"]'+w]}
+      return tot<personalEnvoys(me)?{id:"decl",line:"Issue an "+G.domain+" Envoy. Its Authority is "+innateInf(me,G.domain,false)+".",at:['[data-do="decl"][data-dom="'+G.domain+'"][data-dv="1"]'+w]}
         :{id:"declock",line:"Submit it.",at:['[data-do="declock"]'+w]};}
-    if(E&&who&&sameP(who,me))return {id:"v"+E.id,line:"Vote on "+E.owner.name+"'s "+E.dom+" Envoy: Support, Oppose or Abstain.",at:['[data-do="vote"]'],row:true};   // any of the three
+    if(E&&who&&sameP(who,me))return {id:"v"+E.id,line:"Vote on "+E.owner.name+"'s "+E.dom+" Envoy: Support, Oppose or Abstain.",at:['.ct-foot [data-do="ctCast"]','[data-do="vote"]','#rlDock [data-do="ctShow"]'],row:true};   // any of the three
     if(!S0.done)return {id:"wait",line:"Waiting for the other players.",at:[]};}
   return guidePhaseTo(ph);}
 // the hexes a Settlement can go on now, as the map lights them
@@ -108,9 +108,11 @@ function guideSites(me){const g=mapState().grid;if(!g)return [];const hx=decodeG
 let GSTEP=null,GKEY="",GMARK=null,GHOLD=false;   // GHOLD: the person moved the page since this step began, so it stays where they put it
 const gSeen=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;};
 function guideTarget(g){const all=s=>[...document.querySelectorAll(s)];
+  if(document.body.classList.contains("bat-on"))return g.at.length?all('#viewTabs [data-v="table"],#tabbar [data-v="table"]').find(gSeen)||null:null;   // a Battle is open over the Realm
   for(const s of g.at){const e=all(s).find(gSeen);if(e)return g.row&&e.closest(".tb-row")||e;}
   if(!g.at.length)return null;
   if(document.body.dataset.view!=="table")return all('#viewTabs [data-v="table"],#tabbar [data-v="table"]').find(gSeen)||null;   // away from the Realm view: its tab
+  if(document.body.classList.contains("ph-map")){const t=all('#tabbar [data-v="table"]').find(gSeen);if(t)return t;}   // phone, on the Map tab: what to click is on the Realm tab
   for(const s of g.at){const p=all(s).map(e=>e.closest(".mfp.min")).find(Boolean);if(p)return all('#mfDock [data-p="'+p.id+'"]').find(gSeen)||null;}   // in a minimised panel: its button
   return null;}
 function guideBox(){let el=document.getElementById("guideBox");if(!el){el=document.createElement("div");el.id="guideBox";el.className="guidebox";el.setAttribute("role","status");document.body.appendChild(el);}return el;}

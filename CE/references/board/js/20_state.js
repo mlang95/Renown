@@ -26,7 +26,7 @@ function reseedIfPristine(b){if(!b)return false;const tiers=(b.settlements||[]).
 function newBoard(){return {startSig:startSig(),placed:[],settlements:startSettlements(),infra:{},wonders:{},armies:[],
   treasury:(DATA.startTreasury||0),turn:0,autoNet:true,expanded:[],po:0,domains:Object.assign({},startDoms()),edicts:{},edictLog:{},edictTimers:{}};}
 function newPlayer(i){const p={id:i,name:"Player "+i,color:PLAYER_COLORS[(i-1)%PLAYER_COLORS.length],board:newBoard()};p.board.domains=startDomsFor(p);return p;}
-let D={players:[],active:0,view:"table",renown:1,theme:"pixel",themeV:1,
+let D={players:[],active:0,view:"table",renown:1,theme:"court",themeV:2,
        map:{seed:"",cols:16,rows:12,markers:[]}};
 D.players=[newPlayer(1)];
 let S=null;                              // alias to active player's board
@@ -48,8 +48,8 @@ const RENAMED_INFRA={"Hitching Post":"Town Square","Garrison":"Barracks"};
 function normalizeD(){
   try{(D.players||[]).forEach(p=>reseedIfPristine(p.board));}catch(e){}
   delete D.startDomains;                                   // "Starting universe" retired: new players start Untested (STANDING_THRESHOLDS)
-  if(D.themeV!==1){D.theme="pixel";D.themeV=1;}   // Pixel is the default look: one-time switch for devices saved on the old default
-  D.theme=D.theme||"pixel"; D.shape=D.shape||"sharp"; D.pursuitView=D.pursuitView||"cards";
+  if(D.themeV!==2){if(!D.theme||D.theme==="pixel"||D.themeV!==1){D.theme="court";if(!D.shape||D.shape==="sharp")D.shape="soft";}D.themeV=2;}   // Court is the default look (Dec 31 2026): one-time switch for devices on the old default, Pixel
+  D.theme=D.theme||"court"; D.shape=D.shape||"soft"; D.pursuitView=D.pursuitView||"cards";
   D.players=(D.players&&D.players.length)?D.players:[newPlayer(1)];
   D.players.forEach(p=>{p.board=Object.assign(newBoard(),p.board);
     const dm=p.board.domains||{},nd={};

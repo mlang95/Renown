@@ -328,7 +328,7 @@ function hudMoneyRow(p,h){const b=p.board,I=DATA.icons||{},cls=v=>v>0?"up":v<0?"
   const c=(col,x,lab,val,pop,tip,ico)=>'<div class="hc'+(x?' '+x:'')+(HPOP===pop?' on':'')+'" style="--hcol:var('+col+')" data-pop="'+esc(pop)+'" title="'+esc(tip||"")+'">'+(ico?'<span class="hi">'+ico+'</span>':'')+'<span class="hl">'+lab+'</span><span class="hv">'+val+'</span></div>';
   let out="";
   if(seasonEcon()){const S4=hudSeasons(b),yr=S4.reduce((a,x)=>a+x.net,0);
-    out+=S4.map(x=>c("--season","hsea"+(x.cur?" cur":"")+(x.next?" nx":""),x.s,'<b class="'+cls(x.net)+'">'+K(x.net)+'</b>'+(x.bill?' <small class="dn">bill '+K(x.bill)+'</small>':''),
+    out+=S4.map(x=>c("--season","hsea"+(x.cur?" cur":"")+(x.next?" nx":""),x.s,'<b class="'+cls(x.net)+'">'+K(x.net)+'</b>'+(x.bill?' <small class="dn"><i>bill </i>'+K(x.bill)+'</small>':''),
         "sea:"+x.s,goldBreakTxt(x.g)+(x.cur?"\n(this Season)":x.next?"\n(next Season)":""),I[x.s.toLowerCase()])).join("")+
       c("--order","","Year",'<b class="'+cls(yr)+'">'+K(yr)+'</b>',"year","The four Seasons' gold together: "+hudSign(yr),I.gold);}
   let ex={i:0,o:0};try{extortFlows(p).forEach(r=>{if(r.dir==="in")ex.i+=+r.t||0;else ex.o+=+r.t||0;});}catch(e){}
@@ -337,10 +337,10 @@ function hudMoneyRow(p,h){const b=p.board,I=DATA.icons||{},cls=v=>v>0?"up":v<0?"
   return '<div class="hrow hmoney">'+out+'</div>';}
 // Turn · (Year) · Age — Age, starting Year and (Age of Renown) each player's Rising are picked during setup
 function ageStripHTML(){const a=ageRec(),y=curYear(),edit=firstHostOpen()&&canHost(),me=meP();
-  let h='<span class="ts-i"><span class="note">Turn</span> <b>'+tTurn()+'</b>'+(y!=null?' <span class="note">(Year '+y+')</span>':'');
+  let h='<span class="ts-i"><span class="note">Turn</span> <b>'+tTurn()+'</b>'+(y!=null?' <span class="note ts-yr">(Year '+y+')</span>':'');
   if(edit){h+=' <select data-ts-age title="Age"><option value="">— Age —</option>'+AGE_L.map(x=>'<option'+(x.name===D.age?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>';
     if(a)h+=' <input type="number" data-ts-year min="'+a.years[0]+'" max="'+a.years[1]+'" value="'+(D.year0!=null?D.year0:a.years[0])+'" style="width:64px" title="starting Year '+a.years[0]+'–'+a.years[1]+'">';}
-  else if(a)h+=' <b>'+esc(a.name)+'</b>';
+  else if(a)h+=' <b class="ts-age">'+esc(a.name)+'</b>';
   if(a&&!a.rising&&firstHostOpen()&&me&&canAct(me))h+=' <span class="note">Rising</span> <select data-ts-rise><option value="">—</option>'+
     DOMAINS.map(d=>'<option'+(d===me.board.ageRising?' selected':'')+'>'+d+'</option>').join('')+'</select>';
   return h+'</span>';}
@@ -461,10 +461,13 @@ document.addEventListener("click",e=>{const au=e.target.closest("[data-setup-aut
   const b=e.target.closest("[data-setup-begin]");if(!b)return;if(!canHost()){flash("Host only");return;}if(!wildDone()){placeWildOutlaw();save();}
   setupCamps();D.players.forEach(p=>(p.board.settlements||[]).forEach(s=>nameSett(p,s)));D.players.forEach(p=>{if(checkedIn(p))return;const L=checkinFD(p);L.forEach(r=>{if(r.side==="faith")addFaith(r.q.board,r.n);else gainDoubt(r.q.board,r.n);});PT(p).checkin={turn:tTurn(),fx:L.map(checkinTxt)};});
   const sp=seasonStart();save();tSetPhase(sp||"empire");});
+// Dec 31 2026 (designer): the Host's corrections (Season, Year, the phase) wait behind a pencil, and the phase's steps behind its name
+let TS_FIX=false,TS_STEPS=false;
 function renderTurnStrip(){const el=document.getElementById("turnStrip");if(!el)return;
   if(!D.started||setupOn()){const E=seasonEcon();if(E&&E.start_season&&SEAS[E.start_season]&&D.season!==E.start_season)D.season=E.start_season;}   // pre-game shows the start Season
   const ph=tPhase(),hp=hostP(),hc=canHost(),nx=tNext(ph);
   const me=meP(),unseated=me&&!seated().some(p=>sameP(p,me)),pre=!D.started||setupOn(),steps=pre?[]:(DATA.phaseSteps||{})[ph]||[];   // before Turn 1: no phase strip or End turn
+  const fix=TS_FIX&&(ADMIN||hc),cs=pre?-1:phaseStepIdx();
   const cap=s=>s.length>28?s.slice(0,27).replace(/\s+\S*$/,"")+"…":s;
   el.innerHTML=(unseated?newGameOn()?'<button class="ts-seat" data-goto="table">New game ▸</button>':'<button class="ts-seat" data-do="sit" data-i="'+(()=>{const m=seatMap();let i=0;while(m[i])i++;return i;})()+'">Take a seat ▸</button>':'')+
     (()=>{let on=false;try{on=!!SYNC.ready;}catch(e){}if(!on||D.started)return "";
@@ -474,15 +477,18 @@ function renderTurnStrip(){const el=document.getElementById("turnStrip");if(!el)
       if(ADMIN||canHost())h+='<button class="ts-start" data-ts="start"'+(rc.all||ADMIN?'':' disabled')+' title="'+(rc.all?'begin Setup on this map: players, seats, cultures and '+FAC_TERMS+' carry over; each player then acts only on their own board':'every seated player must claim and ready up')+'">Start game</button>';
       return h;})()+
     ageStripHTML()+
-    '<span class="ts-i"><button data-ts="sea-" title="previous Season">◂</button><b class="ts-sea">'+SEAS_ORDER.map(s=>'<span'+(s===curSeason()?'':' aria-hidden="true"')+'>'+esc(s)+'</span>').join("")+'</b><button data-ts="sea+" title="next Season">▸</button></span>'+
+    '<span class="ts-i ts-se">'+(fix?'<button data-ts="sea-" title="previous Season">◂</button>':'')+'<b class="ts-sea">'+(fix?SEAS_ORDER.map(s=>'<span'+(s===curSeason()?'':' aria-hidden="true"')+'>'+esc(s)+'</span>').join(""):esc(curSeason()))+'</b>'+(fix?'<button data-ts="sea+" title="next Season">▸</button>':'')+'</span>'+
     (RC.YEAR_TRACK   // Dec 16 2026 (designer): the 10-year game reads the Year of play (Year 1 = the starting Year); −/+ still step the Season count
-      ?'<span class="ts-i"><span class="note">Year</span><button data-ts="rn-" title="Season count −1">−</button><b>'+Math.ceil((D.renown||1)/(+RC.SEASONS_PER_YEAR||4))+'</b><span class="note">/'+(+RC.GAME_YEARS||10)+'</span><button data-ts="rn+" title="Season count +1">+</button><b class="ts-era" title="Era">'+esc(currentEra())+'</b></span>'
-      :'<span class="ts-i"><span class="note" title="Season count">Season</span><button data-ts="rn-">−</button><b>'+(D.renown||1)+'</b><button data-ts="rn+">+</button><b class="ts-era" title="Era">'+esc(currentEra())+'</b></span>')+
-    '<span class="ts-i"><span class="note">Host</span> <b>'+(hp?esc(hp.name):'—')+'</b>'+(hp&&!TB().hostSet?' <span class="note">(default)</span>':'')+(unseated?'':firstHostBtn())+'</span>'+
-    (pre?'':'<span class="ts-i ts-ph"><b>'+esc(T_PHL[ph])+'</b>'+(hc?'<button data-ts="ph" title="'+esc(T_PHL[nx])+'">▸</button>':'')+'</span>')+
-    (steps.length?(()=>{const cs=phaseStepIdx();return '<span class="ts-steps">'+steps.map((s,k)=>'<span class="ts-step'+(k===cs?' on':cs>k?' done':'')+'" data-tip="'+esc(s[1])+'"><i>'+(k+1)+'</i>'+esc(cap(s[0]))+'</span>').join('')+'</span>';})():'')+
+      ?'<span class="ts-i"><span class="note">Year</span>'+(fix?'<button data-ts="rn-" title="Season count −1">−</button>':'')+'<b>'+Math.ceil((D.renown||1)/(+RC.SEASONS_PER_YEAR||4))+'</b><span class="note">/'+(+RC.GAME_YEARS||10)+'</span>'+(fix?'<button data-ts="rn+" title="Season count +1">+</button>':'')+'<b class="ts-era" title="Era">'+esc(currentEra())+'</b></span>'
+      :'<span class="ts-i"><span class="note" title="Season count">Season</span>'+(fix?'<button data-ts="rn-">−</button>':'')+'<b>'+(D.renown||1)+'</b>'+(fix?'<button data-ts="rn+">+</button>':'')+'<b class="ts-era" title="Era">'+esc(currentEra())+'</b></span>')+
+    '<span class="ts-i ts-ho"><span class="note">Host</span> <b>'+(hp?esc(hp.name):'—')+'</b>'+(hp&&!TB().hostSet?' <span class="note">(default)</span>':'')+(unseated?'':firstHostBtn())+'</span>'+
+    (pre?'':'<span class="ts-i ts-ph"><b>'+esc(T_PHL[ph])+'</b><span class="ts-now">'+esc(cs>=0&&steps[cs]?steps[cs][0]:"")+'</span>'+(steps.length?'<button class="ts-more" data-ts="steps" data-nav="1" aria-expanded="'+TS_STEPS+'" title="the steps of this phase">'+(TS_STEPS?'▴':'▾')+'</button>':'')+(hc?'<button class="ts-nx'+(fix?' fix':'')+'" data-ts="ph" title="'+esc(T_PHL[nx])+'">▸</button>':'')+'</span>')+
+    ((ADMIN||hc)?'<button class="ts-pen'+(fix?' on':'')+'" data-ts="fix" data-nav="1" aria-pressed="'+fix+'" title="'+(fix?'done correcting':'correct the Season, Year or phase')+'">✎</button>':'')+
+    (steps.length&&TS_STEPS?(()=>{return '<span class="ts-steps">'+steps.map((s,k)=>'<span class="ts-step'+(k===cs?' on':cs>k?' done':'')+'" data-tip="'+esc(s[1])+'"><i>'+(k+1)+'</i>'+esc(cap(s[0]))+'</span>').join('')+'</span>';})():'')+
     ((ADMIN||hc)?'<span class="ts-endg">'+(ADMIN?'<b style="color:var(--order)">♛ DUKE</b>':'')+(hc&&!pre&&ph==="rest"?'<button class="ts-end" data-ts="end">'+endTurnLabel()+'</button>':'')+'</span>':'');}   // End turn: the Rest Phase only (the phase card has it too)
 document.addEventListener("click",e=>{const b=e.target.closest("#turnStrip [data-ts]");if(!b)return;const k=b.dataset.ts;
+  if(k==="fix"){TS_FIX=!TS_FIX;renderTurnStrip();return;}
+  if(k==="steps"){TS_STEPS=!TS_STEPS;renderTurnStrip();return;}
   if(k==="sea-"||k==="sea+"){const ys=RC.AGE_YEAR_SEASON,was=curSeason();stepSeason(k==="sea+"?1:-1);
     if(ys&&k==="sea+"&&curSeason()===ys)D.yearsGone=(+D.yearsGone||0)+1;
     else if(ys&&k==="sea-"&&was===ys)D.yearsGone=Math.max(0,(+D.yearsGone||0)-1);
@@ -516,7 +522,8 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-goto]");if
 // ---- phone section switcher (Board / Catalog / Totals) ----
 document.querySelectorAll("#mnav [data-mc]").forEach(b=>b.onclick=()=>{document.getElementById("appBoard").dataset.mc=b.dataset.mc;
   document.querySelectorAll("#mnav [data-mc]").forEach(x=>x.classList.toggle("on",x===b));window.scrollTo(0,0);});
-function mnavSync(){const tb=document.querySelector(".topbar");if(!tb)return;const v=(getComputedStyle(tb).position==="sticky"?tb.offsetHeight:0)+"px";
+function mnavSync(){const tb=document.querySelector(".topbar");if(!tb)return;document.documentElement.style.setProperty("--tbo",tb.offsetHeight+"px");   // its height whether or not it stays in view (the phone's Map tab)
+  const v=(getComputedStyle(tb).position==="sticky"?tb.offsetHeight:0)+"px";
   if(document.documentElement.style.getPropertyValue("--tbh")!==v)document.documentElement.style.setProperty("--tbh",v);}
 try{new ResizeObserver(()=>mnavSync()).observe(document.querySelector(".topbar"));}catch(e){}
 window.addEventListener("resize",mnavSync);

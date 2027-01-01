@@ -211,6 +211,31 @@ T("court",`let P=fresh(17,"Summer");P.forEach(p=>{Object.assign(p.board.domains,
   chk("a scored Renown isn't a move to make",/Renown earned/.test(dk)&&!/dock now"><div class="dk-h">Renown earned/.test(dk));
   chk("the Host can end the turn from Your move, cards waiting or not",/data-do="endturn"/.test(yourMoveHTML(tSim(),fake([])))&&/data-do="endturn"/.test(yourMoveHTML(tSim(),fake(["a card"]))));
   TB().phase="empire";chk("... and move on from the Empire Phase",/data-do="phase"/.test(yourMoveHTML(tSim(),fake(["a card"]))));`);
+// ---- the round table (15e_round_table.js, Dec 31 2026): the Court Phase over the map, votes on a whole Domain at once ----
+T("round table",`const ns=document.createElementNS;chk("the simulator has no round table",ctOn()===false&&!ctOpen(tSim()));document.createElementNS=()=>({namespaceURI:"svg"});
+ const mk=(dl)=>{const P=fresh(17,"Summer");P.forEach((p,i)=>{Object.assign(p.board.domains,{Industry:4,Prowess:4,Cunning:4,Piety:4});p.board.placed=[];p.board.infra={};p.board.wonders={};PT(p).auto=false;delete PT(p).ai;});P[1].board.domains.Prowess=8;reindex();
+   TB().phase="envoy";TB().phaseTs=Date.now()-1000;TB().timer=0;const t0=TB().phaseTs+1;P.forEach((p,i)=>{const c=tCurW(p);c.decl=dl?{n:dl[i]||{},lock:t0}:{n:{}};c.votes={};c.perform={};c.applied={};c.intrigue={ts:t0};c.tally={ts:t0};c.infl=9;});CT.key="";ctOpen(tSim());CT.quiet=false;return P;};
+ try{let P=mk(null),R=tSim(),h;chk("round table: opens to Issue Edicts",ctStep(R)==="declare"&&ctOpen(R));h=ctDeclare(R);chk("... each Domain and its Authority",T_DOMS.every(d=>h.includes('data-dom="'+d+'" data-dv="1"'))&&h.includes("Authority</span><b>"+innateInf(R.declPending[0],"Prowess",false)));
+  chk("... the column beside it sends you there and doesn't ask twice",/To the table/.test(dockHTML(R))&&!/data-do="decl"/.test(dockHTML(R)));
+  P=mk([{Prowess:1},{Prowess:1},{Cunning:1},{}]);R=tSim();const V=P[1];chk("round table: one Domain in session, the highest value votes first",ctStep(R)==="vote"&&R.session==="Prowess"&&ctView(R,"vote")==="Prowess"&&sameP(R.cur.who,V),R.session+" "+(R.cur&&R.cur.who.name));
+  const id=p=>R.plan.find(E=>sameP(E.owner,p)&&E.dom==="Prowess").id,E0=id(P[0]),at=(p,e,dv)=>DO.ctv({dataset:{who:String(p.id),env:e,dv:String(dv)}}),cast=p=>{CT.castAt=0;DO.ctCast({dataset:{who:String(p.id)}});R=tSim();};
+  at(V,E0,-1);at(V,E0,-1);chk("... setting a vote casts nothing yet",!tCur(V).votes[E0]&&ctDrafts(V)[E0]===-2&&ctRoom(R,V)===7,ctDrafts(V)[E0]+" "+ctRoom(R,V));
+  for(let i=0;i<9;i++)at(V,E0,-1);chk("... up to your Max Influence",-ctDrafts(V)[E0]===voteCap(V,"Prowess",false),ctDrafts(V)[E0]);for(let i=0;i<9&&ctDrafts(V)[E0]<-2;i++)at(V,E0,1);
+  const q=P[2],mine=ctEdicts(R).filter(E=>E.dom==="Prowess");at(q,E0,1);chk("... a player still to come can set theirs ahead",ctDrafts(q)[E0]===1&&!tCur(q).votes[E0]);
+  cast(q);chk("... but not cast out of turn",!tCur(q).votes[E0]);cast(V);chk("... cast on your turn",tCur(V).votes[E0].a==="O"&&tCur(V).votes[E0].x===2&&R.spent[V.id]===2);
+  const eS=ctScroll(R,R.envoys.find(E=>E.id===E0),q,false,null);chk("the next voter sees it on the Edict",new RegExp('title="'+V.name+' Opposes \\\\d').test(eS),strip(eS));
+  const L=ctBallot(R,R.cur.who).length,w=R.cur.who;cast(w);chk("one cast covers every Edict of the Domain",mine.filter(E=>!sameP(E.owner,w)).length===L&&mine.filter(E=>!sameP(E.owner,w)).every(E=>tCur(w).votes[E.id])&&!tCur(w).votes[R.plan.find(E=>E.dom==="Cunning").id],L);
+  DO.ctCast({dataset:{who:String(R.cur.who.id)}});chk("a double click doesn't cast for the next voter",sameP(tSim().cur.who,R.cur.who));
+  for(let i=0;i<6&&R.session==="Prowess";i++)cast(R.cur.who);chk("a finished Domain stays on the table to be read",R.session==="Cunning"&&ctView(R,"vote")==="Prowess",R.session+" "+ctView(R,"vote"));
+  chk("... and nothing can be cast on the next one unseen",!/ctCast/.test(ctFoot(R,"vote","Prowess"))&&/ctDom/.test(ctFoot(R,"vote","Prowess")));DO.ctDom({dataset:{dom:"Cunning"}});R=tSim();chk("... until you turn to it",ctView(R,"vote")==="Cunning"&&/ctCast/.test(ctFoot(R,"vote","Cunning")));
+  const x=R.envoys.find(E=>E.id===E0),V2=x.votes.filter(v=>v.a!=="A");chk("the votes the table shows are the ones counted",x.net===x.innate+x.sup-x.opp&&V2.length===2,x.net+" "+V2.length);
+  for(let i=0;i<6&&R.cur;i++)cast(R.cur.who);chk("round table: stays for the last results",ctStep(R)==="resolve"&&ctOpen(R)&&ctView(R,"resolve")==="Cunning",ctView(R,"resolve"));CT.since.Cunning-=9999;chk("... then clears off the map by itself",!ctOpen(tSim()));chk("... and the actions are in Your move",!/To the table/.test(dockHTML(tSim())));DO.ctShow();chk("... and opens again from the strip",ctOpen(tSim()));
+  P=mk([{Prowess:1},{},{},{}]);R=tSim();const z=R.cur.who,e1=R.plan[0].id;tCurW(P[3]).votes={};at(P[3],e1,-1);DO.ctSeal({dataset:{who:String(P[3].id)}});chk("a sealed vote is cast when its turn comes",tCur(P[3]).votes[e1].a==="O");R=tSim();for(let i=0;i<6&&R.cur;i++){const y=R.cur.who;if(sameP(y,P[3])){chk("... without being asked",false);break;}CT.castAt=0;DO.ctCast({dataset:{who:String(y.id)}});R=tSim();}
+  chk("... and counted",R.envoys[0].done&&R.envoys[0].votes.some(v=>sameP(v.who,P[3])&&v.a==="O"&&v.x===1),JSON.stringify(R.envoys[0].votes.map(v=>[v.who.name,v.a,v.x])));
+  P=mk([{Industry:1},{},{},{}]);R=tSim();const o=R.cur.who;at(o,R.plan[0].id,-1);chk("no Oppose where the rules allow none",!!opposeBlock(o,R.plan[0])&&!ctDrafts(o)[R.plan[0].id]);
+  P=mk([{Prowess:1},{},{},{}]);HOTSEAT=false;D.active=2;R=tSim();const nm=R.cur.who;if(!sameP(nm,P[2])){at(nm,R.plan[0].id,1);cast(nm);chk("on your own device you can't vote for anyone else",!tCur(nm).votes[R.plan[0].id]&&!ctDrafts(nm)[R.plan[0].id]);}
+  D.active=0;HOTSEAT=true;
+ }finally{document.createElementNS=ns;HOTSEAT=true;}`);
 // ---- where you stand with a piece's owner, on the click cards and on the map (Dec 31 2026) ----
 T("your standing",`const P=fresh(17,"Summer"),[me,q]=P,M=mapState(),d=diplo(),keep=[JSON.stringify(d),D.active,M.showSPlates,INSP];const st0=mtool;mtool="Select";D.active=0;S=me.board;
  const set=o=>{d.member={};d.suzerain={};Object.keys(d.pairs).forEach(k=>delete d.pairs[k]);if(o.x)Object.assign(pairOf(me.id,q.id),o.x);if(o.f)o.f();};
@@ -231,6 +256,26 @@ T("start of phase",`const P=fresh(17,"Summer");TB().phase="empire";const no=/No 
   const p=P.find(x=>no.test(empireHoldingHTML(x))&&!ctl(x));if(!p){chk("Inspired with nothing to Build (no seat has it alone here)",true);return;}
   chk("Inspired with no Build Timer to reduce isn't a move to make",!now(p),strip(empireHoldingHTML(p)).slice(0,120));
   p.board.placed.find(x=>x.sid!=null&&!x.fac).bt=3;chk("... with one, it is",now(p)&&ctl(p),strip(empireHoldingHTML(p)).slice(0,120));`);
+// ---- the screens (Dec 31 2026): one side's Tactics at a time, nothing to choose about who fights once it's settled, the Empire's Edit button, the
+// Diplomacy table in words, small text that can be read in every look ----
+T("screens",`const P=fresh(17,"Summer"),[a,b]=P,keep=[API.online,D.battle,D.active];let B;
+ try{API.online=false;D.active=0;D.battle=null;B=battle();Object.assign(B,{id:"scr",sk:1,dice:true,seizeSet:true});B.A=Object.assign(newSide(),{pid:a.id,aid:901});B.B=Object.assign(newSide(),{pid:b.id,aid:902});
+  [a,b].forEach((p,i)=>{PT(p).ai=false;const L=p.board.armies=p.board.armies||[];if(!L.some(x=>x.id===901+i))L.push(Object.assign({},JSON.parse(JSON.stringify(L[0]||{retinue:"Levy",weapon:"Farm Tools",armor:"Cloth",shield:"None",count:12,endurance:3})),{id:901+i,count:12,endurance:3}));});reindex();
+  picksBlank();PICK_X="";TAC_SEL={};const n=h=>(h.match(/class="tcards"/g)||[]).length,who=()=>(/data-side="(.)"/.exec(bCmdHTML())||[])[1];
+  chk("one device, two people: the first side's Tactics only",n(bCmdHTML())===1&&who()==="A",who());chk("... either may choose first",(PICK_X="B",who())==="B");PICK_X="";
+  const T0=(tacAllowed("A")||BT.tactics||[])[0],T1=(tacAllowed("B")||BT.tactics||[]).find(t=>t!==T0);TAC_SEL.A=T0;PICKS={A:{picked:true,tactic:T0},B:{},key:PICKS.key};
+  chk("... then the second's, once the first has locked in",pickSide()==="B"&&who()==="B",who());chk("... and the first choice isn't shown",!/badge earn/.test(bCmdHTML())&&!battleGlanceHTML().includes(T0)&&!(bfSideInfo("A")||{}).tac,(bfSideInfo("A")||{}).tac);
+  PICKS={A:{},B:{},key:PICKS.key};API.online=true;chk("on your own device: your side",pickSide()==="A");D.active=1;chk("... whichever it is",pickSide()==="B");API.online=false;D.active=0;
+  PT(b).ai=true;PICKS={A:{},B:{},key:PICKS.key};chk("against an AI: your side",pickSide()==="A"&&(PICK_X="B",pickSide())==="A");PICK_X="";PT(b).ai=false;
+  const sh=sideHTML("A");chk("who fights can't be changed in a Battle under way",!/class="bsel"/.test(sh)&&/class="ds"/.test(sh)&&!/undefined|NaN/.test(sh));B.id=null;chk("... and can before it",/class="bsel"/.test(sideHTML("A")));
+ }finally{API.online=keep[0];D.battle=null;D.active=keep[2];picksBlank();}
+ const st=D.started;EMP_EDIT=false;D.started=true;chk("the Empire's tools for correcting by hand wait behind Edit",!empEdit());DO.empedit();chk("... one click brings them back",empEdit());DO.empedit();D.started=false;chk("... and before a game they're simply there",empEdit());D.started=st;
+ const d=diplo();Object.keys(d.pairs).forEach(k=>delete d.pairs[k]);d.member={};d.suzerain={};Object.assign(pairOf(a.id,b.id),{war:true});Object.assign(pairOf(a.id,P[2].id),{truce:2,trade:true});d.suzerain[String(P[3].id)]=String(a.id);const h=diploHTML();
+ chk("the Diplomacy table says it in words",["War","Truce 2","Trade","Vassal of","Suzerain of","Peace"].every(w=>h.includes(">"+w+"<"))&&!/>(W|TR2?|TA|AL|VS)</.test(h),["War","Truce 2","Trade","Vassal of","Suzerain of","Peace"].filter(w=>!h.includes(">"+w+"<")).join());
+ const lum=c=>{const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4));return .2126*v[0]+.7152*v[1]+.0722*v[2];},con=(x,y)=>{const [p,q]=[lum(x),lum(y)].sort((m,n)=>n-m);return (p+.05)/(q+.05);};
+ const low=Object.keys(THEMES).filter(k=>THEMES[k]["--dim2"]).filter(k=>["--dim","--dim2"].some(v=>["--panel","--panel2"].some(g=>con(THEMES[k][v],THEMES[k][g])<4.5)));chk("small text reads in every look",!low.length&&!!THEMES.court,low.join());
+ const lk=(t,v,s)=>{const o={t:D.theme,v:D.themeV,s:D.shape};D.theme=t;D.themeV=v;D.shape=s;normalizeD();const r=D.theme+"/"+D.shape;D.theme=o.t;D.themeV=o.v;D.shape=o.s;return r;};
+ chk("the Court look is the new default, once",lk("pixel",1,"sharp")==="court/soft"&&lk("pixel",2,"soft")==="pixel/soft",lk("pixel",1,"sharp")+" "+lk("pixel",2,"soft"));chk("... and leaves a look someone chose",lk("royal",1,"rounded")==="royal/rounded",lk("royal",1,"rounded"));`);
 T("rules",`const x=JSON.stringify(DATA).match(/counts down in \\?|\\{\\{VAL:/g);chk("no unread value in the rules text",!x,x&&x.length);`);
 console.log("seed",seed,"game",r("(typeof GAME_NAME!=='undefined'?GAME_NAME:'')+' limit '+RC.GAME_TURN_LIMIT"));console.log(r("OK.join('\\n')"));process.exit(r("OK.some(x=>x.startsWith('FAIL'))")?1:0);
 })().catch(e=>{console.log("ERR",e.stack);process.exit(1);});

@@ -222,7 +222,7 @@ function renderTable(){
   const host=document.getElementById("viewTable");if(!host)return;
   setupAutoMap();const R=tSim();T_SIG=tSig(R);
   {const mf=mfOn();if(!host.querySelector(".rl")||host._mf!==mf){mfChromeHome();host._mf=mf;host.innerHTML=mf?mfTemplate():mfClassicTemplate();if(mf)requestAnimationFrame(()=>mfPlace(host));}}   // 15b_mapfirst.js
-  {const rl=host.querySelector(".rl");rl.classList.toggle("wide",TB_WIDE);rl.classList.toggle("rl-mapon",RL_MAP);const tg=rl.querySelector(".rl-maptog");if(tg)tg.textContent=RL_MAP?"Hide map":"Show map";}
+  {const rl=host.querySelector(".rl");rl.classList.toggle("wide",TB_WIDE);rl.classList.toggle("rl-mapon",RL_MAP);phMapSync();}
   const $=id=>host.querySelector("#"+id),M=mapState(),hasMap=!!(M.grid||Object.keys(M.cells).length);
   patch($("rlTable"),realmTableHTML(R));
   try{renderHUD();renderInbox();}catch(e){console.warn("hud",e);}   // the HUD and Inbox follow every Table change (actions, AI, the ticker)
@@ -230,7 +230,7 @@ function renderTable(){
   patch($("rlSeason"),hasMap?seasonPlateHTML():"");seasonHerald($("rlHerald"),$("rlMap"));seasonDock($("rlFelt"));
   const w1=patch($("rlBar"),hasMap?mapBarHTML():""),w2=patch($("rlCard"),inspHTML());
   patch($("rlPhase"),phaseCardHTML(R)+reachRaceHTML()+timerChipsHTML());
-  patch($("rlDock"),dockHTML(R));
+  patch($("rlDock"),dockHTML(R));try{ctRender(R);}catch(e){console.warn("court",e);}   // 15e_round_table.js
   {let mv=$("rlMove");if(!mv){mv=document.createElement("div");mv.id="rlMove";$("rlTable").before(mv);}patch(mv,awayHTML()+yourMoveHTML(R,$("rlDock")));awaySeen();}
   diploAutoOpen();
   const w3=patch($("viewRealm"),drawersHTML(R));
@@ -485,10 +485,10 @@ function dockHTML(R){
   h+=siegeWonHTML(qp)+sallyHTML(qp)+icptHTML(qp)+negDockHTML(qp,ph);
   h+=turnDeltaHTML(qp,ph);   // what changed this turn (gold with reasons, Public Order)
   // Negotiate: offers, Siege and Ally forms, Agreements (18_negotiate.js)
-  h+=intrigueHTML(R);
-  h+=tallyHTML(R);
+  const CTS=ctOn()&&!!ctStep(R);if(CTS)h+=ctDock(R);   // the Court's own moves are made on the round table (15e_round_table.js)
+  if(!CTS)h+=intrigueHTML(R)+tallyHTML(R);
   h+=courierDeferHTML(R,qp);
-  h+=forgeRetryHTML(R,qp);
+  if(!CTS)h+=forgeRetryHTML(R,qp);
   h+=fallHTML(qp);
   h+=mvGrantHTML(qp);   // one more Prowess action (65_force_act.js)
   {const RCP=(tCur(qp).cunningRecoups||[]).filter(x=>x.turn===tTurn()&&!x.claimed);if(RCP.length)h+=dockCard("Thieves' Guild — Recoup",RCP.map(x=>'<div class="tb-row"><span style="flex:1">'+esc(x.src)+': after '+esc(pById(x.from)?.name||"another player")+"'s "+esc(x.act)+' Cunning action</span><button data-do="cunningRecoup" data-who="'+qp.id+'" data-key="'+esc(x.key)+'">recoup '+(+x.amount).toLocaleString()+'</button></div>').join(""));}
@@ -500,17 +500,17 @@ function dockHTML(R){
         (cv?'<button data-do="cvote" data-dom="" data-who="'+who.id+'">clear</button>':'')+'</div>',"now");}}
   if(R.waiting==="tie"&&canHost())h+=dockCard("Break the tie (Host)",'<div class="tb-row">'+R.tieCands.map(d=>'<button data-do="tie" data-dom="'+d+'">'+d+'</button>').join("")+'</div>',"now");
   // 2. Envoy declaration
-  if(ph==="envoy"&&t.phaseTs&&R.waiting==="declare"){
+  if(!CTS&&ph==="envoy"&&t.phaseTs&&R.waiting==="declare"){
     const targets=HOTSEAT?R.declPending:(R.declPending.some(p=>sameP(p,me))?[me]:[]);
     targets.slice(0,1).forEach(p=>{const dc=tCur(p).decl||{},nn=dc.n||{},tot=T_ALL.reduce((a,d)=>a+(+nn[d]||0),0),mx=personalEnvoys(p);
       h+=dockCard("Declare Envoys — "+esc(p.name)+' <span class="note">'+tot+'/'+mx+'</span>',(isSpring()||RC.PHASE_REFORM?T_DOMS:T_ALL).map(d=>'<div class="tb-row" style="flex-wrap:wrap"><span style="min-width:80px" title="'+esc(declActs(p,d,true))+'">'+d+'</span>'+
         '<button data-do="decl" data-dom="'+d+'" data-dv="-1" data-who="'+p.id+'">−</button><b style="min-width:16px;text-align:center">'+(+nn[d]||0)+'</b>'+
         '<button data-do="decl" data-dom="'+d+'" data-dv="1" data-who="'+p.id+'"'+(tot>=mx||(envoyBlocked(p,d)&&!ADMIN)?' disabled':'')+'>+</button>'+
-        '<span class="note" style="flex-basis:100%;margin-left:80px">'+esc(declActs(p,d))+' <span class="note">· Authority '+voteCap(p,d,false)+'</span></span>'+(envoyBlocked(p,d)?'<span class="note neg">'+esc(envoyBlocked(p,d))+'</span>':d==="Piety"&&pietyBlocked(p)?'<span class="note neg" title="'+esc(pietyBlocked(p))+'">'+kwify("Wavering Devotion")+': '+esc(WAVER_ACT)+' only</span>':'')+'</div>'+declInviteHTML(p,d,+nn[d]||0,dc.inv||{})).join("")+
+        '<span class="note" style="flex-basis:100%;margin-left:80px">'+esc(declActs(p,d))+' <span class="note">· Authority '+innateInf(p,d,false)+'</span></span>'+(envoyBlocked(p,d)?'<span class="note neg">'+esc(envoyBlocked(p,d))+'</span>':d==="Piety"&&pietyBlocked(p)?'<span class="note neg" title="'+esc(pietyBlocked(p))+'">'+kwify("Wavering Devotion")+': '+esc(WAVER_ACT)+' only</span>':'')+'</div>'+declInviteHTML(p,d,+nn[d]||0,dc.inv||{})).join("")+
         '<div class="tb-row"><button data-do="declock" data-who="'+p.id+'" class="on">Submit</button><span class="note">Hidden until everyone submits.</span></div>',"now");});
     if(!HOTSEAT&&(tCur(me).decl||{}).lock)h+=dockCard("Declare Envoys",'<div class="tb-row"><span class="pos">Submitted.</span><button data-do="declunlock" data-who="'+me.id+'">edit</button></div>');}
   // 3. vote on the current Envoy
-  if(E&&cw&&canAct(cw)){const room=Math.max(0,(R.pool[cw.id]||0)-(R.spent[cw.id]||0)),capv=Math.min(voteCap(cw,E.dom,E.council),room);
+  if(!CTS&&E&&cw&&canAct(cw)){const room=Math.max(0,(R.pool[cw.id]||0)-(R.spent[cw.id]||0)),capv=Math.min(voteCap(cw,E.dom,E.council),room);
     const cur=+(document.getElementById("tbAmt")||{}).value||1,amt=Math.max(1,Math.min(cur,capv||1)),blk=opposeBlock(cw,E);
     h+=dockCard(esc(cw.name)+" — respond to "+esc(E.owner.name)+"'s "+esc(E.dom)+' Envoy <span class="tbcd"></span>',
       '<div class="tb-row"><button data-do="vote" data-a="A" data-who="'+cw.id+'">Abstain</button>'+
@@ -533,7 +533,7 @@ function dockHTML(R){
       (ms?'<span>Mission: <b>'+esc(ms)+'</b></span>'+(domStarted(R,ms)?'':'<button data-do="mission" data-dom="" data-src="'+esc(E2.id)+'" data-who="'+E2.owner.id+'">cancel</button>'):
         open.length?open.map(d=>'<button data-do="mission" data-dom="'+d+'" data-src="'+esc(E2.id)+'" data-who="'+E2.owner.id+'">'+d+'</button>').join(""):'<span class="note">every Domain has started voting</span>')+'</div>');});
   // 6. Envoys: the phase's queue, resolved and upcoming, with your pre-votes inline
-  if(vt&&!(ph==="council"&&councilDomNow()==="Diplomacy")&&tOrder().some(p=>sameP(p,qp)))h+=envoyQueueHTML(R,qp,ph);   // Spring's Diplomacy Phase: no Works actions
+  if(vt&&!(CTS&&ctOpen(R))&&!(ph==="council"&&councilDomNow()==="Diplomacy")&&tOrder().some(p=>sameP(p,qp)))h+=envoyQueueHTML(R,qp,ph);   // Spring's Diplomacy Phase: no Works actions
   // 6b. Actions: who did what to whom (this turn once Envoys perform; the turn before during the Empire and Council Phases)
   if(ph!=="envoy"||allActs(tTurn()).length)h+=realmActsHTML(qp);
   // 7. Influence & Envoys (Council and Envoy Phases)
@@ -717,7 +717,6 @@ function turnLogHTML(R){const F=[["all","All"],["mine","Mine"],["envoys","Envoys
       return i===0?'<div class="lg-turn"><div class="lg-th">Turn '+t+(t===tTurn()?' · '+esc(curSeason()):'')+'</div>'+body+'</div>':'<details class="lg-turn"><summary class="lg-th">Turn '+t+' <span class="note">'+by[t].length+'</span></summary>'+body+'</details>';}).join(""):'<div class="note">Nothing yet.</div>');}
 function realmTimersBrief(){const T=realmTimers();if(!T.length)return "";
   return '<div class="lg-tm">'+T.map(t=>'<span class="tb-b">'+esc(t.type)+' '+t.n+'</span> '+esc(t.label||"")).join('<br>')+'</div>';}
-DO.maptog=()=>{RL_MAP=!RL_MAP;try{localStorage.setItem(lkey("renown_rl_map"),RL_MAP?"1":"0");}catch(e){}renderTable();};
 
 // ---- "Your move": one line above the player table saying what this phase needs from you, with a jump to it (the dock's "now"
 // cards); otherwise who or what the table is waiting on ----
@@ -731,7 +730,7 @@ function yourMoveHTML(R,dock){if(!D.started||setupOn())return "";const me=meP();
   else if(R.waiting==="diplomacy")msg='<span class="note">Waiting for offers to be made and answered</span>';
   else msg='<span class="note">'+esc(T_PHL[tPhase()])+' — '+(canHost()?'nothing left to do':'the Host moves the phase on')+'</span>';
   return '<div class="tot dock ym'+(go?' now':'')+(adv?'':' ym-bare')+'" style="margin:0 0 6px;padding:6px 10px"><div class="tb-row">'+'<span class="ym-msg" style="flex:1">'+msg+'</span>'+(go?'<button data-do="moveJump" data-nav="1">go ▸</button>':'')+adv+'</div></div>';}
-DO.moveJump=()=>{const c=document.querySelector("#rlDock .dock.now");if(c)c.scrollIntoView({behavior:"smooth",block:"start"});};
+DO.moveJump=()=>{const R=tSim();if(ctOn()&&ctStep(R)&&ctAsk(R,ctStep(R))&&!ctOpen(R)){DO.ctShow();return;}const c=document.querySelector("#rlDock .dock.now");if(c)c.scrollIntoView({behavior:"smooth",block:"start"});};
 
 // the actions an Envoy of Domain d could perform for p now (requirements met, cost affordable); all=true: every action of d
 function declActs(p,d,all){const A=DATA.actions||{},tr=+p.board.treasury||0;

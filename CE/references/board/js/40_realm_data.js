@@ -382,26 +382,24 @@ function pairFlags(a,b,x){const d=diplo(),f=[];const sameAl=sameAlliance(a,b);
   if(x.trade&&(!hasRoad(a)||!hasRoad(b)))f.push("Trade Agreement without Can Trade ("+[a,b].filter(q=>!hasRoad(q)).map(pname).join(", ")+")");
   return f;}
 function dStatus(x){return x.war?"W":x.truce>0?"TR":"P";}
-// letter codes (no emoji)
-const DCODE={W:"War",P:"Peace",TR:"Truce (turns left)",TA:"Trade Agreement",AL:"same Alliance",VS:"Vassal / Suzerain"};
+const DCODE={W:"War",P:"Peace",TR:"Truce"};
 let DIPLO_SEL=null;
 function diploHTML(){
   const d=diplo(),P=D.players;
   let h='<div class="tot" style="margin-top:12px"><h3 style="font-size:13px">Diplomacy</h3>'+
-    '<div class="note" style="margin-bottom:6px">'+Object.keys(DCODE).map(k=>'<b>'+k+'</b> '+DCODE[k]).join(' · ')+'</div>'+
-    '<div style="overflow-x:auto"><table class="dtable"><thead><tr><th></th>'+P.map(p=>'<th>'+pTok(p,15)+' '+esc(p.name)+'</th>').join('')+'</tr></thead><tbody>';
+    '<div style="overflow-x:auto"><table class="dtable dptab"><thead><tr><th></th>'+P.map(p=>'<th>'+pTok(p,15)+' '+esc(p.name)+'</th>').join('')+'</tr></thead><tbody>';
   P.forEach(r=>{
     h+='<tr><th style="text-align:left">'+pTok(r,15)+' '+esc(r.name)+'</th>';
     P.forEach(c=>{
       if(r.id===c.id){const g=d.member[r.id],sz=d.suzerain[r.id];
-        h+='<td class="note" style="background:var(--chip);text-align:center">self'+(g?'<br>AL '+esc(allianceLabel(g)):'')+(sz?'<br>VS of '+esc(pname(sz)):'')+'</td>';return;}
+        h+='<td class="note" style="background:var(--chip);text-align:center">'+(g?esc(allianceLabel(g)):'')+(sz?(g?'<br>':'')+'Vassal of '+esc(pname(sz)):'')+'</td>';return;}
       const x=effPair(r.id,c.id),b=[];
-      const st=dStatus(x);
-      b.push(st==="W"?'<b style="color:var(--upkeep)">W</b>':st==="TR"?'<b style="color:var(--order)">TR'+x.truce+'</b>':'<span style="color:var(--income)">P</span>');
-      if(x.sacredWar)b.push('<span title="Sacred War">SW</span>');
-      if(x.trade)b.push('TA');
-      if(sameAlliance(r.id,c.id))b.push('AL');if(x.mirror&&!x.household)b.push('<span class="note" title="mirrors '+esc(pname(x.ra)+' – '+pname(x.rb))+'">m</span>');
-      if(String(d.suzerain[r.id])===String(c.id)||String(d.suzerain[c.id])===String(r.id))b.push('VS');
+      const st=dStatus(x),tag=(k,t,tip)=>b.push('<span class="rel-c '+k+'"'+(tip?' title="'+esc(tip)+'"':'')+'>'+t+'</span>');   // the words and colours of the tags on the map (Dec 31 2026)
+      if(st==="W")tag("war",x.sacredWar?"Sacred War":"War");else if(st==="TR")tag("tru","Truce "+x.truce,"turns left: "+x.truce);
+      if(x.trade)tag("tra","Trade","Trade Agreement");
+      if(sameAlliance(r.id,c.id))tag("all","Ally","same Alliance");if(x.mirror&&!x.household)b.push('<span class="note" title="mirrors '+esc(pname(x.ra)+' – '+pname(x.rb))+'">m</span>');
+      if(String(d.suzerain[r.id])===String(c.id))tag("vas","Vassal of");else if(String(d.suzerain[c.id])===String(r.id))tag("vas","Suzerain of");
+      if(st==="P"&&!b.some(t=>/rel-c/.test(t)))b.unshift('<span class="note">Peace</span>');
       if(pairFlags(r.id,c.id,x).length)b.push('<b style="color:var(--upkeep)">!</b>');
       const sel=DIPLO_SEL===pk(r.id,c.id);
       h+='<td class="dpcell" data-a="'+r.id+'" data-b="'+c.id+'" style="cursor:pointer;'+(sel?'outline:2px solid var(--ink);':'')+(x.war?'background:rgba(198,40,40,.12)':'')+'">'+b.join(' ')+'</td>';});
@@ -409,7 +407,7 @@ function diploHTML(){
   h+='</tbody></table></div>';
   if(DIPLO_SEL&&(()=>{const [a,b]=DIPLO_SEL.split("|");return isVassal(a)||isVassal(b);})()){const [a,b]=DIPLO_SEL.split("|"),x=effPair(a,b);
     h+='<div class="tot" style="margin-top:8px;background:var(--panel2)"><b>'+esc(pname(a))+' – '+esc(pname(b))+'</b> '+
-      '<span class="note">status: <b>'+DCODE[dStatus(x)]+(x.truce>0&&!x.war?' '+x.truce:'')+'</b>'+(x.trade?' · TA':'')+(sameAlliance(a,b)?' · AL':'')+'</span>'+
+      '<span class="note">status: <b>'+DCODE[dStatus(x)]+(x.truce>0&&!x.war?' '+x.truce:'')+'</b>'+(x.trade?' · Trade':'')+(sameAlliance(a,b)?' · Ally':'')+'</span>'+
       '<div class="note" style="margin-top:4px">Vassal: Treaties mirror the Suzerain\u2019s; can\u2019t perform or be targeted by Diplomacy actions.'+
       (x.household?' Same Suzerain household \u2014 allied.':' Mirrors <a href="#" class="dpjump" data-k="'+esc(pk(x.ra,x.rb))+'">'+esc(pname(x.ra)+' – '+pname(x.rb))+' ▸</a>')+'</div></div>';}
   else if(DIPLO_SEL){const [a,b]=DIPLO_SEL.split("|"),x=pairOf(a,b);
@@ -422,7 +420,7 @@ function diploHTML(){
     const swBtn=q=>{const no=x.war?"already at war":swWhyNot(pById(q),pById(q===a?b:a),x);return btn("sw:"+q,"Sacred War by "+pname(q),no);};
     const pf=pairFlags(a,b,x);
     h+='<div class="tot" style="margin-top:8px;background:var(--panel2)"><b>'+esc(pname(a))+' – '+esc(pname(b))+'</b> '+
-      '<span class="note">status: <b>'+DCODE[dStatus(x)]+(x.truce>0&&!x.war?' '+x.truce:'')+'</b>'+(sw?' · <b>Sacred War</b>'+(x.swBy?' (declared by '+esc(pname(x.swBy))+')':''):'')+(x.trade?' · TA':'')+'</span>'+
+      '<span class="note">status: <b>'+DCODE[dStatus(x)]+(x.truce>0&&!x.war?' '+x.truce:'')+'</b>'+(sw?' · <b>Sacred War</b>'+(x.swBy?' (declared by '+esc(pname(x.swBy))+')':''):'')+(x.trade?' · Trade':'')+'</span>'+
       '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">'+
       btn("war","Declare War",warNo)+
       (sw?'':swBtn(a)+swBtn(b))+

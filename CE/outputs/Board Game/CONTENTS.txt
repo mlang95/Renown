@@ -1,4 +1,4 @@
-Renown v0.5.1.5, 4 players
+Renown v0.5.1.6, 4 players
 Alpha draft: work in progress, subject to change
 Print at actual size (100%), not "fit to page".
 

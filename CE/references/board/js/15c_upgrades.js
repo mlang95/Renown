@@ -20,7 +20,7 @@ function settBadge(p,s){const H=settHoldings(p,s),mon=H.filter(q=>(R[q.name]||{}
 let LENS="";try{LENS=localStorage.getItem("renown_lens")||"";}catch(e){}
 const LENSES=[["","Off"],["holdings","Holdings"],["income","Income"],["monuments","Monuments"]];
 DO.lens=el=>{LENS=LENS===el.dataset.l?"":el.dataset.l;try{localStorage.setItem("renown_lens",LENS);}catch(e){}renderTable();};
-function lensBarHTML(){return '<span class="mf-lab">Show on the map</span>'+LENSES.slice(1).map(([k,l])=>'<button data-do="lens" data-nav="1" data-l="'+k+'"'+(LENS===k?' class="on"':'')+'>'+l+'</button>').join("");}   // the Atlas / Pixel map style sits in the ⋯ menu beside the visual style and shape (Dec 15 2026, designer)
+function lensBarHTML(){return '<span class="mf-lab">Show</span>'+LENSES.slice(1).map(([k,l])=>'<button data-do="lens" data-nav="1" data-l="'+k+'" title="show '+esc(l)+' on the map"'+(LENS===k?' class="on"':'')+'>'+l+'</button>').join("");}   // the Atlas / Pixel map style sits in the ⋯ menu beside the visual style and shape (Dec 15 2026, designer)
 function lensLegendHTML(){if(LENS==="holdings")return holdLegend();
   if(LENS==="income")return '<span style="--gc:#59c26a"><i></i>Holding gold (brighter = more)</span><span style="--gc:#d84a3a"><i></i>below 0</span>';
   if(LENS==="monuments")return '<span style="--gc:#ffb300"><i></i>Monument built</span><span style="--gc:#a77b1a"><i></i>being built</span>';return "";}
@@ -113,7 +113,7 @@ function mfDockExtra(){return '<button data-do="mfpreset" data-nav="1" class="mf
 // Space presses the only button of the decision waiting on you when it's a skip / pass / done · ? lists them ----
 const KEY_HELP="Esc close cards · F fit map · + / − zoom · 1 Your move · 2 Phase · 3 Players · 4 Log & tools · Space skip/pass when that's the only choice · ? this list";
 DO.keyhelp=()=>flash(KEY_HELP);
-document.addEventListener("keydown",e=>{if(!document.body.classList.contains("mf-on")||document.body.dataset.view!=="table")return;
+document.addEventListener("keydown",e=>{if(!document.body.classList.contains("mf-on")||document.body.dataset.view!=="table"||document.body.classList.contains("bat-on"))return;
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest&&e.target.closest("input,textarea,select,[contenteditable]"))return;
   const k=e.key;
   if(k==="Escape"){const hp=document.getElementById("holdPop");if(hp&&!hp.hidden){hp.hidden=true;return;}if(INSP){INSP=null;SEL=null;render();}return;}
