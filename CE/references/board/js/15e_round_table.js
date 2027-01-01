@@ -4,7 +4,7 @@
 // session goes (highest value in that Domain first). It opens for Issue Edicts, Intrigue, Vote and Tally, folds to a strip while the
 // Edicts resolve (their actions need the map) and goes when the Court ends. Display and input only: the votes themselves are the ones
 // tSim() reads (10_table.js). Votes set before your turn are drafts on this device until you cast or seal them.
-const CT={key:"",hand:{},pin:null,live:null,shown:new Set(),seen:new Set(),since:{},draft:{},t:null,quiet:true};
+const CT={key:"",hand:{},pin:null,live:null,shown:new Set(),seen:new Set(),since:{},wait:"",read:0,draft:{},t:null,quiet:true};
 const ctOn=()=>{try{return typeof document.createElementNS("http://www.w3.org/2000/svg","g").namespaceURI==="string";}catch(e){return false;}};   // a real page (the simulator has none)
 const CT_ROM=["I","II","III","IV","V","VI","VII","VIII","IX","X"];
 function ctStep(R){
@@ -13,24 +13,31 @@ function ctStep(R){
   if(w==="intrigue")return "intrigue";if(/^tally/.test(w)||R.stage==="tally")return "tally";
   return R.cur||R.session?"vote":"resolve";}
 function ctReset(R){const k=tTurn()+"|"+TB().phaseTs+"|"+location.pathname;if(CT.key===k)return;
-  const first=!CT.key;Object.assign(CT,{key:k,pin:null,live:null,shown:new Set(),seen:new Set(),since:{},draft:{},quiet:first});
+  const first=!CT.key;Object.assign(CT,{key:k,pin:null,live:null,shown:new Set(),seen:new Set(),since:{},wait:"",read:0,draft:{},quiet:first});
   if(first)ctDoms(R).filter(d=>ctDomDone(R,d)).forEach(d=>CT.shown.add(d));}   // a page opened mid-Court doesn't replay it
 function ctPlan(R){return (R.plan||[]).filter(E=>!E.council);}
 function ctDoms(R){return [...new Set(ctPlan(R).filter(E=>!E.retry).map(E=>E.dom))];}
 function ctEdicts(R,d){const M=new Map((R.envoys||[]).map(E=>[E.id,E]));return ctPlan(R).filter(E=>!d||E.dom===d).map(E=>M.get(E.id)||E);}
 function ctDomDone(R,d){const L=ctEdicts(R,d).filter(E=>!E.retry);return L.length>0&&L.every(E=>E.done);}
-function ctHold(R,d){const wait=ctDoms(R).filter(x=>ctDomDone(R,x)&&!CT.shown.has(x)).length,n=ctEdicts(R,d).reduce((t,E)=>t+1+(E.votes||[]).filter(v=>v.x>0).length+(E.notes||[]).length,0),rush=R.cur&&canAct(R.cur.who)&&!HOTSEAT;return feelStill()||rush?1500:Math.max(1300,Math.min(5200,1700+n*230)/Math.max(1,wait*.7));}
+// how long a finished Domain stays on the table: shorter while others wait behind it, or your own vote does; one of your own Edicts always gets its full time (Jan 1 2027)
+function ctHold(R,d){const own=ctEdicts(R,d).some(E=>sameP(E.owner,meP())),wait=own?1:ctDoms(R).filter(x=>ctDomDone(R,x)&&!CT.shown.has(x)).length,n=ctEdicts(R,d).reduce((t,E)=>t+1+(E.votes||[]).filter(v=>v.x>0).length+(E.notes||[]).length,0),rush=!own&&R.cur&&canAct(R.cur.who)&&!HOTSEAT;return feelStill()||rush?1500:Math.max(1300,Math.min(5200,1700+n*230)/Math.max(1,wait*.7));}
 // the first finished Domain whose results have not been read yet (each stays for ctHold)
 function ctQueue(R){const now=Date.now();ctDoms(R).forEach(d=>{if(!CT.shown.has(d)&&CT.since[d]&&now-CT.since[d]>=ctHold(R,d))CT.shown.add(d);});return ctDoms(R).find(d=>ctDomDone(R,d)&&!CT.shown.has(d))||"";}
+// its time starts once it has been drawn: the AI seats' thinking can hold the page for seconds before that (Jan 1 2027: your own Edict's result went by unseen)
+function ctDrawn(d){if(CT.wait===d)return;CT.wait=d;const k=CT.key,go=()=>{if(CT.key!==k||CT.wait!==d)return;CT.wait="";CT.since[d]=Date.now();clearTimeout(CT.t);CT.t=setTimeout(()=>{if(D.view==="table")renderTable();},ctHold(tSim(),d)+40);};
+  if(typeof requestAnimationFrame==="function")requestAnimationFrame(()=>requestAnimationFrame(go));else go();}
 // the Domain on the table: a finished one stays until its results have been read, then the one in session; "" = every Edict
 function ctView(R,step){const live=R.session||(R.curEnvoy&&!R.curEnvoy.council?R.curEnvoy.dom:"")||"";
   if(CT.live!==live){if(CT.live!==null)CT.pin=null;CT.live=live;}
   if(CT.pin!=null){ctDoms(R).filter(d=>ctDomDone(R,d)).forEach(d=>CT.shown.add(d));return CT.pin;}
-  const d=ctQueue(R);if(d){if(!CT.since[d]){CT.since[d]=Date.now();clearTimeout(CT.t);CT.t=setTimeout(()=>{if(D.view==="table")renderTable();},ctHold(R,d)+40);}return d;}
+  const d=ctQueue(R);if(d){if(!CT.since[d])ctDrawn(d);return d;}
   return R.waiting==="tally-vote"?"":live;}
 function ctOpen(R){const s=ctOn()?ctStep(R):"";if(!s)return false;ctReset(R);const k=tTurn()+"|"+s;if(k in CT.hand)return CT.hand[k];
   if(s==="resolve")return !CT.quiet&&!!ctQueue(R);   // the last results, then the map
   return s!=="forum"&&s!=="whisper";}
+// the Court's last results are on the table on this screen: the AI seats it drives act after them (a Battle they fight holds the page for seconds), 15 seconds at most
+function ctReading(){try{if(!ctOn()||document.hidden||D.view!=="table")return false;const R=tSim();if(ctStep(R)!=="resolve"||!ctOpen(R)||!ctQueue(R))return false;
+    CT.read=CT.read||Date.now();return Date.now()-CT.read<15000;}catch(e){return false;}}
 DO.ctFold=()=>{const s=ctStep(tSim());if(s==="resolve"){ctDoms(tSim()).forEach(d=>CT.shown.add(d));CT.pin=null;}CT.hand[tTurn()+"|"+s]=false;renderTable();};
 DO.ctShow=()=>{CT.hand[tTurn()+"|"+ctStep(tSim())]=true;renderTable();};
 DO.ctDom=el=>{const d=el.dataset.dom,R=tSim(),s=ctStep(R);ctDoms(R).forEach(x=>{if(ctDomDone(R,x))CT.shown.add(x);});CT.pin=CT.pin===d&&s!=="vote"?null:d;if(s==="resolve")CT.hand[tTurn()+"|"+s]=true;renderTable();};

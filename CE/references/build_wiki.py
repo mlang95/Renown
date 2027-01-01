@@ -170,7 +170,7 @@ def reg(name, to, text="", where=""):
         if n and n not in TERMS: TERMS[n] = (pg, a, str(text or ""), where)
 HOLD_PAGE, ROOT_PAGE = "holdings-by-domain.html", "holdings-by-root.html"      # a Holding's name links to its row on the first
 for _n, _d in rd.NODES.items(): reg(_n, f"{HOLD_PAGE}#{slug(_n)}", _d.get("innate"), "Holding")
-GLOSS_ALL = {**getattr(rd, "MORALE_GLOSSARY", {}), **rd.GLOSSARY}       # the video game's glossary is the same two
+GLOSS_ALL = dict(rd.GLOSSARY)       # the video game's glossary is the same one (MORALE_GLOSSARY is design notes: Jan 1 2027, no longer listed)
 for _n, _d in GLOSS_ALL.items(): reg(_n, f"glossary.html#{slug(_n)}", _d, "Glossary")
 if INFRA_ON:
     for _n, _d in rd.INFRASTRUCTURE.items(): reg(_n, f"infrastructure-ref.html#{slug(_n)}", _d.get("empire_bonus"), "Infrastructure")

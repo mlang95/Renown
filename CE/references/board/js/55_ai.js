@@ -1211,7 +1211,7 @@ function aiTick(){if(!D.started&&!TB().begun)return false;if(!aiDriver())return 
     if(ch&&autoRes())tApply(R);}
   return ch;}
 let AI_BUSY=false;const AI_CWAIT={};
-function aiAfterRender(){if(AI_BUSY)return;AI_BUSY=true;try{if(aiTick()){save();setTimeout(()=>{AI_BUSY=false;render();},0);return;}}catch(e){console.warn("ai",e);}AI_BUSY=false;}
+function aiAfterRender(){if(AI_BUSY||ctReading())return;AI_BUSY=true;try{if(aiTick()){save();setTimeout(()=>{AI_BUSY=false;render();},0);return;}}catch(e){console.warn("ai",e);}AI_BUSY=false;}
 // seat control: Player / AI / Hard AI / Trained AI (PT.aiLevel; 56_ai_hard.js, 59zzzzzzzzzzzzz_ai_trained.js) and its style, Domain / Culture (PT.aiStyle)
 DO.ailevel=(el,e)=>{if(e)e.stopPropagation();const p=pOf(el);if(!p)return;const v=el.value;PT(p).ai=!!v;PT(p).aiLevel=v==="hard"||v==="trained"?v:"";PT(p).aiStyle=PT(p).aiLevel?PT(p).aiStyle||"domain":"";if(!PT(p).ai)delete PT(p).aiDP;rlCommit();};
 DO.aistyle=(el,e)=>{if(e)e.stopPropagation();const p=pOf(el);if(!p)return;PT(p).aiStyle=el.value==="culture"?"culture":"domain";PT(p).aiHardStrat=null;rlCommit();};

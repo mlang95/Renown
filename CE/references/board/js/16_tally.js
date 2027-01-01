@@ -70,6 +70,18 @@ function tsId(s){return String(s).replace(/[^A-Za-z0-9_-]/g,"-");}
 function tRow(label,ctrl){return '<div class="tb-row"><span style="flex:1">'+label+'</span>'+(ctrl||"")+'</div>';}
 function envSel(id,L){return '<select id="'+id+'">'+L.map(E=>'<option value="'+esc(E.id)+'">'+esc(envLabel(E))+'</option>').join("")+'</select>';}
 function amtSel(id,n){return n>0?'<select id="'+id+'">'+Array.from({length:n},(_,i)=>'<option>'+(i+1)+'</option>').join("")+'</select>':"";}
+// Clandestine Councilor as a sentence (Jan 1 2027, designer): <player> Abstains on <player's Edict>, with the Influence each of them could put on the Edict chosen
+const IN_SIL={};   // what is chosen so far, on this device: voter id -> {t (turn), e (Envoy id), q (player id)}
+function envOf(E,p,L){return (sameP(E.owner,p)?"your":E.owner.name+"'s")+" "+E.dom+" Envoy"+(L.filter(x=>sameP(x.owner,E.owner)&&x.dom===E.dom).length>1?" "+((+E.k||0)+1):"");}
+function inSpend(R,E,q){if(fxOf(q,"noVote").length||intrigueSilenced(E).some(s=>sameP(s.who,q)))return 0;
+  return Math.max(0,Math.min((R.pool[q.id]??inflPool(q))-(R.spent[q.id]||0),typeof voteMax==="function"?voteMax(q,E,R):voteCap(q,E.dom,false)));}
+// the Edicts it can go on, each with the players it can name: a lower value in its Domain, and not the sender, who doesn't vote on it
+function inSilOpts(R,p,dom){const v=q=>(q.board.domains||{})[dom]||0;return R.plan.filter(E=>!E.council&&!E.retry).map(E=>({E,tg:D.players.filter(q=>!sameP(q,p)&&!sameP(q,E.owner)&&v(q)<v(p))})).filter(o=>o.tg.length);}
+function inSilRow(R,p,s){const dom=s.m[1],L=inSilOpts(R,p,dom),k=tsId(p.id);if(!L.length)return tRow(kwify(s.src),'<span class="note">'+(D.players.some(q=>!sameP(q,p)&&((q.board.domains||{})[dom]||0)<((p.board.domains||{})[dom]||0))?'no Envoy they vote on':'no player with a lower '+esc(dom)+' value')+'</span>');
+  const c=IN_SIL[p.id]&&IN_SIL[p.id].t===tTurn()?IN_SIL[p.id]:{},o=L.find(x=>x.E.id===c.e)||L[0],q0=o.tg.find(q=>String(q.id)===c.q)||o.tg[0],all=L.map(x=>x.E),
+    opt=(v,t,on)=>'<option value="'+esc(v)+'"'+(on?' selected':'')+'>'+esc(t)+'</option>',sel=(id,w,lab,h)=>'<select id="'+id+k+'" data-do="inSil" data-w="'+w+'" data-who="'+p.id+'" aria-label="'+lab+'">'+h+'</select>';
+  return tRow(kwify(s.src))+'<div class="tb-row in-sil">'+sel("inSilP-","q","who Abstains",o.tg.map(q=>{const n=inSpend(R,o.E,q);return opt(q.id,q.name+" ("+(n?"up to ":"")+n+" Influence)",q===q0);}).join(""))+'<span>Abstains on</span>'+
+    sel("inSilE-","e","on which Edict",L.map(x=>opt(x.E.id,envOf(x.E,p,all),x===o)).join(""))+'<button data-do="inSilence" data-who="'+p.id+'">Confirm</button></div>';}
 function intrigueHTML(R){if(R.waiting!=="intrigue"||!R.intrigueWho)return "";const p=R.intrigueWho;
   if(!canAct(p))return dockCard("Intrigue Phase",'<div class="note">Waiting for '+esc(p.name)+' to use their Intrigue effects.</div>');
   const c=tCur(p),pt=PT(p),plan=R.plan.filter(E=>!E.council&&!E.retry),rows=[],k=tsId(p.id),
@@ -78,11 +90,9 @@ function intrigueHTML(R){if(R.waiting!=="intrigue"||!R.intrigueWho)return "";con
     if(kind==="authplus"){const h=authPlusOf(p),own=authPlusOwn(p,R.plan),u=own.find(E=>E.id===c.authPlus);
       rows.push(u?tRow(esc(h.src)+': Authority +'+h.n+' on '+esc(envLabel(u)),'<span class="note">used</span>'):
         tRow(esc(h.src)+': Authority +'+h.n+' on one of your '+esc(h.dom)+' Envoys',envSel("inAupE-"+k,own)+'<button data-do="inAuthPlus" data-who="'+p.id+'">apply</button>'));return;}
-    if(kind==="silence"){const s=standingHit(p.board,"intrigue_silence"),dom=s.m[1],mine=(p.board.domains||{})[dom]||0,u=c.clandestine;
-      if(u){const E=plan.find(x=>x.id===u.envoy),q=pById(u.target);rows.push(tRow(esc(s.src)+': '+esc(q?q.name:"?")+' Abstains on '+esc(E?envLabel(E):"?"),'<span class="note">used</span>'));return;}
-      const tg=D.players.filter(q=>!sameP(q,p)&&((q.board.domains||{})[dom]||0)<mine);
-      rows.push(tRow(esc(s.src)+': a player with a lower '+esc(dom)+' value Abstains on an Envoy',tg.length&&plan.length?envSel("inSilE-"+k,plan)+
-        '<select id="inSilP-'+k+'">'+tg.map(q=>'<option value="'+q.id+'">'+esc(q.name)+' ('+esc(dom)+' '+((q.board.domains||{})[dom]||0)+')</option>').join("")+'</select><button data-do="inSilence" data-who="'+p.id+'">silence</button>':'<span class="note">no player with a lower '+esc(dom)+' value</span>'));}
+    if(kind==="silence"){const s=standingHit(p.board,"intrigue_silence"),u=c.clandestine;
+      if(u){const E=plan.find(x=>x.id===u.envoy),q=pById(u.target);rows.push(tRow(kwify(s.src)+': '+esc(q?q.name:"?")+' Abstains on '+esc(E?envOf(E,p,plan):"?"),'<span class="note">used</span>'));return;}
+      rows.push(inSilRow(R,p,s));}
     if(kind==="courier")courierSources(p).forEach((h,i)=>{const u=courierUses(p).find(x=>x.src===h.src);
       if(u){const E=plan.find(x=>x.id===u.envoy);rows.push(tRow(esc(h.src)+': Authority −'+u.n+' on '+esc(E?envLabel(E):"?"),'<span class="note">used</span>'));return;}
       rows.push(tRow(esc(h.src)+': Authority −'+h.n+' on one Envoy',plan.length?envSel("inCouE-"+k+"-"+i,plan)+'<button data-do="inCourier" data-who="'+p.id+'" data-ix="'+i+'">apply</button>':''));});
@@ -123,6 +133,7 @@ function tallyHTML(R){const p=R.tallyWho,w=R.waiting;
 // ---- buttons ----
 function inTurn(el){const p=pOf(el),R=tSim();return p&&R.waiting==="intrigue"&&sameP(R.intrigueWho,p)&&canAct(p)?{p,R}:null;}
 function selVal(id){return (document.getElementById(id)||{}).value||"";}
+DO.inSil=el=>{const t=inTurn(el);if(!t)return;const k=t.p.id,c=IN_SIL[k]=IN_SIL[k]&&IN_SIL[k].t===tTurn()?IN_SIL[k]:{t:tTurn()};c[el.dataset.w]=String(el.value);renderTable();};
 DO.inSilence=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,s=standingHit(p.board,"intrigue_silence"),k=tsId(p.id),eid=selVal("inSilE-"+k),q=pById(selVal("inSilP-"+k)),dom=s&&s.m[1];
   if(!s||!q||!R.plan.some(E=>E.id===eid)||((q.board.domains||{})[dom]||0)>=((p.board.domains||{})[dom]||0))return;
   silenceHit(p,eid,q,s.src);tCurW(p).clandestine={envoy:eid,target:String(q.id),src:s.src,ts:tnow()};noteAdd(p,s.src+": "+q.name+" Abstains on "+envLabel(R.plan.find(E=>E.id===eid)));rlCommit();};

@@ -158,9 +158,12 @@ document.getElementById("gameNew").onclick=async()=>{if(!gameAllowed()){flash("o
 // ===================== HOVER KEYWORDS =====================
 // Glossary terms, Pursuits, Infrastructure and Wonders inside rules text become hoverable (tap on touch).
 function gslug(s){return String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");}
-const GK_LIST=[],GK_BY={},GK_LC={},GK_NO=new Set(DATA.hoverNolink||[]);   // GK_NO: renown_data.HOVER_NOLINK, never hovered
+const GK_LIST=[],GK_BY={},GK_LC={},GK_DN={},GK_NO=new Set(DATA.hoverNolink||[]);   // GK_NO: renown_data.HOVER_NOLINK, never hovered
+const GK_STAND={};   // Standing name -> its entry; GK_DN: the name players read ("Siege Battery") -> the entry, where the data's own name differs
 (()=>{const add=(t,k,label)=>{const e=esc(label||t);if(!t||GK_BY[e]!=null||(k==="g"&&GK_NO.has(t)))return;GK_BY[e]=GK_LIST.length;GK_LC[e.toLowerCase()]=GK_LIST.length;GK_LIST.push({t,k});};
   NAMES.forEach(n=>add(n,"p"));Object.keys(WON||{}).forEach(n=>add(n,"w"));Object.keys(INFRA||{}).forEach(n=>add(n,"i"));
+  Object.entries(DBOARD||{}).forEach(([d,T])=>Object.entries(T||{}).forEach(([tier,tx])=>{const m=typeof tx==="string"&&tx.match(/^([A-Z][^:;.]{2,40}): *(.+)$/);   // "Righteous Zealot: …": the whole name, not a word in it
+    if(m&&GK_BY[esc(m[1])]==null){GK_STAND[m[1]]=GK_BY[esc(m[1])]=GK_LC[esc(m[1]).toLowerCase()]=GK_LIST.length;GK_LIST.push({t:m[1],k:"s",d,tier,tx:m[2]});}}));
   // equipment: "Lance", "Lances", "Cavalry Spears", "Kite Shield" … (2H profiles are part of their weapon's card)
   [["weapon",EQ.weapons],["ranged",EQ.ranged],["armor",EQ.armors],["shield",EQ.shields]].forEach(([kind,src])=>
     Object.keys(src||{}).filter(n=>n&&n!=="None"&&src[n]&&!/^2H/.test(n)).forEach(n=>{const e={t:n,k:"e",kind};
@@ -175,8 +178,11 @@ const GK_LIST=[],GK_BY={},GK_LC={},GK_NO=new Set(DATA.hoverNolink||[]);   // GK_
     if(/^[A-Z][A-Za-z' -]{2,}$/.test(w)){add(t,"g",w);if(/^[A-Z][a-z]+$/.test(w)&&!/ed$/.test(w))[w+"s",w+"ed"].forEach(v=>add(t,"g",v));}});
   Object.entries(DATA.glossPointers||{}).forEach(([w,k])=>{if(GLOSS[k])add(k,"g",w);});   // "Vassalize" → Vassal (renown_data.GLOSSARY_POINTERS)
   if(SCORE!=="Influence"){if(GLOSS["Net Influence"])add("Net Influence","g","Net "+SCORE);   // score text → score entries
-    if(GLOSS["Influence X"])add("Influence X","g",SCORE);}})();   // Recoup → Recoups, Recouped
-const GK_RE=GK_LIST.length?new RegExp("(^|[^A-Za-z0-9])("+Object.keys(GK_BY).sort((a,b)=>b.length-a.length)
+    if(GLOSS["Influence X"])add("Influence X","g",SCORE);}
+  Object.keys(DATA.actions||{}).forEach(n=>{const w=n.split(" ");if(w.length>1&&GK_BY[esc(w[0])]!=null)add(n,"a");});   // "Intercept Caravan" isn't the Intercept rule
+  const AL=DATA.aliases||{};GK_LIST.forEach((e,i)=>{const v=AL[e.t];if(v&&v!==e.t&&/^[pwis]$/.test(e.k))GK_DN[esc(v)]=GK_DN[esc(v).toLowerCase()]=i;});})();   // Recoup → Recoups, Recouped
+const GK_RE=GK_LIST.length?new RegExp("(^|[^A-Za-z0-9])("+[...new Set([...Object.keys(GK_BY),...Object.keys(GK_DN)])].filter(x=>GK_DN[x]!=null||!(/\s/.test(x)&&((DATA.aliases||{})[x]||x)!==x))   // a renamed name of several words never reaches the links (kwPhrases)
+  .sort((a,b)=>b.length-a.length)
   .map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")(?![A-Za-z0-9])","gi"):null;
 // one name as a hover link (an item, Holding or glossary term), or plain text when nothing matches
 function gkLink(name){const x=esc(name),i=GK_BY[x];return i==null?x:'<span class="gk" data-gk="'+i+'">'+x+'</span>';}
@@ -190,12 +196,13 @@ let KW_PHR=null;function kwPhrases(t){if(KW_PHR===null){const AL=DATA.aliases||{
     KW_PHR=K.length?{re:new RegExp("\\b("+K.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")\\b","g"),AL}:false;}
   return KW_PHR?t.replace(KW_PHR.re,m=>KW_PHR.AL[m]):t;}
 function kwify(text,self){const t=kwPhrases(dispScore(text==null?"":text)),seen=new Set();let out="",i=0,m;LEADIN_RE.lastIndex=0;
-  while((m=LEADIN_RE.exec(t))){const s=m.index+m[1].length;out+=kwPart(t.slice(i,s),self,seen)+"<b>"+kwPart(m[2],self,seen)+"</b>";i=s+m[2].length;}
+  while((m=LEADIN_RE.exec(t))){const s=m.index+m[1].length,l=m[2].split(":")[0],si=GK_DN[esc(l)]??GK_STAND[l],st=si!=null&&GK_LIST[si].k==="s"?GK_LIST[si].t:null;   // a Standing's own text follows its name: no link there
+    out+=kwPart(t.slice(i,s),self,seen)+"<b>"+kwPart(m[2],st||self,seen)+"</b>";i=s+m[2].length;}
   return out+kwPart(t.slice(i),self,seen);}
 function kwPart(text,self,seen){const h=esc(text);if(!GK_RE)return h;
   return h.replace(GK_RE,(m,pre,term)=>{
     // single words must match case exactly (so "cast" in prose isn't linked); multi-word terms match any case ("Cast armor")
-    const idx=GK_BY[term]!=null?GK_BY[term]:(/\s/.test(term)?GK_LC[term.toLowerCase()]:undefined);
+    const idx=GK_DN[term]??GK_BY[term]??(/\s/.test(term)?GK_DN[term.toLowerCase()]??GK_LC[term.toLowerCase()]:undefined);
     if(idx==null)return m;const key=GK_LIST[idx].t;
     if(seen.has(key)||key===self)return m;seen.add(key);
     return pre+'<span class="gk" data-gk="'+idx+'">'+term+'</span>';});}
@@ -207,6 +214,8 @@ function gkHtml(e){
   if(e.k==="e"){const src={weapon:EQ.weapons,ranged:EQ.ranged,armor:EQ.armors,shield:EQ.shields}[e.kind]||{},it=src[e.t]||{};
     return '<div class="gh">'+esc(e.t)+' <span class="note">'+esc([{weapon:"Weapon",ranged:"Ranged Weapon",armor:"Armor",shield:"Shield"}[e.kind],it.tier_label||it.tier].filter(Boolean).join(" · "))+'</span></div>'+itemBodyHtml(e.kind,it);}
   if(e.k==="g"){return '<div class="gh">'+esc(e.t)+'</div><div>'+esc(GLOSS[e.t]||"")+'</div>'+wikiA("glossary.html#"+gslug(e.t));}
+  if(e.k==="s")return '<div class="gh">'+esc(e.t)+' <span class="note">'+esc(e.d+" · "+e.tier+" Standing")+'</span></div><div>'+esc(e.tx)+'</div>'+wikiA("domain-"+gslug(e.d)+".html");
+  if(e.k==="a"){const a=DATA.actions[e.t]||{};return '<div class="gh">'+esc(e.t)+' <span class="note">'+esc((a.domain||"")+" action")+'</span></div><div>'+esc(a.effect||"—")+'</div>'+wikiA("rules-actions.html#act-"+gslug(e.t));}
   if(e.k==="p"){const r=R[e.t]||{};return '<div class="gh">'+esc(e.t)+' <span class="note">'+holdTag(e.t)+'</span></div>'+
     (r.unlock_raw&&!/^[-\u2014]$/.test(r.unlock_raw.trim())?'<div class="note">Unlock: '+esc(r.unlock_raw)+'</div>':'')+
     '<div><b>Effect</b> '+esc(r.innate_raw||"—")+'</div>'+

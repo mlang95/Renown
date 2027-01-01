@@ -1478,6 +1478,7 @@ body[data-view="table"] #hitCard.on{display:flex}body[data-view="table"] #hitCar
 .ct-well.mini .ct-sc{width:150px;padding:9px 9px 10px;font-size:14px}.ct-well.mini .ct-st{font-size:16px;margin-top:5px;border-width:1px}
 :root .ct-mid .tot.dock{background:radial-gradient(ellipse at 30% 20%,#fbf1d5,#ecdcb3 70%,#dfca97);border:1px solid #97793f;margin:0;font-size:15px;max-width:640px}.ct-mid .dock .dk-h{color:var(--ink);font-size:17px}
 .ct-mid .dock .tb-row>span:first-child{min-width:230px}.ct-flat .ct-mid .dock .tb-row>span:first-child{min-width:100%}
+.tb-row.in-sil select{flex:0 1 auto;min-width:0;max-width:100%}.tb-row.in-sil span{white-space:nowrap}
 .ct-mid .dock button,.ct-mid .dock select{font-size:15px;background:#fbf1d5;color:#2b1c0b;border:1px solid #97793f}.ct-mid .dock button.on{background:#54330f;color:#fdf0d0}
 .ct-dl{display:flex;flex-wrap:wrap;gap:12px 14px;justify-content:center;padding:9px 8px 12px;box-sizing:border-box}.ct-dc.on{box-shadow:0 0 0 2px #d9b45a,0 6px 14px #000a}.ct-dc .ct-h{color:var(--ink)}.ct-ct{font-size:21px!important;font-variant-numeric:tabular-nums}
 .ct-dc select{max-width:100%;background:#fbf1d5;color:#2b1c0b;border:1px solid #97793f}.ct-dc .ct-ds{min-height:52px;border-top:1px solid #b99f6b88;padding-top:4px;margin-top:0}
