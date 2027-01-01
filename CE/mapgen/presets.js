@@ -58,6 +58,11 @@
   },
   "climate": "wastes",
   "notes": "Herding clans under a chief \u2014 the line Vogen reached in 1136 and got no further. Broken country rather than a wall: peaks stand alone or join in short ridges, occasionally two hexes thick. Every route exists and none is fast, so an army bleeds tempo everywhere instead of being stopped in one pass. No forest, so forestry is unavailable.",
+  "middle": {
+   "mountain": 0.32,
+   "tundra": 0.13,
+   "wetland": 0.07
+  },
   "perimeter": {
    "wetland": [
     16,
@@ -133,6 +138,11 @@
   },
   "climate": "heath",
   "notes": "The heath they grew crops through the Blight. A handful of chunky massifs set away from the centre \u2014 high ground that frames the worked land instead of cutting it in half.",
+  "middle": {
+   "mountain": 0.28,
+   "tundra": 0.12,
+   "forest": 0.13
+  },
   "massif": {
    "mountain": [
     12,
@@ -336,6 +346,12 @@
   "resource_min": {},
   "climate": "temperate",
   "notes": "Terrain stays out of the way. Baseline.",
+  "middle": {
+   "forest": 0.22,
+   "wetland": 0.22,
+   "tundra": 0.12,
+   "mountain": 0.12
+  },
   "massif": {},
   "perimeter": {},
   "core": {},
@@ -398,6 +414,10 @@
   },
   "climate": "wastes",
   "notes": "Badlands. Barrens painted as salted earth. Strained everywhere; arable is scarce and contested \u2014 recursive scarcity.",
+  "middle": {
+   "tundra": 0.47,
+   "mountain": 0.15
+  },
   "massif": {},
   "perimeter": {},
   "core": {},
@@ -498,6 +518,11 @@
   },
   "climate": "steppe",
   "notes": "Drakteni seat. Land is the scarce resource and the engine of everything they do \u2014 heavily channelled, mine-rich. Straits stay one hex so expansion is possible without a Shipyard, but every crossing ends your Move.",
+  "middle": {
+   "mountain": 0.27,
+   "forest": 0.14,
+   "tundra": 0.08
+  },
   "massif": {},
   "perimeter": {},
   "core": {},
@@ -714,6 +739,11 @@
   },
   "climate": "wastes",
   "notes": "A glen ringed by rock - the one piece of tillable land left, and the middle of the map is the thing worth taking rather than the thing in the way. Three passes through the ring, so every approach is known ground and can be watched.",
+  "middle": {
+   "mountain": 0.2,
+   "forest": 0.19,
+   "tundra": 0.06
+  },
   "massif": {},
   "perimeter": {},
   "core": {},
@@ -769,6 +799,10 @@
   },
   "climate": "steppe",
   "notes": "A narrow pair of ranges. Two walls, one contested narrows between them.",
+  "middle": {
+   "mountain": 0.42,
+   "tundra": 0.11
+  },
   "massif": {},
   "perimeter": {},
   "core": {},
@@ -853,6 +887,12 @@
   },
   "climate": "frozen",
   "notes": "Papacy heartland. Open and buildable in the middle \u2014 Piety wants Public Order, not chokepoints \u2014 with long thin ranges running along the margins. Ridges and rivers close the interior into walled compartments with one gate each - a Piety region should be held by knowing the ground, not by meeting in the open. Forest belongs to the walls rather than being scattered loose across the fields.",
+  "middle": {
+   "mountain": 0.18,
+   "tundra": 0.11,
+   "wetland": 0.08,
+   "forest": 0.1
+  },
   "core": {
    "wetland": [
     3,
@@ -1408,6 +1448,11 @@
   "resource_min": {},
   "climate": "temperate",
   "notes": "The centre island and the world's name. Deliberately the most even preset \u2014 no dominant terrain, everything available. The Sullen Lake is the one inland water body. One lane runs from every region to the centre island's heart, so the middle is what everyone is equidistant from and committed toward - the question is when to march down your spoke, not which way.",
+  "middle": {
+   "forest": 0.32,
+   "mountain": 0.07,
+   "tundra": 0.08
+  },
   "massif": {},
   "perimeter": {},
   "core": {},
@@ -1619,9 +1664,13 @@
   },
   "climate": "olive",
   "notes": "Proving ground. Open field: ranged +1 Strike almost everywhere, Hills decide initiative. Never paved.",
+  "middle": {
+   "forest": 0.36,
+   "wetland": 0.05
+  },
   "massif": {},
   "perimeter": {},
   "core": {},
   "ridge": {}
  }
-};root.RenownRules={"charter_min_range": 4, "hamlet_range": 2, "outlaw_buffer": 2, "outlaw_start": 4, "start_tiers": ["Town", "Hamlet"], "capital_edge_range": 4, "town_wards": 2, "hamlet_wards": 3, "board_sizes": {"1": [15, 14], "2": [15, 14], "3": [18, 17], "4": [20, 20], "5": [23, 22], "6": [25, 24], "7": [27, 26]}, "board_shapes": {"5": ["pentagon", 31, 25], "6": ["hexagon", 37, 28]}, "materials": {"plains": [], "forest": ["forestry"], "wetland": ["salt", "peat"], "tundra": ["quarry", "salt"], "mountain": ["mine", "quarry"], "water": ["fish"]}};})(typeof module!=='undefined'&&module.exports?module.exports:(typeof window!=='undefined'?window:globalThis));
+};root.RenownRules={"charter_min_range": 4, "hamlet_range": 2, "outlaw_buffer": 2, "outlaw_start": 4, "start_tiers": ["Town", "Hamlet"], "capital_edge_range": 4, "town_wards": 2, "hamlet_wards": 3, "board_sizes": {"1": [15, 14], "2": [15, 14], "3": [18, 17], "4": [20, 20], "5": [23, 22], "6": [25, 24], "7": [27, 26]}, "board_shapes": {"5": ["pentagon", 37, 30], "6": ["hexagon", 41, 31]}, "materials": {"plains": [], "forest": ["forestry"], "wetland": ["salt", "peat"], "tundra": ["quarry", "salt"], "mountain": ["mine", "quarry"], "water": ["fish"]}};})(typeof module!=='undefined'&&module.exports?module.exports:(typeof window!=='undefined'?window:globalThis));

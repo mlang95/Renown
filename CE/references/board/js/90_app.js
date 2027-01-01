@@ -120,7 +120,7 @@ function newGameState(keepPicks){const o=gameData();
     if(keepPicks&&ob.faction){const pS=S;S=b;try{setFaction(ob.faction);}finally{S=pS;}}   // re-grants the faction's starting pieces
     if(ob.claim)b.claim=clone(ob.claim);                       // claims are identity, not game state
     return {id:p.id,name:p.name,color:p.color,board:b};});
-  o.renown=1;delete o.season;delete o.diplo;delete o.battle;delete o.bqueue;delete o.rtimers;delete o.siege;delete o.yearsGone;delete o.started;delete o.bandit;delete o.chron;delete o.chronSnap;
+  o.renown=1;delete o.season;delete o.diplo;delete o.battle;delete o.bqueue;delete o.rtimers;delete o.siege;delete o.yearsGone;delete o.started;delete o.bandit;delete o.chron;delete o.chronSnap;delete o.mlog;
   const t=o.tbl||{};o.tbl={seats:t.seats,timer:t.timer,auto:t.auto,boardEnd:t.boardEnd,host:t.host,hostSet:t.hostSet,skip:{}};
   return o;}
 document.getElementById("gameSave").onclick=async()=>{const nm=(document.getElementById("gameName").value||"").trim()||("Turn "+tTurn()+" "+new Date().toLocaleDateString());

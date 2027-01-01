@@ -263,7 +263,7 @@ function siegeResolveHTML(t,i){if(t.kind!=="siege"||t.n>0)return "";
 function siegeCapture(i,destroy){const T=realmTimers(),t=T[i];if(!t)return;
   if(siegeDefenderHolds(t)){flash("A defender is inside: win the Siege Battle first");return;}
   if(destroy){const q=pById(t.tp),st=q&&settById(q,t.sid);if(st&&st.capital){flash("A capital can't be destroyed — Capture or Sack it");return;}}
-  siegeLost(t);T.splice(i,1,{type:"Capture Timer",kind:"capture",tp:t.tp,sid:t.sid,by:t.by,aid:t.aid,label:t.label+(destroy?" (destroy)":""),destroy:!!destroy,n:+((TMR["Capture Timer"]||{}).default)||1});
+  siegeLost(t);T.splice(i,1,Object.assign({type:"Capture Timer",kind:"capture",tp:t.tp,sid:t.sid,by:t.by,aid:t.aid,label:t.label+(destroy?" (destroy)":""),destroy:!!destroy,n:+((TMR["Capture Timer"]||{}).default)||1},t.ap!=null?{ap:t.ap}:{}));
   resolveRealm().forEach(x=>flash(x));save();render();}
 function siegeSack(i,k){const t=realmTimers()[i];if(!t)return;
   if(siegeDefenderHolds(t)){flash("A defender is inside: win the Siege Battle first");return;}
@@ -271,7 +271,7 @@ function siegeSack(i,k){const t=realmTimers()[i];if(!t)return;
   if(!confirm(vil?"Sack: extort, destroy the Village and set a Sack Timer?":"Sack: raze the top Holding of each Ward, remove the chosen Ward, drop a tier, extort and set a Sack Timer?"))return;sackApply(i,k);save();render();}
 // ---- a Siege its besieger won: Capture or Sack, asked on the besieger's own card (Dec 28 2026: it was only in Tools ▸ Active timers) ----
 let SACK_W={};
-const sgKey=t=>[t.by,t.aid,t.tp,t.sid].map(String).join("|"),sgWon=(p,k)=>realmTimers().findIndex(t=>t.kind==="siege"&&!t.bandit&&t.won&&+t.n<=0&&String(t.by)===String(p.id)&&(k==null||sgKey(t)===k));
+const sgKey=t=>[t.by,t.a0!=null?t.a0:t.aid,t.tp,t.sid].map(String).join("|"),sgWon=(p,k)=>realmTimers().findIndex(t=>t.kind==="siege"&&!t.bandit&&t.won&&+t.n<=0&&String(t.by)===String(p.id)&&(k==null||sgKey(t)===k));
 function siegeWonHTML(p){if(!p||!canAct(p))return "";const dn=n=>window.dispName?dispName(n):n;
   return realmTimers().filter(t=>t.kind==="siege"&&!t.bandit&&t.won&&+t.n<=0&&String(t.by)===String(p.id)).map(t=>{const q=pById(t.tp),s=q&&settById(q,t.sid);if(!s)return "";
     const W=sackWards(q,s),k=sgKey(t),at=' data-who="'+p.id+'" data-k="'+esc(k)+'"',w=Math.min(SACK_W[k]||0,Math.max(0,W.length-1));

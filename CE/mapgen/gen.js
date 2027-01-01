@@ -680,9 +680,14 @@ function stampCompartments(m, rng, cells, wall, gate, opt, ok) {
       const n = mountain ? rng.randint(mrun[0], mrun[1]) : rng.randint(frun[0], frun[1]);
       for (let i = 0; i < n; i++) seq.push(kind);
     }
+    if (opt.kinds) for (let i = 0; i < body.length;) {      // a Custom map's walls: any terrains, in runs by their amounts
+      let x = rng.random(), kind = opt.kinds[0][0]; for (const [t, w] of opt.kinds) { if (x < w) { kind = t; break; } x -= w; }
+      for (let n = rng.randint(4, 8); n > 0 && i < body.length; n--) seq[i++] = kind;
+    }
     for (let i = 0; i < body.length; i++) {
       const h = m.get(body[i]);
       if (!h || !ok(h) || h.terrain === 'water') continue;
+      if (opt.kinds) { h.terrain = seq[i]; continue; }
       h.terrain = seq[i];
       if (seq[i] === 'forest' && rng.random() < fthick) {
         for (const nb of m.nbrs(body[i])) {
@@ -1535,7 +1540,7 @@ function validate(m, p) {
       }
       best = Math.max(best, set.size);
     }
-    if (best < 2) v.push(`region ${i}: only ${best} material terrain(s) within range 2`);
+    if (best < (p.custom ? Math.min(2, pocketTerrains(p).length) : 2)) v.push(`region ${i}: only ${best} material terrain(s) within range 2`);
   });
   if ((p.sea_crossing || 'base') === 'shipyard') {
     m.settlements.forEach((settles, i) => {
@@ -1736,6 +1741,10 @@ function placeStartZones(m, p, rng) {
     return k;
   };
   const carve = (c) => { for (const h of m.within(c, FP)) if (h.terrain !== 'water') h.terrain = 'plains'; };
+  const pocket = pocketsOn(m, p);         // pocket starts sit as far in as the rules let a capital, so terrain fits behind them
+  const mid = m.shape ? midOf(m) : null, offAxis = (c, a) => {      // how far c is off the line from a to the middle
+    const A = hexXY(a[0], a[1]), B = hexXY(mid[0], mid[1]), C = hexXY(c[0], c[1]), L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
+    return Math.abs((B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0])) / L; };
   const choose = (a, near) => {        // near: how much a corner zone's Town keeps to its corner (0 on a plain board)
     let best = null;
     for (const h of m.within(a, ZR)) {
@@ -1746,7 +1755,8 @@ function placeStartZones(m, p, rng) {
       const fits = setupFits(m, null, c, R);
       fp.forEach((x, j) => { x.terrain = before[j]; });
       if (!fits) continue;
-      const s = k + rng.random() * 0.5 + (near ? near * dist(c, a) : 0);
+      const s = pocket ? k * 0.25 + rng.random() * 0.5 + 3 * (R.capital_edge_range - edgeDist(m, c)) + (near ? near * offAxis(c, a) : 0.4 * dist(c, a))
+        : k + rng.random() * 0.5 + (near ? near * dist(c, a) : 0);
       if (!best || s < best.k) best = { c, k: s };
     }
     return best ? best.c : null;
@@ -1839,10 +1849,181 @@ function zoneBlock(zones) { const b = new Set(); for (const z of zones || []) fo
    never used. The site taken is the one farthest from every Hill (start-zone
    Towns included), cheapest on ties, then column / row - no randomness, so
    gen.js and mapgen_regional.py carve the same way. */
+/* ── placement styles ──────────────────────────────────────────────────────
+   Dec 31 2026 (designer): a Custom map, "toggle on each material type and give them categories of placement" - the ways the
+   regions place their terrain, each one usable with any terrain and laid until the amount asked for is reached.
+   key: [code letter, name, the region that shows it] */
+const LAND_STYLES = { patches: ['p', 'Patches', 'Default'], blocks: ['b', 'Big blocks', 'Blighthold'], ranges: ['r', 'Long ranges', "Hermit's Row"],
+  scattered: ['s', 'Scattered', 'Wheat Fields'], edges: ['e', 'Along the edge', 'Bleak Highlands'], middle: ['m', 'In the middle', 'Lenaveron'],
+  ridges: ['l', 'Straight ridges', 'The Twelfth Reach'], ring: ['o', 'Ring round the middle', 'Glen of Pravak'],
+  walls: ['w', 'Walls between areas', 'Lenaveron'], ground: ['g', 'Covers the map', 'Dreadwood'] };
+const WATER_STYLES = { coast: ['c', 'Coast', 'Shallow Mire'], rivers: ['v', 'Rivers', 'Lost Woods'], lakes: ['k', 'Small lakes', 'Vaelohk'],
+  middle: ['m', 'Lakes in the middle', 'Dreadwood'], channels: ['h', 'Channels', 'Drakenheart'], gulf: ['f', 'Gulf', 'Wharf of St. Brannoch'],
+  ground: ['g', 'Sea with islands', 'The Twelfth Reach'] };
+const CUSTOM_CODE = { forest: 'Fo', wetland: 'We', tundra: 'Ba', mountain: 'Mo', water: 'Wa' };
+const GROUND_FROM = { forest: 'Dreadwood', wetland: 'Shallow Mire', tundra: 'Tombs of the Old Gods', mountain: 'Crag Pass', water: 'The Twelfth Reach' };
+const stylesFor = (t) => t === 'water' ? WATER_STYLES : LAND_STYLES;
+const MORPH_STYLE = { blob: 'patches', band: 'ranges', scatter: 'scattered', massif: 'blocks', perimeter: 'edges', ridge: 'ridges', core: 'middle', fringe: 'edges' };
+function customCode(spec) {              // {forest: {n: 18, s: 'patches'}} -> Custom-Fo18p
+  return ['Custom'].concat(Object.keys(CUSTOM_CODE).filter(t => spec[t]).map(t => CUSTOM_CODE[t] + spec[t].n + stylesFor(t)[spec[t].s][0])).join('-');
+}
+function customSpec(code) {              // the other way round; null = not a Custom code
+  const parts = String(code || '').split('-'), out = {}; if (parts.shift() !== 'Custom') return null;
+  for (const x of parts) {
+    const q = /^([A-Z][a-z])(\d{1,2})([a-z])$/.exec(x), t = q && Object.keys(CUSTOM_CODE).find(k => CUSTOM_CODE[k] === q[1]);
+    const s = t && Object.keys(stylesFor(t)).find(k => stylesFor(t)[k][0] === q[3]); if (!s) return null;
+    out[t] = { n: +q[2], s };
+  }
+  return out;
+}
+function customRegion(presets, spec) {   // the region a Custom map is made from (spec or its code)
+  if (typeof spec === 'string') spec = customSpec(spec); if (!spec) return null;
+  const on = Object.keys(CUSTOM_CODE).filter(t => spec[t]), ground = on.find(t => spec[t].s === 'ground') || 'plains', G = presets[GROUND_FROM[ground]] || {};
+  const w = spec.water, sum = on.reduce((a, t) => a + (spec[t].s === 'ground' ? 0 : spec[t].n), 0);
+  const p = Object.assign({}, presets.Default, { name: 'Custom', notes: '', custom: spec, custom_code: customCode(spec), substrate: ground, palette: ['plains'].concat(on),
+    shares: {}, morphology: {}, buffers: sum > 45 ? [] : presets.Default.buffers, border: 0, carve: ground === 'water' ? Object.assign({}, G.carve) : ground === 'plains' ? null
+      : { routes: 0, width: 1, clearing_radius: 1, temp: 0.8, mazes: [1, 1], maze_temp: 1.1, junction_p: 0.6, connect: 'spanning' },   // the lightest set of roads the forest and mountain regions use
+    structure: null, require_hill: false, cluster_cap: 30 });
+  for (const t of on) if (spec[t].s !== 'ground') { p.shares[t] = spec[t].n / 100; if (spec[t].s === 'patches') p.cluster_cap = Math.max(p.cluster_cap, 30 + 3 * (spec[t].n - 20)); }
+  if (ground === 'water') { p.sea_crossing = 'shipyard'; p.carve.land_target = 1 - Math.min(80, Math.max(20, w.n)) / 100; }
+  if (w && w.s === 'gulf') { p.sea_crossing = 'shipyard'; p.structure = Object.assign({}, p.structure, { gulf: Object.assign({}, presets['Wharf of St. Brannoch'].structure.gulf, { shores: null, head: null, harbour: null }) }); }
+  return p;
+}
+const gulfOf = (p) => (p.structure || {}).gulf;
+function stampCoast(m, target, rng) {    // one stretch of shore, 1-2 hexes deep, as long as the amount needs
+  const mid = midOf(m, Math.floor(m.width / 2), Math.floor(m.height / 2)), M = hexXY(mid[0], mid[1]), from = rng.random() * 360;
+  const turn = (h) => { const q = hexXY(h.col, h.row); return ((Math.atan2(q[1] - M[1], q[0] - M[0]) * 180 / Math.PI - from) % 360 + 360) % 360; };
+  const rim = m.all().filter(h => edgeDist(m, [h.col, h.row]) <= 1).map(h => ({ h, a: turn(h), d: edgeDist(m, [h.col, h.row]) })).sort((x, y) => x.a - y.a);
+  let n = 0; for (const x of rim) { if (n >= target) break; if (x.d === 1 && Math.sin(x.a / 9) + Math.sin(x.a / 23) < -0.5) continue; x.h.terrain = 'water'; n++; }
+}
+function layStyle(m, p, t, style, target, ok, buffers, rng, size) {      // size: how much this call is meant to add (a top-up)
+  /* lay terrain t in a style until the map holds `target` hexes of it (or no more fits) */
+  const W = m.width, H = m.height, n = () => m.count(t), none = new Set(), plains = (h) => ok(h);
+  for (let g = 0, dry = 0; g < 8 && dry < 2; g++) {
+    const was = n(), left = target - was; if (left < Math.max(1, (size || target) * 0.04)) return;
+    if (style === 'patches') stampBlobs(m, t, target, plains, g ? none : buffers, p.substrate, rng);
+    else if (style === 'blocks') stampMassif(m, t, Math.max(1, Math.round(left / 13)), Math.min(10, left), Math.min(16, left), 5, 4, g ? 3 : 6, plains, rng);
+    else if (style === 'ranges') {
+      const edge = rng.random() < 0.5 ? 'e' : 'n', across = edge === 'e' ? W : H, cross = edge === 'e' ? H : W, thick = left > 110 ? 3 : 2;
+      stampBand(m, t, Math.min(target, was + 1), edge, thick / across, 0.35, plains, rng, Math.min(1, Math.max(0.15, left / (thick * cross))));
+    } else if (style === 'scattered') stampScatter(m, t, Math.max(1, Math.round(left / 2)), 1, 3, target > m.cells.size * 0.2 || g ? 2 : 3, plains, rng);
+    else if (style === 'edges') stampPerimeter(m, t, Math.max(1, Math.round(left / 18)), [10, 18], [1, 2], [0, g > 1 ? 4 : 3], plains, rng);
+    else if (style === 'middle') { const small = t === 'water'; stampCore(m, t, Math.max(1, Math.ceil(left / (small ? 3 : 8))), small ? 2 : 6, small ? 4 : 10, Math.min(1, 0.45 + 0.15 * g), small ? 4 : 5, target, plains, rng); }
+    else if (style === 'lakes') stampScatter(m, t, Math.max(1, Math.round(left / 3)), 2, 4, 4, plains, rng);
+    else if (style === 'ridges') stampRidge(m, t, Math.max(1, Math.floor(left / 10)), Math.min(4, left), Math.max(4, Math.min(10, left)), plains, rng);
+    else if (style === 'channels') stampBand(m, t, Math.min(target, was + 1), rng.random() < 0.5 ? 'e' : 'n', 1 / Math.max(W, H), 0.6, plains, rng, Math.min(1, Math.max(0.3, left / Math.min(W, H))));
+    else return;
+    dry = n() === was ? dry + 1 : 0;
+  }
+}
+function layRing(m, t, target, r, rng, ok) {      // Glen of Pravak's ring, as thick as the amount needs; returns the radius left inside it
+  let k = 1; while (k < 6 && 6 * k * (r + (k - 1) / 2) * 0.8 < target) k++;
+  stampRing(m, t, Math.max(2, r), k, 3, rng, ok); return r - 3;
+}
+function layStyles(m, p, goal, ok, inner, buffers, rng) {
+  const by = Object.keys(goal).filter(t => goal[t] > 0).sort((a, b) => goal[b] - goal[a] || (a < b ? -1 : 1)), st = (t) => p.custom[t].s;
+  let r = Math.round(Math.min(m.width, m.height) * 0.27);
+  for (const t of by) if (st(t) === 'ring') r = layRing(m, t, goal[t], r, rng, ok);
+  const wall = by.filter(t => st(t) === 'walls');
+  if (wall.length) {
+    const sum = wall.reduce((a, t) => a + goal[t], 0), cells = Math.max(3, Math.min(16, Math.round(Math.pow(sum / (1.55 * Math.sqrt(m.cells.size)), 2))));
+    stampCompartments(m, rng, cells, null, [1, 1], { site_inset: 4, water_seam_p: 0, kinds: wall.map(t => [t, goal[t] / sum]) }, ok);
+  }
+  for (const t of by) if (st(t) !== 'ring' && st(t) !== 'walls') layStyle(m, p, t, st(t), goal[t], st(t) === 'edges' ? ok : inner, buffers, rng);
+}
+
+/* ── pocket starts: a shaped map's rim ─────────────────────────────────────
+   Dec 31 2026 (designer): "fill the map to the edges with terrain so the starting zones are little pockets surrounded by their
+   raw materials". Each start keeps its Grassland clearing (START_FOOTPRINT); the rest of the rim becomes the region's own
+   Raw Material terrains, every start with the same set around it, open only toward the middle. */
+const POCKET = { gate: 32, depth: 2.6, wave: 1.1, step: { forest: 1, wetland: 1.05, tundra: 1.25, mountain: 2.6 } };
+function pocketTerrains(p) {             // the region's Raw Material terrains, most common first (no Water: lakes stay the region's own business)
+  const sh = p.shares || {};
+  return p.palette.filter(t => t !== 'water' && MATERIAL_TERRANS_HAS(t)).sort((a, b) => (a === 'mountain') - (b === 'mountain') || (sh[b] || 0) - (sh[a] || 0) || (a < b ? -1 : 1));
+}
+function pocketsOn(m, p) { return !!(m.shape && p.pockets !== false && p.substrate !== 'water' && pocketTerrains(p).length); }
+function rimShare(m, p) {                // about how many hexes the rim will take, so the middle gets that many fewer
+  return Math.max(0, m.all().filter(h => edgeDist(m, [h.col, h.row]) <= 2).length - zoneCount(p.players, p) * 14);
+}
+function pocketStarts(m, p, rng) {
+  const towns = (m.startZones || []).map(z => z.towns[0]); if (!towns.length) return;
+  const FP = p.start_footprint === undefined ? START_FOOTPRINT : p.start_footprint, mats = pocketTerrains(p), soft = mats.find(t => t !== 'mountain') || 'plains';
+  const mid = midOf(m), M = hexXY(mid[0], mid[1]), deg = 180 / Math.PI, xy = (c) => hexXY(c[0], c[1]);
+  const bend = (a, b) => { let d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+  const ang = (a, b) => { const A = xy(a), B = xy(b); return Math.atan2(B[1] - A[1], B[0] - A[0]) * deg; };
+  const spots = new Set(); for (const st of m.settlements) for (const s of st) spots.add(key(s[0], s[1]));
+  const ph = [rng.random() * 360, rng.random() * 360], belt = new Map();
+  for (const h of m.all()) {
+    const c = [h.col, h.row]; let t = 0; towns.forEach((x, i) => { if (dist(x, c) < dist(towns[t], c)) t = i; });
+    const d = dist(towns[t], c); if (d <= FP || !(h.terrain === 'plains' || h.terrain === p.substrate && d <= 4)) continue;
+    const f = ang(mid, c), deep = POCKET.depth + POCKET.wave * (Math.sin((5 * f + ph[0]) / deg) * .6 + Math.sin((9 * f + ph[1]) / deg) * .4);
+    if (!(edgeDist(m, c) <= deep || d === 3)) continue;
+    if (d <= 6 && bend(ang(towns[t], c), ang(towns[t], mid)) < POCKET.gate) continue;       // the way out, toward the middle
+    belt.set(key(c[0], c[1]), { h, c, t, d, was: h.terrain });
+  }
+  // seeds: the same terrains round every start, the two commonest twice; then the stretches between the starts
+  const seeds = [], set = mats.concat(mats.filter(t => t !== 'mountain').slice(0, 2));
+  towns.forEach((T, i) => {
+    const out = ang(T, mid), turn = (c) => ((ang(T, c) - out) % 360 + 360) % 360;
+    const near = [...belt.values()].filter(x => x.t === i && x.d <= 4).sort((a, b) => turn(a.c) - turn(b.c)), order = rng.sample(set, set.length);
+    if (near.length) order.forEach((tr, k) => seeds.push([near[Math.min(near.length - 1, Math.floor((k + .5) * near.length / order.length))].c, tr]));
+  });
+  const far = [...belt.values()].filter(x => x.d > 5), sh = p.middle || p.shares || {}, tw = mats.map(t => 0.04 + (sh[t] || 0)), ts = tw.reduce((a, b) => a + b, 0);
+  const byShare = () => { let x = rng.random() * ts; for (let i = 0; i < mats.length; i++) { if (x < tw[i]) return mats[i]; x -= tw[i]; } return mats[0]; };
+  for (let left = Math.round(far.length / 9), g = 0; left > 0 && g < 200; g++) {
+    const c = rng.choice(far).c; if (seeds.some(s => dist(s[0], c) < 3)) continue;
+    seeds.push([c, byShare()]); left--;
+  }
+  const got = new Map(), Q = seeds.map(([c, tr]) => [rng.random() * .3, c, tr]);
+  while (Q.length) {
+    let b = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[b][0]) b = i;
+    const [k, c, tr] = Q.splice(b, 1)[0], id = key(c[0], c[1]); if (got.has(id)) continue; got.set(id, tr);
+    for (const n of m.nbrs(c)) { const q = key(n.col, n.row); if (belt.has(q) && !got.has(q)) Q.push([k + (POCKET.step[tr] || 1) * (.55 + rng.random() * .9), [n.col, n.row], tr]); }
+  }
+  for (const [id, x] of belt) { const tr = got.get(id) || mats[0]; x.h.terrain = tr === 'mountain' && spots.has(id) ? soft : tr; }
+  const R = rules();                      // a Mountain never takes the room a legal opening needs
+  for (const T of towns) if (!setupFits(m, null, T, R)) for (const h of m.within(T, 6)) if (h.terrain === 'mountain' && belt.has(key(h.col, h.row))) h.terrain = soft;
+  towns.forEach((T, i) => { if (!setupFits(m, null, T, R)) for (const x of belt.values()) if (x.t === i && x.d === 3) x.h.terrain = x.was; });   // the Hamlet's room, where a river takes some of the clearing
+  openWalls(m, belt, soft);
+  return belt;
+}
+function openWalls(m, belt, soft) {      // no start or Settlement spot is cut off: open the added Mountains between what is reached and what is not
+  const towns = m.startZones.map(z => z.towns[0]), need = towns.concat([].concat.apply([], m.settlements));
+  for (let g = 0; g < 60; g++) {
+    const seen = reachable(m, towns[0]); if (need.every(c => seen.has(key(c[0], c[1])))) break;
+    const wall = [...belt.values()].filter(x => x.h.terrain === 'mountain' && m.nbrs(x.c).some(n => seen.has(key(n.col, n.row))));
+    if (!wall.length) break;
+    const out = (x) => m.nbrs(x.c).filter(n => PASSABLE.indexOf(n.terrain) >= 0 && !seen.has(key(n.col, n.row))).length;
+    wall.sort((a, b) => out(b) - out(a)); wall[0].h.terrain = soft;
+  }
+}
+function fillMiddle(m, p, goals, belt, rng) {
+  /* the middle = more than 2 from the edge and clear of the starts. Every terrain is brought up to its own amount there, in the region's own
+     style, so a region keeps its character: an open field stays one, two mountain walls stay two walls. */
+  const towns = m.startZones.map(z => z.towns[0]), mats = pocketTerrains(p).filter(t => t !== p.substrate), tot = m.cells.size;
+  const area = m.all().filter(h => edgeDist(m, [h.col, h.row]) > 2 && towns.every(t => dist(t, [h.col, h.row]) > 3)), here = (t) => area.filter(h => h.terrain === t).length;
+  const keepHill = new Set(); {             // room for Hills: the middle keeps a Hill's Grassland for each player
+    markHills(m, p.hill_sep === undefined ? HILL_SEP : p.hill_sep, zonePins(m.startZones), zoneBlock(m.startZones));
+    const H = area.filter(h => h.tactical === 'hill'), pick = [];
+    while (H.length && pick.length < (p.players || 0)) { let b = 0, bd = -1; H.forEach((h, i) => { const d = pick.length ? Math.min(...pick.map(q => dist(q, [h.col, h.row]))) : 1; if (d > bd) { bd = d; b = i; } }); const h = H.splice(b, 1)[0]; pick.push([h.col, h.row]); }
+    for (const c of pick) for (const h of m.within(c, 1)) keepHill.add(key(h.col, h.row));
+  }
+  const from = p.substrate, ok = (h) => { const c = [h.col, h.row], k = key(c[0], c[1]); return h.terrain === from && edgeDist(m, c) > 2 && !keepHill.has(k) && !m.reserved.has(k) && towns.every(t => dist(t, c) > 4); };
+  const want = {}; for (const t of mats) want[t] = (goals[t] || 0) / tot * area.length;
+  const was = new Set(m.all().filter(h => h.terrain === 'mountain').map(h => key(h.col, h.row))), soft = mats.find(t => t !== 'mountain') || 'plains';
+  for (const t of mats.sort((a, b) => (goals[b] || 0) - (goals[a] || 0))) {
+    let st = p.custom ? p.custom[t].s : MORPH_STYLE[(p.morphology || {})[t] || 'blob']; if (p.custom && (st === 'ring' || st === 'walls' || st === 'edges')) continue; if (st === 'edges') st = 'ridges';
+    for (let g = 0; g < 3; g++) { const less = want[t] - here(t); if (less < 2) break; layStyle(m, p, t, st, m.count(t) + Math.round(less), ok, new Set(), rng, less); }
+  }
+  for (const h of m.all()) { const k = key(h.col, h.row); if (h.terrain === 'mountain' && !was.has(k)) belt.set(k, { h, c: [h.col, h.row] }); }
+  openWalls(m, belt, soft);
+}
+
 const HILLS_PER_PLAYER = 2, HILL_CARVE_BUDGET = 6;   // Dec 15 2026 (designer): 2 per player (was 4) - the interior keeps its own terrain
 function carveHills(m, p, sep) {
-  const target = (p.hills_per_player === undefined ? HILLS_PER_PLAYER : p.hills_per_player) * (p.players || 0);
-  const budget = p.hill_carve_budget === undefined ? HILL_CARVE_BUDGET : p.hill_carve_budget;
+  const target = Math.max((p.hills_per_player === undefined ? HILLS_PER_PLAYER : p.hills_per_player) * (p.players || 0),
+    pocketsOn(m, p) ? (m.startZones || []).length + (p.players || 0) : 0);       // pocket starts: a Hill for each player beyond the starts
+  const budget = p.hill_carve_budget === undefined ? (pocketsOn(m, p) ? 10 : HILL_CARVE_BUDGET) : p.hill_carve_budget;
   const block = zoneBlock(m.startZones);
   markHills(m, sep, zonePins(m.startZones), block);
   const hills = m.all().filter(h => h.tactical === 'hill').map(h => [h.col, h.row]);
@@ -1887,6 +2068,9 @@ function build(p, seed) {
   m.borders = resolveBorders(p.border || 0, p.players, rng, p.width, p.height,
                              p.border_mirror || 'ns');
   borderWater(m, m.borders);
+  if (p.custom && gulfOf(p)) { const k = Math.max(3, Math.round(p.custom.water.n / 100 * tot / (0.8 * m.width))); gulfOf(p).width = [k, k + 1]; }
+  const cw = p.custom && p.custom.water, wet = cw ? Math.round(cw.n / 100 * tot) : 0;
+  if (cw && cw.s === 'coast') stampCoast(m, wet, rng);
   m.rim = new Set(m.all().filter(h => h.terrain === 'water').map(h => key(h.col, h.row)));
 
   // seat keep-outs: water rims and a gulf mouth (the seat ring turns to miss them)
@@ -1902,7 +2086,9 @@ function build(p, seed) {
   placeRegions(m, p, rng);
   m.settlement_range = p.settlement_range;
 
-  const carve = p.carve || {};
+  const carve = Object.assign({}, p.carve);
+  if (m.shape && p.middle && p.carve && p.carve.rivers) carve.rivers = p.carve.rivers.map(x => Math.round(x * Math.sqrt(tot / 500)));   // as many rivers for its size as the region's rectangle has
+  if (cw && cw.s === 'rivers') { const k = Math.max(1, Math.round(wet / (1.15 * Math.max(m.width, m.height)))); carve.rivers = [k, k]; carve.river_temp = 1.0; }
   if (substrate === 'water') {
     pourSubstrate(m, 'water', m.reserved);
     const k = carve.islands ? rng.randint(carve.islands[0], carve.islands[1]) : 3;
@@ -1933,11 +2119,22 @@ function build(p, seed) {
   const accentOver = substrate === 'water' ? 'plains' : substrate;
   const free = (h) => h && h.terrain === accentOver && !m.reserved.has(key(h.col, h.row));
 
+  const pocket = pocketsOn(m, p), rimN = pocket ? rimShare(m, p) : 0, shareSum = Object.values(p.shares || {}).reduce((a, b) => a + b, 0) || 1;
+  const inner = pocket ? (h) => free(h) && edgeDist(m, [h.col, h.row]) > 2 : free;   // pocket starts: the scattered patches go to the middle, the rim is filled later
   const shares = Object.entries(p.shares || {}).sort((a, b) => b[1] - a[1]);
-  for (const [terrain, share] of shares) {
+  // pocket starts: the amounts are for the middle; what fills the edge comes on top
+  const mix = pocket && p.middle ? p.middle : p.shares || {};       // a region's `middle` = what the inside of its shaped map is made of
+  const goals = {}, midN = pocket ? m.all().filter(h => edgeDist(m, [h.col, h.row]) > 2).length * 0.85 : tot;
+  for (const [t, share] of shares) if (t !== substrate && palette.indexOf(t) >= 0) goals[t] = Math.round((mix[t] === undefined ? share : mix[t]) * tot);
+  const first = (t) => !pocket || t === 'water' ? goals[t] : Math.round(goals[t] * midN / tot);
+  if (p.custom) {
+    const g = {}; for (const t of Object.keys(goals)) if (t !== 'water') g[t] = first(t);
+    if (cw && (cw.s === 'lakes' || cw.s === 'middle' || cw.s === 'channels')) { layStyle(m, p, 'water', cw.s, wet, inner, buffers, rng); thinWater(m, m.rim); }
+    layStyles(m, p, g, free, inner, buffers, rng);
+  } else for (const [terrain, share] of shares) {
     if (palette.indexOf(terrain) < 0 || terrain === substrate) continue;
-    const target = Math.round(share * tot);
     const morph = (p.morphology || {})[terrain] || 'blob';
+    const target = first(terrain);
     if (morph === 'band') {
       const b = (p.band || {})[terrain] || ['e', 0.10, 0.35];
       stampBand(m, terrain, target, b[0], b[1], b[2], free, rng,
@@ -1965,7 +2162,7 @@ function build(p, seed) {
     } else if (morph === 'fringe') {
       stampFringe(m, terrain, target, free, rng);
     } else {
-      stampBlobs(m, terrain, target, free, buffers, substrate, rng);
+      stampBlobs(m, terrain, target, inner, buffers, substrate, rng);
     }
   }
 
@@ -1977,7 +2174,7 @@ function build(p, seed) {
                          st.ring.thickness || 2, st.ring.gaps || 3, rng,
                          h => !m.reserved.has(key(h.col, h.row)));
   if (st.compartments) {
-    stampCompartments(m, rng, st.compartments.cells, st.compartments.wall,
+    stampCompartments(m, rng, pocket ? Math.round(st.compartments.cells * Math.sqrt(tot / 500)) : st.compartments.cells, st.compartments.wall,
                       st.compartments.gate, st.compartments,
                       h => !m.reserved.has(key(h.col, h.row))
                         && (st.compartments.keep || []).indexOf(h.terrain) < 0);
@@ -1993,6 +2190,7 @@ function build(p, seed) {
   // a gulf's shore belts are coastlines, not clusters: the cull and the size cap leave them whole
   for (const s of Object.values((st.gulf || {}).shores || {})) scattered.push(s[0]);
   if ((st.gulf || {}).head) scattered.push(st.gulf.head[0]);
+  if (p.custom) for (const t of Object.keys(p.custom)) if (p.custom[t].s !== 'patches') scattered.push(t);
   cullSmall(m, substrate, palette, scattered);
   capComponents(m, p.cluster_cap, substrate, palette, scattered);
 
@@ -2009,6 +2207,7 @@ function build(p, seed) {
   }
   ensureRegionMaterial(m, p);
   placeStartZones(m, p, rng);
+  if (pocket) { const belt = pocketStarts(m, p, rng); fillMiddle(m, p, goals, belt, rng); }
   if (p.equal_starts) equalizeStarts(m, p);   // per map type, off unless the preset sets it: other maps generate exactly as before
   carveHills(m, p, p.hill_sep === undefined ? HILL_SEP : p.hill_sep);
   markHills(m, p.hill_sep === undefined ? HILL_SEP : p.hill_sep,
@@ -2060,7 +2259,7 @@ function exportMap(m, p, seed, violations) {
     start_zones: (m.startZones || []).map(z => Object.assign({ seat: z.seat, anchor: z.anchor.slice(),
       slide: z.slide || 0, range: z.range, hexes: z.hexes.map(c => c.slice()), towns: z.towns.map(c => c.slice()) }, z.corner ? { corner: true } : {})),
     hills: (m.carvedHills || []).map(c => c.slice()),
-    violations: violations || [] }, m.shape ? { shape: m.shape, centre: midOf(m) } : {});
+    violations: violations || [] }, p.custom_code ? { custom: p.custom_code } : {}, m.shape ? { shape: m.shape, centre: midOf(m) } : {});
 }
 
 const C2T = {}; for (const k of Object.keys(T2C)) C2T[T2C[k]] = k;
@@ -2102,7 +2301,7 @@ function importMap(data) {
   return m;
 }
 
-root.RenownGen = { SHAPES: Object.keys(SHAPES), RNG, HexMap, edgeDist, midOf, dist, key, generateRegion, exportMap, importMap,
+root.RenownGen = { customCode, customSpec, customRegion, stylesFor, CUSTOM_TERRAINS: Object.keys(CUSTOM_CODE), SHAPES: Object.keys(SHAPES), RNG, HexMap, edgeDist, midOf, dist, key, generateRegion, exportMap, importMap,
   validate, markHills, carveHills, PARAMS, RESOURCE_MIN, MATERIAL_TERRAINS,
   seatAnchors, setupFits, rules, zoneOverlaySVG, zoneCount, START_ZONE_RANGE, START_TOWNS, START_FOOTPRINT };
 

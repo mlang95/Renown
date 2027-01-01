@@ -49,7 +49,7 @@ function pAvail(n){return !scopeBlock(n,null)&&(scopeOf(n)!=="Settlement"||!S.se
 function legalCtx(){const have=new Set(Object.keys(PC)),ce=computeEarned(have),me=playerOfBoard(S);
   return {have,craft:ce.craft,tc:ce.tc,own:S.placed.filter(o=>o.sid!=null&&chainOK(o)),me,res:me?reachResources(me):null,sr:{}};}
 function rawRes(n){return nodesMode()?Object.values(RES_NODE).includes(n):((R[n]||{}).terrain||[]).length>0;}
-function rawInSett(ctx,n,sid){if(!(sid in ctx.sr)){const s=ctx.me?settById(ctx.me,sid):null,hx=s?settReachHexes(ctx.me,s):null;
+function rawInSett(ctx,n,sid){if(!(sid in ctx.sr)){const s=ctx.me?settById(ctx.me,sid):null,hx=s?settReachHexes(ctx.me,s,true):null;
     if(!hx)ctx.sr[sid]=null;else{const M=mapState(),V=decodeGrid(M.grid),set=new Set();hx.forEach(k=>{const h=V.hex[k];if(!h)return;
       if(nodesMode()){if(h.res&&RES_NODE[h.res])set.add(RES_NODE[h.res]);}else (((TREF.terrain||{})[RULE_NAME[h.t]]||{})["Raw Materials"]||[]).forEach(x=>set.add(x));});ctx.sr[sid]=set;}}
   const st=ctx.sr[sid];return st?st.has(n):null;}

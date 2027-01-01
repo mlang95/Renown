@@ -39,7 +39,8 @@ function aiWinFx(a,s,o,so){const F=BT.faces||10,k=aiKitOf(a),w=k.wo,sh=EQ.shield
   const pPlus=(s.tokN["Parry +1"]||0)+(w.tags||[]).filter(t=>t==="Parry +1").length,oUn=(ow.tags||[]).includes("Unstoppable")||so.tok.has("Unstoppable");
   const thr=(BT.parryBase||8)-pPlus*(BT.improvedParryMod??1)+(oUn?(BT.unstoppableMod??2):0);
   const parry=canP?Math.max(0,Math.min(0.9,(F+1-thr)/F)):0;
-  const strained=!has("Immune Strained")&&(!!a.strained||ofx.some(f=>/Opponent gains Strained/i.test(f.text)));
+  const strained=!has("Immune Strained")&&(!!a.strained||ofx.some(f=>/Opponent gains Strained/i.test(f.text)))&&
+    !(s.p&&!a.garrison&&a.sid==null&&!a.inAlly&&(o.garrison||o.sid!=null||o.inAlly)&&srcHas(s.p.board,"immune_strain_siege"));   // Siege Camp: a Garrison or an Army inside is only fought in a Siege
   const blunder=!fx.some(f=>/Immune Blunder/i.test(f.text))&&ofx.some(f=>/Opponent gains Blunder in the first Skirmish/i.test(f.text));
   return {parry,strained:strained?1:0,blunder:blunder?1:0};}
 // chance to pass a Break check on the Army's modified Morale

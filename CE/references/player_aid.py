@@ -55,7 +55,7 @@ def front(c):
     hd, rows = rows_of("seasons"); hs, st = rows_of("settlements"); hc, cost_ = rows_of("holding_costs"); he, er = rows_of("eras")
     bold = lambda R: [[f"**{r[0]}**"] + r[1:] for r in R]
     if all(r[-1] in ("\u2014", "") or r[0] == "Metropolis" for r in st): hs, st = hs[:-1], [r[:-1] for r in st]      # the one note is the capital's rule
-    if not getattr(rd, "GARRISON_GROWS", False) and "Garrison" in hs: i = hs.index("Garrison"); hs, st = hs[:i] + hs[i + 1:], [r[:i] + r[i + 1:] for r in st]     # only with that Infrastructure
+    if getattr(rd, "INFRA_ON", True) and "Garrison" in hs: i = hs.index("Garrison"); hs, st = hs[:i] + hs[i + 1:], [r[:i] + r[i + 1:] for r in st]     # only with that Infrastructure
     size = bands(c, [[(1, L), (1, R)], [(1, [H1("The Year"), table(hd, bold(rows))])],
                      [(2.2, [H1("Settlements", "tax and Upkeep are yearly, in Winter"), table(hs, bold(st), center=range(1, 9))]), (1, [H1("Building a Holding"), table(hc, bold(cost_), center=(1, 2))])],
                      [(1, [H1("Eras"), table(he, bold(er))])]], top)

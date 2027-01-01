@@ -214,7 +214,7 @@ document.getElementById("file").onchange=e=>{const f=e.target.files[0];if(!f)ret
   rd.onload=()=>{try{const j=JSON.parse(rd.result); if(j&&j.players){D=j;}else{D={players:[newPlayer(1)],active:0,view:D.view,renown:1,map:D.map};D.players[0].board=Object.assign(newBoard(),j);} normalizeD(); D.active=0; reindex();
     trIn.value=S.treasury;document.getElementById("turn").textContent=S.turn;document.getElementById("autoNet").checked=S.autoNet;
     save();render();renderList();}catch(err){alert("bad json");}};rd.readAsText(f);};
-document.getElementById("addArmy").onclick=()=>{const rn=oneRet(S)||"Levy",L=EQ.retinues[rn]||{};S.armies.push({id:nextId(S.armies),label:"",upkeep:L.cost||0,retinue:rn,count:0,endurance:L.endurance||0,fatigue:0,weapon:"Farm Tools",ranged:"None",armor:"Cloth",shield:"None",strained:false,blunder:false,open:true});shareKit(S,garrisonGear(S));save();render();};
+document.getElementById("addArmy").onclick=()=>{const kU=oneRet(S)?null:kitInUse(S),rn=oneRet(S)||(kU||{}).retinue||"Levy",L=EQ.retinues[rn]||{};S.armies.push(Object.assign({id:nextId(S.armies),label:"",upkeep:L.cost||0,retinue:rn,count:0,endurance:L.endurance||0,fatigue:0,weapon:"Farm Tools",ranged:"None",armor:"Cloth",shield:"None",strained:false,blunder:false,open:true},kU||{}));shareKit(S,garrisonGear(S));save();render();};
 document.getElementById("hideCombat").onchange=render;
 document.getElementById("search").oninput=renderList;
 
@@ -319,7 +319,7 @@ function renderHUD(){const el=document.getElementById("hud");if(!el)return;const
     '<span class="hbr"></span><div class="hc wide'+(HPOP==="dom"?' on':'')+'" style="--hcol:var(--build)" data-pop="dom" title="Domain values (colour = Standing)"><span class="hl">Domains</span><span class="hv hdom">'+dom+'</span></div>'+
     cell("--battle","Armies",h.armies+(h.armyCap!=null?"/"+h.armyCap:""),"armies","Armies / Era cap")+
     cell("--season","Settlements",h.setts+(h.settCap!=null?"/"+h.settCap:"")+' <small>Wards '+h.wu.u+'/'+h.wu.c+'</small>',"setts","Settlements / Era cap · Wards used / available")+
-    cell("--order","Renown",h.edicts+(lead?" ★":""),"edicts","Renown earned"+(bst?" · most "+bst:""))+'</div>'+hudMoneyRow(p,h);}
+    cell("--order","Renown",h.edicts+(lead?" ★":""),"edicts","Renown earned"+(bst?" · most "+bst:""))+'</div>'+hudMoneyRow(p,h);feelHud();}
 // HUD third row (designer, Dec 14 2026): each Season's gold under its tree (current outlined, next tinted, Winter's bill), the year,
 // Craft and Extort (what you collect / pay at the Extort step). Click a Season for its lines.
 function hudSeasons(b){const E=seasonEcon(),cur=curSeason(),O0=SEAS_ORDER.length?SEAS_ORDER:SEASONS,ci=Math.max(0,O0.indexOf(cur)),O=O0.slice(ci).concat(O0.slice(0,ci)),nx=O[1%O.length];   // from this Season on
@@ -379,7 +379,7 @@ function renderSetup(){const el=document.getElementById("setupPanel");if(!el)ret
     return {p,town:st.some(x=>x.cell.type==="Town"),ham:!HO||st.some(x=>x.cell.type==="Hamlet"),oc:outlawOf(p).filter(o=>!isWild(o)).length,fl:charterFlags(p).length};});
   const rows=[
     ["Select Map",!!g,(g?esc(g.preset)+' · seed '+g.seed+' · '+gridSize(g):canHost()?'':'the Host picks the map')+
-      (canHost()&&MG?'<div class="tb-row"><select id="suMap" aria-label="Map">'+Object.keys(MP).map(m=>'<option value="'+esc(m)+'"'+(m===(g?g.preset:"Default")?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select>'+(q=>q.shape?'<select id="suShape" aria-label="Map shape"><option value="">Rectangle</option><option value="1"'+(g&&!M.auto?g.shape?' selected':'':shapesOn()?' selected':'')+'>'+shapeName(q.shape)+'</option></select>':'')(boardFor(Math.max(2,Math.min(7,P.length)),true))+'<button data-do="sumap">'+(g?'Draw another':'Draw the map')+'</button></div>':'')],
+      (canHost()&&MG?'<div class="tb-row"><select id="suMap" aria-label="Map">'+mapOptions(g)+'</select>'+(q=>q.shape?'<select id="suShape" aria-label="Map shape"><option value="">Rectangle</option><option value="1"'+(g&&!M.auto?g.shape?' selected':'':shapesOn()?' selected':'')+'>'+shapeName(q.shape)+'</option></select>':'')(boardFor(Math.max(2,Math.min(7,P.length)),true))+'<button data-do="sumap">'+(g?'Draw another':'Draw the map')+'</button></div>':'')],
     ["Select Age",!!a&&(!rise||rise.every(x=>x.d)),(canHost()?'<select data-ts-age aria-label="Age"><option value="">\u2014 choose \u2014</option>'+AGE_L.map(x=>'<option value="'+esc(x.name)+'"'+(x.name===D.age?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>':a?esc(a.name):'the Host picks the Age')+
       (a?' Year '+curYear()+(a.rising?' · everyone starts Rising in '+esc(a.rising):''):'')+(rise?'<br>'+(meP()&&canAct(meP())?'You start Rising in <select data-ts-rise aria-label="Rising"><option value="">\u2014 choose \u2014</option>'+
         DOMAINS.map(d=>'<option value="'+d+'"'+(d===meP().board.ageRising?' selected':'')+'>'+d+'</option>').join('')+'</select><br>':'')+rise.map(x=>dot(x.p)+esc(x.p.name)+' '+esc(x.d||"\u2014")).join(' · '):'')],

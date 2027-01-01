@@ -358,21 +358,25 @@ var SIM = (function () {
     const side = X => { const sd = B[X]; return sd.kind === "bandit" ? { bandit: sd.camp } : { pid: sd.pid, aid: sd.aid }; };
     const rec = { t: CUR_T, ph: tPhase(), src: o.src || "", A: side("A"), B: side("B"), startA: start.A, startB: start.B, casA: cas.A, casB: cas.B, skirmishes: tac.length, end: end || "limit", win, tactics: tac, first, kitA: kits.A, kitB: kits.B, pA };
     // a player's Siege Battle: winning it leads to Capture (RULES › Siege Timer); losing breaks the Siege (Bandit Sieges: endBattle)
-    const sgT = o.kind === "siege" && o.A && o.A.pid != null ? realmTimers().findIndex(t => t.kind === "siege" && String(t.by) === String(o.A.pid) && String(t.aid) === String(o.A.aid)) : -1, sgRef = sgT >= 0 ? realmTimers()[sgT] : null;
+    const sgT = o.kind === "siege" && o.A && o.A.pid != null ? realmTimers().findIndex(t => t.kind === "siege" && siegeLeads(t, o.A)) : -1, sgRef = sgT >= 0 ? realmTimers()[sgT] : null;
     endBattle(win);
     // Sally Forth won by the defender: the besieging Army lost (Fell Back, Routed or was wiped out), so its Siege is broken
     if (o.kind === "sally" && win === "A") { const T = realmTimers(), M = mapState(), uid = o.B.kind === "bandit" && M.camps[o.B.camp] ? M.camps[o.B.camp].uid : null;
       for (let i = T.length - 1; i >= 0; i--) { const t = T[i]; if (t.kind !== "siege" || String(t.tp) !== String(o.A.pid)) continue;
-        if (uid != null ? t.bandit === uid : String(t.by) === String(o.B.pid) && String(t.aid) === String(o.B.aid)) T.splice(i, 1); }
+        if (uid != null ? t.bandit === uid : siegeLeads(t, o.B) && !siegeDrop(t, o.B.pid, o.B.aid)) T.splice(i, 1); }
       REC.events.push({ t: CUR_T, kind: "sally_won", a: +o.A.pid, by: uid != null ? "bandits" : +o.B.pid }); }
     if (o.kind === "sally") REC.events.push({ t: CUR_T, kind: "sally", a: +o.A.pid, win });
     // Dec 20 2026 (designer): a lost Sally Forth against a player's Siege resolves it at once for the besieger (Capture or Sack)
-    if (o.kind === "sally" && win === "B" && o.B && o.B.pid != null) { const T = realmTimers(), i = T.findIndex(t => t.kind === "siege" && !t.bandit && String(t.tp) === String(o.A.pid) && String(t.by) === String(o.B.pid) && String(t.aid) === String(o.B.aid));
+    if (o.kind === "sally" && win === "B" && o.B && o.B.pid != null) { const T = realmTimers(), i = T.findIndex(t => t.kind === "siege" && !t.bandit && String(t.tp) === String(o.A.pid) && siegeLeads(t, o.B));
       if (i >= 0) { REC.events.push({ t: CUR_T, kind: "sally_lost", a: +o.A.pid, by: +o.B.pid }); if (T[i].won || !RC.SIEGE_BOTH) siegeWon(i, T[i]); } }   // SIEGE_BOTH: the Siege goes on while somebody else is inside
     if (sgRef) { const T = realmTimers(), i = T.indexOf(sgRef);   // by identity: endBattle may already have broken it (a lost Siege Battle)
+      const next = () => { const q = pById(sgRef.tp), st = q && settById(q, sgRef.sid), D2 = st && siegeDefender(q, st, sgRef);   // SIEGE_JOIN: the next besieging Army fights whoever is left, at once
+        REC.events.push({ t: CUR_T, kind: "siege_pass", a: +sgRef.by, b: +sgRef.tp, zero: 1 });
+        if (D2) bqAdd({ kind: "siege", A: siegeLead(sgRef), B: D2, seize: "", src: "Siege resolution" }); else siegeWon(T.indexOf(sgRef), sgRef); };
       const nx = i >= 0 && win === "A" && typeof siegeNext === "function" ? siegeNext(sgRef, o.B) : null;   // SIEGE_BOTH (Dec 25 2026): the next defender inside
       if (nx) { bqAdd({ kind: "siege", A: o.A, B: nx, seize: "", src: "Siege resolution" }); rec.next = 1; }
       else if (i >= 0 && win === "A") siegeWon(i, sgRef);
+      else if (i >= 0 && (!siegeLeads(sgRef, o.A) || siegeDrop(sgRef, o.A.pid, o.A.aid))) next();
       else if (i >= 0) T.splice(i, 1); }
     const bsT = o.kind === "siege" && o.A && o.A.kind === "bandit" && win === "A" ? realmTimers().find(t => t.kind === "siege" && t.bandit && t.beat && +t.n <= 0 && mapState().camps[o.A.camp] && mapState().camps[o.A.camp].uid === t.bandit) : null;
     if (bsT) { const q = pById(bsT.tp), nx = siegeDefender(q, settById(q, bsT.sid), bsT); if (nx) bqAdd({ kind: "siege", A: o.A, B: nx, seize: "", src: "Bandit Siege" }); rec.next = 1; }
@@ -385,12 +389,12 @@ var SIM = (function () {
     const ch = by && typeof aiSiegeChoice === "function" ? aiSiegeChoice(by, t) : "capture", cap = !!(st && st.capital);
     if (ch && ch.sack != null) { sackApply(i, ch.sack); REC.events.push({ t: CUR_T, kind: "sack", a: by ? by.id : null, b: q ? q.id : null, by: "player" }); return; }
     if (typeof siegeLost === "function") siegeLost(t);   // War Weariness counts a lost Siege (trial, Dec 24 2026)
-    T.splice(i, 1, { type: "Capture Timer", kind: "capture", tp: t.tp, sid: t.sid, by: t.by, aid: t.aid, label: t.label, n: +((TMR["Capture Timer"] || {}).default) || 1 });
+    T.splice(i, 1, Object.assign({ type: "Capture Timer", kind: "capture", tp: t.tp, sid: t.sid, by: t.by, aid: t.aid, label: t.label, n: +((TMR["Capture Timer"] || {}).default) || 1 }, t.ap != null ? { ap: t.ap } : {}));
     REC.events.push({ t: CUR_T, kind: "capture", a: by ? by.id : null, b: q ? q.id : null, capital: cap, capOf: st && st.capOf != null ? +st.capOf : null }); }   // capOf: whose lost capital this is (Dec 25 2026)
   // ---- Sieges whose Timer reached 0 (RULES › Siege Timer): a defender inside → Battle; else the besieger wins at once.
   // Bandits Sack (the board's Bandit Sack); a player besieger Captures. This is the Host's button press, done for the table.
   function siegesDue() {
-    const T = realmTimers(); let n = 0;
+    siegeTidy(); const T = realmTimers(); let n = 0;
     for (let i = T.length - 1; i >= 0; i--) {
       const t = T[i]; if (t.kind !== "siege" || +t.n > 0 || t.simDone === tTurn()) continue;
       const q = pById(t.tp), st = q && settById(q, t.sid); if (!q || !st) { T.splice(i, 1); continue; }
@@ -404,7 +408,7 @@ var SIM = (function () {
         n++;
       } else if (t.by != null) {
         const by = pById(t.by);
-        if (B && t.aid != null) { t.simDone = tTurn(); bqAdd({ kind: "siege", A: { pid: String(t.by), aid: String(t.aid) }, B, seize: "", src: "Siege resolution" }); }
+        if (B && t.aid != null) { t.simDone = tTurn(); bqAdd({ kind: "siege", A: siegeLead(t), B, seize: "", src: "Siege resolution" }); }
         else siegeWon(i, t);
         n++;
       }
@@ -513,12 +517,15 @@ var SIM = (function () {
   // ---- player Sieges (REC.sieges): when each Siege Timer starts and why it ends — capture / sack (siegeWon), siege battle lost,
   // army gone (destroyed or disbanded), army left (no longer beside the Settlement), peace (no longer at war), or other
   REC.sieges = []; const OPEN_SG = {};
-  const sgKey = t => [t.by, t.tp, t.sid, t.aid].join("|");
+  const sgKey = t => [t.by, t.tp, t.sid, t.a0 != null ? t.a0 : t.aid].join("|");
   function siegeTrack(ph) {
     const now = {}; realmTimers().forEach(t => { if (t.kind === "siege" && t.by != null && !t.bandit) now[sgKey(t)] = t; });
     Object.keys(now).forEach(k => { if (!OPEN_SG[k]) { const t = now[k], q = pById(t.tp), st = q && settById(q, t.sid), g = st && garrisonOf(q, st.id);   // tier / cap / gar: the besieged Settlement; own: every Settlement its owner has (Dec 23 2026)
       OPEN_SG[k] = { t0: tTurn(), ph0: ph, by: +t.by, tp: +t.tp, sid: String(t.sid), aid: String(t.aid), n0: +t.n || 0, tier: st ? st.tier : null, cap: !!(st && st.capital), capOf: st && st.capOf != null ? +st.capOf : null, gar: g ? +g.count || 0 : 0, ins: !!(st && armiesInside(q, st).some(x => (+x.a.count || 0) > 0)),
         own: q ? (q.board.settlements || []).filter(s => !settUnbuilt(s)).map(s => s.tier) : [] }; } });
+    // SIEGE_JOIN: the most Armies in it at once, how many were an ally's, and whether a later one took it over
+    Object.keys(now).forEach(k => { const x = OPEN_SG[k], L = siegeForces(now[k]), al = L.filter(f => f.pid !== String(now[k].by)).length;
+      x.forces = Math.max(x.forces || 1, L.length); x.allies = Math.max(x.allies || 0, al); if (now[k].a0 != null) x.passed = 1; });
     Object.keys(OPEN_SG).forEach(k => { if (now[k]) return; const x = OPEN_SG[k]; delete OPEN_SG[k];
       const by = pById(x.by), q = pById(x.tp), st = q && settById(q, x.sid), a = by && (by.board.armies || []).find(y => String(y.id) === x.aid);
       const ev = REC.events.filter(e => e.t === tTurn() && +e.a === x.by && +e.b === x.tp);

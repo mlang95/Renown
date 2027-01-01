@@ -243,27 +243,27 @@ function siegeIncome(t,steps){if(!(steps>0)||t.bandit||t.by==null||!siegePays(cu
     const g=extortGold({b:q.board},{b:by.board},amt,"Siege of "+nm);SG_INC.push(by.name+" besieges "+nm+" ("+q.name+"): extort "+g.toLocaleString()+(g<amt?" (of "+amt.toLocaleString()+")":""));}}
 // Sacristy Redoubt: each count-down step of a Siege Timer on the defender's Settlement gives the sieging Army Fatigue +N
 function siegeFatigue(t,steps){const q=pById(t.tp);if(!(steps>0)||!q)return;const n=srcMatch(q.board,"siege_fatigue").reduce((s,x)=>s+(+x.m[1]||0),0);if(!n)return;
-  let a=null;if(t.bandit){const M=mapState(),ck=Object.keys(M.camps||{}).find(k=>M.camps[k].uid===t.bandit);a=ck?banditArmy(M.camps[ck]):null;}
-  else{const by=pById(t.by);a=by&&t.aid!=null?(by.board.armies||[]).find(x=>String(x.id)===String(t.aid)):null;}
-  if(a){a.fatigue=(a.fatigue||0)+n*steps;SG_ROUT.push({t,a});}}
+  const hit=(a,pid)=>{if(a){a.fatigue=(a.fatigue||0)+n*steps;SG_ROUT.push({t,a,pid});}};
+  if(t.bandit){const M=mapState(),ck=Object.keys(M.camps||{}).find(k=>M.camps[k].uid===t.bandit);hit(ck?banditArmy(M.camps[ck]):null);}
+  else siegeForces(t).forEach(f=>hit(sideArmy(f).a,f.pid));}   // every Army in the Siege
 // Dec 5 2026 (designer): Siege Fatigue Routs an Army outside a Battle once its modified Morale reaches the Rout value. A Routed
 // Army is destroyed (Rout: Casualties equal to its remaining Retinues) and its Siege is broken, as in endBattle.
 let SG_ROUT=[];
 function siegeRouts(){const L=SG_ROUT;SG_ROUT=[];const out=SG_INC.splice(0),T=realmTimers(),M=mapState();   // Siege income messages first
-  L.forEach(({t,a})=>{if(!isRouted(a))return;const mv=effMorale(a),q=pById(t.tp),st=q&&settById(q,t.sid),where=st?(st.name||st.tier):(t.label||"a Settlement");
+  L.forEach(({t,a,pid})=>{if(!isRouted(a))return;const mv=effMorale(a),q=pById(t.tp),st=q&&settById(q,t.sid),where=st?(st.name||st.tier):(t.label||"a Settlement");
     if(t.bandit){const ck=Object.keys(M.camps||{}).find(k=>M.camps[k].uid===t.bandit);if(ck==null)return;const cp=M.camps[ck],hk=cp.home,home=hk&&M.camps[hk]&&M.camps[hk].out===cp.uid?M.camps[hk]:null;
       delete M.camps[ck];if(home)delete home.out;
       for(let i=T.length-1;i>=0;i--)if(T[i].bandit&&String(T[i].bandit)===String(t.bandit))T.splice(i,1);
       const msg="Siege Fatigue: the Bandit Army besieging "+(q?q.name+"'s ":"")+where+" Routs (Morale "+mv+"+) and is destroyed"+(home?"; its camp @ "+hk+" re-musters":"");
       bLog(msg,ck);if(q)noteAdd(q,msg);out.push(msg);return;}
-    const by=pById(t.by);if(!by||!(by.board.armies||[]).includes(a))return;
+    const by=pById(pid!=null?pid:t.by);if(!by||!(by.board.armies||[]).includes(a))return;const last=siegeForces(t).length<2;
     Object.keys(M.cells).forEach(k=>{const c=M.cells[k];if(c.type==="Army"&&String(c.player)===String(by.id)&&String(c.aid)===String(a.id))delete M.cells[k];});
     by.board.armies=by.board.armies.filter(x=>x!==a);
-    if(RC.WAR_WEARINESS_SIEGES&&q){by.board.lossStreak=(+by.board.lossStreak||0)+1;q.board.lossStreak=0;}   // trial: the besieger lost the Siege
+    if(RC.WAR_WEARINESS_SIEGES&&q&&last){by.board.lossStreak=(+by.board.lossStreak||0)+1;q.board.lossStreak=0;}   // trial: the besieger lost the Siege
     D.bqueue=bq().filter(o=>![o.A,o.B].some(s=>s&&String(s.pid)===String(by.id)&&String(s.aid)===String(a.id)));
-    for(let i=T.length-1;i>=0;i--){const x=T[i];if(x.kind==="siege"&&String(x.by)===String(by.id)&&String(x.aid)===String(a.id))T.splice(i,1);}
+    siegeLeave(by.id,a.id);
     if(SEL&&String(SEL.pid)===String(by.id)&&String(SEL.aid)===String(a.id))SEL=null;
-    const msg="Siege Fatigue: "+by.name+"'s "+armyName(a)+" besieging "+(q?q.name+"'s ":"")+where+" Routs (Morale "+mv+"+) and is destroyed — Siege broken";
+    const msg="Siege Fatigue: "+by.name+"'s "+armyName(a)+" besieging "+(q?q.name+"'s ":"")+where+" Routs (Morale "+mv+"+) and is destroyed — "+(last?"Siege broken":"the Siege goes on");
     noteAdd(by,msg);if(q)noteAdd(q,msg);out.push(msg);});
   return out;}
 function tickRealm(types){const w=curSeason()==="Winter";realmTimers().forEach(x=>{if(types.includes(x.type))stepRealmTimer(x,w);});return siegeRouts();}
@@ -284,7 +284,7 @@ function empirePhase(ar){ar=ar||{};const P=D.players,done={},log=[];P.forEach(p=
   // Truce Timers live on the treaty pairs (Peace Treaty): RULES › Timers counts them down here too
   // (Dec 2 2026: they only moved by the Realm panel's button, so a truce never ended on its own)
   Object.keys(diplo().pairs).forEach(k=>{const x=diplo().pairs[k];if(+x.truce>0){x.truce--;if(!x.truce){const nm=k.split("|").map(i=>(pById(i)||{}).name||("Player "+i));log.push("Truce ends: "+nm.join(" and "));}}});
-  tickRealm(["Truce Timer","Siege Timer"]).forEach(x=>log.push(x));
+  siegeTidy();tickRealm(["Truce Timer","Siege Timer"]).forEach(x=>log.push(x));
   P.forEach(p=>musterTick(p).forEach(x=>done[p.id].push(x)));tickRealm(["Muster Timer"]);
   tickRealm(["Sack Timer","Capture Timer"]);
   tickRealm(Object.keys(TMR).filter(k=>!TIMER_ORDER.includes(k)));
@@ -431,7 +431,7 @@ async function apiRaw(method,path,body){
 // save() commits a mutation: chronicle diff, undo step, activity log, localStorage, debounced server push.
 // render() never saves. A handler that changes D without calling save() is caught by saveIfDirty after the event.
 let _saveT=null,_savedSig=null;
-function save(){
+function save(){MVC=null;
   try{chronTick();}catch(e){}
   try{edictWatch();}catch(e){}
   try{dsAuditStale();}catch(e){}

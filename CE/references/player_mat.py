@@ -52,7 +52,7 @@ def ladder(c, x, ytop, w, tiers, h=40):
         c.setFillColor(WHITE); c.setFont(H.SERIF_B, 11.5); c.drawString(cx + 7, ytop - 14, _D(t))
         c.setFont(H.SERIF, 8.6)
         c.drawString(cx + 7, ytop - 25.5, f"Tax {d['tax_income']:,}" + (f" · {rd.UPKEEP_TERM} {d['upkeep']:,}" if d.get("upkeep") else "") + f" · Reach {d['reach']}" + f" · {d['wards']} Ward" + ("s" if d["wards"] != 1 else ""))
-        c.drawString(cx + 7, ytop - 35.5, (f"Muster Limit {d['muster_limit']} · " if d.get("muster_limit") else "") + (f"Garrison {d['garrison']} · " if getattr(rd, "GARRISON_GROWS", False) else "") + f"Siege Timer {d['siege_timer']}")
+        c.drawString(cx + 7, ytop - 35.5, (f"Muster Limit {d['muster_limit']} · " if d.get("muster_limit") else "") + (f"Garrison {d['garrison']} · " if not getattr(rd, "INFRA_ON", True) else "") + f"Siege Timer {d['siege_timer']}")
         c.setStrokeColor(WHITE); c.setLineWidth(0.8); c.circle(cx + CW - 12, ytop - h / 2, 6, stroke=1, fill=0)
 
 

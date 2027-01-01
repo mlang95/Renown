@@ -191,8 +191,9 @@ DO.standingPerform=el=>{const p=pOf(el),z=p&&standingPhaseActions(p).find(x=>x.i
   const subs=pfSubs(p,a,tg),pls=sp.place?sp.place(p,d.sub):null;if((z.action?a!==z.action:!pfActs(z.env).includes(a))||!T||!T.legal||(subs&&!subs.some(x=>x.v===d.sub&&!x.dis))||(pls&&pls.length&&!pls.some(x=>x.v===d.place&&!x.dis))){flash("Choose a legal "+(z.action||z.env.standingAction||z.env.dom)+" action before resolving this "+(z.tag||"Standing")+" effect");return;}
   const rec={action:a,target:tg,sub:d.sub||"",place:d.place||""},res=checkinAct(()=>resolveEnvoy(z.env,{rec},z.fin)),c=tCurW(p);c.applied=c.applied||{};
   c.applied[z.id]={out:z.fin,dom:z.source+" ("+(z.tag||"Domain Standing")+")",act:a,fx:res.fx,flags:res.flags};pt.holdingActs[z.key]=tTurn();delete (pt.standingPending||{})[z.key];noteAdd(p,z.source+": "+z.fin+" "+a+(T.label&&T.label!=="—"?" → "+T.label:""));delete PF[z.id];save();render();};
-DO.whisperDeclare=el=>{const p=pOf(el),R=tSim(),E=R.whisperEnvoy;if(!p||!E||!sameP(p,E.owner)||R.waiting!=="whisper-declare"||!canAct(p))return;const d=PF[E.id]||{},a=d.action||"",sp=pfSpec(a),tg=String(d.target||""),T=pfTargets(E,a).find(x=>x.v===tg);
-  const subs=pfSubs(p,a,tg),pls=sp.place?sp.place(p,d.sub):null;if(!a||!T||!T.legal||(subs&&!subs.some(x=>x.v===d.sub&&!x.dis))||(pls&&pls.length&&!pls.some(x=>x.v===d.place&&!x.dis))){flash("Choose a legal action, target, and sub-action before declaring");return;}
+DO.whisperDeclare=el=>{   // Battle, Lay Siege and March: the Army is chosen when it is performed
+  const p=pOf(el),R=tSim(),E=R.whisperEnvoy;if(!p||!E||!sameP(p,E.owner)||R.waiting!=="whisper-declare"||!canAct(p))return;const d=PF[E.id]||{},a=d.action||"",sp=pfSpec(a),tg=String(d.target||""),T=pfTargets(E,a).find(x=>x.v===tg);
+  const subs=mvIs(a)?null:pfSubs(p,a,tg),pls=sp.place?sp.place(p,d.sub):null;if(!a||!T||!T.legal||(subs&&!subs.some(x=>x.v===d.sub&&!x.dis))||(pls&&pls.length&&!pls.some(x=>x.v===d.place&&!x.dis))){flash("Choose a legal action, target, and sub-action before declaring");return;}
   const c=tCurW(p);c.perform=c.perform||{};c.perform[E.id]={action:a,target:tg,sub:d.sub||"",place:d.place||"",whisperLock:{by:R.whisperBy&&String(R.whisperBy.id)||"",turn:tTurn()},ts:tnow()};
   const h=R.whisperBy;if(h){const u=PT(h).whisperUse;if(u&&u.turn===tTurn())u.done=true;}delete PT(p).whisperDeclare;delete PF[E.id];save();render();};
 DO.forgeRetry=el=>{const p=pOf(el),R=tSim(),E=R.envoys.find(x=>x.id===el.dataset.env&&p&&sameP(x.owner,p));if(!p||!E||!canAct(p)||R.waiting!=="tally-retry"||!sameP(p,R.tallyWho)||E.dom!=="Cunning"||!E.done||E.out!=="Failed"||!srcMatch(p.board,"forge_retry").length||(PT(p).forgeRetry&&PT(p).forgeRetry.turn===tTurn()))return;
@@ -236,7 +237,7 @@ function renderTable(){
   if(rlOpen("rlEdicts",false))try{renderRenown();}catch(e){console.warn("edicts",e);}
   if(mods().diplomacy&&$("viewDash")&&((typeof mfOn==="function"&&mfOn())?!mfSt("mfDiplo").min:rlOpen("rlDiplo",true)))try{renderDash();}catch(e){console.warn("diplomacy",e);}
   if(w1||w2||w3){wireMap(host);wireInsp(host);if(w3){wireBanditAuto(host);wireDashExtras($("viewRealm"));}}
-  mfAfter(host);markPhaseStep();
+  mfAfter(host);markPhaseStep();try{feelTick(R);}catch(e){console.warn("feel",e);}   // 19_feel.js
   tCountdown(R);}
 
 // ---- Season on the map: a plate (this Season + next, from SEASONS), the map frame in the Season's colour, and a herald when it turns ----
@@ -295,13 +296,24 @@ function domCells(b){const dv=b.domains||{};
       .concat(F.filter(x=>x.t===t).map(x=>"  "+t+" · Battle: "+x.text))));
     return '<td class="num rt-d st'+i+'" data-tipl="'+esc(L.join("\n"))+'">'+v+'</td>';}).join('');}
 // Players row (designer, Dec 14 2026): your relations with this player, as Diplomacy-table chips; and a year's gold in / out
-function relChips(me,p){if(!me||!p||sameP(me,p))return "";const d=diplo(),a=String(me.id),b=String(p.id),x=effPair(a,b),st=dStatus(x),c=[];
-  const chip=(k,lab,tip)=>c.push('<span class="rel-c '+k+'" title="'+esc(tip)+'">'+esc(lab)+'</span>');
+function relTags(me,p){if(!me||!p||sameP(me,p))return [];const d=diplo(),a=String(me.id),b=String(p.id),x=effPair(a,b),st=dStatus(x),c=[];
+  const chip=(k,lab,tip)=>c.push({k,lab,tip});
   if(st==="W")chip("war",x.sacredWar?"Sacred War":"War","At War with you");else if(st==="TR")chip("tru","Truce "+x.truce,"Truce Timer "+x.truce);
   if(x.trade)chip("tra","Trade","Trade Agreement");
   if(String(d.suzerain[b])===a)chip("vas","Vassal","Your Vassal");else if(String(d.suzerain[a])===b)chip("vas","Suzerain","Your Suzerain");
   else if(sameAlliance(a,b))chip("all","Ally",allianceLabel(d.member[topSuz(a)])||"same Alliance");
-  return c.length?' <span class="rel-cs">'+c.join("")+'</span>':"";}
+  return c;}
+function relChips(me,p,peace){const c=relTags(me,p);if(!c.length&&peace&&me&&p&&!sameP(me,p))c.push({k:"pea",lab:"Peace",tip:"At Peace with you"});
+  return c.length?' <span class="rel-cs">'+c.map(o=>'<span class="rel-c '+o.k+'" title="'+esc(o.tip)+'">'+esc(o.lab)+'</span>').join("")+'</span>':"";}
+// where you stand with a piece's owner (Dec 31 2026, designer): beside the name on the map's click cards, and as tags on the map itself
+function relCard(p){return relChips(mySeat(),p,true);}
+const REL_FILL={war:"#a3231a",tru:"#7d5a10",tra:"#1d6271",all:"#2c6b2f",vas:"#5a2a80"},REL_RANK=["war","tru","vas","all","tra"];
+function relTagW(L,fs){return L.reduce((a,o)=>a+o.lab.length*fs*.6+fs*.85,0);}
+function relTagSVG(L,x,y,fs){return L.map(o=>{const w=o.lab.length*fs*.6+fs*.6,h=fs*1.3,s='<g><rect x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" width="'+w.toFixed(2)+'" height="'+h.toFixed(2)+'" rx="'+(fs*.25).toFixed(2)+'" fill="'+REL_FILL[o.k]+'" stroke="#fff" stroke-opacity=".75" stroke-width="'+(fs*.07).toFixed(2)+'"/>'+
+    '<text x="'+(x+w/2).toFixed(2)+'" y="'+(y+h*.76).toFixed(2)+'" text-anchor="middle" font-family="ui-sans-serif,Segoe UI,sans-serif" font-size="'+fs.toFixed(2)+'" font-weight="700" fill="#fff">'+esc(o.lab)+'</text></g>';x+=w+fs*.25;return s;}).join("");}
+// on a Force, or a Settlement drawn without its name plate: the weightiest tag, on the piece's top edge
+function relMark(p,cx,cy,R){const L=relTags(mySeat(),p).sort((a,b)=>REL_RANK.indexOf(a.k)-REL_RANK.indexOf(b.k)).slice(0,1);if(!L.length)return "";const fs=R*.33;
+  return '<g class="relm" pointer-events="none">'+relTagSVG(L,cx-(relTagW(L,fs)-fs*.25)/2,cy-R*.98,fs)+'</g>';}
 function yearFlow(b){let i=0,o=0;const now=goldBreak(b);(SEAS_ORDER.length&&seasonEcon()?SEAS_ORDER:[curSeason()]).forEach(s=>{const g=goldBreak(b,s);g.inc.forEach(x=>i+=x[1]);g.cost.forEach(x=>o+=x[1]);});
   return {i,o,ni:now.inc.reduce((a,x)=>a+x[1],0),no:now.cost.reduce((a,x)=>a+x[1],0),sea:now.sea};}
 function realmTableHTML(R){const sm=seatMap(),n=tSeats(),me=meP(),hp=hostP(),sp=R.ord[0]||null,cw=R.cur?R.cur.who:null,ph=tPhase(),E=R.curEnvoy,EE=ERAS[currentEra()]||{};
@@ -478,6 +490,7 @@ function dockHTML(R){
   h+=courierDeferHTML(R,qp);
   h+=forgeRetryHTML(R,qp);
   h+=fallHTML(qp);
+  h+=mvGrantHTML(qp);   // one more Prowess action (65_force_act.js)
   {const RCP=(tCur(qp).cunningRecoups||[]).filter(x=>x.turn===tTurn()&&!x.claimed);if(RCP.length)h+=dockCard("Thieves' Guild — Recoup",RCP.map(x=>'<div class="tb-row"><span style="flex:1">'+esc(x.src)+': after '+esc(pById(x.from)?.name||"another player")+"'s "+esc(x.act)+' Cunning action</span><button data-do="cunningRecoup" data-who="'+qp.id+'" data-key="'+esc(x.key)+'">recoup '+(+x.amount).toLocaleString()+'</button></div>').join(""));}
   // 1. Council vote
   if(ph==="council"&&t.phaseTs&&!R.councilDom&&R.waiting!=="tie"){const who=(cw&&canAct(cw)&&R.cur.key.startsWith("CV:"))?cw:me;
@@ -529,10 +542,10 @@ function dockHTML(R){
   // 8. Empire Phase: checklist, every Extort this player collects / pays / triggers
   if(ph==="empire"){h+=empireSummaryHTML(qp);h+=empireHoldingHTML(qp);h+=dockCard("Empire Phase",empireChecklistHTML());h+=extortCardHTML(qp);}
   // 9. Battles and Sieges to resolve: any phase (a Battle resolves when its action or Timer does); one with your Force in it is your move
-  {const B=battle(),Q=(B.id&&!bq().some(o=>o.id===B.qid)?[{kind:"battle",A:B.A,B:B.B}]:[]).concat(bq()),sg=realmTimers().filter(x=>x.kind==="siege"&&(Q.length||[x.tp,x.by].some(i=>String(i)===String(qp.id)))),mine=Q.some(o=>[o.A,o.B].some(x=>x&&x.kind!=="bandit"&&String(x.pid)===String(qp.id)));
+  {const B=battle(),Q=(B.id&&!bq().some(o=>o.id===B.qid)?[{kind:"battle",A:B.A,B:B.B}]:[]).concat(bq()),sg=realmTimers().filter(x=>x.kind==="siege"&&(Q.length||[x.tp,x.by].concat(siegeForces(x).map(f=>f.pid)).some(i=>String(i)===String(qp.id)))),mine=Q.some(o=>[o.A,o.B].some(x=>x&&x.kind!=="bandit"&&String(x.pid)===String(qp.id)));
    if(Q.length||sg.length)h+=dockCard("Battles & Sieges",(Q.length?Q.map(o=>'<div class="tb-row">'+stIcon(o.kind==="sally"?"besieged":o.kind==="siege"?"sieging":"battle",14)+' <span style="flex:1">'+esc(bqSideName(o.A))+' <span class="note">vs</span> '+esc(bqSideName(o.B))+'</span>'+
-        (mods().battle?'<button data-do="battleopen" data-q="'+(o.id||"")+'">open ▸</button>':'')+'</div>').join(""):'')+
-      sg.map(x=>'<div class="tb-row">'+stIcon("sieging",14)+' <span style="flex:1">'+esc(x.label||"Siege")+'</span><span class="note">Siege Timer '+x.n+(sallyDue(x)?' · Sally Forth due':'')+'</span></div>').join("")+
+        (k=>k?mlogGo(k):'')(sideHex(o.B)||sideHex(o.A))+(mods().battle?'<button data-do="battleopen" data-q="'+(o.id||"")+'">open ▸</button>':'')+'</div>').join(""):'')+
+      sg.map(x=>'<div class="tb-row">'+stIcon("sieging",14)+' <span style="flex:1">'+esc(x.label||"Siege")+'</span><span class="note">'+(siegeForces(x).length>1?siegeForces(x).length+' Forces · ':'')+'Siege Timer '+x.n+(sallyDue(x)?' · Sally Forth due':'')+'</span></div>').join("")+
       (mods().battle||!Q.length?'':'<div class="note">Battle module is off (⋯ ▸ modules).</div>'),mine&&mods().battle?"now":"");}
   // 10. Rest Phase: Domain Points
   if(ph==="rest"){h+=gameOverHTML();{const N=TB().edictNews;if(N&&N.turn===tTurn()&&N.list.length)
@@ -621,7 +634,12 @@ DO.moddel=el=>{delete PT(pOf(el)).mods[el.dataset.mk];rlCommit();};
 DO.exto=el=>{const p=pOf(el);if(!p)return;p.board.exTo=p.board.exTo||{};if(el.value)p.board.exTo[el.dataset.exto]=el.value;else delete p.board.exTo[el.dataset.exto];rlCommit();};
 DO.battleopen=el=>{const o=bq().find(x=>x.id===el.dataset.q);if(o&&!bqLoad(o))return;D.view="battle";save();render();};
 // Perform (stage 2): picker, Perform, accept a fail, edit, pending done, declined at the table (Diplomatic Mission)
-DO.pf=el=>{const [id,k]=el.dataset.pf.split("|");PFM=id;if(D.players.some(p=>(tCur(p).perform||{})[id]?.whisperLock)){flash("Whispering Undercroft locked this declared action and target");return;}const d=PF[id]=PF[id]||{};d[k]=el.value;if(k==="action"){delete d.target;delete d.sub;}if(k==="target")delete d.sub;if(k!=="place")delete d.place;if(setupOn())render();else renderTable();};
+DO.pf=el=>{const [id,k]=el.dataset.pf.split("|");PFM=id;if(D.players.some(p=>(tCur(p).perform||{})[id]?.whisperLock)){flash("Whispering Undercroft locked this declared action and target");return;}const d=PF[id]=PF[id]||{};d[k]=el.value;if(k==="action"){delete d.target;delete d.sub;MVF=MV_TILES.includes(el.value)?el.value:null;}if(k==="target")delete d.sub;if(k!=="place")delete d.place;if(setupOn())render();else renderTable();};
+DO.pfmu=el=>{const [id,k]=el.dataset.pf.split("|"),p=pOf(el),v=el.value;if(!p)return;if(D.players.some(q=>(tCur(q).perform||{})[id]?.whisperLock)){flash("Whispering Undercroft locked this declared action and target");return;}   // the Muster card's dropdowns
+  PFM=id;const d=PF[id]=PF[id]||{},pt=musterPart(d.sub),L=musterOpts(p);
+  if(k==="force")d.sub=v==="n"?musterPick(L,d.mu||{ret:(kitInUse(p.board)||{}).retinue}):v;else if(k==="sett")d.sub=musterPick(L,{sid:v,ret:pt.ret});else if(k==="ret")d.sub=musterPick(L,{sid:pt.sid,ret:v});
+  else{const kit=musterKit(d,p.board);if(k==="weapon")delete kit.b2h;if(k==="second")setSecondary(kit,v);else kit[k]=v;d.kit=kit;}
+  if(musterPart(d.sub).sid!=null)d.mu=musterPart(d.sub);if(setupOn())render();else renderTable();};
 DO.pfnot=el=>{const d=PF[el.dataset.env]=PF[el.dataset.env]||{};d.notOpen=!d.notOpen;PFM=el.dataset.env;if(setupOn())render();else renderTable();};   // the Perform picker's "Not yet" list
 DO.perf=el=>{const p=pOf(el),c=tCurW(p),id=el.dataset.env;c.perform=c.perform||{};
   const R0=tSim(),d=PF[id]||{},old=c.perform[id]||{},E=withSlots(R0.envoys||[]).find(x=>x.id===id),tg=old.lock?String(old.lock.target||""):old.keep&&old.target?old.target:(d.target||"");if(old.whisperLock&&(d.action!==old.action||tg!==String(old.target||"")||String(d.sub||"")!==String(old.sub||"")||String(d.place||"")!==String(old.place||""))){flash("Whispering Undercroft locked this declared action and target");return;}
@@ -685,9 +703,10 @@ function turnLogItems(R){const T=tTurn(),H=TB().hist||{},out=[],me=meP(),idOf=na
       const who=D.players.filter(p=>String(x.t).includes(p.name)).map(p=>p.id);add(t,ty,who,'<span class="tb-b">'+esc(x.k)+'</span> '+kwify(x.t));});
     const h=H[t];if(h&&h.rows)h.rows.forEach(r=>add(t,"timers",[r.pid],pTok(pById(r.pid)||r,12)+'<b>'+esc(r.name)+'</b> end of turn: Gold '+(r.net<0?'':'+')+(+r.net||0).toLocaleString()+' · PO '+r.p0+' → '+r.p1+((r.done||[]).length?' · '+r.done.map(kwify).join(' · '):'')));});
   (D.chron||[]).filter(e=>turns.includes(e.t)).forEach(e=>add(e.t,"story",[],'<span class="tb-b">'+esc(chronDate(e))+'</span> '+esc(e.txt)));
+  mlogLogItems(add,turns);
   D.players.forEach(p=>(p.board.act||[]).filter(e=>turns.includes(e.turn)).forEach(e=>add(e.turn,"edits",[p.id],'<span class="note">'+new Date(e.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+' · '+esc(p.name)+(e.by?' (by '+esc(e.by)+')':'')+'</span> '+e.lines.map(kwify).join(' · '))));
   return out;}
-function turnLogHTML(R){const F=[["all","All"],["mine","Mine"],["envoys","Envoys"],...(banditsOff()?[]:[["bandits","Bandits"]]),["timers","Timers"],["story","Story"]],me=meP(),f=F.some(x=>x[0]===LOGF)?LOGF:"all";
+function turnLogHTML(R){const F=[["all","All"],["mine","Mine"],["envoys","Envoys"],...(banditsOff()?[]:[["bandits","Bandits"]]),["battles","Battles"],["timers","Timers"],["story","Story"]],me=meP(),f=F.some(x=>x[0]===LOGF)?LOGF:"all";
   const keep=x=>f==="all"?true:f==="mine"?!!me&&x.who.includes(String(me.id)):x.type===f;
   const L=turnLogItems(R).filter(keep),by={};L.forEach(x=>{(by[x.t]=by[x.t]||[]).push(x);});
   const ks=Object.keys(by).map(Number).sort((a,b)=>b-a);

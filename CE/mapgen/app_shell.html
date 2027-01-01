@@ -75,6 +75,10 @@ button.ghost:hover{background:var(--edge)}
   margin:-22px 0 2px;                 /* sits on the legend's line */
 }
 .lock input{accent-color:var(--sea-lit);width:13px;height:13px;margin:0;cursor:pointer}
+.ct{margin:9px 0 0;padding:0 0 9px;border-bottom:1px solid #ffffff0d}
+.ct .tog{margin:0}.ct .tog i{margin-left:auto;font-style:normal;color:var(--sea-lit);font-variant-numeric:tabular-nums}
+.ct.off .tog{color:var(--dim)}.ct.off .ctb{display:none}
+.ct select{margin-top:4px}
 #terrainRef{margin-top:14px}
 #terrainRef summary{
   cursor:pointer;color:var(--dim);font-size:12px;list-style:none;
@@ -301,10 +305,37 @@ let current = null, overrides = {};
 /* ── controls ───────────────────────────────────────── */
 const $ = id => document.getElementById(id);
 const presetSel = $('preset');
-Object.keys(PRESETS).sort().forEach(n => {
-  const o = document.createElement('option'); o.value = o.textContent = n;
+/* Default is listed first, as Custom: its own mix until a terrain is changed, then the mix set here */
+Object.keys(PRESETS).sort((a, b) => (b === 'Default') - (a === 'Default') || (a < b ? -1 : 1)).forEach(n => {
+  const o = document.createElement('option'); o.value = n; o.textContent = n === 'Default' ? 'Custom' : n;
   presetSel.appendChild(o);
 });
+let custom = null;                       // {forest: {n: 18, s: 'patches'}, ...}: the terrains switched on; null = nothing changed yet
+const onCustom = () => presetSel.value === 'Default';
+const region = () => onCustom() && custom ? G.customRegion(PRESETS, custom) : PRESETS[presetSel.value];
+const customStart = () => { const k = $('shape').value ? 1.3 : 1; return { forest: { n: Math.round(18 * k), s: 'patches' }, wetland: { n: Math.round(18 * k), s: 'patches' }, tundra: { n: Math.round(8 * k), s: 'patches' }, mountain: { n: Math.round(8 * k), s: 'ranges' }, water: { n: 2, s: 'coast' } }; };
+function customControls(host) {
+  const spec = custom || customStart();
+  host.innerHTML = '';
+  const change = (f) => { if (!custom) custom = customStart(); f(custom); customControls(host); run(); };
+  for (const t of G.CUSTOM_TERRAINS) {
+    const x = spec[t], d = document.createElement('div'), S = G.stylesFor(t), sea = t === 'water' && x && x.s === 'ground', rest = x && x.s === 'ground' && !sea;
+    d.className = 'ct' + (x ? '' : ' off');
+    d.innerHTML = `<label class="tog"><input type="checkbox"${x ? ' checked' : ''}> ${RULE_NAME[t]}<i>${!x ? 'off' : rest ? 'the rest' : x.n + '%'}</i></label>`
+      + (x ? `<div class="ctb"><input type="range" min="${sea ? 20 : 1}" max="${sea ? 70 : 60}" value="${x.n}" aria-label="${RULE_NAME[t]} amount"${rest ? ' hidden' : ''}>`
+        + `<select aria-label="${RULE_NAME[t]} placement">${Object.keys(S).map(k => `<option value="${k}"${k === x.s ? ' selected' : ''}>${S[k][1]} (${S[k][2]})</option>`).join('')}</select></div>` : '');
+    d.querySelector('input[type=checkbox]').addEventListener('change', e => change(c => {
+      if (e.target.checked) c[t] = Object.assign({}, customStart()[t]); else delete c[t]; }));
+    const r = d.querySelector('input[type=range]'), s = d.querySelector('select');
+    if (r) { r.addEventListener('input', () => { d.querySelector('i').textContent = r.value + '%'; }); r.addEventListener('change', () => change(c => { c[t].n = +r.value; })); }
+    if (s) s.addEventListener('change', () => change(c => {
+      const was = c[t].s; c[t].s = s.value;
+      if (s.value === 'ground') for (const o of Object.keys(c)) if (o !== t && c[o].s === 'ground') c[o].s = o === 'water' ? 'coast' : 'patches';   // one terrain covers the map
+      if (t === 'water') c[t].n = s.value === 'ground' ? 50 : s.value === 'gulf' ? 20 : was === 'ground' || was === 'gulf' ? 5 : c[t].n; }));
+    host.appendChild(d);
+  }
+  const g = document.createElement('p'); g.className = 'note'; g.id = 'grassNow'; host.appendChild(g);
+}
 (G.SHAPES || []).forEach(n => {
   const o = document.createElement('option'); o.value = n; o.textContent = n[0].toUpperCase() + n.slice(1);
   $('shape').appendChild(o);
@@ -332,6 +363,7 @@ function buildControls() {
   $('blurb').textContent = p.notes || '';
   overrides = {};
   const sh = $('shares'); sh.innerHTML = '';
+  if (onCustom()) { $('blurb').textContent = ''; customControls(sh); $('carve').innerHTML = ''; $('carveSet').style.display = 'none'; setPalette(p.climate || STYLE.default_climate); return; }
   const keys = Object.keys(p.shares || {}).sort();
   if (!keys.length) sh.innerHTML = '<p class="note">This region is a single '
     + 'terrain with no accent mix to adjust.</p>';
@@ -386,6 +418,7 @@ function collectOverrides() {
   const o = { seed: +$('seed').value, players: +$('vPlayers').value,
               width: +$('vW').value, height: +$('vH').value };
   if ($('shape').value) o.shape = $('shape').value;
+  if (onCustom()) return o;
   const shares = Object.assign({}, p.shares);
   const carve = Object.assign({}, p.carve || {});
   for (const k of Object.keys(overrides)) {
@@ -551,14 +584,15 @@ function render() {
 function run() {
   imported = null;
   $('importNote').hidden = true;
-  const p = PRESETS[presetSel.value];
+  const p = region();
   const t0 = performance.now();
   current = G.generateRegion(p, collectOverrides());
   const ms = Math.round(performance.now() - t0);
   render();
   const m = current.map, tot = m.cells.size, c = {};
   for (const h of m.all()) c[h.terrain] = (c[h.terrain] || 0) + 1;
-  $('stPreset').textContent = p.name;
+  $('stPreset').textContent = presetSel.selectedOptions[0].textContent;
+  if ($('grassNow')) $('grassNow').textContent = 'Grassland ' + Math.round((c.plains || 0) * 100 / tot) + '%';
   $('stHex').textContent = `${m.width}×${m.height}${m.shape ? ' ' + m.shape : ''} = ${tot}`;
   $('stHills').textContent = m.all().filter(h => h.tactical === 'hill').length;
   { const z = m.startZones || [];
@@ -578,7 +612,7 @@ function run() {
 
 /* ── seed code: Region/seed/players/WxH[/shape] (read by the settlement board) ── */
 function seedCode() {
-  return presetSel.value + '/' + $('seed').value + '/' + $('vPlayers').value
+  return (onCustom() && custom ? G.customCode(custom) : presetSel.value) + '/' + $('seed').value + '/' + $('vPlayers').value
     + '/' + $('vW').value + 'x' + $('vH').value + ($('shape').value ? '/' + $('shape').value : '');
 }
 function updateCode() {
@@ -594,8 +628,9 @@ function loadCode(txt) {
   const p = String(txt || '').split('/').map(x => x.trim());
   const shape = (G.SHAPES || []).find(x => x === p[p.length - 1].toLowerCase()) || '';
   if (shape) p.pop();
-  if (p.length < 3 || !PRESETS[p[0]] || isNaN(+p[1]) || !+p[2]) { $('codeNote').textContent = 'Bad code — expected Region/seed/players[/WxH][/shape].'; return; }
-  presetSel.value = p[0]; buildControls();
+  const mix = G.customSpec(p[0]);
+  if (p.length < 3 || !(mix || PRESETS[p[0]]) || isNaN(+p[1]) || !+p[2]) { $('codeNote').textContent = 'Bad code — expected Region/seed/players[/WxH][/shape].'; return; }
+  presetSel.value = mix ? 'Default' : p[0]; if (onCustom()) custom = mix; buildControls();
   $('seed').value = +p[1];
   $('players').value = +p[2]; $('vPlayers').value = +p[2];
   $('shape').value = shape;
@@ -680,7 +715,8 @@ let imported = null;          // a loaded grid, shown as-is until something chan
 function showImported(d) {
   imported = d;
   current = { map: G.importMap(d), params: d, violations: d.violations || [] };
-  if (PRESETS[d.preset]) { presetSel.value = d.preset; buildControls(); }
+  if (d.custom) { custom = G.customSpec(d.custom); presetSel.value = 'Default'; buildControls(); }
+  else if (PRESETS[d.preset]) { presetSel.value = d.preset; buildControls(); }
   if (d.seed !== undefined) $('seed').value = d.seed;
   if (d.players) { $('players').value = d.players; $('vPlayers').value = d.players; }
   $('width').value = d.width; $('vW').value = d.width;
@@ -799,7 +835,7 @@ pair('players', 'vPlayers', n => {
   if ($('shape').value && BOARD_SHAPES[n]) $('shape').value = BOARD_SHAPES[n][0];   // a shaped map follows the player count
   applyBoardSize(n); run();
 });
-$('shape').addEventListener('change', () => { applyBoardSize(+$('vPlayers').value); run(); });
+$('shape').addEventListener('change', () => { applyBoardSize(+$('vPlayers').value); if (onCustom() && !custom) customControls($('shares')); run(); });
 pair('width', 'vW', run);
 pair('height', 'vH', run);
 $('lockSize').addEventListener('change', () => {

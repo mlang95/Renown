@@ -114,10 +114,13 @@ function decodeGrid(g){
       hex[k]={t:C2T[(g.terrain[c]||"")[r]]||"plains",res:(g.resources||{})[k]||null,reg:(g.regions||{})[k],hill:!!(h&&h.tactical==="hill")};}}
   MAPVIEW={sig,hex};return MAPVIEW;
 }
-function seedCode(g){return g?(g.preset+"/"+g.seed+"/"+g.players+"/"+g.width+"x"+g.height+(g.shape?"/"+g.shape:"")):"";}
+// a region by name, or a Custom mix by its code (Custom-Fo18s-We12p…, made on the wiki's Map Generator; mapgen/gen.js customRegion)
+function mapRegion(n){return MP[n]||(MG&&MG.customRegion?MG.customRegion(MP,n):null);}
+function mapOptions(g){const cur=g?g.custom||g.preset:"Default";return Object.keys(MP).concat(g&&g.custom?[g.custom]:[]).map(m=>'<option value="'+esc(m)+'"'+(m===cur?' selected':'')+'>'+(MP[m]?esc(m):'Custom')+'</option>').join('');}
+function seedCode(g){return g?((g.custom||g.preset)+"/"+g.seed+"/"+g.players+"/"+g.width+"x"+g.height+(g.shape?"/"+g.shape:"")):"";}
 function generateMap(preset,seed,players,w,h,shape){
-  if(!MG||!MP[preset]){flash("map generator not bundled");return false;}
-  const res=MG.generateRegion(MP[preset],Object.assign({seed:+seed,players:+players,width:+w,height:+h},shape?{shape}:{}));
+  if(!MG||!mapRegion(preset)){flash("map generator not bundled");return false;}
+  const res=MG.generateRegion(mapRegion(preset),Object.assign({seed:+seed,players:+players,width:+w,height:+h},shape?{shape}:{}));
   const ex=MG.exportMap(res.map,res.params,+seed,res.violations);
   const M=mapState();M.grid=ex;M.cols=ex.width;M.rows=ex.height;M.seed=String(seed);MAPVIEW=null;
   if(ex.violations&&ex.violations.length)flash("generated with "+ex.violations.length+" validator note(s)");
@@ -127,7 +130,7 @@ function parseSeedCode(s){ // Region/seed/players[/WxH][/outline]
   const p=String(s||"").split("/").map(x=>x.trim());if(p.length<3)return null;
   const shape=((MG&&MG.SHAPES)||[]).find(x=>x===String(p[p.length-1]).toLowerCase())||"";if(shape)p.pop();if(p.length<3)return null;
   const [preset,seed,pl]=p,wh=(p[3]||"").split("x"),n=+pl,own=boardFor(n,true),def=shape&&own.shape===shape?[own.w,own.h]:BOARD_SIZE[n]||BOARD_SIZE[6];
-  if(!MP[preset]||isNaN(+seed)||!n)return null;
+  if(!mapRegion(preset)||isNaN(+seed)||!n)return null;
   return {preset,seed:+seed,players:n,w:+wh[0]||def[0],h:+wh[1]||def[1],shape};
 }
 // map zoom (per device): +/−, or fit to the panel width
@@ -166,14 +169,27 @@ function capReach(s){return s&&(s.capital||s.capOf!=null)?+RC.CAPITAL_EXTRA_REAC
 let REACH_C={key:null,own:null,prov:{}};const REACH_OFF={};
 function reachOffsets(rad,par){const id=rad+"|"+par;if(REACH_OFF[id])return REACH_OFF[id];const c0=2*rad+2+par,r0=2*rad+2,L=[];
   for(let dc=-rad;dc<=rad;dc++)for(let dr=-rad-1;dr<=rad+1;dr++)if(hexDist([c0,r0],[c0+dc,r0+dr])<=rad)L.push([dc,dr]);return REACH_OFF[id]=L;}
-function reachOwners(M,cols,rows){
-  const L=[],RB={},off=offMap();
+// each finished Settlement (and Hamlet) on the map: hex, Reach, its tier's own Reach, owner
+function reachRows(M){const L=[],RB={};
   Object.keys(M.cells).forEach(k=>{const cell=M.cells[k];if(cell.type==="Army")return;
     const st=DATA.settlements[cell.type],pl=cellPlayer(cell);if(!st||!pl)return;const cs=cellSett(k).s;if(cs&&settUnbuilt(cs))return;
-    const rb=RB[pl.id]||(RB[pl.id]=reachBonus(pl));L.push(k+"/"+((+st.reach||0)+capReach(cs)+reachPlus(cs,rb))+"/"+pl.id);});
-  const key=(off?M.grid.shape+M.grid.seed:"")+cols+"x"+rows+"|"+L.join(";");if(REACH_C.key===key)return REACH_C.own;
-  const own={};
-  L.forEach(x=>{const [k,rs,pid]=x.split("/"),rad=+rs,a=k.split(",").map(Number);
+    const rb=RB[pl.id]||(RB[pl.id]=reachBonus(pl));L.push({k,r:(+st.reach||0)+capReach(cs)+reachPlus(cs,rb),base:+st.reach||0,pid:String(pl.id),ham:cell.type==="Hamlet"});});return L;}
+// ---- Borders: an optional rule (Dec 31 2026, designer: "make it so there's actual boundary lines between empires"). RC.BORDERS = the build's
+// default, mapState().borders = this game's choice (New game, map tools). A Territory is then in one player's Reach only: inside a Settlement's
+// tier Reach it stays that Settlement's (inside two players': the closest, then the most Reach left); anywhere else it goes to the Settlement
+// with the most Reach left there (its Reach - the Range), then the closest. Still tied = Contested. Hamlets hold nothing: their capital does.
+function bordersOn(){const v=mapState().borders;return v==null?!!RC.BORDERS:!!v;}
+function borderMap(L,cols,rows){const best={},own={},off=offMap();
+  L.forEach(({k,r,base,pid,ham})=>{if(ham)return;const a=k.split(",").map(Number);
+    reachOffsets(Math.max(r,base),a[0]&1).forEach(([dc,dr])=>{const c=a[0]+dc,w=a[1]+dr;if(c<0||w<0||c>=cols||w>=rows||(off&&off(c+","+w)))return;
+      const h=c+","+w,d=hexDist(a,[c,w]),p=d<=base,v=r-d,x=best[h],q=!x?1:p!==x.p?(p?1:-1):p?(x.d-d||v-x.v):(v-x.v||x.d-d);
+      if(q>0){best[h]={p,d,v};own[h]=new Set([pid]);}else if(q===0)own[h].add(pid);});});return own;}
+// is hex k in q's Reach under Borders (off: always yes; the caller has checked the Range)
+function reachHeld(q,k){if(!bordersOn())return true;const o=terrOwners()[k];return !!o&&o.has(String(q.id));}
+function reachOwners(M,cols,rows){
+  const L=reachRows(M),B=bordersOn(),off=offMap(),key=(B?"B|":"")+(off?M.grid.shape+M.grid.seed:"")+cols+"x"+rows+"|"+L.map(x=>x.k+"/"+x.r+"/"+x.pid+(B?"/"+x.base+(x.ham?"h":""):"")).join(";");if(REACH_C.key===key)return REACH_C.own;
+  let own={};
+  if(B)own=borderMap(L,cols,rows);else L.forEach(({k,r:rad,pid})=>{const a=k.split(",").map(Number);
     reachOffsets(rad,a[0]&1).forEach(([dc,dr])=>{const c=a[0]+dc,r=a[1]+dr;if(c<0||r<0||c>=cols||r>=rows||(off&&off(c+","+r)))return;(own[c+","+r]=own[c+","+r]||new Set()).add(pid);});});
   REACH_C={key,own,prov:{}};return own;
 }
@@ -195,11 +211,11 @@ function reachResources(p){
   return have;
 }
 // hexes within one Settlement's Reach (null = Settlement not on the map)
-function settReachHexes(p,s){
+function settReachHexes(p,s,held){   // held: under Borders, only what p holds
   const M=mapState(),g=M.grid;if(!g)return null;const k=settHex(p,s);if(!k)return null;
   const rad=settReach(p,s),a=k.split(",").map(Number),out=[],off=offMap();
   for(let c=Math.max(0,a[0]-rad);c<=Math.min(g.width-1,a[0]+rad);c++)for(let r=Math.max(0,a[1]-rad-1);r<=Math.min(g.height-1,a[1]+rad+1);r++)
-    if(hexDist(a,[c,r])<=rad&&!(off&&off(c+","+r)))out.push(c+","+r);
+    if(hexDist(a,[c,r])<=rad&&!(off&&off(c+","+r))&&(!held||reachHeld(p,c+","+r)))out.push(c+","+r);
   return out;
 }
 // Raw Materials per Settlement: the resource must lie within THAT Settlement's Reach.
@@ -216,8 +232,8 @@ function rawClaims(p){
   const bySid={};(b.placed||[]).filter(isRaw).forEach(q=>{(bySid[String(q.sid)]=bySid[String(q.sid)]||[]).push(q);});
   Object.keys(bySid).forEach(sid=>{const L=bySid[sid],s=settById(p,sid);
     if(!s){const have=empire();L.forEach(q=>out[q.id]=have?{ok:have.has(q.name),checked:true,why:have.has(q.name)?"":"none in Reach"}:{ok:true,checked:false});return;}
-    const hx=settReachHexes(p,s);if(!hx){L.forEach(q=>out[q.id]={ok:true,checked:false});return;}
-    const opts=L.map(q=>{const o=new Set();hx.forEach(k=>{const h=V.hex[k];if(!h)return;
+    const hx=settReachHexes(p,s),hh=bordersOn()?settReachHexes(p,s,true):hx;if(!hx){L.forEach(q=>out[q.id]={ok:true,checked:false});return;}
+    const opts=L.map(q=>{const o=new Set();(q.bt>0?hh:hx).forEach(k=>{const h=V.hex[k];if(!h)return;
       if(useN){if(h.res===nodeOf[q.name])o.add(k);}else if(terrRaw(h.t).includes(q.name))o.add(RULE_NAME[h.t]);});return [...o];});
     L.forEach((q,i)=>out[q.id]={ok:opts[i].length>0,checked:true,why:opts[i].length?"":"none in Reach"});});   // a Settlement may hold several Raw Materials off the same terrain
   return out;
@@ -375,16 +391,19 @@ function mapPlate(k,cx,cy,R){const {p,a}=cellArmy(k);if(!p||!a||INSP!==k)return 
 // the badge line in words: Holdings, Monuments (★ built / ☆ building), gold (as on the Settlement card)
 function settBadgeTip(p,s){const H=settHoldings(p,s),mon=H.filter(q=>(R[q.name]||{}).monument),e=settEconC(p,s);
   return ["Hld = Holdings: "+H.length,mon.length?"Monuments: "+mon.map(q=>q.name+(q.bt>0?" ☆ building":" ★")).join(", "):"",e?"Gold: "+g$(e.gold):""].filter(Boolean).join("\n");}
+// a bold name's width, by letter: m and W are more than twice an i
+function plateTitleW(t,f){let w=0;for(const c of t)w+=/[mwMW★]/.test(c)?.95:/[iljtf' .,]/.test(c)?.36:/[A-Z]/.test(c)?.76:.58;return w*f;}
 // Settlement plate: name (if set), then status icons — Tax / Reach / Wards / Garrison live in the inspector (click the Settlement)
 function settPlate(k,cx,cy,R){const {p,s}=cellSett(k);if(!p||!s)return "";R=R*PLATE_K;const pad=R*.1,f0=R*.24,si=R*.34*ST_K;
   const title=s.name?(s.capital?"★ ":"")+s.name:"",
     sts=stDedup(settStatus(p,s)),bd=typeof settBadge==="function"&&!settUnbuilt(s)?settBadge(p,s):"",fb=f0*.78,bh=bd?fb+R*.06:0;   // badge: Holdings · Monument · net gold (15c_upgrades.js)
-  if(!title&&!sts.length)return "";
-  const th=(title?f0+R*.06:0)+bh,w=Math.max(title.length*f0*.62,bd.length*fb*.6,sts.length*si)+pad*2,h=pad*2+th+(sts.length?si:0),
+  const rel=relTags(mySeat(),p),rf=f0*.8,rx=title?plateTitleW(title,f0)+f0*.5:0,rw=rel.length?rx+relTagW(rel,rf):0;   // where you stand with its owner
+  if(!title&&!sts.length&&!rel.length)return "";
+  const th=(title||rel.length?f0+R*.06:0)+bh,w=Math.max(title.length*f0*.62,rw,bd.length*fb*.6,sts.length*si)+pad*2,h=pad*2+th+(sts.length?si:0),
     pos=PLATE_AT?PLATE_AT(cx,cy,w,h):{x:cx+R*.72,y:cy-R*1.1,lead:false},x0=pos.x,y0=pos.y,sy=y0+pad+th;
   return '<g pointer-events="none" '+plateFont()+'>'+plateBox(cx,cy,R,x0,y0,w,h,pos.lead,p.color,".8")+
     (title?'<text x="'+(x0+pad).toFixed(1)+'" y="'+(y0+pad+f0*.85).toFixed(1)+'" font-size="'+f0.toFixed(2)+'" font-weight="700" fill="'+plateInk("t")+'">'+esc(title)+'</text>':'')+
-    (bd?'<text x="'+(x0+pad).toFixed(1)+'" y="'+(y0+pad+(title?f0+R*.06:0)+fb*.85).toFixed(1)+'" font-size="'+fb.toFixed(2)+'" fill="'+plateInk("b")+'" pointer-events="all" style="cursor:help" data-tipl="'+esc(settBadgeTip(p,s))+'">'+esc(bd)+'</text>':'')+
+    (bd?'<text x="'+(x0+pad).toFixed(1)+'" y="'+(y0+pad+(title||rel.length?f0+R*.06:0)+fb*.85).toFixed(1)+'" font-size="'+fb.toFixed(2)+'" fill="'+plateInk("b")+'" pointer-events="all" style="cursor:help" data-tipl="'+esc(settBadgeTip(p,s))+'">'+esc(bd)+'</text>':'')+(rel.length?relTagSVG(rel,x0+pad+rx,y0+pad-rf*.08,rf):"")+
     plateStatus(sts,x0,sy,pad,si)+'</g>';}
 // Armies inside a Settlement: up to 3 mini retinue banners in their owners' colours (+N), Garrison as a shield with its size
 // the (single) Army inside a Settlement stands behind it, peeking out at the right, in its owner's colour
@@ -455,10 +474,10 @@ function pillageOK(p,q){const x=effPair(p.id,q.id);if(x.war)return true;return s
 function pillageCheck(p,a){const pl=a.pillage;if(!pl)return null;const q=pById(pl.tp),s=q&&settById(q,pl.sid);
   if(!q||!s)return "Settlement gone";if(!pillageOK(p,q))return "war ended";if(siegeOn(q.id,s.id))return "Settlement besieged";
   if(armySieging(p,a))return "Army laid Siege";const ak=armyHex(p,a),sk=settHex(q,s);
-  if(!ak||!sk||hexDist(hk(ak),hk(sk))>settReach(q,s))return "Army left Reach";return "";}
+  if(!ak||!sk||hexDist(hk(ak),hk(sk))>settReach(q,s)||!reachHeld(q,ak))return "Army left Reach";return "";}
 function pillageTargets(p,a){const ak=armyHex(p,a);if(!ak)return [];const out=[];
   D.players.forEach(q=>{if(sameP(q,p)||!pillageOK(p,q))return;(q.board.settlements||[]).forEach(s=>{const sk=settHex(q,s);
-    if(sk&&!siegeOn(q.id,s.id)&&hexDist(hk(ak),hk(sk))<=settReach(q,s))out.push({q,s});});});return out;}
+    if(sk&&!siegeOn(q.id,s.id)&&hexDist(hk(ak),hk(sk))<=settReach(q,s)&&reachHeld(q,ak))out.push({q,s});});});return out;}
 // The Pillage action's choices (RULES: "Move one of your Armies up to its Speed in Territories, ending within Reach of an at-war
 // player's Settlement…"): each Army of o and each Settlement of q it can Pillage — from where it stands, or after a Move (h = the
 // cheapest destination within Reach). v = "aid|sid" or "aid|sid|h"; richest Holding Income first, then no Move, then the shortest
@@ -468,7 +487,7 @@ function pillageOpts(o,q,armies){if(!o||!q||!pillageOK(o,q))return [];const out=
     (q.board.settlements||[]).forEach(s=>{const sk=settHex(q,s);if(!sk||siegeOn(q.id,s.id))return;const amt=Math.max(0,Math.floor(settEcon(q,s).pillageBase||0)),nm=s.name||s.tier;
       if(here.has(String(s.id))){if(armySieging(o,a))return;/* laying Siege: a Pillage from where it stands ends at once */out.push({v:a.id+"|"+s.id,label:(a.label||("Army "+a.id))+" → "+nm,amt,cost:0});return;}
       if(!R){try{R=armyBlocked(o,a)?{dest:{}}:moveRange(o,a,k);}catch(e){R={dest:{}};}}/* Blocked: its Move fails, so only from where it stands */const reach=settReach(q,s),c=hk(sk);let best=null;
-      Object.keys((R&&R.dest)||{}).forEach(h=>{const d=R.dest[h];if(d.engage||d.enter||hexDist(hk(h),c)>reach)return;if(!best||d.cost<best.cost)best={h,cost:d.cost};});
+      Object.keys((R&&R.dest)||{}).forEach(h=>{const d=R.dest[h];if(d.engage||d.enter||hexDist(hk(h),c)>reach||!reachHeld(q,h))return;if(!best||d.cost<best.cost)best={h,cost:d.cost};});
       if(best)out.push({v:a.id+"|"+s.id+"|"+best.h,label:(a.label||("Army "+a.id))+" → "+nm+" (move to "+best.h+")",amt,cost:best.cost+1});});});
   return out.sort((x,y)=>y.amt-x.amt||x.cost-y.cost);}
 // Seasonal economy: a Bandit Army's Pillage takes the Settlement's Holding Income in pillage_season only; a player's in every
@@ -503,7 +522,7 @@ function armyStatus(p,a,k){const L=[];if(!p||!a)return L;const cell=k?mapState()
   if(+a.fatigue>0)L.push({st:"fatigue",txt:"Fatigue ×"+a.fatigue+" (Morale +"+((BT.fatigueMorale??2)*a.fatigue)+")"});
   if(isRouted(a))L.push({st:"routed",txt:"Routed"});
   if(a.muster&&a.muster.n>0)L.push({st:"muster",txt:"Mustering · Muster Timer "+(a.muster.t||0)+" · "+a.muster.n+" to go"});
-  const sg=armySieging(p,a);if(sg)L.push({st:"sieging",txt:(sg.kind==="capture"?"Capturing":"Laying Siege")+" · "+(sg.label||"")+" · "+(sg.n??"?")+" left"});
+  const sg=armySieging(p,a);if(sg)L.push({st:"sieging",txt:(sg.kind==="capture"?"Capturing":siegeLeads(sg,{pid:p.id,aid:a.id})?"Laying Siege":"Joined the Siege")+" · "+(sg.label||"")+" · "+(sg.n??"?")+" left"});
   if(armyBesieged(p,a))L.push({st:"besieged",txt:"Besieged"+(armyBesiegeExempt(p,a)?"":" · Blocked except Sally Forth")});
   if(B.id&&["A","B"].some(X=>B[X].kind!=="bandit"&&String(B[X].pid)===String(p.id)&&String(B[X].aid)===String(a.id)))L.push({st:"battle",txt:"In Battle"});
   if(a.pillage){const q=pById(a.pillage.tp),s2=q&&settById(q,a.pillage.sid);L.push({st:"pillage",txt:"Pillaging "+(s2?(s2.name||s2.tier):"?")+(q?" ("+q.name+")":"")});}
@@ -511,10 +530,6 @@ function armyStatus(p,a,k){const L=[];if(!p||!a)return L;const cell=k?mapState()
   return L;}
 // ---- map markers: crossed swords on the Battle, a trebuchet + timer on each besieged / captured Settlement ----
 function mapMarkers(R,dx,dy,pix){if(!pix||!SPR)return "";let s="";const C=k=>{const [c,r]=hk(k);return [R+c*dx,dy/2+r*dy+(c%2?dy/2:0)];},M=mapState();
-  const B=battle(),fights=(B.id?[{A:B.A,B:B.B,on:1}]:[]).concat(bq().filter(o=>o.id!==B.qid||!B.id).map(o=>({A:o.A,B:o.B,on:0})));
-  fights.forEach(F=>{const at=[sideHex(F.A),sideHex(F.B)].filter(Boolean);if(!at.length)return;
-    let pts_=at.map(C);if(pts_.length===2&&hexDist(hk(at[0]),hk(at[1]))<=1)pts_=[[(pts_[0][0]+pts_[1][0])/2,(pts_[0][1]+pts_[1][1])/2]];
-    pts_.forEach(([x,y])=>{const w=R*1.15;s+='<use href="#'+mapSprId("mk:battle")+'" x="'+(x-w/2).toFixed(1)+'" y="'+(y-w/2-R*.15).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+w.toFixed(1)+'"'+(F.on?'':' opacity=".55"')+' pointer-events="none"/>';});});
   realmTimers().filter(t=>(t.kind==="siege"||t.kind==="capture")&&t.tp!=null&&t.sid!=null).forEach(t=>{const q=pById(t.tp),st=q&&settById(q,t.sid),k=st&&settHex(q,st);if(!k)return;
     const [x,y]=C(k),w=R*.95,x0=x-R*1.05,y0=y-R*.95;
     s+='<use href="#'+mapSprId("mk:siege")+'" x="'+x0.toFixed(1)+'" y="'+y0.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+w.toFixed(1)+'" pointer-events="none"/>'+
@@ -523,12 +538,12 @@ function mapMarkers(R,dx,dy,pix){if(!pix||!SPR)return "";let s="";const C=k=>{co
 // ---- the panel ----
 function inspHTML(){if(mtool!=="Select"||!INSP)return "";const M=mapState(),k=INSP,c=M.cells[k],cp=M.camps[k];
   let h="";if(c&&c.type==="Army")h=inspArmy(k);else if(c)h=inspSett(k);else if(cp)h=inspCamp(k);else if(M.wards[k]&&(h=inspWard(k))){}else{h=inspTerrain(k);if(!h){INSP=null;return "";}}
-  return '<div class="insp" id="inspPanel">'+h+'</div>';}
+  return '<div class="insp" id="inspPanel">'+mlogAtHTML(k)+h+'</div>';}
 // a Ward hex (designer, Dec 14 2026): its Holdings, root to top, then the top Holding's card; a chip opens that Holding's card
 function inspWard(k){const W=mapState().wards[k],p=pById(W.player),st=p&&settById(p,W.sid);if(!st)return "";
   const F=wardFill(p,st),i=F.findIndex(f=>f.root===String(W.root));if(i<0)return "";
   const ch=F[i].chain,top=ch[0],r=R[top.name]||{},sp=(SPR.key||{})[top.name];
-  let h=inspHead(sp?portSVG(sp,p.color):"",top.name,pTok(p,12)+esc(p.name)+' · '+esc(st.name||st.tier)+' · Ward '+(i+1)+'/'+F.length+(holdTag(top.name)?' · '+holdTag(top.name):''),p);
+  let h=inspHead(sp?portSVG(sp,p.color):"",top.name,pTok(p,12)+esc(p.name)+relCard(p)+' · '+esc(st.name||st.tier)+' · Ward '+(i+1)+'/'+F.length+(holdTag(top.name)?' · '+holdTag(top.name):''),p);
   if(ch.length>1)h+='<div class="sec">Ward</div><div class="hchain">'+ch.slice().reverse().map(q=>holdChipHTML(q,p.id)).join('<span class="hsep">›</span>')+'</div>';
   return h+holdCardHTML(p,top,null,true);}
 // an empty Territory (designer, Dec 14 2026): its terrain's effects from the data — map Effect, the root Holdings it supplies
@@ -542,7 +557,7 @@ function inspTerrain(k){const g=mapState().grid;if(!g)return "";const h=decodeGr
   const own=[...((terrOwners()[k])||new Set())].map(id=>pById(id)).filter(Boolean);
   const spd=/Speed\s*-/.test(String(TG.Effect||"")),mv=Object.keys(TREF.movement||{}).map(n=>[n,[].concat((TREF.movement[n]||{}).Effect||[])]).filter(([n,E])=>E.some(e=>
     (h.t==="water"&&/Water/i.test(e))||(h.t==="mountain"&&/Mountain/i.test(e))||(spd&&/Speed -X from Terrain/i.test(e))));
-  let s=inspHead("",title,(h.hill?nm+" · ":"")+(own.length?(own.length>1?"Contested · ":"In the Reach of ")+own.map(q=>pTok(q,12)+esc(q.name)).join(", "):"In no one's Reach"),null);
+  let s=inspHead("",title,(h.hill?nm+" · ":"")+(own.length?(own.length>1?"Contested · ":"In the Reach of ")+own.map(q=>pTok(q,12)+esc(q.name)+relCard(q)).join(", "):"In no one's Reach"),null);
   const eff=[h.hill?TG.Effect:T.Effect].filter(Boolean);   // a Hill's own line is its Battle effect (below); it counts as Grassland
   if(eff.length)s+='<div class="sec">Terrain</div>'+eff.map(e=>'<div>'+kwify(e)+'</div>').join("");
   if(roots.length)s+='<div class="sec">Root Holdings</div><div class="hchain" style="flex-wrap:wrap">'+roots.map(chip).join("")+'</div>';
@@ -569,7 +584,8 @@ function inspCan(pid){return !lockOn()||ADMIN||canHost()||(!!myClaimP()&&String(
 function inspArmy(k){const {p,a}=cellArmy(k),cell=mapState().cells[k];if(!p)return inspHead("","Army","unowned",null);
   if(!a)return inspHead(portSVG("army:"+BANDIT_DEFAULT_RETINUE,p.color),"Army","Army — unlinked (link it under Map ↔ board)",p);
   const rt=EQ.retinues[a.retinue]||{},u=armyUFor(p),v=armyVals(a,u),m=boardMetrics(p.board),sp=speedOf(p,a,k),nxs=nextSeason(),spN=speedOf(p,a,k,nxs).speed;
-  let h=inspHead(portSVG("army:"+(a.retinue||BANDIT_DEFAULT_RETINUE),p.color,a.count||1),a.label||("Army "+a.id),pTok(p,12)+esc(p.name)+' · '+esc(a.retinue||"")+' ×'+(a.count||0)+'/'+(EQ.army_max||25),p);
+  let h=inspHead(portSVG("army:"+(a.retinue||BANDIT_DEFAULT_RETINUE),p.color,a.count||1),a.label||("Army "+a.id),pTok(p,12)+esc(p.name)+relCard(p)+' · '+esc(a.retinue||"")+' ×'+(a.count||0)+'/'+(EQ.army_max||25),p);
+  const sel=(()=>{const z=selArmy();return !!z&&z.a===a;})(),mvUp=sel?movePanelHTML():"";h+=mvUp;   // what it can do now, first
   h+='<div class="ir">'+armyGear(a).map(n=>'<span class="tipk" data-tipl="'+esc(eqTip(n))+'">'+eqSVG(n,22)+'</span>').join("")+'</div>';
   h+='<div class="ig">'+inspStat("STRIKE",v.toStrike+"+")+inspStat("INIT",(v.init>=0?"+":"")+v.init)+inspStat("SAVE",v.save+"+")+inspStat("MORALE",v.morale+"+",v.routed?"neg":"")+
     inspStat("AP",v.ap)+inspStat("SPEED",sp.speed+(spN!==sp.speed?'<span class="sea-spd '+(spN<sp.speed?'neg':'pos')+'" title="Speed next turn ('+esc(nxs)+')">→'+spN+'</span>':''))+inspStat("END",(a.endurance??0)+"/"+(rt.endurance??"—"))+inspStat("SIZE",a.count||0)+'</div>';
@@ -578,11 +594,12 @@ function inspArmy(k){const {p,a}=cellArmy(k),cell=mapState().cells[k];if(!p)retu
   const mods=u.mods||[];h+='<div class="sec">Effects</div>'+(mods.length?'<div class="ir">'+mods.map(md=>'<span class="kw mod" data-tok="'+esc(md.tok)+'" title="'+esc(gloss(md.tok)+" — "+(md.node||""))+'">'+esc(tokText(md.tok))+'</span>').join("")+'</div>':'<div class="note">—</div>');
   h+='<div class="sec">Gold</div><div class="ir"><span class="k">'+SUPPLY()+'</span><b class="neg">'+g$(-armyUpkeep(a))+'</b><span class="k">· all Armies net</span><b class="neg">'+g$(-m.netArmy)+'</b></div>'+
     '<div class="ir"><span class="k">Spoils of War (if defeated)</span><b>'+spoilsVs(true,rt,p.board,a).toLocaleString()+'</b></div>';
-  {const x=armyInside(p,a);if(x)h=h.replace('<div class="ir">','<div class="ir"><span class="badge tier">inside '+esc(x.s.name||x.s.tier)+(sameP(x.q,p)?'':' ('+esc(x.q.name)+')')+'</span>');}
-  {const sa=selArmy();if(sa&&sa.a===a)h+=movePanelHTML();else if(canMoveArmy(p))h+='<div class="ir"><button data-insp-sel="'+p.id+':'+a.id+'" data-nav="1">Move ▸</button>'+armyMusterBtn(p,a)+'</div>';}
-  if(canMoveArmy(p)){const T=engageTargets(p,a);if(T.length)h+='<div class="sec">Engage</div>'+T.map((t,i)=>'<div class="ist">'+stIcon(t.kind==="siege"?"sieging":"battle",16)+'<span>'+esc(t.label)+'</span>'+
-    '<button data-insp-eng="'+p.id+':'+a.id+':'+i+'" data-nav="1" style="margin-left:auto">'+(t.kind==="siege"?"Lay Siege ▸":"Battle ▸")+'</button></div>').join("");}
-  if(!a.pillage){const T=pillageTargets(p,a);if(T.length&&inspCan(p.id))h+='<div class="ir"><span class="k">Pillage</span><select data-insp-pil="'+p.id+':'+a.id+'" data-nav="1"><option value="">—</option>'+
+  {const x=armyInside(p,a);if(x)h=h.replace(mvUp+'<div class="ir">',()=>mvUp+'<div class="ir"><span class="badge tier">inside '+esc(x.s.name||x.s.tier)+(sameP(x.q,p)?'':' ('+esc(x.q.name)+')')+'</span>');}
+  {if(!sel&&canMoveArmy(p))h+='<div class="ir"><button data-insp-sel="'+p.id+':'+a.id+'" data-nav="1">'+(armyInside(p,a)?'Move out ▸':'Move ▸')+'</button>'+(mvMode(p,a)==="free"?armyMusterBtn(p,a):"")+'</div>';}
+  const free=mvMode(p,a)==="free";   // else Battle, Lay Siege, Pillage and Muster are the Force's Prowess actions
+  if(canMoveArmy(p)&&free){const T=engageTargets(p,a);if(T.length)h+='<div class="sec">Engage</div>'+T.map((t,i)=>'<div class="ist">'+stIcon(t.kind==="siege"?"sieging":"battle",16)+'<span>'+esc(t.label)+'</span>'+
+    '<button data-insp-eng="'+p.id+':'+a.id+':'+i+'" data-nav="1" style="margin-left:auto">'+(t.kind==="siege"?(t.join?"Join the Siege ▸":"Lay Siege ▸"):"Battle ▸")+'</button></div>').join("");}
+  if(!a.pillage){const T=free?pillageTargets(p,a):[];if(T.length&&inspCan(p.id))h+='<div class="ir"><span class="k">Pillage</span><select data-insp-pil="'+p.id+':'+a.id+'" data-nav="1"><option value="">—</option>'+
     T.map(o=>'<option value="'+o.q.id+':'+o.s.id+'">'+esc((o.s.name||o.s.tier)+" ("+o.q.name+")")+'</option>').join("")+'</select></div>';}
   else if(inspCan(p.id))h+='<div class="ir"><button data-insp-unpil="'+p.id+':'+a.id+'" data-nav="1">cancel Pillage</button></div>';
   h+=onceRulesHTML(p,["army"],"Army permissions");   // standing "may" rows about Armies (70_rules.js onceWhere)
@@ -604,9 +621,12 @@ function settStatusMarks(pl,k,cx,cy,R){const cs=cellSett(k).s;if(!pl||!cs)return
 function inspSett(k){const {p,s}=cellSett(k),cell=mapState().cells[k];if(!p)return inspHead(portSVG("map:"+cell.type,null),cell.type,"unowned",null);
   if(!s)return inspHead(portSVG("map:"+cell.type,p.color),cell.type,esc(p.name)+" · unlinked (link it under Map ↔ board)",p);
   const e=settEcon(p,s),wt=winterTax(p.board),wu=withBoard(p.board,()=>wardUse(s.id)),g=garrisonOf(p,s.id),ins=(p.board.armies||[]).filter(x=>String(x.sid)===String(s.id));
-  let h=inspHead(portSVG("map:"+s.tier,p.color),(s.capital?"★ ":"")+(s.name||s.tier),pTok(p,12)+esc(p.name)+' · '+esc(s.tier)+' · wards '+wu.used+'/'+wu.cap+' · Reach '+settReach(p,s),p);
+  let h=inspHead(portSVG("map:"+s.tier,p.color),(s.capital?"★ ":"")+(s.name||s.tier),pTok(p,12)+esc(p.name)+relCard(p)+' · '+esc(s.tier)+' · wards '+wu.used+'/'+wu.cap+' · Reach '+settReach(p,s),p);
   if(inspCan(p.id))h+='<div class="ir"><span class="k">Name</span><input data-insp-name="'+p.id+':'+s.id+'" data-nav="1" value="'+esc(s.name||"")+'" placeholder="'+esc(s.tier)+'" style="flex:1;min-width:0">'+
     (PN?'<button data-insp-rename="'+p.id+':'+s.id+'" data-nav="1" title="new name ('+esc(nameCulture(p.board)||"")+')">🎲</button>':'')+'</div>';
+  {const ai=armiesInside(p,s),sa=selArmy();h+=ai.map(({p:q,a:x})=>'<div class="mv-in">'+sprSVG("army:"+(x.retinue||BANDIT_DEFAULT_RETINUE),28,false,q.color)+'<span><b>'+esc(x.label||("Army "+x.id))+'</b> inside<small>'+esc(x.retinue||"")+' ×'+(x.count||0)+(sameP(q,p)?'':' · '+esc(q.name)+relCard(q))+'</small></span>'+
+      (canMoveArmy(q)&&!(sa&&sa.a===x)?'<button class="mv-out" data-insp-sel="'+q.id+':'+x.id+'" data-nav="1">Move out ▸</button>':'')+'</div>').join("");
+    if(sa&&ai.some(o=>o.a===sa.a))h+=movePanelHTML();}
   {const sp=settPres(p.board);
     h+='<div class="ir"><span class="k">Presence</span><b>'+(settUnbuilt(s)||!sp?'none':'Settlement · Range '+presRof(p))+'</b></div>';}
   // Dec 15 2026 (designer): the Siege Timer a Lay Siege here would start — for the player viewing, with their own modifiers
@@ -620,17 +640,14 @@ function inspSett(k){const {p,s}=cellSett(k),cell=mapState().cells[k];if(!p)retu
   if(e.mons.length)h+='<div class="sec">Monuments</div>'+e.mons.map(o=>{const sk=(SPR.key||{})[o.name];return '<div class="ist">'+(sk?sprSVG(sk,22,false):"")+'<span'+(o.on?'':' class="note"')+'>'+esc(o.name)+(o.on?'':' (inactive)')+'</span></div>';}).join("");
   const st=settStatus(p,s);
   h+='<div class="sec">Status</div>'+(st.length?st.map(o=>'<div class="ist">'+stIcon(o.st,16)+'<span>'+esc(o.txt)+'</span></div>').join(""):'<div class="note">—</div>');
-  {const ai=armiesInside(p,s);h+='<div class="sec">Forces</div><div class="ir"><span class="k">Garrison</span><b>'+(g?g.count:0)+'</b></div>'+
-    ai.map(({p:q,a:x})=>'<div class="ist">'+sprSVG("army:"+(x.retinue||BANDIT_DEFAULT_RETINUE),22,false,q.color)+'<span>'+esc(x.label||("Army "+x.id))+' · '+esc(x.retinue||"")+' ×'+(x.count||0)+(sameP(q,p)?'':' ('+esc(q.name)+')')+'</span>'+
-      (canMoveArmy(q)?'<button data-insp-sel="'+q.id+':'+x.id+'" data-nav="1" style="margin-left:auto">move out ▸</button>':'')+'</div>').join("")+
-    (ai.length?'':'<div class="note">no Armies inside</div>');
-    {const sa=selArmy();if(sa&&ai.some(o=>o.a===sa.a))h+=movePanelHTML();}}
+  h+='<div class="sec">Garrison</div><div class="ir">'+(g?'<b>'+g.count+' / '+g.size+'</b><span class="note">'+esc([g.retinue,g.weapon,g.ranged,g.armor,g.shield].filter(x=>x&&x!=="None"&&x!=="null").join(", "))+'</span>':'<b>0</b>')+'</div>';
   realmTimers().filter(t=>t.kind==="siege"&&String(t.tp)===String(p.id)&&String(t.sid)===String(s.id)&&t.by!=null&&t.aid!=null).forEach(t=>{const bp=pById(t.by);if(!bp)return;
-    const def=armiesInside(p,s)[0],gs=garrisonOf(p,s.id),dSide=def?{pid:String(def.p.id),aid:String(def.a.id)}:gs?{pid:String(p.id),aid:"g:"+s.id}:null,att={pid:String(bp.id),aid:String(t.aid)},sSide=t.beat?siegeDefender(p,s,t):dSide;
+    const def=armiesInside(p,s)[0],gs=garrisonOf(p,s.id),dSide=def?{pid:String(def.p.id),aid:String(def.a.id)}:gs?{pid:String(p.id),aid:"g:"+s.id}:null,att=siegeLead(t),sSide=t.beat?siegeDefender(p,s,t):dSide;
     if(!dSide)return;const noSally=srcHas(bp.board,"no_sally_forth"),btn=(lbl,o,pid)=>(inspCan(pid)?'<button data-insp-sf="'+esc(JSON.stringify(o))+'" data-nav="1" style="margin-left:auto">'+lbl+'</button>':'');
     h+='<div class="sec">Siege</div><div class="ist">'+stIcon("besieged",16)+'<span>'+esc(bp.name)+' · Siege Timer '+(t.n??"?")+'</span></div>'+
+      ((t.join||[]).length||t.ap!=null?siegeForces(t).map((f,i)=>'<div class="ist">'+stIcon("sieging",16)+'<span>'+(i+1)+'. '+esc(bqSideName(f))+'</span></div>').join(""):'')+
       (+t.n>0?'<div class="ist">'+stIcon("battle",16)+'<span>Sally Forth (no action)'+(sallyDue(t)?' · <b>due</b>':'')+'</span>'+(noSally?'<span class="note" style="margin-left:auto">'+esc(bp.name)+" · "+esc(srcMatch(bp.board,"no_sally_forth")[0].n)+": blocked"+'</span>':btn("Sally Forth ▸",{kind:"sally",A:dSide,B:att,seize:"",src:"Sally Forth"},def?def.p.id:p.id))+'</div>':'')+
-      (+t.n<=0&&sSide?'<div class="ist">'+stIcon("sieging",16)+'<span>Siege resolves: Battle</span>'+btn("Siege Battle ▸",{kind:"siege",A:att,B:sSide,seize:"",src:"Siege resolution"},bp.id)+'</div>':'');});
+      (+t.n<=0&&sSide?'<div class="ist">'+stIcon("sieging",16)+'<span>Siege resolves: Battle</span>'+btn("Siege Battle ▸",{kind:"siege",A:att,B:sSide,seize:"",src:"Siege resolution"},att.pid)+'</div>':'');});
   if(!e.dest){const can=D.players.filter(q=>!sameP(q,p)&&inspCan(q.id));if(can.length)h+='<div class="ir"><span class="k">Destabilize (next Winter)</span><select data-insp-dest="'+p.id+':'+s.id+'" data-nav="1"><option value="">—</option>'+can.map(q=>'<option value="'+q.id+'">'+esc(q.name)+'</option>').join("")+'</select></div>';}
   else if(e.dest.by!=null&&inspCan(e.dest.by))h+='<div class="ir"><button data-insp-undest="'+p.id+':'+s.id+'" data-nav="1">cancel Destabilize</button></div>';
   return h;}
@@ -666,21 +683,21 @@ function inspCamp(k){const cp=mapState().camps[k],thr=BAN.armyThreshold||25,army
 // adjacent targets for an Army on the map: at-war Armies (not in a Settlement), Bandit Camps / Armies, at-war Settlements not under Siege (or a Ward of theirs)
 // — none while the Army stands within the Presence of another non-allied piece (Presence other than the target's own; At War Presence doesn't count)
 function engageTargets(p,a){const k=armyHex(p,a);if(!k||armyHeld(p,a))return [];   // from inside a Settlement too (its hex is the Army's); not while Held (besieged: Sally Forth only)
-  const M=mapState(),out=[],AS=auraSources(p).filter(o=>!o.open),ak=hk(k);
+  const M=mapState(),out=[],AS=auraSources(p).filter(o=>!o.open),ak=hk(k),sg0=armySieging(p,a),inSg=(tp,sid)=>!!sg0&&String(sg0.tp)===String(tp)&&String(sg0.sid)===String(sid);   // it is in that Siege already
   hexNb(k).forEach(n=>{const c=M.cells[n];if(AS.some(o=>o.k!==n&&hexDist(hk(o.k),ak)<=o.r))return;
     if(c&&c.type==="Army"){const x=cellArmy(n);if(x.p&&x.a&&!sameP(x.p,p)&&effPair(p.id,x.p.id).war)out.push({kind:"battle",label:x.p.name+" · "+(x.a.label||("Army "+x.a.id)),B:{pid:String(x.p.id),aid:String(x.a.id)},seize:"A",src:"Battle action"});}
-    else if(c){const cs=cellSett(n);if(cs.s&&!sameP(cs.p,p)&&effPair(p.id,cs.p.id).war&&!siegeBlocked(cs.p.id,cs.s.id))out.push({kind:"siege",label:cs.p.name+" · "+(cs.s.name||cs.s.tier),tp:cs.p.id,sid:cs.s.id});}
+    else if(c){const cs=cellSett(n);if(cs.s&&!sameP(cs.p,p)&&effPair(p.id,cs.p.id).war&&!siegeBlocked(cs.p.id,cs.s.id,p)&&!inSg(cs.p.id,cs.s.id))out.push({kind:"siege",label:cs.p.name+" · "+(cs.s.name||cs.s.tier),tp:cs.p.id,sid:cs.s.id,join:!!siegeJoinable(p,cs.p.id,cs.s.id)});}
     if(M.camps[n]&&!M.camps[n].out)out.push({kind:"battle",label:(banArmyAt(M.camps[n].n)?"Bandit Army":"Bandit Camp")+" @ "+n,B:{kind:"bandit",camp:n},seize:"",src:"vs Bandits"});});
   // Dec 24 2026 (designer): beside one of its Wards is beside enough to Lay Siege
   if(!AS.some(o=>hexDist(hk(o.k),ak)<=o.r))hexNb(k).forEach(n=>{const w=(M.wards||{})[n],q=w&&pById(w.player),st=q&&settById(q,w.sid);
-    if(!st||sameP(q,p)||settUnbuilt(st)||!effPair(p.id,q.id).war||siegeBlocked(q.id,st.id)||out.some(t=>t.kind==="siege"&&String(t.tp)===String(q.id)&&String(t.sid)===String(st.id)))return;
-    out.push({kind:"siege",label:q.name+" · "+(st.name||st.tier),tp:q.id,sid:st.id});});
+    if(!st||sameP(q,p)||settUnbuilt(st)||!effPair(p.id,q.id).war||siegeBlocked(q.id,st.id,p)||inSg(q.id,st.id)||out.some(t=>t.kind==="siege"&&String(t.tp)===String(q.id)&&String(t.sid)===String(st.id)))return;
+    out.push({kind:"siege",label:q.name+" · "+(st.name||st.tier),tp:q.id,sid:st.id,join:!!siegeJoinable(p,q.id,st.id)});});
   return out;}
 function wireInsp(host){const P=host.querySelector("#inspPanel");if(!P)return;
   P.querySelectorAll("[data-insp-eng]").forEach(b=>b.onclick=()=>{const [pid,aid,i]=b.dataset.inspEng.split(":"),p=pById(pid),a=p&&(p.board.armies||[]).find(x=>String(x.id)===aid);
     if(!a||!canMoveArmy(p))return;const t=engageTargets(p,a)[+i];if(!t)return;
     if(t.kind==="siege"){const q=pById(t.tp),n=laySiegeStart(p,a,q,q&&settById(q,t.sid));
-      flash("Lay Siege: "+t.label+(n==null?" — already besieged":" · Siege Timer "+n));save();render();return;}
+      flash(siegeStartTxt(p,a,t.label,n));save();render();return;}
     bqStart({kind:"battle",A:{pid:String(p.id),aid:String(a.id)},B:t.B,seize:t.seize,src:t.src});});
   P.querySelectorAll("[data-insp-sf]").forEach(b=>b.onclick=()=>{const o=JSON.parse(b.dataset.inspSf),besieger=o.kind==="sally"&&o.B&&pById(o.B.pid);
     if(besieger&&srcHas(besieger.board,"no_sally_forth")){flash(besieger.name+"'s "+srcMatch(besieger.board,"no_sally_forth")[0].n+" prevents Sally Forth");return;}
@@ -772,7 +789,7 @@ function mapLayers(M){
       '<g id="rrL" fill="none" stroke-linejoin="round" stroke-linecap="round" pointer-events="none">'+line+'</g>';
     if(line&&(atl||pix&&SPR.hx))Object.keys(M.cells).forEach(k=>{if(M.cells[k].type!=="Army"&&own[k]){const [cx,cy]=XY(k);rrClip+='<polygon points="'+pts(cx,cy)+'"/>';}});   // a Settlement fills its hex: the lines are drawn again over it
   }
-  s+=(M.showReach===false?RDS:"")+over+wardMarks(R,XY,pts);
+  s+=(M.showReach===false?RDS:"")+over+wardMarks(R,XY,pts)+mlogTrails(XY,R);
   if(mtool==="Select")s+=moveOverlay(R,dx,dy,pts);
   else if(mtool==="Village"&&settleLocked())s+=settleOverlay(R,dx,dy,pts);
   // Dec 15 2026: the map's starting-zone Town Hills (gen.js start_zones), ringed while free during Setup
@@ -790,11 +807,12 @@ function mapLayers(M){
     s+=(atl?atlasPiece(cell,k,cx,cy,R,pl,unl,efx):pix&&SPR.S[sk]?(efx?edictFxBehind(pl,cx,cy,R):'')+(cell.type!=="Army"&&SPR.hx?pixHexPiece(cell,k,cx,cy,R,pl,unl,col):settBehind(cell,k,cx,cy,R)+mapSpr(sk,cx,cy,R,col,unl,cell.type==="Army"?((cellArmy(k).a||{}).count||null):null))+(efx?edictFxFront(pl,cx,cy,R):'')+(cell.type!=="Army"&&pl?mapBanner(pl,cx,cy,R):'')+(cell.blocked?'<text x="'+(cx-R*.98).toFixed(1)+'" y="'+(cy-R*.5).toFixed(1)+'" font-size="9" font-weight="700" fill="#fff" stroke="#111" stroke-width=".4" pointer-events="none">⊘</text>':''):
        '<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+(R*.62).toFixed(1)+'" fill="'+col+'" stroke="'+(unl?'#b3392f':'#111')+'"'+(unl?' stroke-width="2" stroke-dasharray="3 2"':'')+' pointer-events="none"/>'+
        '<text x="'+cx.toFixed(1)+'" y="'+(cy+4).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" pointer-events="none">'+(letter[cell.type]||"?")+(cell.blocked?"⊘":"")+'</text>');
+    if(pl&&!unl&&(cell.type==="Army"||M.showSPlates===false||!(pix||atl)))marks+=relMark(pl,cx,cy,R);
     marks+=(()=>{if(cell.type==="Army"||!pl)return "";const cs=cellSett(k).s;if(!cs)return "";const g=garrisonOf(pl,cs.id),ins=armiesInside(pl,cs);return (atl?atlasInsideMarks(cx,cy,R,g,ins,pl.color):settInsideMarks(cx,cy,R,pix,g,ins))+(pix&&SPR&&M.showSPlates===false?settStatusMarks(pl,k,cx,cy,R):"");})();
     s+=(()=>{if(cell.type!=="Army")return "";const ca=cellArmy(k).a;return ca&&ca.muster&&ca.muster.n>0?'<text x="'+(cx+R*.55).toFixed(1)+'" y="'+(cy-R*.45).toFixed(1)+'" font-size="8" font-weight="700" fill="#f3d38a" stroke="#111" stroke-width=".4" pointer-events="none">M'+(ca.muster.t||0)+'</text>':"";})()+
        (()=>{if(cell.type!=="Army"||atl)return "";const ca=cellArmy(k).a;return ca&&+ca.count>0?'<text x="'+(cx+R*.8).toFixed(1)+'" y="'+(cy+R*.8).toFixed(1)+'" text-anchor="end" font-size="8" font-weight="700" fill="#fff" stroke="#111" stroke-width=".4" pointer-events="none">'+ca.count+'</text>':"";})();
     // the piece's hover title (the terrain polygon underneath only knows the terrain)
-    hits+='<polygon data-cell="'+k+'" points="'+pts(cx,cy)+'" fill="#000" fill-opacity="0" style="cursor:pointer"><title>'+k+' · '+esc(cellTitle(k))+(cell.blocked?' · Blocked: its next Prowess action fails':'')+'</title></polygon>';});
+    hits+='<polygon data-cell="'+k+'" points="'+pts(cx,cy)+'" fill="#000" fill-opacity="0" style="cursor:pointer"><title>'+k+' · '+esc(cellTitle(k))+(pl?relTags(mySeat(),pl).map(o=>' · '+esc(o.tip)).join(''):'')+(cell.blocked?' · Blocked: its next Prowess action fails':'')+'</title></polygon>';});
   if(rrClip)s+='<clipPath id="rrc">'+rrClip+'</clipPath><g clip-path="url(#rrc)" pointer-events="none"><use href="#rrL"/></g>';
   s+=marks+SETT_NAMES;   // above the outlines
   s+=WARD_NAMES;
@@ -818,7 +836,7 @@ function mapLayers(M){
     s+=atl?atlasCamp(cp,army,cx,cy,R):pix&&SPR.S[ck]?mapSpr(ck,cx,cy,R,null,false,army?cp.n:null)+'<text x="'+(cx+R*.8).toFixed(1)+'" y="'+(cy+R*.8).toFixed(1)+'" text-anchor="end" font-size="8" font-weight="700" fill="#f3d38a" stroke="#111" stroke-width=".4" pointer-events="none">'+cp.n+'</text>':
        '<rect x="'+(cx-R*.62).toFixed(1)+'" y="'+(cy-R*.5).toFixed(1)+'" width="'+(R*1.24).toFixed(1)+'" height="'+(R).toFixed(1)+'" fill="'+(army?"#5a0d0d":"#1b1b1b")+'" stroke="#e0b060" pointer-events="none"/>'+
        '<text x="'+cx.toFixed(1)+'" y="'+(cy+3.5).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#f3d38a" pointer-events="none">☠'+cp.n+'</text>';});
-  return {key,W,H,z,defs:MAP_BASE.defs,base:MAP_BASE.base,over:s+hits+plates+pfMapLayer(XY,pts,R)};
+  return {key,W,H,z,defs:MAP_BASE.defs,base:MAP_BASE.base,over:s+hits+plates+mlogMarks(XY,R)+pfMapLayer(XY,pts,R)+mvTopLayer(XY,pts,R,W)};
 }
 // one player's Reach as closed rings of hex sides, clockwise on the screen. Corners are counted in half-widths (R/2) and half-heights (dy/2), so
 // they match exactly; a side is {a, b, k: hex and side, off: beyond it the map ends (no line there)}
@@ -1095,8 +1113,10 @@ function campInRange(ck,tk,own){const c=BAN.campReach;
 // Dec 4 2026: and at least Range SETTLE_MIN_RANGE from every Settlement (any player's)
 function settleWhere(p,k){const M=mapState(),g=M.grid;if(!g)return "";const mn=+RC.SETTLE_MIN_RANGE||0;
   if(mn>0){const sf=clashHexes(p),near=mapSetts().filter(x=>x.k!==k&&!sf.has(x.k)).map(x=>hexDist(hk(x.k),hk(k))).filter(d=>d<mn);if(near.length)return "is range "+Math.min(...near)+" from a Settlement (min "+mn+")";}
-  const own=reachOwners(M,g.width,g.height)[k];
+  let own=reachOwners(M,g.width,g.height)[k];
+  if(own&&bordersOn()){const sf=clashHexes(p);if(sf.size)own=borderMap(reachRows(M).filter(x=>!sf.has(x.k)),g.width,g.height)[k];}   // a later player's Village placed this phase holds nothing against p
   if(own&&own.has(String(p.id)))return "";
+  if(own&&own.size&&bordersOn())return "was placed in another player's Reach";
   if(mapArmies().some(x=>String(x.cell.player)===String(p.id)&&hexDist(hk(x.k),hk(k))<=presR()))return "";
   return "was placed outside your Reach and beyond the Presence of your Armies";}
 // Dec 5 2026 (designer): in the game a Village is only placed on a legal Settle site — the same test as the AI's aiSettleOK
@@ -1333,6 +1353,7 @@ function moveCamp(k0,k1){const M=mapState();if(k0===k1||!M.camps[k0])return;M.ca
 // A camp at BANDIT_ARMY_THRESHOLD sends out a Bandit Army of that size; the camp stays on its Territory, emptied and marked out
 // (no growth, no second Army, no spawn there). An Army already out just moves. After each Battle or Siege it returns (banditReturn).
 function moveBandit(k0,k1){const M=mapState(),cp=M.camps[k0];if(!cp||k0===k1)return;
+  mlogMove("b:"+k1,null,[k0,k1]);
   if(cp.home){moveCamp(k0,k1);return;}
   const uid=cp.uid||("b"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36));
   M.camps[k1]=Object.assign({},cp,{uid,home:k0,gold:0});delete M.camps[k1].out;
@@ -1523,13 +1544,13 @@ document.addEventListener("click",e=>{const a=e.target.closest("#tMapTools > sum
 function mapToolsHTML(){const M=mapState(),g=M.grid;
   const tools=["Select"].concat(PLACE_TOOLS);
   const p=D.players[D.active];
-  const presets=Object.keys(MP),np=D.players.length>=2?Math.min(7,D.players.length):4,def=BOARD_SIZE[np]||BOARD_SIZE[6];
+  const np=D.players.length>=2?Math.min(7,D.players.length):4,def=BOARD_SIZE[np]||BOARD_SIZE[6];
   const setupOpen=MAPSETUP_OPEN===null?!g:MAPSETUP_OPEN,bad=mapLinkBad();
   let h='<details class="tot" id="tMapTools"'+(MTOOLS_OPEN?' open':'')+'><summary><b style="font-size:13px">Map</b> <span class="note">— '+
     (g?esc(g.preset)+' · seed '+g.seed+' · '+gridSize(g):'no terrain loaded')+' · tool '+esc(mtool)+'</span>'+(bad?' <b class="note" style="color:var(--upkeep)">'+bad+' unlinked</b>':'')+'</summary>';
   h+='<details class="msetup" id="mSetup"'+(setupOpen?' open':'')+'><summary><b>Map setup</b> <span class="note">— '+
     (g?esc(g.preset)+' · seed '+g.seed+' · '+g.players+' players · '+gridSize(g):'no terrain loaded')+'</span></summary><div class="mtoolbar">'+
-    (MG?'<select id="mPreset">'+presets.map(n=>'<option'+((g?g.preset:"Default")===n?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'+
+    (MG?'<select id="mPreset">'+mapOptions(g)+'</select>'+
       ' seed <input id="mSeedN" type="number" value="'+esc(g?g.seed:(M.seed||Math.floor(Math.random()*100000)))+'" style="width:80px">'+
       ' players <input id="mPl" type="number" min="2" max="7" value="'+(g?g.players:np)+'" style="width:46px">'+
       ' size <input id="mW" type="number" value="'+(g?g.width:def[0])+'" style="width:46px">×<input id="mH" type="number" value="'+(g?g.height:def[1])+'" style="width:46px">'+
@@ -1541,8 +1562,10 @@ function mapToolsHTML(){const M=mapState(),g=M.grid;
   h+='<div class="mtoolbar"><span class="note">tool '+esc(mtool)+' · placing as</span> '+pTok(mapAsP(),12)+' '+esc(mapAsP().name)+
     (RES_SHOWN?' <label class="note"><input type="checkbox" id="mRes"'+(resShown()?' checked':'')+'> resources</label>':'')+
     ' <label class="note"><input type="checkbox" id="mReach"'+(M.showReach!==false?' checked':'')+'> reach borders</label>'+
+    ' <label class="note"><input type="checkbox" id="mBorders"'+(bordersOn()?' checked':'')+'> one player per Territory (optional rule)</label>'+
     ' <label class="note"><input type="checkbox" id="mPlates"'+(M.showPlates!==false?' checked':'')+'> army plates</label>'+
     ' <label class="note"><input type="checkbox" id="mSPlates"'+(M.showSPlates!==false?' checked':'')+'> settlement plates</label>'+
+    ' <label class="note"><input type="checkbox" id="mTrace"'+(M.showTrace!==false?' checked':'')+'> moves and Battles</label>'+
     ' <label class="note"><input type="checkbox" id="mStarts"'+(M.showStarts?' checked':'')+'> suggested settlement spots</label>'+
     (RES_SHOWN?' <label class="note"><input type="checkbox" id="mNodes"'+(nodesMode()?' checked':'')+'> Reach check uses resource nodes</label>':'')+
     ' <button id="mClear">clear markers</button>'+
@@ -1586,7 +1609,7 @@ function mapLinkEl(p,kind,obj){const k=kind==="army"?armyHex(p,obj):settHex(p,ob
       flash("Click a free hex to place "+(kind==="army"?armyName(obj):(obj.name||obj.tier)));};}
   return b;}
 function mapShow(k){D.view="table";mtool="Select";INSP=k;MAPSEL=k;const c=mapState().cells[k];SEL=null;
-  if(c&&c.type==="Army"){const x=cellArmy(k);if(x.p&&x.a&&canMoveArmy(x.p))SEL={pid:String(x.p.id),aid:String(x.a.id)};}
+  if(c&&c.type==="Army"){const x=cellArmy(k);if(x.p&&x.a&&canMoveArmy(x.p))SEL={pid:String(x.p.id),aid:String(x.a.id)};}else{const o=mvInside(k);if(o)SEL={pid:String(o.p.id),aid:String(o.a.id)};}
   if(!RL_MAP)RL_MAP=true;render();setTimeout(()=>{if(mapShowCell(k))return;const el=document.querySelector('#rlMap [data-cell="'+k+'"]')||document.getElementById("rlMap");if(el)el.scrollIntoView({behavior:"smooth",block:"center"});},80);}
 function mapEditBlock(k){if(!lockOn())return "";const M=mapState(),c=M.cells[k],me=myClaimP();
   if(!me)return "claim a player to act";
@@ -1610,14 +1633,14 @@ function pfMapCtx(){if(typeof PFM_LIVE==="undefined")return null;const pk=tTurn(
 function wardHexOf(p,s,name){const W=mapState().wards,F=wardFill(p,s);let hit="";
   wardsOf(p,s).forEach(k=>{if(hit)return;const f=F.find(x=>x.root===String(W[k].root));if(f&&f.chain.some(q=>q.name===name))hit=k;});return hit;}
 function armyHexOf(p,aid){const M=mapState();return Object.keys(M.cells).find(k=>{const c=M.cells[k];if(c.type!=="Army"||String(c.player)!==String(p.id))return false;const a=cellArmy(k).a;return a&&String(a.id)===String(aid);})||"";}
-function pfMapOpts(){const E=pfMapCtx();if(!E)return [];const o=E.owner,d=PF[E.id]||{},a=d.action;if(!a||pfSpec(a).tgt!=="none")return [];
+function pfMapOpts(){if(mvView())return [];const E=pfMapCtx();if(!E)return [];const o=E.owner,d=PF[E.id]||{},a=d.action;if(!a||pfSpec(a).tgt!=="none")return [];
   const out=[],S2=(pfSubs(o,a,"")||[]).filter(x=>!x.dis&&x.v!=="hand"),nm=x=>String(x.label||x.v).split(" · ")[0];
   S2.forEach(x=>{const v=String(x.v),id=v.slice(2);
     if(a==="Build"&&v.startsWith("b:"))(buildPlaces(o,v)||[]).filter(q=>!q.dis&&q.v!=="faction").forEach(q=>{const s=settById(o,q.v);if(!s)return;
       const host=pfBuildHost(o,id,s.id),k=(host&&wardHexOf(o,s,host))||settHex(o,s);if(k)out.push({k,sub:v,place:q.v,name:id,host,sett:s.name||s.tier});});
     else if(a==="Expand"&&v.startsWith("x:")){const s=settById(o,id),k=s&&settHex(o,s);if(k)out.push({k,sub:v,name:nm(x)});}
     else if(a==="Repair"&&v.startsWith("h:")){const q=(o.board.placed||[]).find(z=>String(z.id)===id),s=q&&settById(o,q.sid),k=s&&(wardHexOf(o,s,q.name)||settHex(o,s));if(k)out.push({k,sub:v,name:q.name});}
-    else if(a==="Muster"&&v.startsWith("n:")){const s=settById(o,id.split(":")[0]),k=s&&settHex(o,s);if(k)out.push({k,sub:v,name:nm(x)});}
+    else if(a==="Muster"&&v.startsWith("n:")){if(v!==musterPick(S2,{sid:id.split(":")[0],ret:musterPart(d.sub).ret||(d.mu||{}).ret||(kitInUse(o.board)||{}).retinue}))return;const s=settById(o,id.split(":")[0]),k=s&&settHex(o,s);if(k)out.push({k,sub:v,name:nm(x)});}
     else if(a==="Muster"&&v.startsWith("r:")){const k=armyHexOf(o,id);if(k)out.push({k,sub:v,name:nm(x)});}});
   return out;}
 function pfMapPick(k){const E=pfMapCtx();if(!E||!inspCan(E.owner.id))return false;const P=pfMapOpts().filter(x=>x.k===k);if(!P.length)return false;
@@ -1638,7 +1661,7 @@ function setupRepin(p,k,tier){const M=mapState(),L=(p.board.settlements||[]).fil
   Object.keys(M.wards||{}).forEach(q=>{const w=M.wards[q];if(String(w.player)===String(p.id)&&String(w.sid)===String(L[0].id))delete M.wards[q];});
   M.cells[k].sid=L[0].id;return true;}
 function mapCellClick(k){const M=mapState();MAPSEL=k;
-    if(mtool==="Select"&&!WARDPICK&&pfMapPick(k))return;
+    if(mtool==="Select"&&!WARDPICK&&(mvPick(k)||pfMapPick(k)))return;
     if(mtool==="Select"&&WARDPICK){const p=pById(WARDPICK.pid),st=p&&settById(p,WARDPICK.sid);
       if(st&&inspCan(p.id)){const W=M.wards[k];
         if(W&&String(W.player)===String(p.id)&&String(W.sid)===String(st.id)){delete M.wards[k];save();render();return;}
@@ -1646,13 +1669,14 @@ function mapCellClick(k){const M=mapState();MAPSEL=k;
           if(!f){flash((st.name||st.tier)+": no filled Ward left to place");return;}
           M.wards[k]={player:p.id,sid:st.id,root:f.root};if(F.every(x=>x===f||have.has(x.root)))WARDPICK=null;save();render();return;}}
       WARDPICK=null;}
-    if(mtool==="Select"){const mi=SEL?moveInfo():null;
+    if(mtool==="Select"){const sa=selArmy(),mi=sa&&["free","hold"].includes(mvMode(sa.p,sa.a))?moveInfo():null;   // else a Force moves with its Prowess action (mvPick, mvgo)
       if(mi&&mi.dest&&mi.dest[k]){if(!canMoveArmy(mi.p)){flash("\ud83d\udd12 not your army");return;}if(moveArmyTo(k)){save();render();}return;}
       const hold=D.players.find(q=>{const x=PT(q).holdMove;return x&&x.turn===tTurn()&&SEL&&String(x.armyPid)===String(SEL.pid)&&String(x.aid)===String(SEL.aid);});
       if(hold){const c=M.cells[k],a=c&&c.type==="Army"?cellArmy(k).a:null;if(a&&String(c.player)===String(SEL.pid)&&String(a.id)===String(SEL.aid)){INSP=k;render();return;}flash("Finish this Holding Move or cancel it before selecting another hex");return;}
       if(INSP===k){INSP=null;SEL=null;render();return;}
-      INSP=k;SEL=null;const c=M.cells[k];
+      INSP=k;SEL=null;MVF=null;const c=M.cells[k];
       if(c&&c.type==="Army"){const x=cellArmy(k);if(x.p&&x.a&&canMoveArmy(x.p))SEL={pid:String(x.p.id),aid:String(x.a.id)};}
+      else{const o=mvInside(k);if(o&&["act","hold"].includes(mvMode(o.p,o.a)))SEL={pid:String(o.p.id),aid:String(o.a.id)};}   // the Force inside is ready to go
       render();return;}
     if(mtool==="Village"){const P=mapAsP();if(clashHexes(P).has(k)&&!settleBlock(P,k))delete M.cells[k];}   // a later player's, taken this phase
     {const why=mapEditBlock(k);if(why){flash(why);render();return;}}
@@ -1698,8 +1722,10 @@ function wireMap(host){const M=mapState(),g=M.grid,era=currentEra(),$=id=>host.q
   if($("mvAdj"))$("mvAdj").onchange=e=>{MOVEADJ=Math.round(+e.target.value)||0;render();};
   if($("mvCancel"))$("mvCancel").onclick=()=>{const x=selArmy();if(x)D.players.forEach(q=>{const h=PT(q).holdMove;if(h&&String(h.armyPid)===String(x.p.id)&&String(h.aid)===String(x.a.id))delete PT(q).holdMove;});SEL=null;render();};
   if($("mRes"))$("mRes").onchange=e=>{M.showRes=e.target.checked;save();render();};
+  if($("mBorders"))$("mBorders").onchange=e=>{M.borders=e.target.checked;save();render();};
   if($("mReach"))$("mReach").onchange=e=>{M.showReach=e.target.checked;save();render();};
   if($("mPlates"))$("mPlates").onchange=e=>{M.showPlates=e.target.checked;save();render();};
+  if($("mTrace"))$("mTrace").onchange=e=>{M.showTrace=e.target.checked;save();render();};
   if($("mSPlates"))$("mSPlates").onchange=e=>{M.showSPlates=e.target.checked;save();render();};
   if($("mStarts"))$("mStarts").onchange=e=>{M.showStarts=e.target.checked;save();render();};
   if($("mClear"))$("mClear").onclick=()=>{if(confirm("Clear settlements, armies, Outlaw Country and camps? Terrain stays.")){M.cells={};M.outlaw={};M.camps={};save();render();}};
@@ -1717,6 +1743,7 @@ function wireMap(host){const M=mapState(),g=M.grid,era=currentEra(),$=id=>host.q
     if(nv===(+cp.cmod||0))return;cp.cmod=nv;save();setTimeout(render,0);});
   if($("mNodes"))$("mNodes").onchange=e=>{M.useNodes=e.target.checked;save();render();};
   [["mGen","setup"],["mCodeGo","setup"],["mImp","setup"],["mClear","setup"],["bGrow","bandit"],["bSpawn","bandit"]].forEach(([id,kd])=>{const e=$(id);if(e&&e.onclick)e.onclick=guarded(kd,e.onclick);});
+  if($("mBorders"))$("mBorders").onchange=guarded("setup",$("mBorders").onchange);   // a rule of the game: Duke only once it has started
   ["mRes","mReach","mPlates","mSPlates","mStarts","mNodes"].forEach(id=>{const e=$(id);if(e&&e.onchange)e.onchange=guarded("view",e.onchange);});
   host.querySelectorAll(".bcn,.bcx,.bcr").forEach(b=>{if(b.onclick)b.onclick=guarded("bandit",b.onclick);});
   host.querySelectorAll(".bct,.bcv,.bcm").forEach(b=>{if(b.onchange)b.onchange=guarded("bandit",b.onchange);});

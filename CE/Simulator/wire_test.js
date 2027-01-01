@@ -24,6 +24,116 @@ r(`if(BT.deadlyParryMod){(()=>{const [a,b]=D.players,d0=d10,keep=[a,b].map(p=>[p
  st();A.endurance=0;b.board.treasury=0;endBattle("");chk("... and with no winner or Spoils of War",A.endurance===1,A.endurance);
  A.strained=true;A.endurance=1;chk("Outrider Intercept Post: Immune Strained",!effStrained(a,A)&&!!immuneStrainIn(a,A)&&!immuneStrainIn(b,Z));empArmies(a.board);chk("... so it still regains Endurance in the Rest Phase",A.endurance===2,A.endurance);
  take(a,g);take(b,h);d10=d0;D.battle=bat;[a,b].forEach((p,i)=>{p.board.armies=keep[i][0];p.board.domains=keep[i][1];p.board.treasury=keep[i][2];p.board.winStreak=0;p.board.lossStreak=0;p.board.lastBattle=null;});})();}`);
+// ---- the end of a Battle (Dec 31 2026): a side that has already won takes no Break check; and the Parry number with what changes it ----
+r(`(()=>{const [a,b]=D.players,bat=D.battle,d0=d10,keep=[a,b].map(p=>[p.board.armies,p.board.domains,p.board.placed,p.board.faction,p.board.treasury]);[a,b].forEach(p=>{p.board.placed=[];p.board.faction="";p.board.domains={Industry:1,Prowess:1,Piety:1,Cunning:1};});reindex();
+ const go=(na,nb,ea,eb,o)=>{o=o||{};[[a,na,ea],[b,nb,eb]].forEach(([p,n,e],i)=>{p.board.armies=[Object.assign({id:901+i,label:"",retinue:"Sergeant",weapon:"Pike",ranged:"None",armor:"Cloth",shield:"None",count:n,endurance:e,fatigue:0},o[i?"b":"a"]||{})];});D.battle=null;const B=battle();B.id="t"+na+nb;B.sk=2;B.dice=true;
+  B.A=Object.assign(newSide(),{pid:a.id,aid:901});B.B=Object.assign(newSide(),{pid:b.id,aid:902});B.start={A:20,B:20};B.rev={sk:2,A:"Advance",B:"Advance",eqA:"melee",eqB:"melee"};B.strk={};B.par={};B.svd={};B.pnk={};B.brk={};B.rolls={};
+  if(!TMX["Advance|Advance"]){const t=(BT.tactics||[]).find(t=>{const c=TMX[t+"|"+t];return c&&!c[0].no_combat&&!c[1].no_combat&&!c[0].end;});B.rev.A=B.rev.B=t;}
+  B.strk={A:{sk:2,n:0,d:0},B:{sk:2,n:0,d:0}};B.svd={A:2,B:2};return B;};
+ let q=[];d10=n=>Array.from({length:n},()=>q.length?q.shift():10);const A=()=>a.board.armies[0],Z=()=>b.board.armies[0];
+ let B=go(12,0,1,2);chk("the enemy is destroyed before the Break checks: none for the winner",!fatiguesNow("A")&&!bFlow().can.A.brk&&bFlow().done&&battleOwed()==="",JSON.stringify([fatiguesNow("A"),bFlow().msg,battleOwed()]));
+ chk("... and the Battle is known to be over",battleEnds());q=[1,1,1,1,1];endSkirmish();chk("... no roll, no Fatigue token, 1 Endurance spent, the winner is named",A().count===12&&!A().fatigue&&A().endurance===0&&q.length===5&&(battleOutcome()||{}).win==="A",JSON.stringify([A().count,A().fatigue,A().endurance,(battleOutcome()||{}).win]));
+ B=go(12,0,1,1);endSkirmish();chk("... nor for the destroyed side",!B.endRep.rows.some(x=>x.brk||x.fat),JSON.stringify(B.endRep.rows)); B=go(12,9,1,1);chk("both still stand at 0 Endurance: both take one",bFlow().can.A.brk&&bFlow().can.B.brk&&!battleEnds());
+ B=go(12,2,1,1);q=[1,1,1,1,1];roll("B","Break");chk("a side that falls to its own Break check doesn't spare the other",Z().count===0&&bFlow().can.A.brk&&!bFlow().done,JSON.stringify([Z().count,bFlow().msg]));q=[1,1,1,1,1];roll("A","Break");chk("... which rolls it, then the Battle is over",A().count===7&&bFlow().done&&battleEnds(),A().count);
+ B=go(3,2,1,1);q=[1,1,1,1,1,1,1,1,1,1];endSkirmish();chk("... both destroyed at once: no winner",A().count===0&&Z().count===0&&(battleOutcome()||{}).win==="",JSON.stringify(battleOutcome()));
+ B=go(12,0,1,2);B.dice=false;endSkirmish();chk("dice rolled by hand: no Break check asked of the winner",battleOwed()===""&&(battleOutcome()||{}).win==="A",battleOwed());
+ {const T=o=>{a.board.placed=[];go(12,12,3,3,o);const c=sideCalc("B");return [c.canParry,c.parryThr,(c.parryParts||[]).map(x=>x[0]+" "+x[1]).join(", ")];};b.board.domains.Prowess=10;const g=glossLookup("Parry"),base=BT.parryBase||8;
+  const W=Object.keys(EQ.weapons),un=W.find(w=>(EQ.weapons[w].tags||[]).includes("Unstoppable")),pl=W.find(w=>(EQ.weapons[w].tags||[]).includes("Parry +1")&&!(EQ.weapons[w].tags||[]).includes(UNBAL)),no=W.find(w=>!(EQ.weapons[w].tags||[]).some(t=>t==="Unstoppable"||t==="Parry +1"||t===UNBAL));
+  const bare=T({a:{weapon:no},b:{weapon:no}});if(bare[0]){let x=T({a:{weapon:un||no},b:{weapon:no}});if(un){chk("Parry: the enemy's Unstoppable is in the number, and listed",x[1]===base+(BT.unstoppableMod??2)&&/Unstoppable -/.test(x[2]),x.join(" · "));const h=sideHTML("B");chk("... and on the page",/class="kw tipk pbad"/.test(h)&&h.includes("base "+base+"+"));}
+   if(pl){x=T({a:{weapon:no},b:{weapon:pl}});chk("Parry: your own Parry +1 is in the number, and listed",x[1]===base-1&&/Parry \\+1 1/.test(x[2]),x.join(" · "));}
+   {const de=W.find(w=>(EQ.weapons[w].tags||[]).some(t=>/^Deadly/.test(t)));if(de){T({a:{weapon:de},b:{weapon:no}});const h=sideHTML("B"),n=(h.match(/vs Deadly/g)||[]).length;chk("... with a Parry vs Deadly beside the Save vs Deadly",sideCalc("A").hasDeadly&&/Parry vs Deadly/.test(h),de+" "+n);}}}
+  else chk("Parry with Prowess 10",false,bare.join());}
+ d10=d0;D.battle=bat;[a,b].forEach((p,i)=>{[p.board.armies,p.board.domains,p.board.placed,p.board.faction,p.board.treasury]=keep[i];});reindex();})();`);
+// ---- Initiative and Blunder (Dec 31 2026): every Tactic pairing with every melee weapon, against the pairing table ----
+r(`(()=>{const [a,b]=D.players,bat=D.battle,keep=[a,b].map(p=>[p.board.armies,p.board.domains,p.board.placed,p.board.faction]);[a,b].forEach(p=>{p.board.placed=[];p.board.faction="";p.board.domains={Industry:1,Prowess:1,Piety:1,Cunning:1};});reindex();
+ const go=(wn,ta,tb,str)=>{[a,b].forEach((p,i)=>{p.board.armies=[{id:901+i,label:"",retinue:"Sergeant",weapon:wn,ranged:"None",armor:"Cloth",shield:"None",count:20,endurance:3,fatigue:0,strained:!!(str&&!i)}];});D.battle=null;const B=battle();B.id="test";B.sk=2;
+  B.A=Object.assign(newSide(),{pid:a.id,aid:901});B.B=Object.assign(newSide(),{pid:b.id,aid:902});B.start={A:20,B:20};B.rev={sk:2,A:ta,B:tb,eqA:"melee",eqB:"melee"};return sideCalc("A");};
+ let bad=[],neg=0,bl=0;Object.keys(EQ.weapons).forEach(wn=>BT.tactics.forEach(ta=>BT.tactics.forEach(tb=>[0,1].forEach(str=>{const c=go(wn,ta,tb,str),m=TMX[ta+"|"+tb][0],tg=c.wpn.tags||[];
+  let t=m.I||0;if(t>0&&tg.includes("Unwieldy"))t=0;if(t<0&&tg.includes("Steady"))t=0;const pos=(c.wpn.init||0)+Math.max(t,0),I=Math.min(INIT_MAX,pos)+Math.min(t,0)-str,x=I<=INIT_MIN||!!m.blunder;if(t<0)neg++;if(x)bl++;
+  if(c.I!==I||c.blunder!==x||(x&&c.toStrike!==BT.capThr))bad.push([wn,ta,tb,str,c.I,I,c.blunder,c.toStrike].join("/"));}))));
+ chk("a Tactic's Initiative counts in every pairing, and Initiative "+INIT_MIN+" or lower Blunders at "+BT.capThr+"+",!bad.length&&neg>0&&bl>0,bad.length?bad.slice(0,3).join(" "):neg+" lose Initiative, "+bl+" Blunder");
+ const low=Object.keys(EQ.weapons).filter(n=>!(EQ.weapons[n].tags||[]).includes("Steady")).sort((p,q)=>(EQ.weapons[p].init||0)-(EQ.weapons[q].init||0))[0];
+ let c=go(low,"Scout","Charge",1);chk("the Battle view says Blunder",c.blunder&&/Blunder/.test(initLineHTML(c))&&!/Immune/.test(initLineHTML(c)),c.I);
+ a.board.domains.Prowess=SOV;c=go(low,"Scout","Charge",1);chk("Prowess Sovereign: Immune Blunder, and the Battle view says so",!c.blunder&&c.toStrike<BT.capThr&&/Immune Blunder/.test(initLineHTML(c)),c.I+" "+c.toStrike+"+");
+ // the open Tactic card (tactic_cards.py on the page): every row as printed, less what the gear ignores
+ a.board.domains.Prowess=1;const card=(wn,t)=>{go(wn,t,t,0);D.battle.rev=null;D.battle.sk=2;WHATIF.clear();TAC_SEL.A=t;TAC_OPEN={id:D.battle.id,sk:2,X:"A",t,fresh:true};const h=tacPrintHTML("A");return {h,rows:h.split("<tr class=").slice(1)};},
+  steady=Object.keys(EQ.weapons).find(n=>{const g=EQ.weapons[n].tags||[];return g.includes("Steady")&&!g.includes("Unwieldy");}),W=[["I","Initiative"],["TH","Strike"],["TS","Save"]],miss=[];
+ BT.tactics.forEach(t=>{const k=card(low,t);if(k.rows.length!==BT.tactics.length)miss.push(t+" rows "+k.rows.length);BT.tactics.forEach((u,i)=>{const cells=(k.rows[i]||"").split("<td").slice(1),m=TMX[t+"|"+u];
+  m.forEach((c,j)=>{const x=cells[j]||"",want=c.end?["Battle ends"]:c.no_combat?["No combat"]:W.filter(([f])=>c[f]).map(([f,n])=>n+" "+sgnD(c[f]));if(!want.every(z=>x.includes(z)))miss.push(t+"/"+u+"/"+j);});});});
+ chk("an open Tactic card has every pairing, both sides",!miss.length,miss.slice(0,4).join(" "));
+ c=card(low,"Fighting Formation").h;chk("... says who Blunders",/Initiative −1<br>Strike \\+1<br>Blunder/.test(c),low);
+ c=card(steady,"Fighting Formation").h;chk("... and strikes through what Steady ignores",/<s title="Steady[^>]*>Initiative −1<\\/s>/.test(c),steady);
+ tcpFold();chk("... and folds back, the Tactic still chosen",tacPrintHTML("A")===""&&TAC_SEL.A==="Fighting Formation");TAC_SEL={};WHATIF.clear();
+ // a Forest allows Fall Back (Dec 31 2026, designer): the rule's text, the board and the card's footer say the same
+ {const bt=bfTerrain,hb=onHill;bfTerrain=()=>({tile:"Forest"});onHill=()=>false;const at=k=>{D.battle.sk=k;return BT.tactics.filter(t=>tacOK("A",t));},two=at(2),one=at(1),F=TREF.tactical.Forest.effect;bfTerrain=bt;onHill=hb;
+ chk("a Forest: Fall Back from the second Skirmish on",two.includes("Fall Back")&&!one.includes("Fall Back")&&two.every(t=>F.includes(t))&&two.length===5,two.join(", "));
+ chk("... and the cards' footers agree",BT.tactics.every(t=>/Forest/.test(tcpNotes(t).join(" "))===!F.includes(t))&&!/Forest/.test(tcpNotes("Fall Back").join(" ")),tcpNotes("Fall Back").join(" "));}
+ [a,b].forEach((p,i)=>{[p.board.armies,p.board.domains,p.board.placed,p.board.faction]=keep[i];});D.battle=bat;reindex();})();`);
+// ---- SIEGE_JOIN (Dec 31 2026): own and allied Armies join a Siege; the next takes it over when one is beaten; its Timer never changes ----
+// ---- where Moves and Battles happened, on the map (64_trace.js, Dec 31 2026) ----
+r(`(()=>{const [a,b]=D.players,M=mapState(),V=decodeGrid(M.grid),keep=[a,b].map(p=>[p.board.armies,p.board.treasury]),cells=JSON.stringify(M.cells),q0=D.bqueue,b0=D.battle,l0=D.mlog,ai=AI_AUTO_BATTLE,vw=D.view,mt=mtool;AI_AUTO_BATTLE=false;mtool="Select";
+ D.bqueue=[];D.battle=null;D.mlog=[];[a,b].forEach(p=>p.board.armies=[]);Object.keys(M.cells).forEach(k=>{if(M.cells[k].type==="Army")delete M.cells[k];});
+ const mk=(id,n)=>({id,label:"T"+id,retinue:"Levy",weapon:"Pike",armor:"Cloth",shield:"None",count:n,endurance:5}),A=mk(951,20),Z=mk(952,15),free=k=>{const h=V.hex[k];return h&&h.t==="plains"&&!M.cells[k]&&!(M.camps||{})[k]&&!(M.wards||{})[k];};
+ setTopo(a,b);function setTopo(x,y){warOn({log(){},o:x},x,y,false);}
+ let done=null;a.board.armies=[A];b.board.armies=[Z];
+ for(const k of Object.keys(V.hex)){if(!free(k))continue;const N=hexNb(k).filter(free);if(N.length<2)continue;const far=N.flatMap(n=>hexNb(n)).filter(x=>free(x)&&hexDist(hk(x),hk(k))===2);if(!far.length)continue;
+  M.cells[k]={type:"Army",player:b.id,aid:952};M.cells[far[0]]={type:"Army",player:a.id,aid:951};SEL={pid:String(a.id),aid:"951"};const mi=moveInfo(),d=mi&&mi.dest&&N.find(n=>((mi.dest[n]||{}).engage||{}).B&&String(mi.dest[n].engage.B.aid)==="952");
+  if(d){done={from:far[0],to:d,foe:k};break;}delete M.cells[k];delete M.cells[far[0]];}
+ chk("trace: a test position was found",!!done);if(!done)return;
+ const ok=moveArmyTo(done.to),m=(D.mlog||[]).filter(e=>e.k==="m");D.battle=null;chk("a Move is kept with its path, start to end",ok&&m.length===1&&m[0].p[0]===done.from&&m[0].p[m[0].p.length-1]===done.to&&m[0].pid===String(a.id),JSON.stringify(m.map(e=>e.p)));
+ const over=()=>mapLayers(mapState()).over,n=(s,x)=>s.split(x).length-1;let o=over();chk("... and drawn as a trail",n(o,"ml-trail")===1);
+ chk("the Battle it starts is marked at the defender's hex",bq().length===1&&n(o,"ml-now")===1&&o.includes('class="ml-b" data-cell="'+done.foe+'"'));
+ chk("... and named in both hexes' panels",[done.foe,done.to].every(k=>/Battle to resolve/.test(mlogAtHTML(k)))&&!mlogAtHTML(done.from));
+ bqLoad(bq()[0]);const B=battle();B.id="t";B.start={A:20,B:15};A.count=13;Z.count=0;b.board.treasury=50000;endBattle("A");
+ const r1=(D.mlog||[]).filter(e=>e.k==="b");chk("the result keeps where, who, losses and Spoils of War",r1.length===1&&r1[0].at===done.foe&&r1[0].from===done.to&&r1[0].win==="A"&&r1[0].A.c0===20&&r1[0].A.c1===13&&r1[0].B.c1===0&&r1[0].B.f==="wiped out"&&r1[0].sp>0,JSON.stringify(r1[0]));
+ o=over();chk("... its marker stays after the loser is off the map",!Object.values(M.cells).some(c=>c.type==="Army"&&String(c.aid)==="952")&&n(o,"ml-now")===0&&n(o,'class="ml-b"')===1&&o.includes("−7")&&o.includes("✕"));
+ const T=mlogText(r1[0]);chk("... in words",/20 → 13/.test(T)&&/15 → 0, wiped out/.test(T)&&T.includes(" won</b>")&&/Spoils of War/.test(T),T.replace(/<[^>]+>/g,""));
+ const L=turnLogItems(tSim()).filter(x=>x.type==="battles");chk("... and in the Turn log, for both players",L.length===1&&L[0].who.includes(String(a.id))&&L[0].who.includes(String(b.id)));
+ const tm=D.mlog.map(e=>e.t);D.mlog.forEach(e=>e.t--);o=over();chk("last turn's Battle is still there, faded, with its attacker's trail",n(o,'class="ml-b"')===1&&n(o,'opacity=".6"')>=1&&n(o,"ml-trail")===1);
+ D.mlog.forEach(e=>e.t--);chk("... gone from the map the turn after",n(over(),'class="ml-b"')===0&&n(over(),"ml-trail")===0);D.mlog.forEach((e,i)=>e.t=tm[i]);
+ M.showTrace=false;chk("the map option hides them",n(over(),"ml-trail")===0&&n(over(),'class="ml-b"')===0);delete M.showTrace;
+ [a,b].forEach((p,i)=>{[p.board.armies,p.board.treasury]=keep[i];});M.cells=JSON.parse(cells);D.bqueue=q0;D.battle=b0;D.mlog=l0;AI_AUTO_BATTLE=ai;D.view=vw;mtool=mt;SEL=null;reindex();})();}`.replace(/\}$/,""));
+r(`if(RC.SIEGE_JOIN){(()=>{const [a,b,c,e]=D.players,dk=JSON.stringify(D.diplo||{}),keep=D.players.map(p=>[p.board.armies,p.board.placed,p.board.faction,p.board.treasury,p.board.lossStreak,p.board.lostTo]),bat=D.battle,q0=D.bqueue,T=realmTimers(),T0=T.slice(),ab=AI_AUTO_BATTLE,M=mapState(),cells=JSON.stringify(M.cells);
+ const st=c.board.settlements.find(x=>x.capital)||c.board.settlements[0],S=()=>T.find(t=>t.kind==="siege"&&String(t.tp)===String(c.id)&&String(t.sid)===String(st.id)),who=()=>siegeForces(S()).map(f=>f.pid+":"+f.aid).join(" "),id=(p,i)=>p.id+":"+i;
+ const A=(p,i,n)=>{const x={id:i,label:"T"+i,count:n||20,retinue:"Levy",weapon:"None",armor:"None",shield:"None",ranged:"None",endurance:3,fatigue:0};p.board.armies.push(x);return x;};
+ const fresh=()=>{T.length=0;D.bqueue=[];D.battle=null;[a,b,c,e].forEach(p=>{p.board.armies=[];p.board.placed=[];p.board.faction="";p.board.lossStreak=0;delete p.board.lostTo;p.board.treasury=20000;});reindex();
+  const d=diplo();d.pairs={};d.suzerain={};d.member={};d.alliances={g1:{type:"Military"}};d.member[String(a.id)]="g1";d.member[String(b.id)]="g1";[a,b,e].forEach(p=>pairOf(p.id,c.id).war=true);
+  return [A(a,901),A(a,902),A(b,903),A(b,904),A(e,905)];};
+ const end=(kind,X,Y,win)=>{const o=bqAdd({kind,A:X,B:Y,seize:"",src:"test"});D.battle=null;bqLoad(o);endBattle(win);};
+ let [a1,a2,b1,b2,e1]=fresh();const n=laySiegeStart(a,a1,c,st);
+ chk("a Siege: an own Army joins",laySiegeStart(a,a2,c,st)===n&&S().n===n);chk("... and allied ones, as many as they like",laySiegeStart(b,b1,c,st)===n&&laySiegeStart(b,b2,c,st)===n,who());
+ chk("... one Siege, one Timer, still the first player's",T.filter(t=>t.kind==="siege").length===1&&S().by===String(a.id)&&S().n===n&&who()===[id(a,901),id(a,902),id(b,903),id(b,904)].join(" "));
+ chk("... nobody else, and nobody twice",laySiegeStart(e,e1,c,st)===null&&laySiegeStart(a,a2,c,st)===null);chk("... each Army in it is laying Siege",[[a,a1],[a,a2],[b,b1],[b,b2]].every(([p,x])=>armySieging(p,x)===S())&&!armySieging(e,e1));
+ pairOf(b.id,c.id).war=false;siegeTidy();chk("... an ally no longer At War leaves",who()===[id(a,901),id(a,902)].join(" "),who());chk("... and can't join",laySiegeStart(b,b1,c,st)===null);
+ pairOf(b.id,c.id).war=true;laySiegeStart(b,b1,c,st);delete diplo().member[String(b.id)];siegeTidy();chk("... nor one who is no ally",who()===[id(a,901),id(a,902)].join(" ")&&laySiegeStart(b,b1,c,st)===null);
+ const k0=negSiegeKey(S());moveStops(a,a1);chk("the first Army leaves: the next takes the Siege over, its Timer unchanged",who()===id(a,902)&&S().n===n&&negSiegeKey(S())===k0);moveStops(a,a2);chk("... the last one leaving ends it",!S());
+ // a Sally Forth that beats the first Army (the Timer still runs), then one that loses
+ [a1,a2,b1]=fresh();const inn=A(c,906);inn.sid=st.id;const n2=laySiegeStart(a,a1,c,st);laySiegeStart(b,b1,c,st);const DF={pid:String(c.id),aid:"906"};
+ end("sally",DF,siegeLead(S()),"A");chk("a Sally Forth beats the first Army: an ally's takes over, Timer unchanged",!!S()&&who()===id(b,903)&&S().n===n2&&S().by===String(a.id),S()?who():"ended");
+ S().n=1;chk("... and that defender needn't Sally Forth again",sallyDue(S())===null);const g=garrisonOf(c,st.id);if(g)g.count=0;end("sally",DF,siegeLead(S()),"B");chk("a Sally Forth that loses to the ally wins the first player's Siege",!!S()&&S().won===true&&S().by===String(a.id));
+ // Timer 0: one Army after the other, against whoever is left
+ [a1,a2,b1]=fresh();if(g)g.count=g.size||5;laySiegeStart(a,a1,c,st);laySiegeStart(a,a2,c,st);laySiegeStart(b,b1,c,st);AI_AUTO_BATTLE=true;S().n=0;S().negDone=true;const GA={pid:String(c.id),aid:"g:"+st.id};
+ if(g){boardSiegesDue();const o1=bq().find(o=>o.kind==="siege");chk("Timer 0: the first Army Battles the Garrison",!!o1&&bqSideKey(o1.A)==="p:"+id(a,901)&&bqSideKey(o1.B)===bqSideKey(GA));g.count=Math.max(1,g.count-3);const left=g.count;D.battle=null;bqLoad(o1);endBattle("B");
+  chk("... it loses: the Siege goes on",!!S()&&who()===[id(a,902),id(b,903)].join(" ")&&!S().won,S()?who():"ended");boardSiegesDue();const o2=bq().find(o=>o.kind==="siege");chk("... the next Battles at once, against what is left",!!o2&&bqSideKey(o2.A)==="p:"+id(a,902)&&garrisonOf(c,st.id).count===left);
+  D.battle=null;bqLoad(o2);endBattle("B");boardSiegesDue();const o3=bq().find(o=>o.kind==="siege");chk("... then the ally's",!!o3&&bqSideKey(o3.A)==="p:"+id(b,903));const ls=+c.board.lossStreak||0;D.battle=null;bqLoad(o3);endBattle("A");
+  chk("... which wins the Siege for the player who began it",!!S()&&S().won===true&&S().by===String(a.id)&&sgWon(a)>=0&&sgWon(b)<0);const l1=+c.board.lossStreak||0;siegeLost(S());chk("... one Siege is one loss for its owner",l1===ls+1&&(+c.board.lossStreak||0)===l1,ls+" "+l1+" "+c.board.lossStreak);
+  // the same, all of them beaten
+  [a1,a2]=fresh();g.count=g.size||5;laySiegeStart(a,a1,c,st);laySiegeStart(a,a2,c,st);S().n=0;S().negDone=true;for(let i=0;i<2;i++){boardSiegesDue();const o=bq().find(o=>o.kind==="siege");if(o){D.battle=null;bqLoad(o);endBattle("B");}}chk("... and every Army beaten breaks it",!S());}
+ AI_AUTO_BATTLE=ab;
+ // Peace: with the ally only their Army leaves; with the player who began it the Siege ends
+ [a1,a2,b1]=fresh();laySiegeStart(a,a1,c,st);laySiegeStart(b,b1,c,st);peaceEndSieges(b,c);chk("Peace with an ally: only their Army leaves",!!S()&&who()===id(a,901));laySiegeStart(b,b1,c,st);peaceEndSieges(a,c);chk("Peace with the besieger ends the Siege",!S());
+ // Siege Camp (Dec 31 2026, designer): Immune Strained in Battles with the Garrison or an Army inside, not with one from outside
+ {const dm=[a,c].map(p=>p.board.domains);[a1,a2]=fresh();const i7=A(c,907);i7.sid=st.id;A(c,908);if(g)g.count=g.size||5;c.board.domains={};a.board.domains={Industry:0,Prowess:10,Cunning:0,Piety:0};laySiegeStart(a,a1,c,st);laySiegeStart(a,a2,c,st);
+  const P=(p,i)=>({pid:String(p.id),aid:String(i)}),sI=(i,Y,kind)=>{D.bqueue=[];D.battle=null;bqLoad(bqAdd({kind,A:P(a,i),B:Y,seize:"",src:"test"}));const v=sideCalc("A").strainI;D.bqueue=[];D.battle=null;return v;},GA2=P(c,"g:"+st.id);
+  a1.strained=a2.strained=true;const b0=[sI(901,GA2,"siege"),sI(901,P(c,907),"sally"),sI(901,P(c,908),"battle")].join();a.board.placed.push({id:99001,name:"Siege Camp",sid:a.board.settlements[0].id,bt:0});reindex();
+  chk("a Strained besieger without Siege Camp: Initiative -1 in every Battle",b0==="-1,-1,-1",b0);chk("Siege Camp: Immune Strained against the Garrison",sI(901,GA2,"siege")===0);chk("... and against an Army inside",sI(901,P(c,907),"sally")===0);chk("... not against an attacker from outside",sI(901,P(c,908),"battle")===-1);
+  chk("... the same for an Army that joined the Siege",sI(902,GA2,"siege")===0&&sI(902,P(c,908),"battle")===-1);a1.strained=false;c.board.domains={Industry:0,Prowess:0,Cunning:7,Piety:0};reindex();
+  if(standingFxOf(c.board.domains).some(f=>/Opponent gains Strained/i.test(f.text)))chk("... and against Strained from the opponent's Cunning",sI(901,GA2,"siege")===0&&sI(901,P(c,908),"battle")===-1);
+  if(typeof aiWinFeat==="function"){c.board.domains={};reindex();a1.strained=true;chk("... the AI's odds use the same rule",(!garrisonOf(c,st.id)||aiWinFeat(a1,garrisonOf(c,st.id)).fa.strained===0)&&aiWinFeat(a1,i7).fa.strained===0&&aiWinFeat(a1,c.board.armies[1]).fa.strained===1);}
+  moveStops(a,a1);a1.strained=true;chk("... and not once it has left the Siege",sI(901,GA2,"battle")===-1);[a,c].forEach((p,i)=>{p.board.domains=dm[i];});}
+ // the switch
+ [a1,a2]=fresh();laySiegeStart(a,a1,c,st);const J=RC.SIEGE_JOIN;RC.SIEGE_JOIN=false;chk("SIEGE_JOIN off: one Army per Siege",laySiegeStart(a,a2,c,st)===null&&siegeForces(S()).length===1);RC.SIEGE_JOIN=J;
+ T.length=0;T0.forEach(t=>T.push(t));D.players.forEach((p,i)=>{[p.board.armies,p.board.placed,p.board.faction,p.board.treasury,p.board.lossStreak,p.board.lostTo]=keep[i];});D.diplo=JSON.parse(dk);M.cells=JSON.parse(cells);D.bqueue=q0;D.battle=bat;WHATIF.clear();reindex();})();}`);
 // ---- direct tests ----
 r(`(()=>{const [a,b,c,d]=D.players;D.players.forEach(p=>p.board.treasury=20000);
  // Black Market: b holds it; a Extorts 1000 from c
@@ -100,14 +210,13 @@ r(`(()=>{const [a,b,c,d]=D.players;D.players.forEach(p=>p.board.treasury=20000);
   if(has("Royal Pavilion",/Immune Strained/)){o=run("Town",["Royal Pavilion"]);chk("Royal Pavilion: Sack only gives Blocked, Endurance regained",o.bl&&!o.st&&o.e1>0,JSON.stringify(o));}
   if(has("Baggage Train",/Immune Blocked/)){o=run("Town",["Baggage Train"]);chk("Baggage Train: Sack only gives Strained",!o.bl&&o.st&&!o.fail&&o.e1===0,JSON.stringify(o));}
   Object.assign(c.board,JSON.parse(kb));T.length=0;JSON.parse(kt).forEach(t=>T.push(t));a.board.armies=[];a.board.treasury=tr;reindex();}
- // Garrisons (Dec 23 2026): grow by their Settlement's Muster Limit up to the Garrison value, not while besieged; equipped as Armies are
- if((DATA.rulesConst||{}).GARRISON_GROWS){const s=a.board.settlements[0],t0=s.tier,g=garrisonOf(a,s.id),n0=g.count,Z=DATA.settlements;s.tier="City";const G=()=>garrisonOf(a,s.id),lim=+Z.City.muster_limit,L=[];
-  const m0=Z.City.muster_limit,gv=+Z.City.garrison;
-  if(musterFull()){G().count=3;garrisonTick(a);chk("Garrison returns to its Garrison value each turn",G().count===gv,G().count+" / "+gv);}
-  else{Z.City.muster_limit=10;G().count=0;for(let i=0;i<4;i++){garrisonTick(a);L.push(G().count);}chk("Garrison grows by the Muster Limit up to its Garrison value",L.join()===[10,20,30,40].map(n=>Math.min(n,gv)).join(),L.join());}
+ // Garrisons (Dec 24 2026; both games since Dec 31): return to their Garrison value with the Muster Timers, not while besieged; equipped as Armies are
+ if((DATA.rulesConst||{}).GARRISON_GROWS){const inf0=a.board.infra;if(DATA.rulesConst.INFRA_ON!==false){a.board.infra=Object.assign({},inf0,{Barracks:(inf0||{}).Barracks||true});reindex();}   // the RPG needs the Barracks
+  const s=a.board.settlements[0],t0=s.tier,g=garrisonOf(a,s.id),n0=g.count;s.tier="City";const G=()=>garrisonOf(a,s.id),gv=+DATA.settlements.City.garrison;
+  G().count=3;garrisonTick(a);chk("Garrison returns to its Garrison value each turn",G().count===gv,G().count+" / "+gv);
   G().count=2;const T=realmTimers();T.push({type:"Siege Timer",kind:"siege",tp:a.id,sid:s.id,by:b.id,n:3});garrisonTick(a);chk("a besieged Garrison doesn't grow",G().count===2,G().count);T[T.length-1].n=0;garrisonTick(a);chk("nor on the turn its Siege Timer reaches 0",G().count===2,G().count);T.pop();
-  s.tier="Village";garrisonTick(a);G().count=5;Z.City.muster_limit=m0;s.tier=t0;G().count=n0;
-  const I=["Coliseum","Advanced Blast Furnace","Court Armoury"].map(n=>give(a,n)),k=(()=>{aiOutfit(a);return aiKit(a);})(),q=G();
+  s.tier="Village";garrisonTick(a);G().count=5;s.tier=t0;G().count=n0;
+  const I=["Coliseum","Advanced Blast Furnace","Court Armoury"].map(n=>give(a,n)),sea0=D.season,ph0=TB().phase,k=(()=>{if(DATA.rulesConst.RETINUE_WINTER){D.season="Winter";TB().phase="empire";}aiOutfit(a);return aiKit(a);})(),q=G();   // RETINUE_WINTER: the Retinue type is only chosen in Winter's Equip step
   chk("AI Garrison uses the seat's best Retinue and equipment",q.retinue===k.retinue&&q.weapon===k.weapon&&q.armor===k.armor&&(q.shield||"None")===(k.shield||"None")&&q.retinue!=="Levy"&&q.armor!=="Cloth",[q.retinue,q.weapon,q.armor,q.shield].join(" / "));
   if(DATA.rulesConst.ONE_RETINUE){const A0=a.board.armies;a.board.armies=[1,2].map(i=>({id:900+i,label:"",retinue:"Levy",count:25,endurance:3,fatigue:0,weapon:"Farm Tools",ranged:"None",armor:"Cloth",shield:"None"}));aiOutfit(a);
    const R1=a.board.armies.map(x=>x.retinue).concat(garrisonsOf(a).map(x=>x.retinue));chk("all Armies and Garrisons share one Retinue type",new Set(R1).size===1&&R1[0]===k.retinue,R1.join(", "));
@@ -130,7 +239,7 @@ r(`(()=>{const [a,b,c,d]=D.players;D.players.forEach(p=>p.board.treasury=20000);
    chk("a change after the Equip step is flagged",setupOn()||!gameStarted()||/changed after the Equip step/.test(equipFlag(a.board)),equipFlag(a.board)+" setup "+setupOn()+" started "+gameStarted());
    TB().phase="empire";aiOutfit(a);chk("... and it does in the Empire Phase",kit()!==k1&&garrisonGear(a.board).weapon===aiKit(a).weapon,kit());chk("no flag in the Empire Phase",equipFlag(a.board)==="");chk("everyone's equipment is listed in the Empire Phase",atTable().every(p=>equipListHTML().includes(esc(p.name))));
    TB().phase=ph;D.started=st0;}
-  I.forEach(i=>take(a,i));aiOutfit(a);}
+  a.board.infra=inf0;I.forEach(i=>take(a,i));aiOutfit(a);}
  // a skipped action never Fails (Dec 23 2026: AI seats let it fail, Doubt +1 each)
  {const E={id:"C:test",owner:a,dom:"Prowess",council:true,net:1,out:"Passed"},c0=tCurW(a);c0.perform=c0.perform||{};c0.perform[E.id]={skip:1,ts:1};const pe=performEval(E);delete c0.perform[E.id];chk("a skipped action isn't Failed",pe&&pe.skip&&pe.out==="Passed",pe&&pe.out);}
  // Studium: free Sovereign effect
