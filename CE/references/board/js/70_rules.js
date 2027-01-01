@@ -102,14 +102,27 @@ function armyStateTags(p,a){const t=[];
   return t;}
 // Held: can't Move at all while it lasts — inside a besieged Settlement (except to Sally Forth). Not Blocked.
 function armyHeld(p,a){return armyBesieged(p,a)&&!armyBesiegeExempt(p,a);}
-// Blocked (one-shot): the Army's next Move action fails, then Blocked is removed (on the Army, or its map piece from Sabotage).
+// Blocked (Dec 31 2026, designer): the Army can't Intercept; its next Prowess action fails and so do its others that turn; it ends with that turn
+// (on the Army, or its map piece from Sabotage). blockOn = the turn it first made an action fail, as text (two devices' numbers add up).
 // "Gain Immune Blocked" (Baggage Train): the player's Armies never have it.
-function armyBlocked(p,a){if(immuneBlocked(p))return false;if(a.blocked)return true;const k=armyHex(p,a);return cellBlocked(p,k?mapState().cells[k]:null);}
+function armyBlocked(p,a){if(immuneBlocked(p))return false;if(a.blocked&&!blockOver(a))return true;const k=armyHex(p,a);return cellBlocked(p,k?mapState().cells[k]:null);}
 function immuneBlocked(p){return !!p&&!!p.board&&srcHas(p.board,"immune_blocked");}
 function cellBlocked(p,cell){return !!(cell&&cell.type==="Army"&&cell.blocked)&&!immuneBlocked(p);}
-// a Blocked Army tries to Move: the Move fails and Blocked is spent
-function blockedMoveFails(p,a){delete a.blocked;delete a.blockedT;const k=armyHex(p,a),c=k?mapState().cells[k]:null;if(c&&c.type==="Army"){delete c.blocked;delete c.blockedT;}
-  const msg=p.name+": "+(a.label||("Army "+a.id))+"'s Move fails (Blocked) — Blocked removed";noteAdd(p,msg);flash(msg);}
+function blockOver(x){return !!x.blocked&&x.blockOn!=null&&+x.blockOn<tTurn();}
+function blockTried(x){return !!x&&!!x.blocked&&x.blockOn!=null&&+x.blockOn===tTurn();}   // it already made an action fail this turn
+function blockEnd(x){delete x.blocked;delete x.blockedT;delete x.blockOn;whyEnd(x,"blocked");}
+function blockTxt(x){return "Blocked: can't Intercept; "+(blockTried(x)?"its Prowess actions fail until this turn ends":"its next Prowess action fails, and its others that turn");}
+// a turn has ended: Blocked ends on every Army and Bandit Army whose actions it made fail
+function blockedEnds(){const M=mapState(),out=[];D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{if(blockOver(a)){blockEnd(a);out.push(p.name+" · "+(a.label||("Army "+a.id))+": Blocked ends");}}));
+  Object.keys(M.camps||{}).forEach(k=>{const cp=M.camps[k];if(blockOver(cp)){blockEnd(cp);out.push("Bandit Army @ "+k+": Blocked ends");}});return out;}
+// a Blocked Army tries a Prowess action: it fails, and Blocked now ends with this turn
+function blockedMoveFails(p,a,act){const k=armyHex(p,a),c=k?mapState().cells[k]:null,again=blockTried(a);
+  if(c&&c.type==="Army"&&c.blocked){if(!a.blocked&&whyOf(c,"blocked"))(a.why=a.why||{}).blocked=whyOf(c,"blocked");blockEnd(c);}
+  a.blocked=true;a.blockOn=String(tTurn());delete a.blockedT;
+  const msg=p.name+": "+(a.label||("Army "+a.id))+"'s "+(act||"Move")+" fails (Blocked)"+(again?"":", and so do its other Prowess actions this turn");noteAdd(p,msg);flash(msg);}
+// Dec 31 2026 (designer): "blocked should stop the next prowess action", a Battle, Siege, Pillage or Reinforce from where it stands too
+// (was: only an action that Moved it), and all its others that turn. c = the action being performed. True = it failed
+function blockedFails(c,a,act){if(!a||!armyBlocked(c.o,a))return false;blockedMoveFails(c.o,a,act);c.log((a.label||("Army "+a.id))+"'s "+act+" fails (Blocked)");return true;}
 // ---- Garrisons: local Armies inside each Settlement while Garrison Infrastructure is active ----
 // sizes: each Settlement tier's Garrison value (SETTLEMENTS garrison)
 function garrisonSizes(){const SET=DATA.settlements||{},o={};Object.keys(SET).forEach(t=>{if(+SET[t].garrison>0)o[t]=+SET[t].garrison;});return o;}
@@ -487,10 +500,10 @@ function siegeStrainImm(p,a,o){const m=p&&a&&o&&o.pid!=null&&srcMatch(p.board,"i
 function siegeStartTxt(p,a,label,n){const t=n==null?null:armySieging(p,a);return "Lay Siege: "+label+(n==null?" — already besieged":(t&&!siegeLeads(t,{pid:p.id,aid:a.id})?" · joins the Siege":"")+" · Siege Timer "+n);}
 // Lay Siege: fill the Siege calculator and start the Siege Timer at its total (the Timer row's ± adjusts it); null if already besieged
 function laySiegeStart(p,a,q,st){if(!p||!a||!q||!st||siegeBlocked(q.id,st.id,p))return null;
-  {const t=siegeJoinable(p,q.id,st.id);if(t){if(siegeHas(t,p.id,a.id))return null;siegeLeave(p.id,a.id);(t.join=t.join||[]).push({pid:String(p.id),aid:String(a.id)});   // it joins that Siege; its Timer stays
+  {const t=siegeJoinable(p,q.id,st.id);if(t){if(siegeHas(t,p.id,a.id))return null;siegeLeave(p.id,a.id);(t.join=t.join||[]).push({pid:String(p.id),aid:String(a.id)});whyAdd(t,"j"+p.id+"|"+a.id,p.name+"'s Army joined the Siege");   // it joins that Siege; its Timer stays
     const by=pById(t.by);if(!sameP(by,p))noteAdd(by,p.name+"'s "+armyName(a)+" joins your Siege of "+q.name+"'s "+(st.name||st.tier));return t.n;}}
   Object.assign(siegeState(),{mode:"Lay Siege",tp:String(q.id),sid:st.id,by:String(p.id),aid:String(a.id),army:armiesInside(q,st).length>0,att:0,def:0});
-  const c=siegeCalc();realmTimers().push({type:"Siege Timer",label:p.name+" → "+q.name+" · "+(st.name||st.tier),n:c.total,kind:"siege",tp:q.id,sid:st.id,by:String(p.id),aid:String(a.id)});
+  const c=siegeCalc();realmTimers().push({type:"Siege Timer",label:p.name+" → "+q.name+" · "+(st.name||st.tier),n:c.total,kind:"siege",tp:q.id,sid:st.id,by:String(p.id),aid:String(a.id),why:{on:"Lay Siege by "+p.name+", Siege Timer "+c.total+" · "+whenTxt()}});
   return c.total;}
 // ---- Siege Timer at 0 (RULES › Siege Timer): an Army or Garrison inside → the Siege Battle is queued (AI-only ones are fought at
 // once, aiAutoBattle); none inside, or the besieger won it (t.won) → Capture or Sack: Bandits Sack, an AI besieger chooses
@@ -511,7 +524,7 @@ function siegeBattleQueued(t){return !!t.sbq&&bq().some(o=>o.id===t.sbq);}
 function siegeDefenderHolds(t){if(!t||t.kind!=="siege"||t.bandit||t.won)return false;const q=pById(t.tp),st=q&&settById(q,t.sid);return !!(st&&siegeDefender(q,st,t));}
 function siegeCaptureAt(i,t){siegeLost(t);const by=pById(t.by),ch=by&&typeof aiSiegeChoice==="function"?aiSiegeChoice(by,t):"capture";
   if(ch&&ch.sack!=null){sackApply(i,ch.sack);if(by)aiNote(by,"Sacked "+(t.label||""));return;}
-  realmTimers().splice(i,1,Object.assign({type:"Capture Timer",kind:"capture",tp:t.tp,sid:t.sid,by:t.by,aid:t.aid,label:t.label,n:+((TMR["Capture Timer"]||{}).default)||1},t.ap!=null?{ap:t.ap}:{},t.beat?{beat:t.beat}:{}));
+  realmTimers().splice(i,1,Object.assign({type:"Capture Timer",kind:"capture",tp:t.tp,sid:t.sid,by:t.by,aid:t.aid,label:t.label,n:+((TMR["Capture Timer"]||{}).default)||1,why:{on:"the Siege was won · "+whenTxt()}},t.ap!=null?{ap:t.ap}:{},t.beat?{beat:t.beat}:{}));
   if(by)aiNote(by,"Siege won — Capture Timer: "+(t.label||""));}
 function boardSiegesDue(){if(!AI_AUTO_BATTLE)return false;siegeTidy();const T=realmTimers();let ch=false;
   for(let i=T.length-1;i>=0;i--){const t=T[i];if(!t||t.kind!=="siege"||+t.n>0||siegeBattleQueued(t))continue;
@@ -546,7 +559,7 @@ function convertWhyNot(o,q){if(!o||!q)return "no target";if(srcHas(q.board,"conv
   const N=convertNums();if((+q.board.po||0)>N.need)return "Public Order "+(+q.board.po||0)+" (needs "+N.need+" or lower)";
   return convertPick(o,q)?"":"no Settlement to Convert (not a capital, a Hamlet or besieged; one Convert at a time)";}
 function convertStart(o,q){const why=convertWhyNot(o,q);if(why)return {err:why};const st=convertPick(o,q);
-  const n=Math.max(1,+((TMR["Convert Timer"]||{}).default)||1);realmTimers().push({type:"Convert Timer",kind:"convert",label:o.name+" converts "+q.name+" · "+(st.name||st.tier),n,tp:String(q.id),sid:st.id,by:String(o.id)});
+  const n=Math.max(1,+((TMR["Convert Timer"]||{}).default)||1);realmTimers().push({type:"Convert Timer",kind:"convert",label:o.name+" converts "+q.name+" · "+(st.name||st.tier),n,tp:String(q.id),sid:st.id,by:String(o.id),why:{on:"Convert by "+o.name+", Convert Timer "+n+" · "+whenTxt()}});
   return {n,st};}
 function convertResolve(T,i,out){const t=T[i],q=pById(t.tp),st=q&&settById(q,t.sid),by=pById(t.by);
   if(!q||!st||!by){T.splice(i,1);out.push("Convert ends: "+(t.label||"")+" (the Settlement changed hands)");return;}
@@ -682,11 +695,11 @@ function sackApply(i,wardIdx){const T=realmTimers(),t=T[i];if(!t)return;const fr
   const x=extortGold({b:fb},{b:to.board},(+RC.SACK_EXTORT_PER_TIER||0)*tierN*spoilsMul(to.board),"Sack");log.push("extort "+x.toLocaleString());
   log.push(conquestFD(from,null));   // Dec 21 2026 (designer): the owner gains Doubt; the sacker gains none
   const ao=pById(siegeLead(t).pid)||to,a=(ao.board.armies||[]).find(z=>String(z.id)===String(t.aid)),uid="sk"+Date.now(),lab=to.name+" · sacked "+from.name+"'s "+(s.name||s.tier);
-  if(a){delete a.sgStr;const im=immuneStrainIn(ao,a),ib=immuneBlocked(ao);if(!im)a.strained=true;if(!ib){a.blocked=true;delete a.blockedT;}
+  if(a){delete a.sgStr;const im=immuneStrainIn(ao,a),ib=immuneBlocked(ao);if(!im){whyAdd(a,"strained","it Sacked "+(s.name||s.tier));a.strained=true;}if(!ib){whyAdd(a,"blocked","it Sacked "+(s.name||s.tier));a.blocked=true;delete a.blockedT;}
     if(!im||!ib)log.push(ao.name+"'s Army gains "+[ib?"":"Blocked",im?"":"Strained"].filter(Boolean).join(" and "));}
   endSettlementSieges(t.tp,t.sid);
   if(gone0)log.push(captureDestroy({tp:t.tp,by:to.id,sid:s.id}));   // Destroyed: nothing left to protect, no Sack Timer
-  else T.push({type:"Sack Timer",kind:"sack",uid,by:to.id,aid:t.aid,tp:t.tp,sid:s.id,label:lab,n:+((TMR["Sack Timer"]||{}).default)||1});
+  else T.push({type:"Sack Timer",kind:"sack",uid,by:to.id,aid:t.aid,tp:t.tp,sid:s.id,label:lab,n:+((TMR["Sack Timer"]||{}).default)||1,why:{on:"Sacked by "+to.name+" · "+whenTxt()}});
   flash("Sack: "+log.join(" · "));}
 // Bandit sieges always sack after winning their resolution battle; use the first Ward as the automatic choice.
 function banditSack(t){if(!t||!t.bandit)return "";const from=pById(t.tp),s=from&&(from.board.settlements||[]).find(x=>String(x.id)===String(t.sid));
@@ -699,7 +712,7 @@ function banditSack(t){if(!t||!t.bandit)return "";const from=pById(t.tp),s=from&
   log.push(conquestFD(from,null));   // Dec 20 2026: the owner gains Doubt once
   if(gone0){endSettlementSieges(t.tp,t.sid);log.push(captureDestroy({tp:t.tp,by:null,sid:s.id}).replace(/^The besieger/,"Bandits"));}   // a Sacked Village is Destroyed
   else camp.sackTarget=String(t.tp)+":"+String(t.sid);
-  const a=banditArmy(camp),uid="bsk"+Date.now();a.strained=true;a.strainT=tTurn();camp.blocked=true;delete camp.blockedT;
+  const a=banditArmy(camp),uid="bsk"+Date.now();whyAdd(a,"strained","it Sacked "+(s.name||s.tier));whyAdd(camp,"blocked","it Sacked "+(s.name||s.tier));a.strained=true;a.strainT=tTurn();camp.blocked=true;delete camp.blockedT;
   if(!gone0)realmTimers().push({type:"Sack Timer",kind:"sack",uid,bandit:t.bandit,label:"Bandits · sacked "+from.name+"'s "+(s.name||s.tier),n:+((TMR["Sack Timer"]||{}).default)||1});
   return "Bandit Sack: "+log.join(" · ");}
 function resolveRealm(){const T=realmTimers(),out=[];
@@ -731,6 +744,7 @@ function musterLimit(p,a){const k=armyHex(p,a),rb=reachBonus(p),out={lim:0,src:[
   if(musterFull()){out.lim=out.lim?+EQ.army_max||25:0;return out;}
   if(out.lim)srcMatch(p.board,"muster_plus").forEach(x=>{out.lim+=+x.m[1];out.src.push(x.n+" +"+x.m[1]);});   // "Muster Limit +X": once, on the combined limit
   return out;}
+function musterFrom(p,a){const L=musterLimit(p,a);return L.lim?(musterFull()?"in the Reach of "+L.src.join(", "):"Muster Limit "+L.lim+": "+L.src.join(", ")):"paused: "+(L.paused.length?L.paused.join(", ")+" is under Siege":"not in the Reach of its Settlements");}
 function musterTick(p){const out=[];(p.board.armies||[]).forEach(a=>{const x=musterStep(p,a);if(x)out.push(x);});return out.concat(garrisonTick(p));}
 // one step of an Army's Muster: it gains Retinues up to the combined muster limit and its Muster Timer drops by 1 (the Empire
 // Phase count-down, a Reinforce of an Army already mustering, the Keep's "When you Muster" rush). Returns a log line, or "".
@@ -935,7 +949,7 @@ function siegeRetreat(p,a,why){if(!p||!a||!(p.board.armies||[]).includes(a)||!((
 // Dec 19 2026 (designer): "A Bandit Army Intercepts each Army that comes within its Presence (the Host resolves it)." Entered = a
 // Territory of path within its Presence when the start (k0) wasn't; the Army's own Battle target doesn't Intercept it.
 function banditIntercept(p,a,path,k0,ex){const M=mapState(),PR=presR(),out=[];path=icptPath(p,a,path);if(!PR||!path.length)return out;
-  Object.keys(M.camps).forEach(k=>{const cp=M.camps[k];if(!banArmyAt(cp.n)||(ex&&ex.camp===k))return;const c=hk(k),inR=h=>hexDist(c,hk(h))<=PR;
+  Object.keys(M.camps).forEach(k=>{const cp=M.camps[k];if(!banArmyAt(cp.n)||cp.blocked||(ex&&ex.camp===k))return;const c=hk(k),inR=h=>hexDist(c,hk(h))<=PR;
     if((k0&&inR(k0))||!path.some(inR))return;
     bqAdd({kind:"battle",A:{kind:"bandit",camp:k},B:{pid:String(p.id),aid:String(a.id)},seize:"A",src:"Intercept (Bandit Army)"});
     const m="Intercept: the Bandit Army @ "+k+" Battles "+armyName(a)+" — queued";out.push(m);noteAdd(p,m);});
@@ -961,7 +975,7 @@ function icptMark(q,aid){(q.board.icT=q.board.icT||{})[String(aid)]=tTurn();}
 // the Force performing it" (Dec 28 2026: the sweep queued a second Battle between the same two)
 function interceptSweep(focus,ex){const M=mapState(),exA=ex?(ex.sid!=null?String(ex.tp)+":g:"+ex.sid:ex.aid!=null?String(ex.pid)+":"+ex.aid:null):null,isEx=s=>!!exA&&String(s.pid)+":"+String(s.aid)===exA;const fk=focus?String(focus.pid)+":"+String(focus.aid):null,isF=s=>!!fk&&String(s.pid)+":"+String(s.aid)===fk;if(!M.grid||!gameStarted()||(typeof setupOn==="function"&&setupOn()))return;const PR=presR();
   (typeof tOrder==="function"&&tOrder().length?tOrder():D.players).forEach(q=>{const gi=srcHas(q.board,"garrison_intercept"),srcs=[];   // clockwise from the Host
-    (q.board.armies||[]).forEach(x=>{const k=armyHex(q,x);if(k&&+x.count>0&&!armyHeld(q,x))srcs.push({x,A:{pid:String(q.id),aid:String(x.id)},hx:[hk(k)],r:PR,what:"Army"});});
+    (q.board.armies||[]).forEach(x=>{const k=armyHex(q,x);if(k&&+x.count>0&&!armyHeld(q,x)&&!armyBlocked(q,x))srcs.push({x,A:{pid:String(q.id),aid:String(x.id)},hx:[hk(k)],r:PR,what:"Army"});});
     if(gi)(q.board.settlements||[]).forEach(s=>{const g=garrisonOf(q,s.id),sk=g&&settHex(q,s);if(sk&&+g.count>0)srcs.push({x:g,A:{pid:String(q.id),aid:"g:"+s.id},hx:presHexes(sk).map(hk),r:presRof(q),what:"Garrison",camps:srcHas(q.board,"garrison_icpt_camps")});});
     srcs.forEach(S_=>{if(icptUsed(q,S_.A.aid))return;const near=k=>S_.hx.some(c=>hexDist(c,hk(k))<=S_.r);let T=[];
       Object.keys(M.cells).forEach(n=>{const c=M.cells[n];if(!c||c.type!=="Army"||!near(n)||!icptCtrlOk(q,n))return;const y=cellArmy(n);
@@ -980,7 +994,7 @@ function interceptSweep(focus,ex){const M=mapState(),exA=ex?(ex.sid!=null?String
 function icptOffer(q,A,B){const b=q.board,k=JSON.stringify([A.aid,B.kind==="bandit"?"c:"+B.camp:B.pid+":"+B.aid]);b.icO=(b.icO||[]).filter(x=>x.t===tTurn());if(!b.icO.some(x=>x.k===k))b.icO.push({id:tTurn()+":"+k,k,A,B,t:tTurn()});}
 function icptOffers(q){const live=s=>{const o=sideArmy(s);return !!(o&&o.a&&+o.a.count>0);};
   return (q.board.icO||[]).filter(x=>{if(x.t!==tTurn()||x.no||icptUsed(q,x.A.aid)||!live(x.A)||!live(x.B))return false;
-    const m=sideArmy(x.A),y=sideArmy(x.B);if(!String(x.A.aid).startsWith("g:")&&armyHeld(q,m.a))return false;
+    const m=sideArmy(x.A),y=sideArmy(x.B);if(!String(x.A.aid).startsWith("g:")&&(armyHeld(q,m.a)||armyBlocked(q,m.a)))return false;
     return x.B.kind==="bandit"||!(canEnterSett(q,y.p)||armyInside(y.p,y.a));});}
 function icptHTML(p){if(!p||!canAct(p))return "";const L=icptOffers(p);if(!L.length)return "";
   return dockCard("Intercept",L.map(x=>'<div class="tb-row"><span style="flex:1">'+esc(bqSideName(x.A))+' <span class="note">vs</span> '+esc(bqSideName(x.B))+'</span><button data-do="icptGo" data-who="'+p.id+'" data-k="'+esc(x.k)+'">Intercept ▸</button><button data-do="icptNo" data-who="'+p.id+'" data-k="'+esc(x.k)+'">pass</button></div>').join(""),
@@ -1001,7 +1015,7 @@ function interceptWho(p,a,path,k0,ex,AS0){if(!p||!a||!path||!path.length)return 
   const AS=(AS0||auraSources(p)).filter(o=>!o.bandit&&o.icpt),cov=h=>AS.filter(o=>hexDist(hk(o.k),hk(h))<=o.r),start=new Set(k0?cov(k0):[]),met=[],seen=new Set();
   path.forEach(h=>cov(h).forEach(o=>{if(start.has(o))return;
     if(o.kind==="battle"&&o.B){if(ex&&ex.aid!=null&&String(ex.pid)===String(o.B.pid)&&String(ex.aid)===String(o.B.aid))return;
-      const q=pById(o.B.pid),x=q&&(q.board.armies||[]).find(z=>String(z.id)===String(o.B.aid));if(x&&!seen.has(String(q.id))&&!icptUsed(q,String(x.id))&&icptCtrlOk(q,h)){seen.add(String(q.id));met.push({q,x,A:{pid:String(q.id),aid:String(x.id)},what:"Army"});}}
+      const q=pById(o.B.pid),x=q&&(q.board.armies||[]).find(z=>String(z.id)===String(o.B.aid));if(x&&!seen.has(String(q.id))&&!icptUsed(q,String(x.id))&&!armyBlocked(q,x)&&icptCtrlOk(q,h)){seen.add(String(q.id));met.push({q,x,A:{pid:String(q.id),aid:String(x.id)},what:"Army"});}}
     else if(o.kind==="siege"&&o.tp!=null&&o.sid!=null){if(ex&&ex.sid!=null&&String(ex.tp)===String(o.tp)&&String(ex.sid)===String(o.sid))return;
       const q=pById(o.tp),x=q&&garrisonOf(q,o.sid);if(x&&!seen.has(String(q.id))&&srcHas(q.board,"garrison_intercept")&&!icptUsed(q,"g:"+o.sid)&&icptCtrlOk(q,h)){seen.add(String(q.id));met.push({q,x,A:{pid:String(q.id),aid:"g:"+o.sid},what:"Garrison"});}}}));
   return met.filter(m=>(+m.x.count||0)>0);}
@@ -1049,10 +1063,10 @@ function moveArmyTo(dk){const mi=moveInfo();if(!mi||!mi.dest||!mi.dest[dk]||(MVP
     if(String(d.enter.pid)===String(p.id))a.sid=d.enter.sid;else a.inAlly={pid:d.enter.pid,sid:d.enter.sid};}
   else if(dk!==ck||!old)M.cells[dk]=Object.assign({},old||{},{type:"Army",player:p.id,aid:a.id});else M.cells[dk]=old;
   mlogMove("p:"+p.id+":"+a.id,p.id,[mi.k].concat((d.path||[]).filter(h=>h!==mi.k&&h!==dk),[dk]));
-  if(d.strain)a.strained=true;
+  if(d.strain){whyAdd(a,"strained","it Moved through Barrens");a.strained=true;}
   const stopped=(d.enter||dk!==ck)?moveStops(p,a):[],trig=(d.enter||dk!==ck)?moveEndTriggers(p,dk):[];
   if(MOVEMARCH)marchTriggers(p).forEach(m=>trig.push(m));
-  const fl=waterBlockers(p,d.path||[],mi.k);if(fl.length){a.blocked=true;a.blockedT=tTurn();trig.push("Blocked ("+fl.join(", ")+")");}
+  const fl=waterBlockers(p,d.path||[],mi.k);if(fl.length){whyAdd(a,"blocked",fl.join(", "));a.blocked=true;a.blockedT=tTurn();trig.push("Blocked ("+fl.join(", ")+")");}
   const owner=pById(PT(p).holdMove&&PT(p).holdMove.holderPid),hp=owner&&PT(owner).holdMove;if(hp&&hp.turn===tTurn()&&String(hp.aid)===String(a.id)){
     if(String(hp.key).startsWith("standing:"))delete (PT(owner).standingPending||{})[hp.key];
     else{PT(owner).holdingActs=PT(owner).holdingActs||{};PT(owner).holdingActs[hp.key]=tTurn();}
@@ -1092,7 +1106,7 @@ function movePanelHTML(){const mi=moveInfo();if(!mi)return "";
   const v=armyVals(mi.a,armyUFor(mi.p));
   return '<div class="sec">Move</div><div><b>'+esc(armyName(mi.a))+'</b> — Speed <b>'+S_.speed+'</b> <span class="note">('+S_.parts.map(x=>esc(x[0])+' '+(x[1]>0?'+':'')+x[1]).join(' · ')+')</span>'+
     (S_.notes.length?'<div class="note">'+S_.notes.map(esc).join(' · ')+'</div>':'')+
-    (held?'<div class="flagbox">⚑ Can’t Move while besieged (Sally Forth only)</div>':blk?'<div class="flagbox">⚑ Blocked: this Move will fail, then Blocked is removed</div>':'')+
+    (held?'<div class="flagbox">⚑ Can’t Move while besieged (Sally Forth only)</div>':blk?'<div class="flagbox">⚑ Blocked: this Move will fail</div>':'')+
     '<div class="bcrow"><label class="note"><input type="checkbox" id="mvMarch" data-nav="1"'+(MOVEMARCH?' checked':'')+'> March</label> adjust <input id="mvAdj" data-nav="1" type="number" value="'+MOVEADJ+'" style="width:46px"> <button id="mvCancel" data-nav="1">cancel</button>'+hand+
     ' <span class="note">'+Object.keys(mi.dest).length+' reachable · click a lit hex'+(Object.values(mi.dest).some(d=>d.enter)?' · gold = enter Settlement':'')+(Object.values(mi.dest).some(d=>d.engage)?' · red = Battle / Lay Siege':'')+(Object.keys(mi.aura||{}).length?' · shaded = non-allied Presence':'')+'</span>'+(mi.inAura?'<div class="note">Inside a non-allied Presence: may only move out of it'+(Object.keys(mi.dest).length?'':' — no exit in reach, can\u2019t move')+'.</div>':'')+'</div></div>';}
 

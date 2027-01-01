@@ -479,7 +479,7 @@ function datasheetHTML(X,c,pl){
         kwc=t=>'<span class="kw" data-tok="'+esc(t)+'">'+esc(t)+'</span>';
   const por=typeof atlasOn==="function"&&atlasOn()?atlasCounterSVG(a,44,col):(SPR&&SPR.S[rk]?portSVG(rk,col,a.count||1,44):'');
   const strain=c.strainBy?'<label class="ds-flag on" title="from '+esc(c.strainBy)+', not the Army\'s own Strained"><input type="checkbox" checked disabled>'+stIcon("strained",14)+'Strained'+(c.strainI?'':' (Immune)')+'</label>'
-    :'<label class="ds-flag'+(a.strained?' on':'')+'"><input type="checkbox" class="bstr" data-x="'+X+'"'+(a.strained?' checked':'')+'>'+stIcon("strained",14)+'Strained'+(a.strained&&!c.strainI?' (Immune)':'')+'</label>';
+    :'<label class="ds-flag'+(a.strained?' on':'')+'"'+(a.strained?dsTip("Strained","Strained"," From: "+(whyOf(a,"strained")||WHY_NONE).split("\n").join("\n From: ")):'')+'><input type="checkbox" class="bstr" data-x="'+X+'"'+(a.strained?' checked':'')+'>'+stIcon("strained",14)+'Strained'+(a.strained&&!c.strainI?' (Immune)':'')+'</label>';
   let h='<div class="ds"><div class="ds-hd">'+por+'<div class="ds-name">'+esc(a.retinue||"")+' <span class="ds-n">×'+(a.count||0)+'</span></div>'+
     '<span class="ds-hx">'+strain+(ADMIN?'<button class="bdsadj'+(BADJ[X]?' on':'')+'" data-x="'+X+'" title="Duke: manual adjust">±</button>':'')+'</span></div>';
   // ---- the Army's Holding rules (designer, Dec 15 2026): each goes with the part of the datasheet it changes — a stat tile, a gear card — and only
@@ -554,7 +554,7 @@ function datasheetHTML(X,c,pl){
    if(ms)mo.push([ms.src+" Morale +"+ms.n,sg2(-ms.n)]);if(fat)mo.push(["Fatigue ×"+fat,sg2(FMo*fat)]);if(mp)mo.push([mp.src,sg2(mp.n)]);if(sd.adj.M)mo.push(["Duke adjust",sg2(sd.adj.M)]);
    T.push(tile(I.morale,"Morale",c.morale+"+",dsTip("Morale","Morale",mo.map(([n,v])=>n+" "+v).join("\n")+"\n= "+c.morale+"+"+(cap!=null?" (capped "+cap+"+)":"")),c.morale>=11?"Rout":"",c.morale>=11));}
   T.push(tile(stIcon("endurance",20),"End.",a.endurance||0,dsTip("Endurance","Endurance",""),"",false));
-  if(a.fatigue)T.push(tile(stIcon("fatigue",20),"Fatigue",a.fatigue,dsTip("Fatigue Tokens","Fatigue Token",""),"",true));
+  if(a.fatigue)T.push(tile(stIcon("fatigue",20),"Fatigue",a.fatigue,dsTip("Fatigue Tokens","Fatigue Token"," From: "+(whyOf(a,"fatigue")||WHY_NONE).split("\n").join("\n From: ")),"",true));
   h+='<div class="ds-stats">'+T.join("")+'</div>';
   {const TI={init:I.initiative,strike:I.strike,save:I.save,parry:I.parry,recover:I.heal,morale:I.morale,endurance:stIcon("endurance",16)};
    // the Parry row also shows the enemy's part of the number (Unstoppable, Cavalry Charge), and a Parry +1 from the Equipped weapon
@@ -1051,7 +1051,7 @@ function battleGlanceHTML(){const B=battle(),cA=sideCalc("A"),cB=sideCalc("B");i
   const sk=(X,c)=>{const sd=B[X]||{},cas=(+sd.cas||0),pt=+BT.panicThreshold||5,e=+(c.a.endurance||0),e0=+((EQ.retinues[c.a.retinue]||{}).endurance)||Math.max(e,3);
     return '<div class="gl-stats"><span class="tipk"'+dsTip("Morale","Morale","Roll this or higher; Routs at "+(BT.routThr||11)+"+")+'>❤ Morale <b>'+c.morale+'+</b></span>'+
       '<span class="tipk"'+dsTip("Endurance "+e+"/"+e0,"Endurance","")+'>⧗ '+"■".repeat(Math.min(e,8))+'<span class="dim">'+"□".repeat(Math.max(0,Math.min(e0,8)-e))+'</span></span>'+
-      '<span class="tipk'+(cas>=pt?' neg':'')+'"'+dsTip("Casualties this Skirmish: "+cas,"Panic check",pt+" or more = Panic check")+'>☠ '+cas+'/'+pt+(cas>=pt?' Panic!':'')+'</span>'+(c.a.fatigue?'<span class="neg tipk"'+dsTip("Fatigue Tokens "+c.a.fatigue,"Fatigue Token","")+'>Fatigue '+c.a.fatigue+'</span>':'')+'</div>';};
+      '<span class="tipk'+(cas>=pt?' neg':'')+'"'+dsTip("Casualties this Skirmish: "+cas,"Panic check",pt+" or more = Panic check")+'>☠ '+cas+'/'+pt+(cas>=pt?' Panic!':'')+'</span>'+(c.a.fatigue?'<span class="neg tipk"'+dsTip("Fatigue Tokens "+c.a.fatigue,"Fatigue Token"," From: "+(whyOf(c.a,"fatigue")||WHY_NONE).split("\n").join("\n From: "))+'>Fatigue '+c.a.fatigue+'</span>':'')+'</div>';};
   const side=X=>{const c=X==="A"?cA:cB;return '<div class="gl-side" style="--sc:'+col(X)+'"><div class="gl-nm"><b>'+esc(sideNm(X))+'</b>'+(X==="A"?' <span class="note">attacker</span>':'')+' '+pk(X)+'</div>'+(cell?'<div class="gl-md note">'+esc(tacEffTxt(c))+' · '+initLineHTML(c)+'</div>':'')+troops(X,c)+sk(X,c)+'</div>';};
   const first=cA.I===cB.I?'<div class="gl-first">⇆ <b>Simultaneous</b><span class="note">Initiative '+cA.I+' each</span></div>':
     '<div class="gl-first">'+(cA.I>cB.I?'<b>'+esc(sideNm("A"))+'</b> ⇒':'⇐ <b>'+esc(sideNm("B"))+'</b>')+'<span class="note">strikes first · Initiative '+cA.I+' vs '+cB.I+'</span></div>';
@@ -1218,8 +1218,8 @@ function endSkirmish(){
       if(done&&done.sk===B.sk){Object.assign(r.brk,{n:done.n,target:done.target,dice:done.dice,lost:done.lost});if((a.count||0)===0)r.wiped=true;}
       else if(B.dice)rollBreak(X,r,a);
       else{r.brk.pending=true;blog(X+" Fatigued — Break check due: "+n+"d10 vs "+c.morale+"+");}
-      r.m0=effMorale(a);a.fatigue=(a.fatigue||0)+1;r.fat=a.fatigue;r.m1=effMorale(a);blog(X+" gains Fatigue token ("+a.fatigue+") → morale "+effMorale(a)+"+");}
-    if(tm&&tm.strain){a.strained=true;blog(X+" becomes Strained");}
+      r.m0=effMorale(a);whyAdd(a,"fatigue","Endurance 0 at the end of Skirmish "+B.sk+" against "+sideNm(X==="A"?"B":"A"));a.fatigue=(a.fatigue||0)+1;r.fat=a.fatigue;r.m1=effMorale(a);blog(X+" gains Fatigue token ("+a.fatigue+") → morale "+effMorale(a)+"+");}
+    if(tm&&tm.strain){const O=X==="A"?"B":"A";whyAdd(a,"strained",B.rev[X]+" against "+B.rev[O]+" in Skirmish "+B.sk+" of its Battle with "+sideNm(O));a.strained=true;blog(X+" becomes Strained");}
     r.tac=B.rev&&B.rev.sk===B.sk?B.rev[X]:null;if(tm&&tm.end){r.fb=true;blog(X+" tactic ends the Battle (Fall Back)");}
     if(effMorale(a)>=(BT.routThr||11)){r.rout=true;blog(X+" ROUTS (morale "+effMorale(a)+"+)");}
     if((a.count||0)===0){r.wiped=true;blog(X+" wiped out");}
@@ -1378,7 +1378,7 @@ function wireBattle(host){
     save();render();});
   host.querySelectorAll(".bdsadj").forEach(b=>b.onclick=()=>{BADJ[b.dataset.x]=!BADJ[b.dataset.x];render();});
   host.querySelectorAll(".bshd").forEach(cb=>cb.onchange=()=>{B.shDest=B.shDest||{};B.shDest[cb.dataset.x]=cb.checked;blog(cb.dataset.x+"'s shield "+(cb.checked?"destroyed":"restored")+" (manual)");save();render();});
-  host.querySelectorAll(".bstr").forEach(cb=>cb.onchange=()=>{const {a}=sideArmy(B[cb.dataset.x]);if(a){a.strained=cb.checked;save();render();}});
+  host.querySelectorAll(".bstr").forEach(cb=>cb.onchange=()=>{const {a}=sideArmy(B[cb.dataset.x]);if(a){if(cb.checked)whyAdd(a,"strained","set by hand");a.strained=cb.checked;save();render();}});
   host.querySelectorAll(".broll").forEach(b=>b.onclick=()=>{const X=b.dataset.x,k=b.dataset.k,inp=host.querySelector('.bn[data-x="'+X+'"]');
     roll(X,k,(k==="Parry"||k==="Save")&&inp?Math.max(0,+inp.value||0):null);endWhenDecided();});
   host.querySelectorAll(".bcasgo").forEach(b=>b.onclick=()=>{const inp=host.querySelector('.bcas[data-x="'+b.dataset.x+'"]');applyCas(b.dataset.x,Math.max(0,+inp.value||0));endWhenDecided();});

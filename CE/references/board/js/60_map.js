@@ -349,25 +349,24 @@ function armyGear(a){return [a.weapon,(a.ranged&&a.ranged!=="None")?a.ranged:nul
 function armyUFor(p){if(SG)sgSync(p);return withBoard(p.board,()=>{const {earned}=computeEarned(new Set(Object.keys(PC)));const u=armyUnlocks(earned);u.mods=u.mods.concat(facCombat(S));return u;});}
 // plate beside the sprite: name (if set), loadout icons, status icons — the stat line lives in the inspector (click the Army)
 const PLATE_K=1.5;   // army plate scale vs the hex
-const ST_K=2;        // status icon scale (plates and Settlement marks)
+const ST_K=1.45;     // status icon scale (plates and Settlement marks); was 2 (Dec 31 2026, designer: lean containers)
 // statuses → one icon per kind, its texts joined for the hover title
-function stDedup(L){const by={},out=[];L.forEach(o=>{if(!SPR.S["st:"+o.st])return;if(!by[o.st]){by[o.st]={st:o.st,txt:[]};out.push(by[o.st]);}by[o.st].txt.push(o.txt);});
-  return out.map(o=>({st:o.st,txt:o.txt.filter(Boolean).join("\n")}));}
+function stDedup(L){const by={},out=[];L.forEach(o=>{if(!SPR.S["st:"+o.st])return;if(!by[o.st]){by[o.st]={st:o.st,txt:[],n:o.n};out.push(by[o.st]);}else delete by[o.st].n;by[o.st].txt.push([o.txt].concat(o.fx||[],stFrom(o)).filter(Boolean).join("\n"));});
+  return out.map(o=>({st:o.st,n:o.n,txt:o.txt.filter(Boolean).join("\n")}));}   // n: its number (turns left, tokens), when the icon stands for one status only
 // Dec 14 2026 (designer): plate and map icons say what they mean on hover (the board's tooltip, not a slow <title>):
 // a status: its own text, then the glossary meaning; a piece of equipment: tier and kind, its stats, each keyword's meaning
 const ST_GL={strained:["Strained"],fatigue:["Fatigue"],blocked:["Blocked"],muster:["Muster"],pillage:["Pillage"],damaged:["Damaged"],routed:["Routed","Rout"],
-  besieged:["Besieged","Siege"],sieging:["Lay Siege","Siege"],intercept:["Intercept Caravan"],destabilize:["Destabilize"],endurance:["Endurance"],battle:["Battle"]};
+  besieged:["Besieged","Siege"],sieging:["Lay Siege","Siege"],intercept:["Intercept Caravan"],destabilize:["Destabilize"],endurance:["Endurance"],battle:["Battle"],weary:["War Weariness"],triumph:["Triumph"]};
 function stTip(o){const t=String(o.txt||o.st);let terms=ST_GL[o.st]||[];if(o.st==="muster"&&/Build Timer/.test(t)&&!/Muster/.test(t))terms=["Build Timer"];
-  const g=terms.map(x=>glossLookup(x)).find(x=>x&&x.def);return t+(g?"\n"+g.def:"");}
+  const g=terms.map(x=>glossLookup(x)).find(x=>x&&x.def);return [t].concat(o.fx||[],stFrom(o),g?[g.def]:[]).join("\n");}
 function eqTip(n){const E=EQ,o=E.weapons[n]||E.ranged[n]||E.shields[n]||E.armors[n]||{},
     kind=E.weapons[n]?"weapon":E.ranged[n]?"ranged weapon":E.shields[n]?"shield":E.armors[n]?"armour":"",sg=v=>(v>0?"+":"\u2212")+Math.abs(v);
   const st=[o.save!=null?"Save "+o.save+"+":"",o.save_bonus?"Save "+sg(o.save_bonus):"",o.ap?"AP "+sg(o.ap):"",o.init?"Initiative "+sg(o.init):""].filter(Boolean).join(" · ");
   const L=[n+(o.tier||kind?" · "+[o.tier,kind].filter(Boolean).join(" "):""),st,o.note||""];
   (o.tags||[]).forEach(x=>{const g=glossLookup(String(x));L.push(" "+x+(g&&g.def?": "+g.def:""));});
   return L.filter(Boolean).join("\n");}
-function stIconSVG(o,x,y,w){return '<g pointer-events="all" style="cursor:help" data-tipl="'+esc(stTip(o))+'"><rect x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" width="'+(w*.92).toFixed(2)+'" height="'+(w*.92).toFixed(2)+'" fill="'+(atlasOn()?"none":(SPR.eqTile||"#3a404c"))+'"/>'+
-  '<use href="#'+mapSprId("st:"+o.st)+'" x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" width="'+(w*.92).toFixed(2)+'" height="'+(w*.92).toFixed(2)+'"/></g>';}
-function plateStatus(sts,x0,sy,pad,si){return sts.map((o,i)=>stIconSVG(o,x0+pad+i*si,sy,si)).join("");}
+function stIconSVG(o,x,y,w){return '<g pointer-events="all" style="cursor:help" data-tipl="'+esc(stTip(o))+'">'+stBox(o,x,y,w*.95)+'</g>';}
+function plateStatus(sts,x0,sy,pad,si){return stSort(sts).map((o,i)=>stIconSVG(o,x0+pad+i*si,sy,si)).join("");}
 // Atlas (Dec 15 2026, second pass): plates are parchment cards with an owner-colour bar and serif type, as the map's own labels
 function plateFont(){return atlasOn()?'font-family="EB Garamond,Georgia,serif"':'font-family="ui-monospace,Consolas,\'DejaVu Sans Mono\',monospace"';}
 function plateInk(k){return atlasOn()?(k==="t"?"#2b2118":"#5a4630"):(k==="t"?"#f3d38a":"#d9dee6");}
@@ -377,17 +376,7 @@ function plateBox(cx,cy,R,x0,y0,w,h,lead,col,op){if(atlasOn())return (lead?'<lin
     '<rect x="'+(x0+R*.025).toFixed(1)+'" y="'+(y0+R*.06).toFixed(1)+'" width="'+(R*.05).toFixed(1)+'" height="'+Math.max(0,h-R*.12).toFixed(1)+'" rx="'+(R*.02).toFixed(1)+'" fill="'+col+'"/>';
   return (lead?'<line x1="'+cx.toFixed(1)+'" y1="'+cy.toFixed(1)+'" x2="'+Math.max(x0,Math.min(x0+w,cx)).toFixed(1)+'" y2="'+Math.max(y0,Math.min(y0+h,cy)).toFixed(1)+'" stroke="'+col+'" stroke-opacity=".7" stroke-width=".7"/>':'')+
     '<rect x="'+x0.toFixed(1)+'" y="'+y0.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="'+(R*.12).toFixed(1)+'" fill="#111" fill-opacity=".85" stroke="'+col+'" stroke-opacity="'+op+'" stroke-width=".7"/>';}
-// an Army's plate (label, gear, statuses) shows only while it is clicked (inspected) (designer, Dec 15 2026: no floaters)
-function mapPlate(k,cx,cy,R){const {p,a}=cellArmy(k);if(!p||!a||INSP!==k)return "";R=R*PLATE_K;const g=armyGear(a),ic=R*.56,pad=R*.1,f0=R*.24,si=R*.34*ST_K,
-    title=a.label||"",sts=stDedup(armyStatus(p,a,k));
-  if(!title&&!g.length&&!sts.length)return "";
-  const th=title?f0+R*.06:0,gh=g.length?ic:0,w=Math.max(title.length*f0*.62,g.length*ic,sts.length*si)+pad*2,h=pad*2+th+gh+(sts.length?(gh?pad*.6:0)+si:0),
-    pos=PLATE_AT?PLATE_AT(cx,cy,w,h):{x:cx+R*.72,y:cy-R*1.1,lead:false},x0=pos.x,y0=pos.y,gy=y0+pad+th,sy=gy+gh+(gh?pad*.6:0);
-  return '<g pointer-events="none" '+plateFont()+'>'+plateBox(cx,cy,R,x0,y0,w,h,pos.lead,p.color,".8")+
-    (title?'<text x="'+(x0+pad).toFixed(1)+'" y="'+(y0+pad+f0*.85).toFixed(1)+'" font-size="'+f0.toFixed(2)+'" font-weight="700" fill="'+plateInk("t")+'">'+esc(title)+'</text>':'')+
-    g.map((n,i)=>'<g pointer-events="all" style="cursor:help" data-tipl="'+esc(eqTip(n))+'"><rect x="'+(x0+pad+i*ic+ic*.03).toFixed(2)+'" y="'+gy.toFixed(2)+'" width="'+(ic*.94).toFixed(2)+'" height="'+(ic*.94).toFixed(2)+'" rx="'+(ic*.07).toFixed(2)+'" fill="'+(atlasOn()?"none":(SPR.eqTile||"#3a404c"))+'"/>'+
-      '<use href="#'+mapSprId("eq:"+n)+'" x="'+(x0+pad+i*ic).toFixed(1)+'" y="'+gy.toFixed(1)+'" width="'+ic.toFixed(1)+'" height="'+ic.toFixed(1)+'"/></g>').join("")+
-    plateStatus(sts,x0,sy,pad,si)+'</g>';}
+// a clicked Army has no plate of its own on the map (Dec 31 2026, designer): its card shows the equipment, and its statuses stand under its counter
 // the badge line in words: Holdings, Monuments (★ built / ☆ building), gold (as on the Settlement card)
 function settBadgeTip(p,s){const H=settHoldings(p,s),mon=H.filter(q=>(R[q.name]||{}).monument),e=settEconC(p,s);
   return ["Hld = Holdings: "+H.length,mon.length?"Monuments: "+mon.map(q=>q.name+(q.bt>0?" ☆ building":" ★")).join(", "):"",e?"Gold: "+g$(e.gold):""].filter(Boolean).join("\n");}
@@ -396,7 +385,7 @@ function plateTitleW(t,f){let w=0;for(const c of t)w+=/[mwMW★]/.test(c)?.95:/[
 // Settlement plate: name (if set), then status icons — Tax / Reach / Wards / Garrison live in the inspector (click the Settlement)
 function settPlate(k,cx,cy,R){const {p,s}=cellSett(k);if(!p||!s)return "";R=R*PLATE_K;const pad=R*.1,f0=R*.24,si=R*.34*ST_K;
   const title=s.name?(s.capital?"★ ":"")+s.name:"",
-    sts=stDedup(settStatus(p,s)),bd=typeof settBadge==="function"&&!settUnbuilt(s)?settBadge(p,s):"",fb=f0*.78,bh=bd?fb+R*.06:0;   // badge: Holdings · Monument · net gold (15c_upgrades.js)
+    sts=stDedup(settStatus(p,s).filter(o=>!o.wd)),bd=typeof settBadge==="function"&&!settUnbuilt(s)?settBadge(p,s):"",fb=f0*.78,bh=bd?fb+R*.06:0;   // badge: Holdings · Monument · net gold (15c_upgrades.js)
   const rel=relTags(mySeat(),p),rf=f0*.8,rx=title?plateTitleW(title,f0)+f0*.5:0,rw=rel.length?rx+relTagW(rel,rf):0;   // where you stand with its owner
   if(!title&&!sts.length&&!rel.length)return "";
   const th=(title||rel.length?f0+R*.06:0)+bh,w=Math.max(title.length*f0*.62,rw,bd.length*fb*.6,sts.length*si)+pad*2,h=pad*2+th+(sts.length?si:0),
@@ -448,8 +437,8 @@ function terrOwners(){const M=mapState(),g=M.grid;return g?reachOwners(M,g.width
 // how player p relates to the Territory owners of hex k: Border Tension (not Alliance / household), Invasion (at War)
 function terrFlags(p,k,own){own=own||terrOwners();const pid=String(p.id),out=[];
   (own[k]&&own[k].size===1?[...own[k]]:[]).forEach(o=>{if(o===pid)return;const x=effPair(pid,o);if(x.household)return;const q=pById(o);
-    if(!sameAlliance(pid,o))out.push({st:"tension",txt:"Border Tension → "+(q?q.name:"?")+" (Doubt +1)",to:o});
-    if(x.war)out.push({st:"invasion",txt:"Invasion → "+(q?q.name:"?")+" (Doubt +1)",to:o});});return out;}
+    if(!sameAlliance(pid,o))out.push({st:"tension",txt:"Border Tension → "+(q?q.name:"?")+" (Doubt +1)",why:"it stands in "+(q?q.name:"?")+"'s Uncontested Territory",to:o});
+    if(x.war)out.push({st:"invasion",txt:"Invasion → "+(q?q.name:"?")+" (Doubt +1)",why:"it stands in "+(q?q.name:"?")+"'s Uncontested Territory while At War",to:o});});return out;}
 // Territory terms (GLOSSARY, Dec 23 2026): in your Reach = within Range (its Reach) of any of your Settlements; Contested = in 2+ players' Reach; Uncontested = in one's
 // Bandit Camps (any size) on hexes p Controls (PO_MODIFIERS "Local Unrest": per active Bandit Camp in your Reach)
 function unrestCamps(p,own){if(!p)return [];own=own||terrOwners();const M=mapState(),pid=String(p.id);return Object.keys(M.camps).filter(k=>+M.camps[k].n>0&&own[k]&&own[k].has(pid));}
@@ -486,7 +475,7 @@ function pillageOpts(o,q,armies){if(!o||!q||!pillageOK(o,q))return [];const out=
     const here=new Set(pillageTargets(o,a).filter(t=>sameP(t.q,q)).map(t=>String(t.s.id)));let R=null;
     (q.board.settlements||[]).forEach(s=>{const sk=settHex(q,s);if(!sk||siegeOn(q.id,s.id))return;const amt=Math.max(0,Math.floor(settEcon(q,s).pillageBase||0)),nm=s.name||s.tier;
       if(here.has(String(s.id))){if(armySieging(o,a))return;/* laying Siege: a Pillage from where it stands ends at once */out.push({v:a.id+"|"+s.id,label:(a.label||("Army "+a.id))+" → "+nm,amt,cost:0});return;}
-      if(!R){try{R=armyBlocked(o,a)?{dest:{}}:moveRange(o,a,k);}catch(e){R={dest:{}};}}/* Blocked: its Move fails, so only from where it stands */const reach=settReach(q,s),c=hk(sk);let best=null;
+      if(!R){try{R=armyBlocked(o,a)?{dest:{}}:moveRange(o,a,k);}catch(e){R={dest:{}};}}/* Blocked: the Pillage fails, so no Move is offered */const reach=settReach(q,s),c=hk(sk);let best=null;
       Object.keys((R&&R.dest)||{}).forEach(h=>{const d=R.dest[h];if(d.engage||d.enter||hexDist(hk(h),c)>reach||!reachHeld(q,h))return;if(!best||d.cost<best.cost)best={h,cost:d.cost};});
       if(best)out.push({v:a.id+"|"+s.id+"|"+best.h,label:(a.label||("Army "+a.id))+" → "+nm+" (move to "+best.h+")",amt,cost:best.cost+1});});});
   return out.sort((x,y)=>y.amt-x.amt||x.cost-y.cost);}
@@ -506,7 +495,7 @@ function runPillage(){const out=[],seen=new Set(),pmP=pillageMult(true),live=[];
   if(!pmP)return;const amt=Math.max(0,Math.floor(settEcon(q,s).pillageBase)),t=extortGold({b:q.board},{b:p.board},amt,"Pillage of "+nm);
   out.push(p.name+" pillages "+nm+" ("+q.name+"): extort "+t.toLocaleString()+(t<amt?" (of "+amt.toLocaleString()+")":""));
   // Dec 19 2026 (designer): "While it Pillages, the Army gains Strained" (Pillage action text)
-  if(!immuneStrainIn(p,a)){a.strained=true;}});
+  if(!immuneStrainIn(p,a)){whyAdd(a,"strained","Pillaging "+nm+" ("+q.name+")");a.strained=true;}});
   // Bandit Armies Pillaging (BANDIT_BEHAVIOR): the same Holding Income of the Settlement, into the camp's Treasury
   const M=mapState(),pm=pillageMult(false);Object.keys(M.camps).forEach(k=>{const cp=M.camps[k];if(!cp.pillage)return;const q=pById(cp.pillage.tp),s=q&&settById(q,cp.pillage.sid),sk=s&&settHex(q,s);
     if(!sk||hexDist(hk(k),hk(sk))>1){delete cp.pillage;return;}const key=q.id+":"+s.id;if(seen.has(key))return;seen.add(key);
@@ -515,17 +504,17 @@ function runPillage(){const out=[],seen=new Set(),pmP=pillageMult(true),live=[];
   return out;}
 // ---- Army states (Inspect rows + plate icons) ----
 function armyStatus(p,a,k){const L=[];if(!p||!a)return L;const cell=k?mapState().cells[k]:null,B=battle();
-  {const im=immuneStrainIn(p,a);if(effStrained(p,a))L.push({st:"strained",txt:"Strained"+(!a.strained&&siegeStrains(p,a)?" (Besieged)":"")});else if(im)L.push({st:"endurance",txt:"Immune Strained ("+im+")"});}
-  if(armyHeld(p,a))L.push({st:"blocked",txt:"Can't Move (Besieged)"});
-  if(armyBlocked(p,a))L.push({st:"blocked",txt:"Blocked: next Move fails"+(cellBlocked(p,cell)?" (Sabotage)":"")});
+  {const im=immuneStrainIn(p,a);if(effStrained(p,a)){const sg=siegeStrains(p,a)?besiegedWhy(p,a):"";L.push({st:"strained",txt:"Strained"+(!a.strained&&siegeStrains(p,a)?" (Besieged)":""),why:[a.strained&&!(a.sgStr&&sg)?whyOf(a,"strained"):"",sg].filter(Boolean).join("\n")||WHY_NONE});}else if(im)L.push({st:"endurance",txt:"Immune Strained ("+im+")"});}
+  if(armyHeld(p,a))L.push({st:"blocked",txt:"Can't Move (Besieged)",why:besiegedWhy(p,a)});
+  if(armyBlocked(p,a))L.push({st:"blocked",txt:blockTxt(a),why:[a.blocked?whyOf(a,"blocked"):"",cellBlocked(p,cell)?whyOf(cell,"blocked")||"Sabotage":""].filter(Boolean).join("\n")||WHY_NONE});
   else if(immuneBlocked(p)&&(a.blocked||(cell&&cell.blocked)))L.push({st:"endurance",txt:"Immune Blocked"});
-  if(+a.fatigue>0)L.push({st:"fatigue",txt:"Fatigue ×"+a.fatigue+" (Morale +"+((BT.fatigueMorale??2)*a.fatigue)+")"});
-  if(isRouted(a))L.push({st:"routed",txt:"Routed"});
-  if(a.muster&&a.muster.n>0)L.push({st:"muster",txt:"Mustering · Muster Timer "+(a.muster.t||0)+" · "+a.muster.n+" to go"});
-  const sg=armySieging(p,a);if(sg)L.push({st:"sieging",txt:(sg.kind==="capture"?"Capturing":siegeLeads(sg,{pid:p.id,aid:a.id})?"Laying Siege":"Joined the Siege")+" · "+(sg.label||"")+" · "+(sg.n??"?")+" left"});
-  if(armyBesieged(p,a))L.push({st:"besieged",txt:"Besieged"+(armyBesiegeExempt(p,a)?"":" · Blocked except Sally Forth")});
-  if(B.id&&["A","B"].some(X=>B[X].kind!=="bandit"&&String(B[X].pid)===String(p.id)&&String(B[X].aid)===String(a.id)))L.push({st:"battle",txt:"In Battle"});
-  if(a.pillage){const q=pById(a.pillage.tp),s2=q&&settById(q,a.pillage.sid);L.push({st:"pillage",txt:"Pillaging "+(s2?(s2.name||s2.tier):"?")+(q?" ("+q.name+")":"")});}
+  if(+a.fatigue>0)L.push({st:"fatigue",txt:"Fatigue ×"+a.fatigue+" (Morale +"+((BT.fatigueMorale??2)*a.fatigue)+")",why:whyOf(a,"fatigue")||WHY_NONE,n:+a.fatigue});
+  if(isRouted(a))L.push({st:"routed",txt:"Routed",why:"Morale "+effMorale(a)+"+ (Routs at "+(BT.routThr||11)+"+)"});
+  if(a.muster&&a.muster.n>0)L.push({st:"muster",txt:"Mustering · Muster Timer "+(a.muster.t||0)+" · "+a.muster.n+" to go",why:[whyOf(a,"muster"),musterFrom(p,a)].filter(Boolean).join("\n"),n:+a.muster.t||null});
+  const sg=armySieging(p,a);if(sg)L.push({st:"sieging",txt:(sg.kind==="capture"?"Capturing":siegeLeads(sg,{pid:p.id,aid:a.id})?"Laying Siege":"Joined the Siege")+" · "+(sg.label||"")+" · "+(sg.n??"?")+" left",why:[whyOf(sg,"j"+p.id+"|"+a.id),timerWhy(sg)].filter(Boolean).join("\n"),n:sg.n});
+  if(armyBesieged(p,a))L.push({st:"besieged",txt:"Besieged"+(armyBesiegeExempt(p,a)?"":" · Blocked except Sally Forth"),why:besiegedWhy(p,a)});
+  if(B.id&&["A","B"].some(X=>B[X].kind!=="bandit"&&String(B[X].pid)===String(p.id)&&String(B[X].aid)===String(a.id)))L.push({st:"battle",txt:"In Battle",why:((B.qid&&bq().find(x=>x.id===B.qid))||{}).src||""});
+  if(a.pillage){const q=pById(a.pillage.tp),s2=q&&settById(q,a.pillage.sid);L.push({st:"pillage",txt:"Pillaging "+(s2?(s2.name||s2.tier):"?")+(q?" ("+q.name+")":""),why:a.pillage.t?"Pillage action · T"+a.pillage.t:""});}
   if(k)terrFlags(p,k).forEach(f=>L.push(f));
   return L;}
 // ---- map markers: crossed swords on the Battle, a trebuchet + timer on each besieged / captured Settlement ----
@@ -590,7 +579,7 @@ function inspArmy(k){const {p,a}=cellArmy(k),cell=mapState().cells[k];if(!p)retu
   h+='<div class="ig">'+inspStat("STRIKE",v.toStrike+"+")+inspStat("INIT",(v.init>=0?"+":"")+v.init)+inspStat("SAVE",v.save+"+")+inspStat("MORALE",v.morale+"+",v.routed?"neg":"")+
     inspStat("AP",v.ap)+inspStat("SPEED",sp.speed+(spN!==sp.speed?'<span class="sea-spd '+(spN<sp.speed?'neg':'pos')+'" title="Speed next turn ('+esc(nxs)+')">→'+spN+'</span>':''))+inspStat("END",(a.endurance??0)+"/"+(rt.endurance??"—"))+inspStat("SIZE",a.count||0)+'</div>';
   const en=Math.max(0,a.endurance||0);h+='<div class="ir"><span class="k">Endurance</span>'+(en?(en<=8?stIcon("endurance",13).repeat(en):stIcon("endurance",13)+" ×"+en):'<span class="neg">0</span>')+'</div>';
-  const S_=armyStatus(p,a,k);h+='<div class="sec">Status</div>'+(S_.length?S_.map(o=>'<div class="ist">'+stIcon(o.st,16)+'<span>'+esc(o.txt)+'</span></div>').join(""):'<div class="note">—</div>');
+  const S_=armyStatus(p,a,k);h+='<div class="sec">Status</div>'+stRowsHTML(S_);
   const mods=u.mods||[];h+='<div class="sec">Effects</div>'+(mods.length?'<div class="ir">'+mods.map(md=>'<span class="kw mod" data-tok="'+esc(md.tok)+'" title="'+esc(gloss(md.tok)+" — "+(md.node||""))+'">'+esc(tokText(md.tok))+'</span>').join("")+'</div>':'<div class="note">—</div>');
   h+='<div class="sec">Gold</div><div class="ir"><span class="k">'+SUPPLY()+'</span><b class="neg">'+g$(-armyUpkeep(a))+'</b><span class="k">· all Armies net</span><b class="neg">'+g$(-m.netArmy)+'</b></div>'+
     '<div class="ir"><span class="k">Spoils of War (if defeated)</span><b>'+spoilsVs(true,rt,p.board,a).toLocaleString()+'</b></div>';
@@ -604,15 +593,22 @@ function inspArmy(k){const {p,a}=cellArmy(k),cell=mapState().cells[k];if(!p)retu
   else if(inspCan(p.id))h+='<div class="ir"><button data-insp-unpil="'+p.id+':'+a.id+'" data-nav="1">cancel Pillage</button></div>';
   h+=onceRulesHTML(p,["army"],"Army permissions");   // standing "may" rows about Armies (70_rules.js onceWhere)
   return h;}
+// each of these Holdings has its own mark on its Ward (wardPiece): the Settlement's plate doesn't repeat it
+function wardShows(p,s,L){if(!wardMap())return false;const W=Object.values(mapState().wards||{}).filter(w=>String(w.player)===String(p.id)&&String(w.sid)===String(s.id)).map(w=>String(w.root)),F=wardFill(p,s).filter(f=>W.includes(f.root));return L.every(q=>F.some(f=>f.chain.some(x=>x.id===q.id)));}
 function settStatus(p,s){const st=[],B=D.bandit||{};
-  if(s.bt>0)st.push({st:"muster",txt:s.up?"Upgrading → "+s.up.to+" · Build Timer "+s.bt:"Building · Build Timer "+s.bt});
-  realmTimers().filter(t=>String(t.tp)===String(p.id)&&String(t.sid)===String(s.id)).forEach(t=>st.push({st:t.kind==="siege"||t.kind==="capture"?"besieged":"blocked",txt:(t.type||t.kind)+" · "+(t.label||"")+" · "+(t.n??"?")+" left"}));
-  const d=(B.dest||{})[p.id+":"+s.id];if(d)st.push({st:"destabilize",txt:"Destabilize: next Winter this Settlement's tax goes to "+(d.by!=null?pname(d.by):"Bandit Camp @ "+d.camp)});
-  if(s.capital&&(B.ic||{})[p.id]){const ic=B.ic[p.id];const who=ic.by!=null?pname(ic.by):"Bandit Camp @ "+ic.camp;st.push({st:"intercept",txt:"Intercept Caravan: "+tradeWhen(p.name)+" their Trade Income goes to "+who+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT?" (none: Extort "+DATA.rulesConst.INTERCEPT_EXTORT_PER_CRAFT+" × Craft)":"")+((seasonEcon()?curSeason()===seasonEcon().trade_season:sameP(hostP(),p))?" (this turn)":"")});}
-  D.players.forEach(q=>(q.board.armies||[]).forEach(a=>{if(a.pillage&&String(a.pillage.tp)===String(p.id)&&String(a.pillage.sid)===String(s.id))st.push({st:"pillage",txt:"Pillaged by "+q.name+" ("+(a.label||"Army "+a.id)+")"});}));
-  const dm=(p.board.placed||[]).filter(q=>String(q.sid)===String(s.id)&&q.dmg>0);if(dm.length)st.push({st:"damaged",txt:"Damaged: "+dm.map(q=>q.name+" ("+q.dmg+(q.dmgBy?" · "+dmgSrc(q.dmgBy):"")+")").join(", ")});
-  if(s.capital){const idm=Object.keys(p.board.idmg||{}).filter(n=>p.board.idmg[n]>0);if(idm.length)st.push({st:"damaged",txt:"Damaged Infrastructure: "+idm.map(n=>n+(dmgSrcOf(p.board,n)?" ("+dmgSrcOf(p.board,n)+")":"")).join(", ")});}
-  if(occupyTaxOnly(p.board)&&!settInside(p.board,s))st.push({st:"blocked",txt:"No Army inside — no tax, Holdings unusable ("+p.board.faction+")"});
+  if(s.bt>0)st.push({st:"muster",txt:s.up?"Upgrading → "+s.up.to+" · Build Timer "+s.bt:"Building · Build Timer "+s.bt,why:whyOf(s,"bt"),n:+s.bt});
+  realmTimers().filter(t=>String(t.tp)===String(p.id)&&String(t.sid)===String(s.id)).forEach(t=>st.push({st:t.kind==="siege"||t.kind==="capture"?"besieged":"blocked",txt:(t.type||t.kind)+" · "+(t.label||"")+" · "+(t.n??"?")+" left",why:[whyOf(t,"on")].concat(t.kind==="siege"&&(t.join||[]).length?["also in the Siege: "+t.join.map(bqSideName).join(", ")]:[]).filter(Boolean).join("\n")}));
+  const d=(B.dest||{})[p.id+":"+s.id];if(d){const w=destPick(d)||d,n=destClaims(d);st.push({st:"destabilize",txt:"Destabilize: next Winter this Settlement's tax goes to "+(w.by!=null?pname(w.by):"Bandit Camp @ "+w.camp),why:(n.length?n:[d]).map(c=>whyOf(c,"on")||"Destabilize by "+destWho(c)).join("\n")});}
+  if(s.capital&&(B.ic||{})[p.id]){const ic=B.ic[p.id];const who=ic.by!=null?pname(ic.by):"Bandit Camp @ "+ic.camp;st.push({st:"intercept",txt:"Intercept Caravan: "+tradeWhen(p.name)+" their Trade Income goes to "+who+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT?" (none: Extort "+DATA.rulesConst.INTERCEPT_EXTORT_PER_CRAFT+" × Craft)":"")+((seasonEcon()?curSeason()===seasonEcon().trade_season:sameP(hostP(),p))?" (this turn)":""),why:whyOf(ic,"on")||"Intercept Caravan by "+destWho(ic)});}
+  D.players.forEach(q=>(q.board.armies||[]).forEach(a=>{if(a.pillage&&String(a.pillage.tp)===String(p.id)&&String(a.pillage.sid)===String(s.id))st.push({st:"pillage",txt:"Pillaged by "+q.name+" ("+(a.label||"Army "+a.id)+")",why:a.pillage.t?"Pillage action · T"+a.pillage.t:""});}));
+  Object.values(mapState().camps||{}).forEach(c=>{if(c.pillage&&String(c.pillage.tp)===String(p.id)&&String(c.pillage.sid)===String(s.id))st.push({st:"pillage",txt:"Pillaged by Bandits",why:whyOf(c,"pillage")});});
+  const dm=(p.board.placed||[]).filter(q=>String(q.sid)===String(s.id)&&q.dmg>0);if(dm.length)st.push({st:"damaged",wd:wardShows(p,s,dm),txt:"Damaged: "+dm.map(q=>q.name+" ("+q.dmg+")").join(", "),why:dm.map(q=>q.name+": "+(dmgSrc(q.dmgBy)||WHY_NONE)).join("\n")});
+  if(s.capital){const idm=Object.keys(p.board.idmg||{}).filter(n=>p.board.idmg[n]>0);if(idm.length)st.push({st:"damaged",txt:"Damaged Infrastructure: "+idm.join(", "),why:idm.map(n=>n+": "+(dmgSrcOf(p.board,n)||WHY_NONE)).join("\n")});}
+  if(occupyTaxOnly(p.board)&&!settInside(p.board,s))st.push({st:"blocked",txt:"No Army inside — no tax, Holdings unusable ("+p.board.faction+")",why:p.board.faction+"'s own rule"});
+  {const g=garrisonOf(p,s.id);if(g&&g.count>0&&effStrained(p,g))st.push({st:"strained",txt:"Garrison: Strained (Besieged)",why:timerWhy(siegeOf(p.id,s.id))});}
+  if(s.capital)playerStatus(p).forEach(o=>st.push(o));   // War Weariness, Triumph, low Public Order (66_status.js)
+  // the Force inside has no piece of its own on the map: its statuses show with the Settlement's (not the Siege they share)
+  armiesInside(p,s).forEach(x=>armyStatus(x.p,x.a,null).forEach(o=>{if(["endurance","battle","besieged"].includes(o.st)||/\(Besieged\)/.test(o.txt))return;st.push(Object.assign({},o,{txt:(x.a.label||"Army "+x.a.id)+": "+o.txt}));}));
   return st;}
 function settStatusMarks(pl,k,cx,cy,R){const cs=cellSett(k).s;if(!pl||!cs)return "";
   const L=stDedup(settStatus(pl,cs).filter(o=>o.st!=="besieged"));if(!L.length)return "";
@@ -639,7 +635,7 @@ function inspSett(k){const {p,s}=cellSett(k),cell=mapState().cells[k];if(!p)retu
   const tm=wt.src.filter(x=>x);h+='<div class="ir"><span class="k">Winter tax</span><b>'+e.tax.toLocaleString()+'</b>'+(tm.length?'<span class="note">'+esc(tm.join(" · "))+'</span>':'')+'</div>';
   if(e.mons.length)h+='<div class="sec">Monuments</div>'+e.mons.map(o=>{const sk=(SPR.key||{})[o.name];return '<div class="ist">'+(sk?sprSVG(sk,22,false):"")+'<span'+(o.on?'':' class="note"')+'>'+esc(o.name)+(o.on?'':' (inactive)')+'</span></div>';}).join("");
   const st=settStatus(p,s);
-  h+='<div class="sec">Status</div>'+(st.length?st.map(o=>'<div class="ist">'+stIcon(o.st,16)+'<span>'+esc(o.txt)+'</span></div>').join(""):'<div class="note">—</div>');
+  h+='<div class="sec">Status</div>'+stRowsHTML(st);
   h+='<div class="sec">Garrison</div><div class="ir">'+(g?'<b>'+g.count+' / '+g.size+'</b><span class="note">'+esc([g.retinue,g.weapon,g.ranged,g.armor,g.shield].filter(x=>x&&x!=="None"&&x!=="null").join(", "))+'</span>':'<b>0</b>')+'</div>';
   realmTimers().filter(t=>t.kind==="siege"&&String(t.tp)===String(p.id)&&String(t.sid)===String(s.id)&&t.by!=null&&t.aid!=null).forEach(t=>{const bp=pById(t.by);if(!bp)return;
     const def=armiesInside(p,s)[0],gs=garrisonOf(p,s.id),dSide=def?{pid:String(def.p.id),aid:String(def.a.id)}:gs?{pid:String(p.id),aid:"g:"+s.id}:null,att=siegeLead(t),sSide=t.beat?siegeDefender(p,s,t):dSide;
@@ -673,10 +669,7 @@ function inspCamp(k){const cp=mapState().camps[k],thr=BAN.armyThreshold||25,army
   h+='<div class="ig">'+inspCell("TREASURY",(cp.gold||0).toLocaleString())+inspCell("PROWESS","+"+cv)+inspCell("CUNNING",cv)+inspCell(esc(SCORE.toUpperCase()),inf+mod)+'</div>';
   h+='<div class="ir"><span class="k">Cunning Standing</span><b>'+sb+'</b>'+(mod?'<span class="note">mod '+g$(mod)+'</span>':'')+'</div>';
   h+='<div class="ir"><span class="k">Armed ('+esc(currentEra())+')</span><span>'+esc((banEquip()[currentEra()])||"—")+'</span></div>';
-  const st=[];if(+cp.n>0)(own?[...own]:[]).forEach(o=>st.push({st:"unrest",txt:"Local Unrest → "+pname(o)+" (Doubt +1)"}));
-  const B=battle();if(B.id&&["A","B"].some(X=>B[X].kind==="bandit"&&B[X].camp===k))st.push({st:"battle",txt:"In Battle"});
-  if(cp.blocked)st.push({st:"blocked",txt:"Blocked: its next Move fails"});
-  h+='<div class="sec">Status</div>'+(st.length?st.map(o=>'<div class="ist">'+stIcon(o.st,16)+'<span>'+esc(o.txt)+'</span></div>').join(""):'<div class="note">—</div>');
+  h+='<div class="sec">Status</div>'+stRowsHTML(campStatus(k));
   if(cp.last)h+='<div class="note">last: '+esc(cp.last)+'</div>';
   h+='<div class="sec">Gold</div><div class="ir"><span class="k">Destroyed: Extort its Treasury</span><b>'+(cp.gold||0).toLocaleString()+'</b></div>';
   return h;}
@@ -696,6 +689,7 @@ function engageTargets(p,a){const k=armyHex(p,a);if(!k||armyHeld(p,a))return [];
 function wireInsp(host){const P=host.querySelector("#inspPanel");if(!P)return;
   P.querySelectorAll("[data-insp-eng]").forEach(b=>b.onclick=()=>{const [pid,aid,i]=b.dataset.inspEng.split(":"),p=pById(pid),a=p&&(p.board.armies||[]).find(x=>String(x.id)===aid);
     if(!a||!canMoveArmy(p))return;const t=engageTargets(p,a)[+i];if(!t)return;
+    if(armyBlocked(p,a)){blockedMoveFails(p,a,t.kind==="siege"?"Lay Siege":"Battle");save();render();return;}
     if(t.kind==="siege"){const q=pById(t.tp),n=laySiegeStart(p,a,q,q&&settById(q,t.sid));
       flash(siegeStartTxt(p,a,t.label,n));save();render();return;}
     bqStart({kind:"battle",A:{pid:String(p.id),aid:String(a.id)},B:t.B,seize:t.seize,src:t.src});});
@@ -710,10 +704,10 @@ function wireInsp(host){const P=host.querySelector("#inspPanel");if(!P)return;
   P.querySelectorAll("[data-insp-x]").forEach(b=>b.onclick=()=>{INSP=null;render();});
   P.querySelectorAll("[data-insp-board]").forEach(b=>b.onclick=()=>{D.active=+b.dataset.inspBoard;reindex();D.view="board";save();render();if(typeof renderList==="function")renderList();});
   P.querySelectorAll("[data-insp-dest]").forEach(sel=>sel.onchange=()=>{if(!sel.value)return;const [pid,sid]=sel.dataset.inspDest.split(":");if(!inspCan(sel.value)){flash("🔒 not your Destabilize");render();return;}
-    BST().dest[pid+":"+sid]={by:sel.value};save();render();});
+    BST().dest[pid+":"+sid]={by:sel.value};whyAdd(BST().dest[pid+":"+sid],"on","Destabilize by "+pname(sel.value));save();render();});
   P.querySelectorAll("[data-insp-undest]").forEach(b=>b.onclick=()=>{const key=b.dataset.inspUndest;delete BST().dest[key];save();render();});
   P.querySelectorAll("[data-insp-pil]").forEach(sel=>sel.onchange=()=>{if(!sel.value)return;const [pid,aid]=sel.dataset.inspPil.split(":"),[tp,sid]=sel.value.split(":"),q=pById(pid);
-    if(!inspCan(pid)){flash("🔒 not your Army");render();return;}const a=q&&(q.board.armies||[]).find(x=>String(x.id)===aid);if(a){a.pillage={tp,sid,t:tTurn()};save();render();}});
+    if(!inspCan(pid)){flash("🔒 not your Army");render();return;}const a=q&&(q.board.armies||[]).find(x=>String(x.id)===aid);if(a){if(armyBlocked(q,a))blockedMoveFails(q,a,"Pillage");else a.pillage={tp,sid,t:tTurn()};save();render();}});
   P.querySelectorAll("[data-insp-unpil]").forEach(b=>b.onclick=()=>{const [pid,aid]=b.dataset.inspUnpil.split(":"),q=pById(pid),a=q&&(q.board.armies||[]).find(x=>String(x.id)===aid);if(a){delete a.pillage;save();render();}});}
 // The map is two layers. Base: terrain, glyphs, coast and the shared <defs> — rebuilt only when the map itself (grid,
 // palette) changes. Overlay: Reach, Outlaw Country, resource badges, move range, pieces, markers, plates — every render.
@@ -798,27 +792,28 @@ function mapLayers(M){
     s+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+(R*.66).toFixed(1)+'" fill="none" stroke="#f3d38a" stroke-width="2.6" stroke-dasharray="5 3" pointer-events="none"><title>Starting Hill</title></circle>';}));
   if(g&&M.showStarts)(g.settlements||[]).forEach(reg=>reg.forEach(st=>{const cx=R+st[0]*dx,cy=dy/2+st[1]*dy+(st[0]%2?dy/2:0),w=R*.42;
     s+='<rect x="'+(cx-w).toFixed(1)+'" y="'+(cy-w).toFixed(1)+'" width="'+(w*2).toFixed(1)+'" height="'+(w*2).toFixed(1)+'" fill="none" stroke="#b3392f" stroke-width="1.6" stroke-dasharray="3 2" pointer-events="none"/>';}));
-  let hits='';
+  let hits='',stm='';   // stm: each Force's active statuses (66_status.js)
   Object.keys(M.cells).forEach(k=>{const cell=M.cells[k],[c,r]=k.split(",").map(Number),cx=R+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0);
     const pl=D.players.find(pp=>pp.id===cell.player),col=pl?pl.color:"#888";
     const unl=pl&&!(cell.type==="Army"?cellArmy(k).a:cellSett(k).s);
     const sk=cell.type==="Army"?"army:"+(((cellArmy(k).a||{}).retinue)||BANDIT_DEFAULT_RETINUE):"map:"+cell.type;
     const efx=cell.type!=="Army"&&pl&&!unl;
-    s+=(atl?atlasPiece(cell,k,cx,cy,R,pl,unl,efx):pix&&SPR.S[sk]?(efx?edictFxBehind(pl,cx,cy,R):'')+(cell.type!=="Army"&&SPR.hx?pixHexPiece(cell,k,cx,cy,R,pl,unl,col):settBehind(cell,k,cx,cy,R)+mapSpr(sk,cx,cy,R,col,unl,cell.type==="Army"?((cellArmy(k).a||{}).count||null):null))+(efx?edictFxFront(pl,cx,cy,R):'')+(cell.type!=="Army"&&pl?mapBanner(pl,cx,cy,R):'')+(cell.blocked?'<text x="'+(cx-R*.98).toFixed(1)+'" y="'+(cy-R*.5).toFixed(1)+'" font-size="9" font-weight="700" fill="#fff" stroke="#111" stroke-width=".4" pointer-events="none">⊘</text>':''):
+    s+=(atl?atlasPiece(cell,k,cx,cy,R,pl,unl,efx):pix&&SPR.S[sk]?(efx?edictFxBehind(pl,cx,cy,R):'')+(cell.type!=="Army"&&SPR.hx?pixHexPiece(cell,k,cx,cy,R,pl,unl,col):settBehind(cell,k,cx,cy,R)+mapSpr(sk,cx,cy,R,col,unl,cell.type==="Army"?((cellArmy(k).a||{}).count||null):null))+(efx?edictFxFront(pl,cx,cy,R):'')+(cell.type!=="Army"&&pl?mapBanner(pl,cx,cy,R):''):
        '<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+(R*.62).toFixed(1)+'" fill="'+col+'" stroke="'+(unl?'#b3392f':'#111')+'"'+(unl?' stroke-width="2" stroke-dasharray="3 2"':'')+' pointer-events="none"/>'+
        '<text x="'+cx.toFixed(1)+'" y="'+(cy+4).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" pointer-events="none">'+(letter[cell.type]||"?")+(cell.blocked?"⊘":"")+'</text>');
     if(pl&&!unl&&(cell.type==="Army"||M.showSPlates===false||!(pix||atl)))marks+=relMark(pl,cx,cy,R);
     marks+=(()=>{if(cell.type==="Army"||!pl)return "";const cs=cellSett(k).s;if(!cs)return "";const g=garrisonOf(pl,cs.id),ins=armiesInside(pl,cs);return (atl?atlasInsideMarks(cx,cy,R,g,ins,pl.color):settInsideMarks(cx,cy,R,pix,g,ins))+(pix&&SPR&&M.showSPlates===false?settStatusMarks(pl,k,cx,cy,R):"");})();
-    s+=(()=>{if(cell.type!=="Army")return "";const ca=cellArmy(k).a;return ca&&ca.muster&&ca.muster.n>0?'<text x="'+(cx+R*.55).toFixed(1)+'" y="'+(cy-R*.45).toFixed(1)+'" font-size="8" font-weight="700" fill="#f3d38a" stroke="#111" stroke-width=".4" pointer-events="none">M'+(ca.muster.t||0)+'</text>':"";})()+
+    s+=(()=>{if(cell.type!=="Army")return "";const ca=cellArmy(k).a;return ca&&ca.muster&&ca.muster.n>0&&!((pix||atl)&&pl)?'<text x="'+(cx+R*.55).toFixed(1)+'" y="'+(cy-R*.45).toFixed(1)+'" font-size="8" font-weight="700" fill="#f3d38a" stroke="#111" stroke-width=".4" pointer-events="none">M'+(ca.muster.t||0)+'</text>':"";})()+
        (()=>{if(cell.type!=="Army"||atl)return "";const ca=cellArmy(k).a;return ca&&+ca.count>0?'<text x="'+(cx+R*.8).toFixed(1)+'" y="'+(cy+R*.8).toFixed(1)+'" text-anchor="end" font-size="8" font-weight="700" fill="#fff" stroke="#111" stroke-width=".4" pointer-events="none">'+ca.count+'</text>':"";})();
     // the piece's hover title (the terrain polygon underneath only knows the terrain)
-    hits+='<polygon data-cell="'+k+'" points="'+pts(cx,cy)+'" fill="#000" fill-opacity="0" style="cursor:pointer"><title>'+k+' · '+esc(cellTitle(k))+(pl?relTags(mySeat(),pl).map(o=>' · '+esc(o.tip)).join(''):'')+(cell.blocked?' · Blocked: its next Prowess action fails':'')+'</title></polygon>';});
+    if(cell.type==="Army"&&pl&&!unl&&(pix||atl))stm+=stMark(armyStatus(pl,cellArmy(k).a,k),cx,cy,R);
+    hits+='<polygon data-cell="'+k+'" points="'+pts(cx,cy)+'" fill="#000" fill-opacity="0" style="cursor:pointer"><title>'+k+' · '+esc(cellTitle(k))+(pl?relTags(mySeat(),pl).map(o=>' · '+esc(o.tip)).join(''):'')+(cell.type==="Army"&&pl&&!unl?armyStatus(pl,cellArmy(k).a,k).filter(o=>o.why).map(o=>'\n'+esc(o.txt+" — "+o.why.split("\n").join("; "))).join(""):'')+'</title></polygon>';});
   if(rrClip)s+='<clipPath id="rrc">'+rrClip+'</clipPath><g clip-path="url(#rrc)" pointer-events="none"><use href="#rrL"/></g>';
   s+=marks+SETT_NAMES;   // above the outlines
   s+=WARD_NAMES;
   s+=mapMarkers(R,dx,dy,pix);
   if(mtool==="Select"&&INSP){const [c,r]=hk(INSP),cx=R+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0);s+='<polygon points="'+pts(cx,cy)+'" fill="none" stroke="#f3d38a" stroke-width="3" pointer-events="none"/>';}
-  let plates="";if((pix||atl)&&(M.showPlates!==false||M.showSPlates!==false)){
+  let plates="";if((pix||atl)&&M.showSPlates!==false){
     // every piece's sprite box is an obstacle; each plate takes the first spot around its Army that clears sprites and earlier plates
     const obs=[];
     Object.keys(M.cells).concat(Object.keys(M.camps)).forEach(k=>{const [x,y]=XY(k);obs.push([x-R*.82,y-R*.9,x+R*.82,y+R*.9]);});
@@ -831,13 +826,14 @@ function mapLayers(M){
       [1.9,2.9].forEach(m=>{[[ex,ey],[ex,-ey],[-ex,ey],[-ex,-ey],[0,ey],[0,-ey]].forEach(([sx,sy])=>C.push([cx+sx*R*m*.9-(sx<0?w:sx===0?w/2:0),cy+sy*R*m*.6-(sy<0?h:0)]));});
       let best=null;C.forEach(([x,y],i)=>{x=Math.max(1,Math.min(W-w-1,x));y=Math.max(1,Math.min(H-h-1,y));const b=[x-g,y-g,x+w+g,y+h+g],o=obs.reduce((t,q)=>t+ov(b,q),0);
         if(!best||o<best.o-1e-6)best={x,y,o,lead:i>=8};});obs.push([best.x,best.y,best.x+w,best.y+h]);return best;};
-    Object.keys(M.cells).sort().forEach(k=>{const isA=M.cells[k].type==="Army";if(isA?M.showPlates===false:M.showSPlates===false)return;const [x,y]=XY(k);plates+=isA?mapPlate(k,x,y,R):settPlate(k,x,y,R);});PLATE_AT=null;}
+    Object.keys(M.cells).sort().forEach(k=>{if(M.cells[k].type==="Army")return;const [x,y]=XY(k);plates+=settPlate(k,x,y,R);});PLATE_AT=null;}
   Object.keys(M.camps).forEach(k=>{const cp=M.camps[k],[c,r]=k.split(",").map(Number),cx=R+c*dx,cy=dy/2+r*dy+(c%2?dy/2:0),army=banArmyAt(cp.n);
     const ck=army?"map:bandit_army":campKey(cp);
     s+=atl?atlasCamp(cp,army,cx,cy,R):pix&&SPR.S[ck]?mapSpr(ck,cx,cy,R,null,false,army?cp.n:null)+'<text x="'+(cx+R*.8).toFixed(1)+'" y="'+(cy+R*.8).toFixed(1)+'" text-anchor="end" font-size="8" font-weight="700" fill="#f3d38a" stroke="#111" stroke-width=".4" pointer-events="none">'+cp.n+'</text>':
        '<rect x="'+(cx-R*.62).toFixed(1)+'" y="'+(cy-R*.5).toFixed(1)+'" width="'+(R*1.24).toFixed(1)+'" height="'+(R).toFixed(1)+'" fill="'+(army?"#5a0d0d":"#1b1b1b")+'" stroke="#e0b060" pointer-events="none"/>'+
        '<text x="'+cx.toFixed(1)+'" y="'+(cy+3.5).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#f3d38a" pointer-events="none">☠'+cp.n+'</text>';});
-  return {key,W,H,z,defs:MAP_BASE.defs,base:MAP_BASE.base,over:s+hits+plates+mlogMarks(XY,R)+pfMapLayer(XY,pts,R)+mvTopLayer(XY,pts,R,W)};
+  Object.keys(M.camps).forEach(k=>{if(pix||atl){const [x,y]=XY(k);stm+=stMark(campStatus(k).filter(o=>o.st!=="unrest"),x,y,R);}});
+  return {key,W,H,z,defs:MAP_BASE.defs,base:MAP_BASE.base,over:s+hits+stm+plates+mlogMarks(XY,R)+pfMapLayer(XY,pts,R)+mvTopLayer(XY,pts,R,W)};
 }
 // one player's Reach as closed rings of hex sides, clockwise on the screen. Corners are counted in half-widths (R/2) and half-heights (dy/2), so
 // they match exactly; a side is {a, b, k: hex and side, off: beyond it the map ends (no line there)}
@@ -1099,9 +1095,9 @@ function wardMarks(R,XY,pts){WARD_NAMES="";WARD_AT=[];if(!wardMap())return "";co
   Object.keys(W).forEach(k=>{const p=pById(W[k].player),st=p&&settById(p,W[k].sid),sk=st&&settHex(p,st);if(!sk)return;const [cx,cy]=XY(k);
     const ck=p.id+":"+st.id,F=FL[ck]=FL[ck]||wardFill(p,st),i=F.findIndex(f=>f.root===String(W[k].root));if(i<0)return;
     const wc=F[i].chain,sp=(SPR.key||{})[wc[0].name];WARD_AT.push([cx,cy]);
-    s+=(atlasOn()?atlasWard(wc[0].name,cx,cy,R,p.color):sp&&SPR.S[sp]?mapSpr(sp,cx,cy,R,p.color):'')+((WARD_NAMES+=wardName(wc[0].name,cx,cy,R)),'')+
+    s+=wardPiece(wc,atlasOn()?atlasWard(wc[0].name,cx,cy,R,p.color):sp&&SPR.S[sp]?mapSpr(sp,cx,cy,R,p.color):'',cx,cy,R)+((WARD_NAMES+=wardName(wc[0].name,cx,cy,R)),'')+
       '<polygon data-cell="'+k+'" points="'+pts(cx,cy)+'" fill="#000" fill-opacity="0" style="cursor:pointer"><title>'+k+' · '+esc(p.name+" · "+(st.name||st.tier)+" · Ward "+(i+1)+": "+
-        wc.slice().reverse().map(x=>x.name).join(" → "))+'</title></polygon>';});
+        wc.slice().reverse().map(x=>x.name+(x.bt>0?" (Build Timer "+x.bt+")":x.dmg>0?" (Damaged)":"")).join(" → "))+'</title></polygon>';});
   if(WARDPICK){const p=pById(WARDPICK.pid),st=p&&settById(p,WARDPICK.sid);if(st)wardCand(p,st).forEach(k=>{const [cx,cy]=XY(k);
     s+='<polygon points="'+pts(cx,cy)+'" fill="#f3d38a" fill-opacity=".25" stroke="#f3d38a" stroke-width="2" stroke-dasharray="4 3" pointer-events="none"/>';});}
   return s;}
@@ -1244,7 +1240,7 @@ function banditAct(k){const M=mapState(),cp=M.camps[k],B=BST(),F=BAN.faces||10,r
   if(act==="Raze")tgt=L.map(x=>Object.assign({k:x.k},cellSett(x.k))).find(t=>t.s&&razeHoldings(t.p).some(r=>r.k==="h"&&r.x.sid===t.s.id));
   else if(act==="Destabilize")tgt=L.map(x=>Object.assign({k:x.k},cellSett(x.k))).find(t=>t.s&&!B.dest[t.p.id+":"+t.s.id]);
   else if(act==="Intercept Caravan")tgt=L.map(x=>Object.assign({k:x.k},cellSett(x.k))).find(t=>t.p&&!B.ic[t.p.id]);
-  else if(act==="Sabotage"){const M_=mapState(),arm=Object.keys(M_.cells).filter(q=>M_.cells[q].type==="Army"&&cellPlayer(M_.cells[q])&&!M_.cells[q].blocked).map(q=>({k:q,cell:M_.cells[q]}));
+  else if(act==="Sabotage"){const M_=mapState(),arm=Object.keys(M_.cells).filter(q=>M_.cells[q].type==="Army"&&cellPlayer(M_.cells[q])&&!M_.cells[q].blocked&&!(cellArmy(q).a||{}).blocked).map(q=>({k:q,cell:M_.cells[q]}));
     const AL=byDist(k,arm,true).filter(x=>okT(x.k)),A=nook?AL[Math.floor(Math.random()*AL.length)]:AL[0];tgt=A?{k:A.k,p:cellPlayer(A.cell),s:null,army:true,a:cellArmy(A.k).a}:null;}   // closest Army in range
   else tgt=L.length?Object.assign({k:L[0].k},cellSett(L[0].k)):null;
   if(!tgt||!tgt.p){bLog("camp @ "+k+" rolls "+roll+" → "+act+": no valid target in range"+(campWild(k)?" (Wild)":""),k);return;}
@@ -1259,9 +1255,9 @@ function banditAct(k){const M=mapState(),cp=M.camps[k],B=BST(),F=BAN.faces||10,r
   {const dz=+RC.CUNNING_DOUBT||0;if(dz){const g=gainDoubt(tgt.p.board,dz,undefined,DT&&sameP(DT,tgt.p)?[{pid:String(DIR.id),kind:"holding"}]:undefined);fx=tgt.p.name+": Doubt +"+dz+(g<dz?" ("+(dz-g)+" reduced)":"")+" · ";}}   // a Cunning action's target gains Doubt
   if(act==="Raze"){const pool=razeHoldings(tgt.p).filter(r=>r.k==="h"&&r.x.sid===tgt.s.id).map(r=>r.x),q=pool[Math.floor(Math.random()*pool.length)],rt=((DATA.timers||{})["Repair Timer"]||{}).default||2;
     q.dmg=rt;delete q.rep;q.dmgBy=dmgMark({camp:k});fx+="Bandits raze "+tgt.p.name+"'s "+q.name+" (Damaged: inactive until Repaired)";}
-  else if(act==="Destabilize"){B.dest[tgt.p.id+":"+tgt.s.id]={camp:k};fx+="next Winter: "+(tgt.s.name||tgt.s.tier)+"'s tax → camp";}
-  else if(act==="Intercept Caravan"){B.ic[tgt.p.id]={camp:k};fx+=tradeWhen(tgt.p.name)+" Trade Income → camp";}
-  else if(act==="Sabotage"){mapState().cells[tgt.k].blocked=true;mapState().cells[tgt.k].blockedT=tTurn();fx+=tgt.p.name+"'s "+(tgt.a?(tgt.a.label||"Army "+tgt.a.id):"Army")+" @ "+tgt.k+" gains Blocked";}
+  else if(act==="Destabilize"){B.dest[tgt.p.id+":"+tgt.s.id]={camp:k};whyAdd(B.dest[tgt.p.id+":"+tgt.s.id],"on","Destabilize by the Bandit Camp @ "+k);fx+="next Winter: "+(tgt.s.name||tgt.s.tier)+"'s tax → camp";}
+  else if(act==="Intercept Caravan"){B.ic[tgt.p.id]={camp:k};whyAdd(B.ic[tgt.p.id],"on","Intercept Caravan by the Bandit Camp @ "+k);fx+=tradeWhen(tgt.p.name)+" Trade Income → camp";}
+  else if(act==="Sabotage"){whyAdd(mapState().cells[tgt.k],"blocked","Sabotage by the Bandit Camp @ "+k);mapState().cells[tgt.k].blocked=true;mapState().cells[tgt.k].blockedT=tTurn();fx+=tgt.p.name+"'s "+(tgt.a?(tgt.a.label||"Army "+tgt.a.id):"Army")+" @ "+tgt.k+" gains Blocked";}
   else if(act==="Foster Rebellion"){B.foster.push({pid:String(tgt.p.id)});fx+="next Bandit Mechanics: 10-Retinue camp in "+tgt.p.name+"'s Outlaw Country";}
   // Passed: Extort CUNNING_EXTORT, as a player's Cunning action does (Dec 5 2026, designer; was Endorsed only); Endorsed: the action's
   // Extort instead. Rogue Network: a Bandit Cunning action that Passes Extorts more too
@@ -1377,7 +1373,7 @@ function banditSiegeTimer(q,s){const keep=D.siege;D.siege={tp:q.id,sid:s.id,mode
 function banditArmyKeys(){const M=mapState(),thr=BAN.armyThreshold||25;return Object.keys(M.camps||{}).filter(k=>banArmyAt(M.camps[k].n));}
 function banditMoves(){const M=mapState();if(!M.grid)return;
   banditArmyKeys().forEach(k0=>{const cp=M.camps[k0];if(!cp)return;
-    if(cp.blocked){delete cp.blocked;delete cp.blockedT;bLog("Bandit Army @ "+k0+": its Move fails (Blocked) — Blocked removed",k0);return;}
+    if(cp.blocked){cp.blockOn=String(tTurn());delete cp.blockedT;bLog("Bandit Army @ "+k0+": its Move fails (Blocked)",k0);return;}
     if(cp.uid&&realmTimers().some(t=>t.kind==="siege"&&t.bandit===cp.uid)){bLog("Bandit Army @ "+k0+" holds its Siege",k0);return;}
     if(bq().some(o=>[o.A,o.B].some(sd=>sd&&sd.kind==="bandit"&&sd.camp===k0))){bLog("Bandit Army @ "+k0+" is in a queued Battle",k0);return;}
     const AU=banditAuraList(),sp=banditSpeed(cp),V=decodeGrid(M.grid),free=h=>!!V.hex[h]&&!M.cells[h]&&!M.camps[h]&&!M.wards[h];
@@ -1410,7 +1406,7 @@ function banditMoves(){const M=mapState();if(!M.grid)return;
         const o=off(h);if(!best||TO[h]<best.d||(TO[h]===best.d&&(o<best.o-1e-9||(Math.abs(o-best.o)<1e-9&&reach0[h]<best.c))))best={h,d:TO[h],o,c:reach0[h]};});
       if(!best){bLog("Bandit Army @ "+k0+": March toward "+nm+" @ "+tgt.k+" — Presence closes the direct route",k0);return;}
       moveBandit(k0,best.h);bLog("Bandit Army "+k0+" → "+best.h+": March toward "+nm+" @ "+tgt.k+(tgt.tie?" · tie broken at random":""),best.h);};
-    const doPillage=sg=>{moveBandit(k0,sg.end);const ac=M.camps[sg.end]||cp;ac.pillage={tp:String(sg.p.id),sid:sg.s.id};
+    const doPillage=sg=>{moveBandit(k0,sg.end);const ac=M.camps[sg.end]||cp;ac.pillage={tp:String(sg.p.id),sid:sg.s.id};whyEnd(ac,"pillage");whyAdd(ac,"pillage","a Bandit Army @ "+sg.end+" began to Pillage");
       bLog("Bandit Army "+(sg.end===k0?"@ "+k0:k0+" → "+sg.end)+": Pillages "+sg.p.name+"'s "+(sg.s.name||sg.s.tier)+(sg.tie?" · tie broken at random":""),sg.end);};
     const doBattle=sk=>{moveBandit(k0,sk.end);bqAdd({kind:"battle",A:{kind:"bandit",camp:sk.end},B:{pid:String(sk.p.id),aid:String(sk.a.id)},seize:"A",src:"Bandit Army"});
       bLog("Bandit Army "+(sk.end===k0?"@ "+k0:k0+" → "+sk.end)+": Battle vs "+sk.p.name+"'s "+(sk.a.label||("Army "+sk.a.id))+" (Battle queued)"+(sk.tie?" · tie broken at random":""),sk.end);};
@@ -1423,7 +1419,7 @@ function banditMoves(){const M=mapState();if(!M.grid)return;
       const ba=pick(inReach(armies));if(ba){doBattle(ba);return;}
       const sg=pick(inReach(settsAll));
       if(sg){moveBandit(k0,sg.end);const ac=M.camps[sg.end]||cp;ac.uid=ac.uid||("b"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36));const n=banditSiegeTimer(sg.p,sg.s);
-        realmTimers().push({type:"Siege Timer",kind:"siege",tp:sg.p.id,sid:sg.s.id,by:null,aid:null,bandit:ac.uid,label:"Bandits → "+sg.p.name+" · "+(sg.s.name||sg.s.tier),n});
+        realmTimers().push({type:"Siege Timer",kind:"siege",tp:sg.p.id,sid:sg.s.id,by:null,aid:null,bandit:ac.uid,label:"Bandits → "+sg.p.name+" · "+(sg.s.name||sg.s.tier),n,why:{on:"Lay Siege by a Bandit Army, Siege Timer "+n+" · "+whenTxt()}});
         bLog("Bandit Army "+(sg.end===k0?"@ "+k0:k0+" → "+sg.end)+": Lay Siege to "+sg.p.name+"'s "+(sg.s.name||sg.s.tier)+" · Siege Timer "+n+(sg.tie?" · tie broken at random":""),sg.end);return;}
       if(campWild(k0)&&banWild().march===false){bLog("Wild Bandit Army @ "+k0+": nothing in range — holds",k0);return;}
       march(top);return;}
@@ -1565,7 +1561,6 @@ function mapToolsHTML(){const M=mapState(),g=M.grid;
     (RES_SHOWN?' <label class="note"><input type="checkbox" id="mRes"'+(resShown()?' checked':'')+'> resources</label>':'')+
     ' <label class="note"><input type="checkbox" id="mReach"'+(M.showReach!==false?' checked':'')+'> reach borders</label>'+
     ' <label class="note"><input type="checkbox" id="mBorders"'+(bordersOn()?' checked':'')+'> one player per Territory (optional rule)</label>'+
-    ' <label class="note"><input type="checkbox" id="mPlates"'+(M.showPlates!==false?' checked':'')+'> army plates</label>'+
     ' <label class="note"><input type="checkbox" id="mSPlates"'+(M.showSPlates!==false?' checked':'')+'> settlement plates</label>'+
     ' <label class="note"><input type="checkbox" id="mTrace"'+(M.showTrace!==false?' checked':'')+'> moves and Battles</label>'+
     ' <label class="note"><input type="checkbox" id="mStarts"'+(M.showStarts?' checked':'')+'> suggested settlement spots</label>'+
@@ -1726,8 +1721,6 @@ function wireMap(host){const M=mapState(),g=M.grid,era=currentEra(),$=id=>host.q
   if($("mRes"))$("mRes").onchange=e=>{M.showRes=e.target.checked;save();render();};
   if($("mBorders"))$("mBorders").onchange=e=>{M.borders=e.target.checked;save();render();};
   if($("mReach"))$("mReach").onchange=e=>{M.showReach=e.target.checked;save();render();};
-  if($("mPlates"))$("mPlates").onchange=e=>{M.showPlates=e.target.checked;save();render();};
-  if($("mTrace"))$("mTrace").onchange=e=>{M.showTrace=e.target.checked;save();render();};
   if($("mSPlates"))$("mSPlates").onchange=e=>{M.showSPlates=e.target.checked;save();render();};
   if($("mStarts"))$("mStarts").onchange=e=>{M.showStarts=e.target.checked;save();render();};
   if($("mClear"))$("mClear").onclick=()=>{if(confirm("Clear settlements, armies, Outlaw Country and camps? Terrain stays.")){M.cells={};M.outlaw={};M.camps={};save();render();}};

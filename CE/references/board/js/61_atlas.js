@@ -136,14 +136,14 @@ function atlasSwatch(kind,px){const F=(DATA.atlas.fill[kind]||DATA.atlas.fill.pl
 function atlasPiece(cell,k,cx,cy,R,pl,unl,efx){const A=DATA.atlas,col=pl?pl.color:"#5a0d0d",SC=R/34;let s=efx?edictFxBehind(pl,cx,cy,R):'';
   if(cell.type==="Army"){const a=cellArmy(k).a;s+=atlasCounter(a,cx,cy,R,col,a&&+a.count>0?+a.count:null);
     if(unl)s+='<rect x="'+(cx-R*.7).toFixed(1)+'" y="'+(cy-R*.76).toFixed(1)+'" width="'+(R*1.4).toFixed(1)+'" height="'+(R*1.4).toFixed(1)+'" fill="none" stroke="#b3392f" stroke-width="1.6" stroke-dasharray="3 2" pointer-events="none"/>';
-    return s+(cell.blocked?'<text x="'+(cx-R*.98).toFixed(1)+'" y="'+(cy-R*.5).toFixed(1)+'" font-size="9" font-weight="700" fill="#fff" stroke="#111" stroke-width=".4" pointer-events="none">⊘</text>':'');}
+    return s;}
   const cs0=pl&&!unl?cellSett(k):{};
   s+='<g transform="translate('+cx.toFixed(1)+' '+cy.toFixed(1)+') scale('+(SC*.95).toFixed(3)+')" color="'+col+'" pointer-events="none"'+(unl?' opacity=".6"':'')+'>'+atlOwn(atlasHexSett(cell.type,k,cs0.p,cs0.s),col)+'</g>';
   if(cs0.s)s+=atlasInsideBehind(pl,k,cx,cy,R);
   if(unl)s+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+(R*.8).toFixed(1)+'" fill="none" stroke="#b3392f" stroke-width="1.6" stroke-dasharray="3 2" pointer-events="none"/>';
   if(mapState().showSPlates===false){const st=cellSett(k).s;if(st&&st.name)SETT_NAMES+='<text x="'+cx.toFixed(1)+'" y="'+(cy+R*.95).toFixed(1)+'" text-anchor="middle" font-family="IM Fell English SC, Georgia, serif" font-size="'+(cell.type==="Hamlet"?5.6:6.6)+'" fill="#1a130c" stroke="#efe6cf" stroke-width="1.6" paint-order="stroke" pointer-events="none">'+esc(st.name)+'</text>';}
   if(efx)s+=edictFxFront(pl,cx,cy,R);
-  return s+(cell.blocked?'<text x="'+(cx-R*.98).toFixed(1)+'" y="'+(cy-R*.5).toFixed(1)+'" font-size="9" font-weight="700" fill="#fff" stroke="#111" stroke-width=".4" pointer-events="none">⊘</text>':'');}
+  return s;}
 // a Ward: its top Holding's picture in its Domain's roundel, on a ring of the owner's colour
 function atlasWard(name,cx,cy,R,col){const A=DATA.atlas,pic=A.hold[name];if(!pic)return "";const d=A.dom[name]||"Natural",m=A.mon[name]?1:0,SC=R/34*(m?1.16:1);
   const hr={Industry:18.4,Piety:19.6,Prowess:18}[d]||17.2;

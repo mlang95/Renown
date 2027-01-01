@@ -493,11 +493,11 @@ const AA={
     subOpt:true,sub:(o,q)=>mvWarSubs(o,q),run:c=>{if(warInCourt()&&!c.dip)warMove(c);warOn(c,c.o,c.q,true);warOnFac(c);milJoin(c,c.o,c.q);}},
   "Pillage":{tgt:"player",elig:(o,q)=>pillageOK(o,q)?"":"not at war",
     sub:(o,q)=>pillageOpts(o,q).map(x=>({v:x.v,label:x.label})),   // from where the Army stands, or after its Move (Dec 5 2026: the Move was missing)
-    run:c=>{followMove(c);const [aid,sid,h]=c.sub.split("|"),a=(c.o.board.armies||[]).find(x=>String(x.id)===aid);if(!a)return;
+    run:c=>{followMove(c);const [aid,sid,h]=c.sub.split("|"),a=(c.o.board.armies||[]).find(x=>String(x.id)===aid);if(!a||blockedFails(c,a,"Pillage"))return;
       if(h&&h!==armyHex(c.o,a)&&!aiMoveTo(c.o,a,h)){c.flag("Pillage: "+(a.label||"Army "+a.id)+" can't move to "+h);return;}
       a.pillage={tp:String(c.q.id),sid,t:tTurn()};const bad=pillageCheck(c.o,a);if(bad){delete a.pillage;c.flag("Pillage: "+bad);return;}c.log(c.o.name+"'s "+(a.label||"Army "+a.id)+" Pillages "+c.q.name+"'s "+settName(c.q,sid)+" ("+pillageWhen()+")");prowessEndTriggers(c,a);}},
   "Intercept Caravan":{tgt:"player",elig:(o,q)=>BST().ic[q.id]?"already intercepted":"",
-    run:c=>{BST().ic[c.q.id]={by:String(c.o.id)};c.log(c.q.name+"'s Trade Income goes to "+c.o.name+" "+tradeWhen(null)+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT?" (none: Extort "+DATA.rulesConst.INTERCEPT_EXTORT_PER_CRAFT+" × Craft)":""));}},
+    run:c=>{BST().ic[c.q.id]={by:String(c.o.id)};whyAdd(BST().ic[c.q.id],"on","Intercept Caravan by "+c.o.name);c.log(c.q.name+"'s Trade Income goes to "+c.o.name+" "+tradeWhen(null)+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT?" (none: Extort "+DATA.rulesConst.INTERCEPT_EXTORT_PER_CRAFT+" × Craft)":""));}},
   "Foster Rebellion":{tgt:"player",run:c=>{const fd=/gain Doubt \+(\d+)/.exec(String(((DATA.actions||{})["Foster Rebellion"]||{}).effect||""));if(fd){c.doubt(c.q,+fd[1],true);return;}   // Dec 24 2026 (designer): the Board Game's gives Doubt
     const rk=c.out==="Endorsed"?srcMatch(c.o.board,"foster_endorsed")[0]:null,n=rk?+rk.m[1]:10;
     const x={pid:String(c.q.id),by:String(c.o.id),n},what=n+"-Retinue Bandit Camp in "+c.q.name+"'s Outlaw Country"+(rk?" ("+rk.n+")":"");
@@ -520,15 +520,15 @@ const AA={
   "Destabilize":{tgt:"player",sub:(o,q)=>(q.board.settlements||[]).map(st=>{const x=BST().dest[q.id+":"+st.id],w=x&&destPick(x);
       return {v:String(st.id),label:(st.name||st.tier)+" · tax "+settTax(q.board,st).toLocaleString()+(w?" · Destabilized by "+destWho(w):"")};}),
     run:c=>{const k=c.q.id+":"+c.sub,B=BST(),x=B.dest[k];
-      if(x&&destClaims(x).length){x.alt=(x.alt||[]).concat([{by:String(c.o.id)}]);const w=destPick(x);c.log("Next Winter: "+settName(c.q,c.sub)+" is Destabilized more than once · highest Cunning collects (now "+destWho(w)+")");}
-      else{B.dest[k]={by:String(c.o.id)};c.log("Next Winter: "+settName(c.q,c.sub)+"'s Tax Income goes to "+c.o.name);}}},
+      if(x&&destClaims(x).length){{const y={by:String(c.o.id)};whyAdd(y,"on","Destabilize by "+c.o.name);x.alt=(x.alt||[]).concat([y]);}const w=destPick(x);c.log("Next Winter: "+settName(c.q,c.sub)+" is Destabilized more than once · highest Cunning collects (now "+destWho(w)+")");}
+      else{B.dest[k]={by:String(c.o.id)};whyAdd(B.dest[k],"on","Destabilize by "+c.o.name);c.log("Next Winter: "+settName(c.q,c.sub)+"'s Tax Income goes to "+c.o.name);}}},
   // Sabotage: a player's Army, or (no player target) a Bandit Army — "b:<camp hex>"; its Extort comes out of that camp's treasury
   "Sabotage":{tgt:"player",opt:true,optLabel:"a Bandit Army",subNone:o=>banditArmyKeys().map(k=>({v:"b:"+k,label:"Bandit Army @ "+k+" ("+(+mapState().camps[k].n)+" Retinues)"})),
-    sub:(o,q)=>{const M=mapState(),L=[];Object.keys(M.cells).forEach(k=>{const x=M.cells[k];if(x.type!=="Army"||String(x.player)!==String(q.id)||x.blocked)return;const a=cellArmy(k).a;L.push({v:"c:"+k,label:(a?(a.label||"Army "+a.id):"Army")+" @ "+k});});
+    sub:(o,q)=>{const M=mapState(),L=[];Object.keys(M.cells).forEach(k=>{const x=M.cells[k];if(x.type!=="Army"||String(x.player)!==String(q.id)||x.blocked)return;const a=cellArmy(k).a;if(a&&a.blocked)return;L.push({v:"c:"+k,label:(a?(a.label||"Army "+a.id):"Army")+" @ "+k});});
       (q.board.armies||[]).filter(a=>armyInside(q,a)&&!a.blocked).forEach(a=>L.push({v:"a:"+a.id,label:(a.label||"Army "+a.id)+" (inside "+(armyInside(q,a).s.name||armyInside(q,a).s.tier)+")"}));return L;},
-    run:c=>{const k=c.sub.slice(2);if(c.sub[0]==="b"){const cp=mapState().camps[k];if(cp){cp.blocked=true;cp.blockedT=tTurn();c.log(c.o.name+" sabotages the Bandit Army @ "+k+": Blocked (its next Move fails)");}return;}
-      if(c.sub[0]==="c"){const x=mapState().cells[k];if(x){x.blocked=true;x.blockedT=tTurn();}}else{const a=(c.q.board.armies||[]).find(y=>String(y.id)===k);if(a){a.blocked=true;a.blockedT=tTurn();}}
-      c.log(c.o.name+" sabotages "+c.q.name+"'s Army: Blocked until the end of turn "+(tTurn()+1));}},
+    run:c=>{const k=c.sub.slice(2);if(c.sub[0]==="b"){const cp=mapState().camps[k];if(cp){whyAdd(cp,"blocked","Sabotage by "+c.o.name);cp.blocked=true;cp.blockedT=tTurn();c.log(c.o.name+" sabotages the Bandit Army @ "+k+": it gains Blocked");}return;}
+      if(c.sub[0]==="c"){const x=mapState().cells[k];if(x){whyAdd(x,"blocked","Sabotage by "+c.o.name);x.blocked=true;x.blockedT=tTurn();}}else{const a=(c.q.board.armies||[]).find(y=>String(y.id)===k);if(a){whyAdd(a,"blocked","Sabotage by "+c.o.name);a.blocked=true;a.blockedT=tTurn();}}
+      c.log(c.o.name+" sabotages "+c.q.name+"'s Army: it gains Blocked");}},
   "Hold Rites":{tgt:"none",run:c=>{addFaith(c.o.board,2);c.log(c.o.name+": Faith +2 (Hold Rites)");}},   // Dec 6 2026 (designer): the default Piety action
   "Spread Truth":{tgt:"none",run:c=>D.players.forEach(q=>{if(sameP(q,c.o))return;if(alliedP(c.o,q))c.faith(q,1);else c.doubt(q,1,false);})},
   "Send Missionaries":{tgt:"player+alliance",run:c=>{const d=diplo(),mine=d.member[topSuz(c.o.id)];
@@ -559,7 +559,7 @@ const AA={
 // Muster (Prowess): Raise a new Army in a Settlement you Control, or Reinforce one; the Muster Timer then runs on the Army card
 function musterOpts(o){const b=o.board,L=[],mx=EQ.army_max||25,cap=withBoard(b,()=>eraCap("armies")),n=(b.armies||[]).length;
   const shut=x=>!!x&&!!RC.SIEGE_NO_MUSTER&&!srcHas(b,"muster_besieged"),ai=aiOn(o);   // Dec 25 2026: no Muster inside a Settlement under Siege (an AI seat isn't offered it)
-  (b.armies||[]).forEach(a=>{if(ai&&shut(armyHeld(o,a)))return;const room=Math.max(0,mx-(a.count||0)),nm=a.label||("Army "+a.id),m=a.muster;if(!(room>0)||(musterFull()&&m&&m.n>0))return;
+  (b.armies||[]).forEach(a=>{if(ai&&(shut(armyHeld(o,a))||armyBlocked(o,a)))return;const room=Math.max(0,mx-(a.count||0)),nm=a.label||("Army "+a.id),m=a.muster;if(!(room>0)||(musterFull()&&m&&m.n>0))return;
     if(m&&m.n>0){const lim=musterLimit(o,a).lim;L.push({v:"r:"+a.id,label:"Reinforce "+nm+" — hurry its Muster (+"+Math.min(lim,m.n,room)+" now · Muster Timer "+m.t+" → "+Math.max(0,m.t-1)+")"});}
     else L.push({v:"r:"+a.id,label:"Reinforce "+nm+" (+"+Math.min(room,MUSTER_DEFAULT)+")"});});
   // Raise: one option per Settlement (Dec 31 2026, designer: not a Hamlet, which isn't one) × Retinue type unlocked; it pays that Retinue's Supply (+ every "Supply +X") up front
@@ -622,14 +622,14 @@ function runMuster(c){const o=c.o,b=o.board,k=c.sub.slice(0,1),v=c.sub.slice(2),
     if(s)a.sid=s.id;b.armies.push(a);shareKit(b,garrisonGear(b));c.log(o.name+" raises Army "+id+" ("+rn+") in "+(s?(s.name||s.tier):"?")+(g?" · pays "+g.toLocaleString():""));
     const cap=withBoard(b,()=>eraCap("armies"));if(cap!=null&&b.armies.length>cap)c.flag("Armies "+b.armies.length+" / "+cap+" allowed in "+currentEra());
     if(s&&armiesInside(o,s).length>1)c.flag((s.name||s.tier)+": more than one Army inside");}
-  else a=b.armies.find(x=>String(x.id)===v);
+  else{a=b.armies.find(x=>String(x.id)===v);if(blockedFails(c,a,"Muster"))return;}
   if(!a){c.flag("Muster: Army not found");return;}
   // Dec 10 2026 (designer): "A Mustered Army (Raised or Reinforced) is restored to full Endurance" (Muster action text)
   if(endMax(a)<Infinity)a.endurance=endMax(a);
   // Reinforce of an Army already mustering: hurry it (Muster Timer -1, gains up to the combined muster limit now) instead of a new Muster
-  if(musterFull()){a.muster={n:Math.max(0,mx-(a.count||0)),t:1};c.log((a.label||("Army "+a.id))+": Muster to "+mx+" · Muster Timer 1"+(musterLimit(o,a).lim?"":" · paused: not in the Reach of a Settlement free of a Siege"));}
+  if(musterFull()){if(!(a.muster&&a.muster.n>0))delete a.muster;whyAdd(a,"muster","Muster by "+o.name);a.muster={n:Math.max(0,mx-(a.count||0)),t:1};c.log((a.label||("Army "+a.id))+": Muster to "+mx+" · Muster Timer 1"+(musterLimit(o,a).lim?"":" · paused: not in the Reach of a Settlement free of a Siege"));}
   else if(k==="r"&&a.muster&&a.muster.n>0){const t0=a.muster.t,x=musterStep(o,a);c.log((a.label||("Army "+a.id))+": Muster hurried · Muster Timer "+t0+" → "+((a.muster||{}).t||0)+(x?" · "+x:""));}
-  else{const L=musterLimit(o,a),n=Math.min(MUSTER_DEFAULT,Math.max(0,mx-(a.count||0)));a.muster={n,t:L.lim?Math.ceil(n/L.lim):0};
+  else{const L=musterLimit(o,a),n=Math.min(MUSTER_DEFAULT,Math.max(0,mx-(a.count||0)));if(!(a.muster&&a.muster.n>0))delete a.muster;whyAdd(a,"muster","Muster by "+o.name);a.muster={n,t:L.lim?Math.ceil(n/L.lim):0};
     c.log((a.label||("Army "+a.id))+": Muster "+n+" · Muster Timer "+a.muster.t+(L.lim?" (limit "+L.lim+")":" · no muster limit in reach"));}
   srcMatch(b,"muster_rush").forEach(h=>{if(!(a.muster&&a.muster.n>0))return;const x=musterStep(o,a);if(x)c.log(h.n+": "+x);});
   if(!canMuster(b))c.flag("Mustering without an active Muster Field");
@@ -699,7 +699,7 @@ function runImprove(c){const o=c.o,b=o.board,k=c.sub.slice(0,1),v=c.sub.slice(2)
   endorsedBT(c,"Improve",t>0?{kind:"infra",pid:String(o.id),name:v}:null);
   D.players.forEach(q=>{const h=facHit(q.board,"build_edict");if(h&&h[1]===v&&!sameP(q,o))c.flag(q.name+" ("+q.board.faction+"): must "+h[2]+" "+o.name+"'s "+v+" as an Edict");});}
 function runSettle(c){const o=c.o,b=o.board;b.settlements=b.settlements||[];const s={id:nextId(b.settlements),tier:"Village",stl:String(o.id)};nameSett(o,s);   // stl: who Settled it, kept through every capture
-  const t=withBoard(b,()=>gameStarted()?settBuildTime("Village"):0);if(t>0)s.bt=t;b.settlements.push(s);
+  const t=withBoard(b,()=>gameStarted()?settBuildTime("Village"):0);if(t>0){whyAdd(s,"bt","Settle by "+o.name);s.bt=t;}b.settlements.push(s);
   c.log(o.name+" settles a new Village"+(s.name?" — "+s.name:"")+(t>0?" · Build Timer "+t:""));endorsedBT(c,"Settle",t>0?{kind:"settlement",pid:String(o.id),id:String(s.id)}:null);c.flag("Place the Village on the map (Map ▸ 📍 place "+(s.name||"Village")+")");
   const cap=withBoard(b,()=>eraCap("max_settlements")),n=settCount(b);if(cap!=null&&n>cap)c.flag("Settlements "+n+" / "+cap+" allowed in "+currentEra());}
 // Expedite (Industry): only when no other Industry action can be performed — no gold for it, or nothing to Build, Improve, Repair,
@@ -938,7 +938,7 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
       if(c)pay(c,"the action's cost (Condemned)");else flags.push("Condemned: pay the cost of the "+E.dom+" action you'd have performed");}
     else if(gm||dm)pay({gold:gm?+gm[1].replace(/,/g,""):0,doubt:dm?+dm[1]:0},"Condemned"+(/cannot Recoup/i.test(rest)?" (no Recoup)":""));
     else if(/each of your Armies gains Strained/i.test(rest)){let ns=0,nb=0;   // Dec 10 2026: Prowess Condemned (was a flag only)
-      (o.board.armies||[]).forEach(a=>{if(immuneStrainIn(o,a))return;if(a.strained){if(!/gains Blocked/i.test(rest)||immuneBlocked(o)||a.blocked)return;a.blocked=true;delete a.blockedT;nb++;}else{a.strained=true;ns++;}});
+      (o.board.armies||[]).forEach(a=>{if(immuneStrainIn(o,a))return;if(a.strained){if(!/gains Blocked/i.test(rest)||immuneBlocked(o)||a.blocked)return;whyAdd(a,"blocked","a "+E.dom+" Edict was Condemned while it was Strained");a.blocked=true;delete a.blockedT;nb++;}else{whyAdd(a,"strained","a "+E.dom+" Edict was Condemned");a.strained=true;ns++;}});
       if(ns||nb)fx.push(o.name+" (Condemned): "+[ns?ns+" Arm"+(ns>1?"ies":"y")+" gain Strained":"",nb?nb+" gain Blocked":""].filter(Boolean).join(", "));}
     else if(rest&&rest!==txt)flags.push("Condemned: "+rest);}
   const iv=act?pfInsteadSrc(E,act):null,AD=A.domain||E.dom;
@@ -1137,7 +1137,8 @@ function tEndTurn(){courtKeep();{restOpen();const g=grantDP(),ow=dpOwed();   // 
   if(boardEndOn()){const E=empirePhase(rec);
     t.hist=t.hist||{};t.hist[ended]={turn:ended,season:endedSeason,next:curSeason(),renown:[r0,D.renown],rows:E.rows,realm:(t.restLog||[]).concat(E.log),sum:(t.hist[ended]||{}).sum||[]};
     Object.keys(t.hist).map(Number).sort((a,b)=>b-a).slice(6).forEach(k=>delete t.hist[k]);}
-  else if(banditAuto()){expireBlocks();BST()._t=tTurn();const sk=banditSkims();if(sk.length)creditSkims(sk);provinceCampExtort().forEach(x=>bLog(x));runBanditMechanics();delete BST()._t;}   // Season step, then Bandits
+  else if(banditAuto()){BST()._t=tTurn();const sk=banditSkims();if(sk.length)creditSkims(sk);provinceCampExtort().forEach(x=>bLog(x));runBanditMechanics();delete BST()._t;}   // Season step, then Bandits
+  expireBlocks();   // already done inside empirePhase; this covers a turn without it
   negPayments();   // already paid inside empirePhase's Season step; this covers a turn without the Season step (boards not run)
   save();render();}
 // change the seat count; never below the lobby's players (or those seated). Shrinking removes empty seats first —

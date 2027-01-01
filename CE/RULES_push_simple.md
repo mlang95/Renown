@@ -445,7 +445,7 @@ A Force may Move through another player's Presence, but doing so lets them Inter
 
 Once per turn, each of your Forces may Intercept a non-allied Force that is in your Reach or in no one's. You may do it when that Force comes within your Force's Presence, or in the Rest Phase's Intercept step if it's already there. You don't need to be At War.
 
-To Intercept, perform a Battle action that targets that Force. A Force that is the target of a Battle or Lay Siege action can't Intercept the Force performing it.
+To Intercept, perform a Battle action that targets that Force. A Force that is the target of a Battle or Lay Siege action can't Intercept the Force performing it. A Blocked Force can't Intercept (see Blocked).
 
 {{IF:BANDIT_OPTIONS.bandit_armies}}A Bandit Force Intercepts each Force that comes within its Presence. The Host resolves it.
 

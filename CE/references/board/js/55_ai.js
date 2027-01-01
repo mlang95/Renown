@@ -357,7 +357,7 @@ function aiMoveTargets(p){const M=mapState(),own=terrOwners(),T=Object.keys(M.ca
   // enemy capital), the rest mostly beside a Hamlet or a Settlement already taken
   Object.keys(M.cells).forEach(k=>{const c=M.cells[k],q=cellPlayer(c);if(q&&c.type!=="Army"){const cs=cellSett(k);if(cs.s&&siegeBlocked(q.id,cs.s.id,p))return;if(cs.s){const t=siegeJoinable(p,q.id,cs.s.id);if(t&&!aiJoinWant(t))return;}}
     if(q&&!sameP(q,p)&&effPair(p.id,q.id).war)T.push({k,why:q.name+(c.type==="Army"?"'s Army":"'s Settlement"),army:c.type==="Army"?{pid:String(q.id),aid:String(c.aid)}:null});});return T;}
-function aiMovable(p){return (p.board.armies||[]).filter(a=>(+a.endurance||0)>0&&!(a.muster&&a.muster.n>0)&&!armyHeld(p,a)&&armyHex(p,a)&&(+a.count||0)>0);}
+function aiMovable(p){return (p.board.armies||[]).filter(a=>!(blockTried(a)&&armyBlocked(p,a))&&(+a.endurance||0)>0&&!(a.muster&&a.muster.n>0)&&!armyHeld(p,a)&&armyHex(p,a)&&(+a.count||0)>0);}
 // an Army hunts only at full strength (Muster to EQ.army_max first) and only engages what it outnumbers
 const aiFull=a=>(+a.count||0)>=(+EQ.army_max||25);
 // fit to Lay Siege or march on a war target: full, a Prowess culture's 15+, or (Dec 21 2026, designer: at war, Armies should fight)
@@ -478,7 +478,7 @@ function aiDangerCamps(p,a){const M=mapState(),cap=BAN.armyThreshold||25,out=[];
 const aiHexDanger=(D,h)=>D.some(d=>hexDist(hk(h),hk(d.k))<=AI_BANDIT_REACH);
 // an Army out on the map in danger: into one of its own Settlements with no Army inside, else as far from the danger as it can
 function aiShelter(p,keep){const nm=a=>a.label||("Army "+a.id);
-  for(const a of aiMovable(p)){if((keep&&keep.has(a))||armyInside(p,a))continue;const k=armyHex(p,a);if(!k)continue;
+  for(const a of aiMovable(p)){if((keep&&keep.has(a))||armyInside(p,a)||armyBlocked(p,a))continue;const k=armyHex(p,a);if(!k)continue;
     const Dg=aiDangerCamps(p,a);if(!aiHexDanger(Dg,k))continue;
     const mi=moveRange(p,a,k);if(!mi||!mi.dest)continue;const D_=Object.keys(mi.dest).map(h=>Object.assign({h},mi.dest[h]));
     const inn=D_.filter(d=>d.enter&&String(d.enter.pid)===String(p.id)&&!armiesInside(p,settById(p,d.enter.sid)).length).sort((x,y)=>x.cost-y.cost)[0];
@@ -486,9 +486,9 @@ function aiShelter(p,keep){const nm=a=>a.label||("Army "+a.id);
     const far=D_.filter(d=>!d.engage&&!d.enter).map(d=>({d,m:Math.min(...Dg.map(x=>hexDist(hk(d.h),hk(x.k))))})).sort((x,y)=>y.m-x.m)[0];
     if(far&&far.m>Math.min(...Dg.map(x=>hexDist(hk(k),hk(x.k))))&&aiMoveTo(p,a,far.d.h))return nm(a)+" → "+far.d.h+": pulls back from a Bandit Army it can't beat";}
   return "";}
-const aiInDanger=p=>aiMovable(p).some(a=>!armyInside(p,a)&&armyHex(p,a)&&aiHexDanger(aiDangerCamps(p,a),armyHex(p,a)));
-function aiDefend(p){const T=aiHomeThreats(p),keep=new Set();if(!T.length)return {msg:"",keep};const A=aiMovable(p),nm=a=>a.label||("Army "+a.id);
-  T.forEach(t=>A.forEach(a=>{const x=armyInside(p,a);if(x&&String(x.s.id)===String(t.sid))keep.add(a);}));
+const aiInDanger=p=>aiMovable(p).some(a=>!armyInside(p,a)&&!armyBlocked(p,a)&&armyHex(p,a)&&aiHexDanger(aiDangerCamps(p,a),armyHex(p,a)));
+function aiDefend(p){const T=aiHomeThreats(p),keep=new Set();if(!T.length)return {msg:"",keep};const A0=aiMovable(p),A=A0.filter(a=>!armyBlocked(p,a)),nm=a=>a.label||("Army "+a.id);
+  T.forEach(t=>A0.forEach(a=>{const x=armyInside(p,a);if(x&&String(x.s.id)===String(t.sid))keep.add(a);}));
   for(const t of T){const B={kind:"bandit",camp:t.k},o=sideArmy(B).a;
     for(const a of A.filter(a=>aiDefBeats(a,t)).sort((x,y)=>aiFightValue(y,o)-aiFightValue(x,o))){
       const E=engageTargets(p,a).find(e=>e.kind==="battle"&&e.B&&e.B.camp===t.k);
@@ -500,7 +500,7 @@ function aiDefend(p){const T=aiHomeThreats(p),keep=new Set();if(!T.length)return
       if(adj&&aiMoveTo(p,a,adj)){const E2=engageTargets(p,a).find(e=>e.kind==="battle"&&e.B&&e.B.camp===t.k);
         if(E2)bqAdd({kind:"battle",A:{pid:String(p.id),aid:String(a.id)},B:E2.B,seize:E2.seize,src:E2.src});
         return {msg:nm(a)+" → "+adj+": defend "+t.sk+(E2?" — Battle Bandit Army ("+t.n+")":""),keep};}}
-    if(A.some(a=>keep.has(a))||t.pill)continue;                                           // already held; walls don't stop a Pillage
+    if(A0.some(a=>keep.has(a))||t.pill)continue;                                           // already held; walls don't stop a Pillage
     for(const a of A.slice().sort((x,y)=>hexDist(hk(armyHex(p,x)),hk(t.sk))-hexDist(hk(armyHex(p,y)),hk(t.sk)))){if(armyInside(p,a))continue;
       const k=armyHex(p,a),mi=k&&moveRange(p,a,k);if(!mi||!mi.dest)continue;const D_=Object.keys(mi.dest).map(h=>Object.assign({h},mi.dest[h]));
       const inn=D_.find(d=>d.enter&&String(d.enter.pid)===String(p.id)&&String(d.enter.sid)===String(t.sid));
@@ -572,7 +572,7 @@ function aiMove(p){const df=aiDefend(p);if(df.msg)return df.msg;
       const t=realmTimers().find(x=>x.kind==="siege"&&String(x.tp)===String(pick.engage.tp)&&String(x.sid)===String(pick.engage.sid)&&siegeHas(x,p.id,a.id));
       if(t)return (a.label||("Army "+a.id))+" → "+pick.h+": "+why+" · Siege Timer "+t.n;}
     if(ok){const e=pick.engage?null:engage(a);return (a.label||("Army "+a.id))+" → "+pick.h+": "+why+(e?" · Battle "+e:"");}}
-  if(blk.length){const a=blk[0];blockedMoveFails(p,a);return (a.label||("Army "+a.id))+": Move fails (Blocked) — Blocked removed";}   // nothing else moves: spend the Block
+  if(blk.length){const a=blk[0];blockedMoveFails(p,a);return (a.label||("Army "+a.id))+": Move fails (Blocked)";}   // nothing else moves: Blocked then ends with this turn
   return "no Army can reach a target";}
 
 // Baggage Train (follow_move): once per turn, after one of its Prowess actions, the Army that just moved may act again
@@ -846,7 +846,7 @@ function aiCandidates(p){const s=aiSit(p),b=s.b,C=[],add=(dom,act,o)=>C.push(Obj
         add("Prowess","Move",{sub:best.t.v,bandit:true,garrison:true,serves:{bandits:Math.max(0.9,s.bthreat),economy:s.econ*Math.min(1,(+cp.gold||0)/4000)},why:"Garrison Battle: "+best.t.label+" ("+Math.round(100*best.w)+"% to win)"});}}
     // Pillage (Dec 5 2026): the richest Settlement any free Army can Pillage across every war, with its Move; a Pillage pays its
     // Holding Income every Season, so it is worth more the richer the target (AI weight, not a rules number: 1 at 10,000 a Season)
-    if(s.war.length&&mv.length){const kept=aiDefKeep(p),free=mv.filter(a=>!kept.has(a)&&!armySieging(p,a));let best=null;
+    if(s.war.length&&mv.length){const kept=aiDefKeep(p),free=mv.filter(a=>!kept.has(a)&&!armySieging(p,a)&&!armyBlocked(p,a));let best=null;
       if(free.length)s.war.forEach(q=>{const o=pillageOpts(p,q,free)[0];if(o&&o.amt>0&&(!best||o.amt>best.o.amt))best={q,o};});
       if(best){const a=(p.board.armies||[]).find(x=>String(x.id)===best.o.v.split("|")[0]),w=aiPillageWorth(p,a,best.o.amt);
         add("Prowess","Pillage",{tgt:String(best.q.id),sub:best.o.v,serves:{economy:s.econ*w*Math.min(1.2,0.5+best.o.amt/10000),diplomacy:0.4*w},why:"Pillage "+best.q.name+": "+best.o.label+" · "+best.o.amt.toLocaleString()+(w<1?" each Summer":" a Season")});}}

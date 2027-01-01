@@ -55,16 +55,16 @@ function mvRun(c,act){const o=c.o;MVC=null;
   const a=mvArmy(o,x.aid),z=a&&mvOpts(o,a,act).find(y=>y.v===c.sub);
   if(!z){mvGrant(o,{src:act,acts:[act]});c.flag(act+": that can't be done from here now, choose again");return;}
   followMove(c);const nm=mvNm(a),from=armyInside(o,a)?armyInside(o,a).s.name||armyInside(o,a).s.tier:z.stay?z.hex:armyHex(o,a);
+  if(blockedFails(c,a,act))return;
   if(z.stay){MV_RUN=true;try{
       if(z.t.kind==="siege"){const q=pById(z.t.tp),n=laySiegeStart(o,a,q,q&&settById(q,z.t.sid));c.log(nm+" · "+siegeStartTxt(o,a,z.tl,n));}
       else{bqStart({kind:"battle",A:{pid:String(o.id),aid:String(a.id)},B:z.t.B,seize:z.t.seize,src:z.t.src});c.log(nm+" Battles "+z.tl);}
     }finally{MV_RUN=false;MVC=null;}prowessEndTriggers(c,a);return;}
-  if(armyBlocked(o,a)){blockedMoveFails(o,a);c.log(nm+"'s Move fails (Blocked), Blocked removed");return;}
   if(!mvDo(o,a,z.hex,act)){c.flag(act+": "+nm+" can't Move to "+z.hex);return;}
   c.log(nm+": "+from+" → "+(z.d&&z.d.enter&&act==="March"?z.d.enter.name:z.hex)+(z.tl?" · "+(act==="Lay Siege"?"Lay Siege: ":"Battle: ")+z.tl:""));}
 // Declare War: the Move comes first
 function mvWarMove(c){const x=mvParse(c.sub),a=x&&mvArmy(c.o,x.aid);if(!a)return;MVC=null;followMove(c);
-  if(armyBlocked(c.o,a)){blockedMoveFails(c.o,a);c.log(mvNm(a)+"'s Move fails (Blocked), Blocked removed");return;}
+  if(armyBlocked(c.o,a)){blockedMoveFails(c.o,a);c.log(mvNm(a)+"'s Move fails (Blocked)");return;}
   const from=armyHex(c.o,a);if(mvOpts(c.o,a,"Declare War").some(y=>y.v===c.sub)&&mvDo(c.o,a,x.hex,"Declare War"))c.log(mvNm(a)+": "+from+" → "+x.hex);else c.flag(mvNm(a)+" can't Move to "+x.hex+" now");}
 // ---- one more Prowess action ----
 function mvGrant(p,g){const pt=PT(p);pt.mvg=(pt.mvg||[]).filter(x=>x.turn===tTurn());pt.mvgN=(+pt.mvgN||0)+1;
@@ -138,7 +138,7 @@ function mvAimHTML(act,L,d,chip,lbl){if(act==="March"||act==="Muster"){const y=L
   if(act==="Declare War"){const m=mvParse(d.sub);h+='<div class="mv-to">'+(m?'Move first → <b>'+esc(m.hex)+'</b>':'Click a lit hex to Move first')+'</div>';}
   return h;}
 function mvActHTML(V){const p=V.p,a=V.a,fl=[],busy=bq().some(o=>["A","B"].some(X=>o[X]&&String(o[X].pid)===String(p.id)&&String(o[X].aid)===String(a.id)));
-  if(armyHeld(p,a))fl.push("Can’t Move while besieged (Sally Forth only)");else if(armyBlocked(p,a))fl.push("Blocked: its next Move fails, then Blocked is removed");
+  if(armyHeld(p,a))fl.push("Can’t Move while besieged (Sally Forth only)");else if(armyBlocked(p,a))fl.push(blockTried(a)?"Blocked: its Prowess actions fail until this turn ends":"Blocked: its next Prowess action fails, and its others this turn");
   if(busy)fl.push("It has a Battle to fight first");
   const chip=act=>(y,on,t,sub)=>'<button class="pf-chip'+(on?' on':'')+'" data-do="mvopt" data-act="'+esc(act)+'" data-tp="'+esc(y.tp||"")+'" value="'+esc(y.v)+'" data-nav="1"><span><b>'+esc(t)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span></button>';
   const cur=V.f||(V.pick&&V.pick.act)||null;

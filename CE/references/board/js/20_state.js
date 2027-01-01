@@ -220,8 +220,8 @@ function effStrained(p,a){if(!a||immuneStrainIn(p,a))return false;return !!a.str
 function empArmies(b){let regained=0,cleared=0;const pl=playerOfBoard(b),isc=!!pl&&srcHas(b,"immune_strain_siege");
   (b.armies||[]).forEach(a=>{if(isc&&a.strained){const sg=armySieging(pl,a);if(sg&&sg.kind==="siege")a.strained=false;}
     if(a.strained&&pl&&immuneStrainIn(pl,a))a.strained=false;
-    if(pl&&siegeStrains(pl,a)&&!immuneStrainIn(pl,a))a.strained=true;if(!a.strained){a.endurance=(a.endurance||0)+EQ.endurance_regain;capEnd(a);regained++;}else cleared++;a.strained=false;
-    delete a.sgStr;if(pl&&siegeStrains(pl,a)&&!immuneStrainIn(pl,a)){a.strained=true;a.sgStr=1;}});   // sgStr: Strained only by its Siege
+    if(pl&&siegeStrains(pl,a)&&!immuneStrainIn(pl,a))a.strained=true;if(!a.strained){a.endurance=(a.endurance||0)+EQ.endurance_regain;capEnd(a);regained++;}else cleared++;a.strained=false;whyEnd(a,"strained");
+    delete a.sgStr;if(pl&&siegeStrains(pl,a)&&!immuneStrainIn(pl,a)){whyAdd(a,"strained","it was besieged");a.strained=true;a.sgStr=1;}});   // sgStr: Strained only by its Siege
   if(pl)garrisonsOf(pl).forEach(g=>{if(effStrained(pl,g))return;g.endurance=(g.endurance||0)+EQ.endurance_regain;capEnd(g);});   // Garrisons are Armies: they regain Endurance too
   return {regained,cleared};}
 function endRow(b,done,ec,po,ar){return {turn:b.turn,net:ec.net,tax:ec.sn.tax,seasonal:ec.sn.seasonal,trade:ec.sn.trade,season:curSeason(),applied:!!b.autoNet,
@@ -243,7 +243,7 @@ function siegeIncome(t,steps){if(!(steps>0)||t.bandit||t.by==null||!siegePays(cu
     const g=extortGold({b:q.board},{b:by.board},amt,"Siege of "+nm);SG_INC.push(by.name+" besieges "+nm+" ("+q.name+"): extort "+g.toLocaleString()+(g<amt?" (of "+amt.toLocaleString()+")":""));}}
 // Sacristy Redoubt: each count-down step of a Siege Timer on the defender's Settlement gives the sieging Army Fatigue +N
 function siegeFatigue(t,steps){const q=pById(t.tp);if(!(steps>0)||!q)return;const n=srcMatch(q.board,"siege_fatigue").reduce((s,x)=>s+(+x.m[1]||0),0);if(!n)return;
-  const hit=(a,pid)=>{if(a){a.fatigue=(a.fatigue||0)+n*steps;SG_ROUT.push({t,a,pid});}};
+  const hit=(a,pid)=>{if(a){whyAdd(a,"fatigue","+"+n*steps+": in the Siege of "+((settById(q,t.sid)||{}).name||(settById(q,t.sid)||{}).tier||"a Settlement")+" ("+srcMatch(q.board,"siege_fatigue").map(x=>x.n).join(", ")+" · "+q.name+")");a.fatigue=(a.fatigue||0)+n*steps;SG_ROUT.push({t,a,pid});}};
   if(t.bandit){const M=mapState(),ck=Object.keys(M.camps||{}).find(k=>M.camps[k].uid===t.bandit);hit(ck?banditArmy(M.camps[ck]):null);}
   else siegeForces(t).forEach(f=>hit(sideArmy(f).a,f.pid));}   // every Army in the Siege
 // Dec 5 2026 (designer): Siege Fatigue Routs an Army outside a Battle once its modified Morale reaches the Rout value. A Routed
@@ -268,12 +268,8 @@ function siegeRouts(){const L=SG_ROUT;SG_ROUT=[];const out=SG_INC.splice(0),T=re
   return out;}
 function tickRealm(types){const w=curSeason()==="Winter";realmTimers().forEach(x=>{if(types.includes(x.type))stepRealmTimer(x,w);});return siegeRouts();}
 const TIMER_ORDER=["Build Timer","Repair Timer","Truce Timer","Siege Timer","Muster Timer","Sack Timer","Capture Timer"];
-// Sabotage: "gains Blocked until the end of next turn" — set in turn T, gone when turn T+2's Empire Phase begins
-// Blocked is one-shot (spent by the next Move), so nothing expires here any more; kept as the Empire Phase hook
-function expireBlocks(){return [];}
-function expireBlocksTimed(){const M=mapState(),out=[];Object.keys(M.cells).forEach(k=>{const c=M.cells[k];if(c.blocked&&c.blockedT!=null&&tTurn()-c.blockedT>=2){delete c.blocked;delete c.blockedT;out.push("Army @ "+k+": Blocked (Sabotage) ends");}});
-  D.players.forEach(p=>(p.board.armies||[]).forEach(a=>{if(a.blocked&&a.blockedT!=null&&tTurn()-a.blockedT>=2){delete a.blocked;delete a.blockedT;out.push(p.name+" · "+(a.label||("Army "+a.id))+": Blocked (Sabotage) ends");}}));
-  Object.keys(M.camps||{}).forEach(k=>{const cp=M.camps[k];if(cp.blocked&&cp.blockedT!=null&&tTurn()-cp.blockedT>=2){delete cp.blocked;delete cp.blockedT;out.push("Bandit Army @ "+k+": Blocked (Sabotage) ends");}});return out;}
+// Blocked ends with the turn in which it made an action fail (blockedEnds, 70_rules.js): cleared as the next turn's Empire Phase begins
+function expireBlocks(){return blockedEnds();}
 // ar: each player's Rest Phase Recover result (restArmies, run by tEndTurn before the Season advances), for the turn report
 function restArmies(){const ar={};D.players.forEach(p=>ar[p.id]=empArmies(p.board));return ar;}
 // a Siege that ended at the Timers step frees its Armies: Strained set only by that Siege at the Rest Phase is removed
@@ -508,7 +504,7 @@ function settMeta(sid){const s=S.settlements.find(x=>x.id===sid);if(!s)return nu
 function capWards(s){return s&&(s.capital||s.capOf!=null)?+RC.CAPITAL_EXTRA_WARDS||0:0;}
 function hamletOn(){return !!(DATA.settlements||{}).Hamlet;}   // false with NEW_ECON: the game has no Hamlet
 function pinSettCell(p,s){if(!p||!s)return;const k=settHex(p,s);if(k){const c=mapState().cells[k];if(c&&c.sid==null)c.sid=s.id;}}
-function settExpand(p,s,nt){const t=gameStarted()?settBuildTime(nt):0;pinSettCell(p,s);if(t>0){s.up={to:nt};s.bt=t;}else s.tier=nt;}
+function settExpand(p,s,nt){const t=gameStarted()?settBuildTime(nt):0;pinSettCell(p,s);if(t>0){delete s.bt;whyAdd(s,"bt","Expand to "+nt);s.up={to:nt};s.bt=t;}else s.tier=nt;}
 function settFinish(p,s){if(!s.up)return "finished "+(s.name||s.tier||"settlement");
   const k=p?settHex(p,s):null,from=s.tier;s.tier=s.up.to;delete s.up;
   if(k){const c=mapState().cells[k];if(c){c.type=s.tier;c.sid=s.id;}}return "upgraded "+(s.name||from)+" → "+s.tier;}
