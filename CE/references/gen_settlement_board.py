@@ -628,8 +628,6 @@ def build(ns):
                 army_src[name]["clause"] = cl
 
     glossary = {k: strip_md(v) for k, v in ns.get("GLOSSARY", {}).items()}   # whole definitions (Dec 18 2026: a 220-character cut ended 19 mid-sentence)
-    for k, v in ns.get("MORALE_GLOSSARY", {}).items():
-        glossary.setdefault(k, strip_md(v))
     _ft = ns.get("FATIGUE_TOKEN", "Fatigue Token")
     _ft = _ft if _ft in glossary else "Fatigued"   # the board game has one entry for both (Dec 24 2026)
     if _ft in glossary: glossary.setdefault("Fatigue", glossary[_ft])   # "Fatigue +1" gives a Fatigue Token
