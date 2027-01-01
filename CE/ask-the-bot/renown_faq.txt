@@ -56,7 +56,7 @@ Bishop's Mint | [Bishop's Mint](https://mlang95.github.io/RenownWiki/pursuits.ht
 Black Hold | [Black Hold](https://mlang95.github.io/RenownWiki/pursuits.html) Holding (Monument). Effect: Reach +1; In Winter, Destabilize each bordering player's closest Settlement; Whenever a bordering player issues an Edict, it gains Authority −1
 Black Market | [Black Market](https://mlang95.github.io/RenownWiki/pursuits.html) Holding. Effect: Whenever another player Extorts or Recoups Gold, Extort 500 from that player; Extorts from a Black Market don't trigger Black Market
 Blacksmith | [Blacksmith](https://mlang95.github.io/RenownWiki/pursuits.html) Holding. Effect: Craft +5; Unlocks Wrought Weapons
-Blocked | [Blocked](https://mlang95.github.io/RenownWiki/glossary.html#blocked): The next Prowess action this Force performs fails, and then it loses Blocked.
+Blocked | [Blocked](https://mlang95.github.io/RenownWiki/glossary.html#blocked): The Force can't Intercept. Its next Prowess action fails, and so do all its other Prowess actions that turn. It loses Blocked at the end of that turn.
 Blunder | [Blunder](https://mlang95.github.io/RenownWiki/keywords-ref.html#blunder): Your to-Strike is 10+ regardless of modifiers.
 Body of Water | [Body of Water](https://mlang95.github.io/RenownWiki/glossary.html#body-of-water): A group of Water Territories that each touch another one in the group. Your Harbor's Body of Water is any Body of Water with a Territory in the Reach of a Settlement where you have a Harbor.
 Bolstered X | [Bolstered X](https://mlang95.github.io/RenownWiki/glossary.html#bolstered-x): Bandit Cunning actions targeting you have Authority −X. Stacks: add together every Bolstered X you have.
