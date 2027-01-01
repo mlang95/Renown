@@ -63,6 +63,23 @@ T("extort",`const [p,q]=fresh(23,"Fall");lose("Courier Network");lose("Black Mar
   if(k)DO.extonow({value:String(q.id),dataset:{exto:k,who:String(p.id)},closest(){return null;}});chk("... and an Extort left without a target can still be taken",!!k&&p.board.treasury-g[0]>0&&p.board.treasury-g[0]===g[1]-q.board.treasury,g+" → "+[p.board.treasury,q.board.treasury]);{const a=[p.board.treasury,q.board.treasury]+"";DO.extonow({value:String(q.id),dataset:{exto:k,who:String(p.id)},closest(){return null;}});chk("... once",!exOwed(p.board).some(x=>x.key===k)&&a===[p.board.treasury,q.board.treasury]+"",a);}`);
 T("tiles",`const [p,q]=fresh(13,"Spring");p.board.domains.Prowess=10;war(p,q);nearFoe(p,q);const E=edict(p,"Prowess");Object.keys(PF).forEach(k=>delete PF[k]);const h=pfForm(E,null),st=a=>{const m=new RegExp('<button class="pf-tile[^>]*value="'+a+'"([^>]*)>').exec(h);return m?!/disabled/.test(m[1]):null;};chk("Battle, Lay Siege and March can be picked on the Perform card",st("Battle")===true&&st("Lay Siege")===true&&st("March")===true,[st("Battle"),st("Lay Siege"),st("March")].join());
   p.board.armies=[];Object.keys(PF).forEach(k=>delete PF[k]);const h2=pfForm(E,null);chk("... and not without a Force",/value="Battle"[^>]*disabled/.test(h2));`);
+// ---- Jan 1 2027 (designer): Settlements and the Holding on top of each Ward start open; the log beside the map doesn't close under the mouse ----
+T("open by default",`const p=fresh()[0],b=p.board;S=b;delete b.folded;b.expanded=[];const t={id:990001,name:"Top"},u={id:990002,name:"Under"};
+  chk("the Holding on top of a Ward starts open, the one under it closed",holdOpen(t,true)&&!holdOpen(u,false));
+  holdToggle(t,true);holdToggle(u,false);chk("... a click closes the one and opens the other",!holdOpen(t,true)&&holdOpen(u,false));
+  chk("... the next one built on top is open, the one now under it closed",holdOpen({id:990003,name:"New"},true)&&!holdOpen(t,false));
+  chk("... nor does a later Holding with the same number start closed",holdOpen({id:t.id,name:"Other"},true));
+  holdToggle(t,true);chk("... a second click opens it again",holdOpen(t,true));holdToggle(u,false);chk("... and closes the other",!holdOpen(u,false)&&!b.expanded.length);
+  b.expanded=[t.id];holdToggle(t,true);chk("... one closed by hand stays closed under the next",!holdOpen(t,true)&&!holdOpen(t,false));`);
+T("log hold",`const st=globalThis.setTimeout,ge=document.getElementById,fr=feelRoom,keep=Object.assign({},FEEL),Q=[];let over=false;
+  const cls=()=>{const s=new Set();return {has:x=>s.has(x),add:x=>s.add(x),remove:x=>s.delete(x),toggle:(x,o)=>{if(o===undefined?!s.has(x):o)s.add(x);else s.delete(x);}};},L={scrollTop:0,scrollHeight:9},b={classList:cls(),querySelector:()=>L};
+  try{globalThis.setTimeout=f=>Q.push(f);document.getElementById=i=>i==="gkTip"?{hidden:false,matches:()=>over}:null;feelRoom=()=>{};const go=()=>{const f=Q.splice(0);if(f.length)f.pop()();};
+   FEEL.pin=FEEL.open=FEEL.hold=false;const ln={left:300,e:{classList:cls()}},old={left:-2000,e:{classList:cls()}};ln.e.classList.add("out");FEEL.lines=[ln,old];
+   feelHold(b);chk("log: pointing at a line keeps it and brings nothing else back",FEEL.hold&&!FEEL.open);feelOpen(b,true);feelLeave(b);chk("... still open right after the mouse leaves",FEEL.hold&&FEEL.open);
+   over=true;go();chk("... and while it is on a card the log opened",FEEL.hold&&FEEL.open&&Q.length===1);over=false;go();chk("... then it lets go",!FEEL.hold&&!FEEL.open&&!b.classList.has("open"));
+   chk("... the lines in view stay a moment, the old ones stay gone",ln.left===4000&&!ln.e.classList.has("out")&&old.left===-2000);
+   FEEL.pin=true;feelOpen(b,true);feelHold(b);feelLeave(b);go();chk("... a click on Log keeps it open",!FEEL.hold&&FEEL.open);
+  }finally{globalThis.setTimeout=st;document.getElementById=ge;feelRoom=fr;clearTimeout(FEEL.ht);Object.keys(FEEL).forEach(k=>delete FEEL[k]);Object.assign(FEEL,keep);}`);
 // ---- a Force acts through a Prowess action (Dec 31 2026, designer) ----
 T("force",`let [p,q]=fresh(13,"Spring");p.board.domains.Prowess=10;war(p,q);const N=nearFoe(p,q);chk("test position found",!!N,JSON.stringify(N));const a=p.board.armies[0],at=()=>{MVC=null;return armyHex(p,a);},pick=()=>{MVF=MVSRC=null;SEL={pid:String(p.id),aid:"1"};MVC=null;};
   const k0=at();pick();chk("no Prowess action waiting: a click on the map doesn't move the Force",mvMode(p,a)==="none"&&(()=>{const h=Object.keys(moveInfo().dest)[0];mapCellClick(h);return at()===k0;})());

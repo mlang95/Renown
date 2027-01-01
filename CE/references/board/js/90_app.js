@@ -45,7 +45,7 @@ document.addEventListener("keydown",e=>{if(!(e.ctrlKey||e.metaKey))return;const 
 // Each client diffs the boards it changed (≈1 s after the last edit) and appends a summary to that
 // board's own log (b.act, last 40), so it syncs like everything else. Remote edits are never re-logged here.
 const ACT={base:null,t:null,saving:false,undo:false};
-function actSnap(b){const o=Object.assign({},b);delete o.tbl;delete o.act;delete o.expanded;return JSON.stringify(o);}
+function actSnap(b){const o=Object.assign({},b);delete o.tbl;delete o.act;delete o.expanded;delete o.folded;return JSON.stringify(o);}
 function actRebase(){ACT.base={};D.players.forEach(p=>{ACT.base[p.id]=actSnap(p.board);});ACT.shared=JSON.stringify([D.renown,D.season]);}
 // after a remote merge: re-baseline only boards the remote actually changed, so local edits still pending get logged
 function actJoin(pre,preSh){if(!ACT.base){actRebase();return;}

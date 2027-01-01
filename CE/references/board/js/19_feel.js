@@ -73,16 +73,24 @@ function feelHud(){const now=performance.now();Object.keys(FEEL.res).forEach(k=>
     if(!c){c=document.createElement("span");c.className="hplus "+(d<0?"neg":"pos");el.appendChild(c);el.classList.add("hgain");}
     c.textContent=feelNum(k==="gold"&&q<1?Math.ceil(d*q/100)*100:d*q);c.style.opacity=(1-m).toFixed(2);c.style.transform="translateY("+(m*14).toFixed(1)+"px)";});}
 
-// ---- the turn's lines beside the map: each stays a while, then fades; pointing at them brings the last ones back and keeps them ----
-const FEEL_STAY=13000,FEEL_KEEP=40;
+// ---- the turn's lines beside the map: each stays a while, then fades. Pointing at them keeps them as they are; pointing at Log brings the
+// last ones back, a click on it keeps them open. They let go FEEL_GRACE after the mouse leaves them and any card they opened ----
+const FEEL_STAY=13000,FEEL_KEEP=40,FEEL_GRACE=900;
 function feelBox(){let b=document.getElementById("feelLog");if(!b){b=document.createElement("div");b.id="feelLog";b.innerHTML='<button class="mfchip fg-h" data-nav="1">Log</button><div class="fg-l"></div>';document.body.appendChild(b);
-    b.addEventListener("mouseenter",()=>{FEEL.hold=true;b.classList.add("hold");const l=b.querySelector(".fg-l");feelRoom(b,l);l.scrollTop=l.scrollHeight;});
-    b.addEventListener("mouseleave",()=>{FEEL.hold=false;b.classList.remove("hold");const l=b.querySelector(".fg-l");feelRoom(b,l);l.scrollTop=l.scrollHeight;});}return b;}
+    b.addEventListener("mouseenter",()=>feelHold(b));b.addEventListener("mouseleave",()=>feelLeave(b));
+    const h=b.querySelector(".fg-h");h.addEventListener("mouseenter",()=>feelOpen(b,true));
+    h.onclick=()=>{FEEL.pin=!FEEL.pin;h.classList.toggle("on",FEEL.pin);feelOpen(b,FEEL.pin);};}return b;}
+function feelHold(b){clearTimeout(FEEL.ht);FEEL.hold=true;b.classList.add("hold");}
+function feelLeave(b){clearTimeout(FEEL.ht);FEEL.ht=setTimeout(()=>{
+    if(GK_PIN||["gkTip","holdPop"].some(id=>{const e=document.getElementById(id);return e&&!e.hidden&&e.matches(":hover");})){feelLeave(b);return;}
+    FEEL.hold=false;b.classList.remove("hold");FEEL.lines.forEach(x=>{if(x.left>-2000){x.left=Math.max(x.left,4000);x.e.classList.remove("out");}});
+    if(!FEEL.pin)feelOpen(b,false);},FEEL_GRACE);}
+function feelOpen(b,on){if(!!FEEL.open===on)return;FEEL.open=on;b.classList.toggle("open",on);const l=b.querySelector(".fg-l");feelRoom(b,l);l.scrollTop=l.scrollHeight;}
 // the lines end above the Players panel, or above the zoom buttons
 function feelRoom(b,l){const q=document.getElementById("mfPlayers"),r=q&&getComputedStyle(q).display!=="none"?q.getBoundingClientRect():null,t=l.getBoundingClientRect(),end=r&&r.height&&r.left<t.right&&r.right>t.left&&r.top>t.top?r.top-8:((document.querySelector("#mfFoot")||b).getBoundingClientRect().top||innerHeight-100)-8;
-  l.style.maxHeight=Math.max(FEEL.hold?260:70,Math.round(end-t.top))+"px";}
-function feelLine(html,cls){const b=feelBox(),l=b.querySelector(".fg-l"),e=document.createElement("div");e.className="fg "+(cls||"");e.innerHTML=html;l.appendChild(e);FEEL.lines.push({e,left:FEEL_STAY});
-  while(FEEL.lines.length>FEEL_KEEP)FEEL.lines.shift().e.remove();feelRoom(b,l);if(!FEEL.hold)l.scrollTop=l.scrollHeight;
+  l.style.maxHeight=Math.max(FEEL.open?180:70,Math.round(end-t.top))+"px";}
+function feelLine(html,cls){const b=feelBox(),l=b.querySelector(".fg-l"),e=document.createElement("div"),end=!FEEL.open||l.scrollHeight-l.scrollTop-l.clientHeight<30;e.className="fg "+(cls||"");e.innerHTML=html;l.appendChild(e);FEEL.lines.push({e,left:FEEL_STAY});
+  while(FEEL.lines.length>FEEL_KEEP&&!FEEL.hold)FEEL.lines.shift().e.remove();feelRoom(b,l);if(!FEEL.hold&&end)l.scrollTop=l.scrollHeight;
   if(!FEEL.tick)FEEL.tick=setInterval(feelAge,500);}
 function feelAge(){if(FEEL.hold||document.hidden||document.body.classList.contains("insp-on"))return;let live=0;
   FEEL.lines.forEach(x=>{if(x.left<=-2000)return;x.left-=500;x.e.classList.toggle("out",x.left<=0);x.e.classList.toggle("gone",x.left<=-2000);if(x.left>-2000)live++;});

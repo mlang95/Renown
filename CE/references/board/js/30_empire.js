@@ -600,9 +600,9 @@ function renderPursuitBoard(earned,craft,tc,hideCombat,have){
     const id=nextId(S.settlements);sid=id+1;const ns={id,tier:sel.value};if(gameStarted()){const t=settBuildTime(sel.value),o=playerOfBoard(S);if(t>0){ns.bt=t;ns.why={bt:"new "+sel.value+" · "+whenTxt()};}if(o)ns.stl=String(o.id);}S.settlements.push(ns);activeSid=id;autoFill();save();render();if(gameStarted()){const bn=buildNote(settBaseTime(sel.value));if(bn)flash(sel.value+bn);}};
   sel.className=addB.className="emp-m";tb.appendChild(sel);tb.appendChild(addB);
   const exAll=document.createElement("button");exAll.textContent="expand all";exAll.dataset.nav="1";
-  exAll.onclick=()=>{S.expanded=S.placed.map(p=>p.id);save();render();};
+  exAll.onclick=()=>{S.expanded=S.placed.map(p=>p.id);S.folded=[];save();render();};
   const colAll=document.createElement("button");colAll.textContent="collapse all";colAll.dataset.nav="1";
-  colAll.onclick=()=>{S.expanded=[];save();render();};
+  colAll.onclick=()=>{S.expanded=[];S.folded=S.placed.map(foldKey);save();render();};
   tb.appendChild(exAll);tb.appendChild(colAll);
   const vt=document.createElement("button");vt.textContent=(D.pursuitView==="table")?"▤ cards":"▦ table";vt.dataset.nav="1";
   vt.title="toggle card / dense table view";
@@ -620,15 +620,14 @@ function renderPursuitBoard(earned,craft,tc,hideCombat,have){
     const occ=S.placed.filter(p=>p.sid===gid);
     const unpEmpty=(gid==null&&!occ.length);
     any=any||occ.length>0||gid!=null;
-    // Settlements start collapsed (S.settOpen lists the opened ones); Unplaced starts open (S.settClosed)
-    const closed=gid==null?(S.settClosed||[]).includes("unplaced"):!(S.settOpen||[]).includes(gid);
-    const key=(gid==null?"unplaced":gid);
+    // Settlements and Unplaced start open (S.settClosed lists the ones closed by hand)
+    const key=(gid==null?"unplaced":gid),closed=(S.settClosed||[]).includes(key);
     let SFX=null;
     const grp=document.createElement("div");grp.className="sgroup"+(gid===activeSid?" active":"")+(unpEmpty?" unp-empty":"");
     grp.dataset.dropSid=(gid==null?"none":gid);
     const hd=document.createElement("div");hd.className="sgroup-hd";
     const car=document.createElement("span");car.className="pcaret";car.style.cursor="pointer";car.textContent=closed?"▸":"▾";
-    car.onclick=(e)=>{e.stopPropagation();const L=gid==null?(S.settClosed=S.settClosed||[]):(S.settOpen=S.settOpen||[]),i=L.indexOf(key);
+    car.onclick=(e)=>{e.stopPropagation();const L=S.settClosed=S.settClosed||[],i=L.indexOf(key);
       if(i<0)L.push(key);else L.splice(i,1);save();render();};
     hd.appendChild(car);
     if(gid!=null){
@@ -727,7 +726,7 @@ function wardGrid(gid,occ,earned,craft,tc,hideCombat,have){
     } else {
       const pl=document.createElement("div");pl.className="pile";
       pile.forEach((p,j)=>{const pc=document.createElement("div");pc.className="pc"+(j<pile.length-1?" buried":"");
-        pc.style.zIndex=j+1;pc.dataset.pid=p.id;pc.appendChild(pursuitCard(p,earned,craft,tc,hideCombat,have));pl.appendChild(pc);});
+        pc.style.zIndex=j+1;pc.dataset.pid=p.id;pc.appendChild(pursuitCard(p,earned,craft,tc,hideCombat,have,j===pile.length-1));pl.appendChild(pc);});
       w.appendChild(pl);
     }
     grid.appendChild(w);
@@ -1071,9 +1070,15 @@ function pursuitTable(occ,earned,craft,tc,hideCombat,have){
   tbl.appendChild(tb);return tbl;
 }
 
-function pursuitCard(inst,earned,craft,tc,hideCombat,have){
+// the Holding on top of a Ward's stack starts open (S.folded lists the ones closed by hand); the others start closed (S.expanded)
+function foldKey(i){return i.id+"|"+i.name;}
+function holdOpen(inst,top){return top?!(S.folded||[]).includes(foldKey(inst)):S.expanded.includes(inst.id);}
+function holdToggle(inst,top){const o=holdOpen(inst,top),k=foldKey(inst);
+  if(top){S.folded=(S.folded||[]).filter(x=>x!==k);if(o)S.folded.push(k);}
+  if(o)S.expanded=S.expanded.filter(x=>x!==inst.id);else if(!top)S.expanded.push(inst.id);}
+function pursuitCard(inst,earned,craft,tc,hideCombat,have,top){
   const n=inst.name, r=R[n], me=instStatus(inst,r,have,craft,tc);
-  const open=S.expanded.includes(inst.id);
+  const open=holdOpen(inst,top);
   const card=document.createElement("div");card.className="card";
   card.style.borderLeftColor=cvar(PHASE_COLOR[PHASE[(r.innate[0]||{}).cat]||"other"]);
   const h=document.createElement("h3");h.style.cursor="pointer";h.dataset.nav="1";
@@ -1100,7 +1105,7 @@ function pursuitCard(inst,earned,craft,tc,hideCombat,have){
   if(inst.fac){const b=document.createElement("span");b.className="badge earn";b.textContent=FAC_TERM;h.appendChild(b);}
   if(!inst.fac){const rm=document.createElement("button");rm.className="rm";rm.textContent="✕";rm.onclick=(e)=>{e.stopPropagation();removeInstance(inst.id);};
     h.appendChild(rm);}
-  h.onclick=()=>{if(h._suppressClick)return;const i=S.expanded.indexOf(inst.id);if(i<0)S.expanded.push(inst.id);else S.expanded.splice(i,1);save();render();};
+  h.onclick=()=>{if(h._suppressClick)return;holdToggle(inst,top);save();render();};
   card.appendChild(h);
 
   // secondary row: Monument / Natural · location · build / repair timers (and, when open, the timer / damage buttons)

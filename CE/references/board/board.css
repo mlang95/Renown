@@ -1383,13 +1383,13 @@ body.setup-on #phPill{display:none!important}
 .hud .hc{position:relative}.hud .hc.hgain{z-index:3;box-shadow:0 0 0 1px var(--hcol),0 0 12px -2px var(--hcol)}
 .hplus{position:absolute;right:-6px;top:-9px;padding:0 7px;border-radius:9px;background:#101418;border:1px solid currentColor;font-size:15px;font-weight:700;white-space:nowrap;pointer-events:none;z-index:5}
 .hplus.pos{color:#7ddc8a}.hplus.neg{color:#ff9d8f}
-#feelLog{display:none}
-body.mf-on[data-view="table"]:not(.insp-on):not(.ng-on):not(.setup-on) #feelLog{display:block;position:fixed;left:10px;top:calc(var(--tbh,0px) + var(--ribh,70px) + 54px);width:min(400px,var(--lcol,400px));z-index:21;pointer-events:none}
-#feelLog .fg-h{pointer-events:auto;opacity:.75}#feelLog.hold .fg-h{opacity:1}
-#feelLog .fg-l{display:flex;flex-direction:column;gap:4px;margin-top:4px;max-height:34vh;overflow:hidden;scrollbar-width:thin}
-#feelLog.hold .fg-l{overflow-y:auto;pointer-events:auto}
+#feelLog{display:none;pointer-events:none;z-index:21}#feelLog.hold{pointer-events:auto}body:not(.court-on) #feelLog.open{z-index:33}
+body.mf-on[data-view="table"]:not(.insp-on):not(.ng-on):not(.setup-on) #feelLog{display:block;position:fixed;left:10px;top:calc(var(--tbh,0px) + var(--ribh,70px) + 54px);width:min(400px,var(--lcol,400px))}
+#feelLog .fg-h{pointer-events:auto;opacity:.75}#feelLog:is(.hold,.open) .fg-h{opacity:1}
+#feelLog .fg-l{display:flex;flex-direction:column;gap:4px;padding-top:4px;max-height:34vh;overflow:hidden;scrollbar-width:thin}
+#feelLog.open .fg-l{overflow-y:auto;pointer-events:auto}
 .fg{flex:none;pointer-events:auto;padding:4px 9px;border-left:3px solid var(--line2);border-radius:4px;background:color-mix(in srgb,var(--panel) 90%,transparent);font-size:13px;line-height:1.35;box-shadow:0 2px 8px #0006;animation:fgin .35s ease-out;transition:opacity 2s linear}
-.fg.mine{border-left-color:var(--envoy)}.fg.out{opacity:0}.fg.gone{display:none}#feelLog.hold .fg{opacity:1;display:block;transition:none}
+.fg.mine{border-left-color:var(--envoy)}.fg.out{opacity:0}.fg.gone{display:none}#feelLog:is(.hold,.open) .fg{opacity:1;transition:none}#feelLog.open .fg{display:block}
 @keyframes fgin{0%{opacity:0;transform:translateX(-14px)}100%{opacity:1;transform:none}}
 #feelCourt{display:none;position:fixed;left:50%;top:calc(var(--tbh,0px) + 13vh);transform:translateX(-50%);width:min(380px,calc(100vw - 16px));z-index:40;padding:10px 14px 12px;cursor:pointer;
   background:color-mix(in srgb,var(--panel) 96%,transparent);border:1px solid var(--envoy);border-radius:10px;box-shadow:0 14px 40px #000c;font-size:15px}
