@@ -250,7 +250,7 @@ function SUPPLY(){return RC.SUPPLY_TERM||"Supply";}   // what Armies cost
 function blackMarketReact(p,kind){if(!p)return [];const out=[];
   D.players.forEach(h=>{if(sameP(h,p))return;srcMatch(h.board,"black_market").forEach(x=>{
     const paid=Math.min(+x.m[1]||0,Math.max(0,+p.board.treasury||0));
-    if(paid){tGold(p.board,-paid,"Black Market "+kind+" reaction · "+x.n);tGold(h.board,paid,"Black Market "+kind+" reaction · "+x.n);
+    if(paid){tGold(p.board,-paid,"Black Market "+kind+" reaction · "+x.n);tGold(h.board,paid,"Black Market "+kind+" reaction · "+x.n);hitAdd(p,h,x.n,{g:paid});
       out.push(h.name+" extorts "+paid.toLocaleString()+" from "+p.name+" ("+x.n+")");extortReact(h,paid,"Black Market").forEach(y=>out.push(y));}
   });});return out;}
 // p made one Extort of t in total (one effect resolving): Black Market reactions, then p's "Extort N or more, Gold +M" bonus
@@ -277,6 +277,7 @@ function extortGold(from,to,amt,why,opt){
   if(to&&to.camp&&typeof campDivert==="function"){const H=campDivert(campKeyOf(to.camp));if(H)to={b:H.board,name:H.name};}   // Syndicate Hub: the camp's Extort goes to you
   if(from.camp)from.camp.gold=have-t;else tGold(from.b,-t,"Extorted"+(to?" by "+nm(to):"")+w);
   if(to){if(to.camp)to.camp.gold=(+to.camp.gold||0)+t;else tGold(to.b,t,"Extort from "+nm(from)+w);}
+  if(!(opt&&opt.pay))hitGold(from,to,t,why);   // 67_hits.js
   if(t&&to&&!to.camp&&to.b){const extorter=D.players.find(p=>p.board===to.b);if(extorter){
     if(EXG){const k=String(extorter.id)+"|"+String(why||"");const g=EXG.get(k)||{p:extorter,t:0,why};g.t+=t;EXG.set(k,g);}
     else extortReact(extorter,t,why);}}
@@ -377,7 +378,7 @@ function exOwedRows(qp){return exOwed(qp.board).map(x=>'<div class="tb-row"><spa
 DO.extonow=el=>{const p=pOf(el),q=pById(el.value);if(!p||!canAct(p)||!q||sameP(q,p))return;const L=exOwed(p.board),i=L.findIndex(x=>x.key===el.dataset.exto);if(i<0)return;
   const x=L.splice(i,1)[0];p.board.exTo=p.board.exTo||{};p.board.exTo[x.key]=String(q.id);
   extortGroup(()=>{const t=extortGold({b:q.board},{b:p.board},x.amt,x.src),m=p.name+" extorts "+t.toLocaleString()+(t<x.amt?" (of "+x.amt.toLocaleString()+")":"")+" from "+q.name+" — "+x.src;[p,q].forEach(z=>noteAdd(z,m));
-    srcMatch(p.board,"extort_target_faith").filter(y=>y.n===x.src).forEach(y=>addFaith(q.board,+y.m[2]));});
+    srcMatch(p.board,"extort_target_faith").filter(y=>y.n===x.src).forEach(y=>{addFaith(q.board,+y.m[2]);hitAdd(q,p,x.src,{f:+y.m[2]});});});
   save();render();};
 function extortTargetRows(qp){const L=extortSlots(qp.board),T=exTargets(qp.board);
   return L.map(x=>'<div class="tb-row"><span style="flex:1">'+esc(x.src)+' · '+x.amt.toLocaleString()+'</span>'+
@@ -431,7 +432,7 @@ function runAutoExtort(dry){const rows=[],XG=dry?(from,to,amt,why)=>{const t=Mat
       if(!q||sameP(q,p)){if(!dry){const O=p.board.exOwed&&p.board.exOwed.turn===tTurn()?p.board.exOwed:(p.board.exOwed={turn:tTurn(),slots:[]});O.slots.push({key:x.key,src:x.src,amt:x.amt});}   // still to be taken this Empire Phase (exOwedRows)
         out.push(p.name+": "+x.src+" Extort "+x.amt.toLocaleString()+" — no target chosen");return;}
       const t=XG({b:q.board},{b:p.board},x.amt,x.src);out.push(p.name+" extorts "+t.toLocaleString()+(t<x.amt?" (of "+x.amt.toLocaleString()+")":"")+" from "+q.name+" — "+x.src);(hit[x.src]=hit[x.src]||[]).push(q);});
-    Object.keys(hit).forEach(n=>srcMatch(p.board,"extort_target_faith").filter(x=>x.n===n).forEach(x=>hit[n].forEach(q=>{if(!dry)addFaith(q.board,+x.m[2]);out.push(q.name+": Faith +"+x.m[2]+" ("+n+")");})));});
+    Object.keys(hit).forEach(n=>srcMatch(p.board,"extort_target_faith").filter(x=>x.n===n).forEach(x=>hit[n].forEach(q=>{if(!dry){addFaith(q.board,+x.m[2]);hitAdd(q,p,n,{f:+x.m[2]});}out.push(q.name+": Faith +"+x.m[2]+" ("+n+")");})));});
   D.players.forEach(p=>autoExtortRows(p.board).forEach(x=>{const t=XG({b:x.from.board},{b:p.board},x.amt,x.src);
     out.push(p.name+" extorts "+t.toLocaleString()+(t<x.amt?" (of "+x.amt.toLocaleString()+")":"")+" from "+x.from.name+" — "+x.src);}));
   return dry?rows:out;}
@@ -449,7 +450,7 @@ function fdState(b,turn){if(!b.fd||b.fd.turn!==turn)b.fd={turn,slots:firstDoubtR
 function gainDoubt(b,n,turn,by){n=Math.max(0,+n||0);if(!n)return 0;if(srcMatch(b,"immune_doubt").length)return 0;turn=turn??tTurn();   // Immune Doubt (Inquisitorial Palace, Bandits off)
   const st=fdState(b,turn);if(st.slots.length){const cut=Math.min(n,st.slots.shift());n-=cut;}
   const p0=b.po||0;b.po=applyPOFloor(b,Math.max(PO_MIN,Math.min(PO_MAX,(b.po||0)-n)));fdGold(b,"doubt",n);doubtGold(b,[n]);doubtGoldOwn(b,n,by);
-  if(by&&n>0)duressMark(b,by);if(p0>PO_MIN&&(b.po||0)<=PO_MIN)poFell(b);return n;}
+  if(by&&n>0){duressMark(b,by);hitDoubt(b,n,by);}if(p0>PO_MIN&&(b.po||0)<=PO_MIN)poFell(b);return n;}
 // "Whenever another player gains Doubt +N or more, Gold +M" (Pardoner's Hall): b gained Doubt in instances of these sizes (after reductions)
 function doubtGold(b,L){const q=D.players.find(p=>p.board===b);if(!q)return 0;let t=0;
   D.players.forEach(p=>{if(sameP(p,q))return;srcMatch(p.board,"doubt_gold").forEach(x=>{const k=L.filter(n=>n>0&&n>=+x.m[1]).length;
@@ -500,11 +501,11 @@ function siegeStrainImm(p,a,o){const m=p&&a&&o&&o.pid!=null&&srcMatch(p.board,"i
 function siegeStartTxt(p,a,label,n){const t=n==null?null:armySieging(p,a);return "Lay Siege: "+label+(n==null?" — already besieged":(t&&!siegeLeads(t,{pid:p.id,aid:a.id})?" · joins the Siege":"")+" · Siege Timer "+n);}
 // Lay Siege: fill the Siege calculator and start the Siege Timer at its total (the Timer row's ± adjusts it); null if already besieged
 function laySiegeStart(p,a,q,st){if(!p||!a||!q||!st||siegeBlocked(q.id,st.id,p))return null;
-  {const t=siegeJoinable(p,q.id,st.id);if(t){if(siegeHas(t,p.id,a.id))return null;siegeLeave(p.id,a.id);(t.join=t.join||[]).push({pid:String(p.id),aid:String(a.id)});whyAdd(t,"j"+p.id+"|"+a.id,p.name+"'s Army joined the Siege");   // it joins that Siege; its Timer stays
+  {const t=siegeJoinable(p,q.id,st.id);if(t){if(siegeHas(t,p.id,a.id))return null;siegeLeave(p.id,a.id);(t.join=t.join||[]).push({pid:String(p.id),aid:String(a.id)});whyAdd(t,"j"+p.id+"|"+a.id,p.name+"'s Army joined the Siege");hitAdd(q,p,"+Join",hitSett(q,st));   // it joins that Siege; its Timer stays
     const by=pById(t.by);if(!sameP(by,p))noteAdd(by,p.name+"'s "+armyName(a)+" joins your Siege of "+q.name+"'s "+(st.name||st.tier));return t.n;}}
   Object.assign(siegeState(),{mode:"Lay Siege",tp:String(q.id),sid:st.id,by:String(p.id),aid:String(a.id),army:armiesInside(q,st).length>0,att:0,def:0});
   const c=siegeCalc();realmTimers().push({type:"Siege Timer",label:p.name+" → "+q.name+" · "+(st.name||st.tier),n:c.total,kind:"siege",tp:q.id,sid:st.id,by:String(p.id),aid:String(a.id),why:{on:"Lay Siege by "+p.name+", Siege Timer "+c.total+" · "+whenTxt()}});
-  return c.total;}
+  hitAdd(q,p,"Lay Siege",Object.assign(hitSett(q,st),{x:["Siege Timer "+c.total]}));return c.total;}
 // ---- Siege Timer at 0 (RULES › Siege Timer): an Army or Garrison inside → the Siege Battle is queued (AI-only ones are fought at
 // once, aiAutoBattle); none inside, or the besieger won it (t.won) → Capture or Sack: Bandits Sack, an AI besieger chooses
 // (aiSiegeChoice), a player uses the Timer row. Run by the AI driver (aiTick); the simulator resolves Sieges itself (AI_AUTO_BATTLE off).
@@ -525,7 +526,9 @@ function siegeDefenderHolds(t){if(!t||t.kind!=="siege"||t.bandit||t.won)return f
 function siegeCaptureAt(i,t){siegeLost(t);const by=pById(t.by),ch=by&&typeof aiSiegeChoice==="function"?aiSiegeChoice(by,t):"capture";
   if(ch&&ch.sack!=null){sackApply(i,ch.sack);if(by)aiNote(by,"Sacked "+(t.label||""));return;}
   realmTimers().splice(i,1,Object.assign({type:"Capture Timer",kind:"capture",tp:t.tp,sid:t.sid,by:t.by,aid:t.aid,label:t.label,n:+((TMR["Capture Timer"]||{}).default)||1,why:{on:"the Siege was won · "+whenTxt()}},t.ap!=null?{ap:t.ap}:{},t.beat?{beat:t.beat}:{}));
-  if(by)aiNote(by,"Siege won — Capture Timer: "+(t.label||""));}
+  hitWon(t);if(by)aiNote(by,"Siege won — Capture Timer: "+(t.label||""));}
+// the Siege is won: the Settlement changes hands when its Capture Timer runs out
+function hitWon(t){const q=pById(t.tp),n=+((TMR["Capture Timer"]||{}).default)||1;if(q)hitAdd(q,t.by,"+Won",Object.assign(hitSett(q,settById(q,t.sid)),{x:["Capture Timer "+n]}));}
 function boardSiegesDue(){if(!AI_AUTO_BATTLE)return false;siegeTidy();const T=realmTimers();let ch=false;
   for(let i=T.length-1;i>=0;i--){const t=T[i];if(!t||t.kind!=="siege"||+t.n>0||siegeBattleQueued(t))continue;
     const q=pById(t.tp),st=q&&settById(q,t.sid);if(!q||!st){T.splice(i,1);ch=true;continue;}
@@ -565,8 +568,8 @@ function convertResolve(T,i,out){const t=T[i],q=pById(t.tp),st=q&&settById(q,t.s
   if(!q||!st||!by){T.splice(i,1);out.push("Convert ends: "+(t.label||"")+" (the Settlement changed hands)");return;}
   if(+t.n>0)return;const N=convertNums();
   if((+q.board.po||0)>N.need){T.splice(i,1);out.push("Convert fails: "+(t.label||"")+" — "+q.name+"'s Public Order is "+(+q.board.po||0)+" (needs "+N.need+" or lower)");return;}
-  const r=captureTransfer(t);T.splice(i,1);const cd=+RC.CONVERT_DOUBT||0;if(cd){gainDoubt(q.board,cd,undefined,[{pid:String(by.id),kind:"action"}]);if(!anyMatch(by.board,"no_convert_doubt").length)gainDoubt(by.board,cd);}   // Dec 20 2026: both gain Doubt
-  out.push("Converted: "+(t.label||"")+" · "+r+(cd?" · Doubt +"+cd+(anyMatch(by.board,"no_convert_doubt").length?" on "+q.name:" each"):""));}
+  const hit0=hitOpen(by,"+Convert");hitAdd(q,by,"+Convert",hitSett(q,st));const r=captureTransfer(t);T.splice(i,1);const cd=+RC.CONVERT_DOUBT||0;if(cd){gainDoubt(q.board,cd,undefined,[{pid:String(by.id),kind:"action"}]);if(!anyMatch(by.board,"no_convert_doubt").length)gainDoubt(by.board,cd);}   // Dec 20 2026: both gain Doubt
+  hitShut(hit0);out.push("Converted: "+(t.label||"")+" · "+r+(cd?" · Doubt +"+cd+(anyMatch(by.board,"no_convert_doubt").length?" on "+q.name:" each"):""));}
 // "Whenever a non-allied player's action causes Doubt, reduce it by 1, then perform Send Missionaries targeting them" (Absolving Seminary, trial
 // RENOWN_SEMINARY, Dec 25-26 2026, designer). The reduction is in actDoubt; this answers each such action once, whoever it gave Doubt to, as soon as it has
 // resolved (nothing to choose). It isn't Endorsed, so its owner pays the action's cost. Doubt from a Holding, a war, a cost or a finished Convert isn't
@@ -587,7 +590,7 @@ function fallOffers(p){const x=p&&srcMatch(p.board,"fall_choice")[0];if(!x)retur
   return D.players.filter(q=>!sameP(q,p)&&q.board.poFell&&+q.board.poFell.t===tTurn()&&+done[q.id]!==+q.board.poFell.n).map(q=>({q,x,gold:Math.min(+x.m[2],Math.max(0,+q.board.treasury||0)),convNot:convertWhyNot(p,q)||preparedWhy(q,"Convert",{dom:"Piety",net:1})[0]||""}));}
 function fallTake(p,pid,how){const o=fallOffers(p).find(z=>String(z.q.id)===String(pid));if(!o||(how==="convert"&&o.convNot)||(how==="extort"&&!o.gold))return null;
   const pt=PT(p),q=o.q,n=+q.board.poFell.n;(pt.fallDone=pt.fallDone||{})[q.id]=n;
-  if(how==="extort"){const t=extortGold({b:q.board},{b:p.board},+o.x.m[2],o.x.n);if(t)addFaith(q.board,+o.x.m[3]);return {how,t,msg:o.x.n+": Extort "+t.toLocaleString()+" from "+q.name+(t?"; "+q.name+" gains Faith +"+o.x.m[3]:"")};}
+  if(how==="extort"){const t=extortGold({b:q.board},{b:p.board},+o.x.m[2],o.x.n);if(t){addFaith(q.board,+o.x.m[3]);hitAdd(q,p,o.x.n,{f:+o.x.m[3]});}return {how,t,msg:o.x.n+": Extort "+t.toLocaleString()+" from "+q.name+(t?"; "+q.name+" gains Faith +"+o.x.m[3]:"")};}
   if(how==="convert"){const E={id:"FALL:"+p.id+":"+q.id+":"+n+":"+tTurn(),owner:p,dom:"Piety",council:false,votes:[],net:1,out:"Passed",done:true,standingAction:"Convert",standingSource:o.x.n};
     const res=resolveEnvoy(E,{rec:{action:"Convert",target:String(q.id)}},"Passed"),c=tCurW(p);c.applied=c.applied||{};c.applied[E.id]={out:"Passed",dom:"Piety · "+o.x.n,act:"Convert",fx:res.fx,flags:res.flags};
     return {how,msg:o.x.n+": Convert "+q.name};}
@@ -601,7 +604,7 @@ function nextId(list){return list.reduce((m,x)=>typeof x.id==="number"&&x.id>=m?
 // Negotiate (18_negotiate.js); neither logs a capture
 // Dec 20 2026 (designer): a Capture or Sack: its owner gains CONQUEST_DOUBT once; a Capture also gives the player who took it CONQUEST_ATTACKER_DOUBT (none for Bandits; Dec 21: none on a Sack)
 function conquestFD(from,to){const d=+RC.CONQUEST_DOUBT||0,f=+RC.CONQUEST_ATTACKER_DOUBT||0,o=[];
-  if(from&&d){gainDoubt(from.board,d,undefined,to?[{pid:String(to.id),kind:"war"}]:undefined);o.push(from.name+" Doubt +"+d);}
+  if(from&&d){conquestFD.d=gainDoubt(from.board,d,undefined,to?[{pid:String(to.id),kind:"war"}]:undefined);o.push(from.name+" Doubt +"+d);}
   if(to&&f){if(!anyMatch(to.board,"no_capture_doubt").length){gainDoubt(to.board,f);o.push(to.name+" Doubt +"+f);}}return o.join(" · ");}
 function captureTransfer(t,ret){const from=pById(t.tp),to=pById(t.by);if(!from||!to)return "Capture: player missing";
   const fb=from.board,tb=to.board,s=(fb.settlements||[]).find(x=>String(x.id)===String(t.sid));if(!s)return "Capture: Settlement gone";
@@ -649,7 +652,7 @@ function vassalizeDue(){const out=[],capOnly=!!+RC.VASSAL_CAPITAL_ONLY;
 // Vassalize: the Vassal's Treaties end, it leaves its Alliance, its own Vassals follow (the Diplomacy tab's Vassal choice);
 // the Suzerain scores its Vassalize Edict.
 function vassalizeBy(from,to){const d=diplo(),me=String(from.id),v=String(to.id);if(me===v||String(d.suzerain[v])===me||String(d.suzerain[me])===v)return;
-  d.suzerain[me]=v;Object.keys(d.pairs).forEach(k=>{if(k.split("|").includes(me))delete d.pairs[k];});
+  hitAdd(from,to,"+Vassal");d.suzerain[me]=v;Object.keys(d.pairs).forEach(k=>{if(k.split("|").includes(me))delete d.pairs[k];});
   delete d.member[me];allyTidy();
   Object.keys(d.suzerain).forEach(q=>{if(String(d.suzerain[q])===me){if(RC.VASSALS_FREED)delete d.suzerain[q];else d.suzerain[q]=v;}});   // VASSALS_FREED: a vassalized Suzerain's own Vassals go free
   // one Vassalize Edict for each player Vassalized for the first time (Nov 26 2026)
@@ -683,7 +686,7 @@ function sackRaze(q0,L,n,by,log){if(srcHas(q0.board,"immune_raze")){if(L.length)
   if(hit.length+built.length)log.push("razed "+hit.concat(built).join(", "));}
 function sackFloor(){return Math.max(0,TIER_CHAIN.indexOf(RC.SACK_CAPITAL_FLOOR));}   // Dec 29 2026 (designer): a Sack never brings a capital below a Town
 function sackApply(i,wardIdx){const T=realmTimers(),t=T[i];if(!t)return;const from=pById(t.tp),to=pById(t.by);if(!from||!to)return;
-  const fb=from.board,s=(fb.settlements||[]).find(x=>String(x.id)===String(t.sid));if(!s)return;siegeLost(t);
+  const fb=from.board,s=(fb.settlements||[]).find(x=>String(x.id)===String(t.sid));if(!s)return;siegeLost(t);const hs=hitSett(from,s),hit0=hitOpen(to,"+Sack");
   const tierN=+((DATA.settlements||{})[s.tier]||{}).tier||0,log=[];chron("sack",{player:to.name,other:from.name,settlement:s.name||s.tier});
   const W=sackWards(from,s),gone=W[+wardIdx]||[],rm=new Set(gone.map(q=>String(q.id)));
   const razed=W.filter((w,k)=>k!==+wardIdx&&w.length).map(w=>w[w.length-1]);
@@ -692,8 +695,9 @@ function sackApply(i,wardIdx){const T=realmTimers(),t=T[i];if(!t)return;const fr
   if(gone.length)log.push("Ward removed: "+gone.map(q=>q.name).join(" + "));
   const ti=TIER_CHAIN.indexOf(s.tier),keep=s.capital&&ti<=sackFloor(),gone0=ti===0&&!s.capital;   // a Sacked Village is Destroyed (Dec 5 2026, designer); a capital can't be
   if(ti>0&&!keep){log.push(s.tier+" → "+TIER_CHAIN[ti-1]);s.tier=TIER_CHAIN[ti-1];}else if(!gone0)log.push(s.tier+" stays "+s.tier);
+  hitAdd(from,to,"+Sack",Object.assign(hs,{x:log.map(hitCap).concat(gone0?["Destroyed"]:[])}));
   const x=extortGold({b:fb},{b:to.board},(+RC.SACK_EXTORT_PER_TIER||0)*tierN*spoilsMul(to.board),"Sack");log.push("extort "+x.toLocaleString());
-  log.push(conquestFD(from,null));   // Dec 21 2026 (designer): the owner gains Doubt; the sacker gains none
+  log.push(conquestFD(from,null));hitAdd(from,to,"+Sack",{d:conquestFD.d});hitShut(hit0);   // Dec 21 2026 (designer): the owner gains Doubt; the sacker gains none
   const ao=pById(siegeLead(t).pid)||to,a=(ao.board.armies||[]).find(z=>String(z.id)===String(t.aid)),uid="sk"+Date.now(),lab=to.name+" · sacked "+from.name+"'s "+(s.name||s.tier);
   if(a){delete a.sgStr;const im=immuneStrainIn(ao,a),ib=immuneBlocked(ao);if(!im){whyAdd(a,"strained","it Sacked "+(s.name||s.tier));a.strained=true;}if(!ib){whyAdd(a,"blocked","it Sacked "+(s.name||s.tier));a.blocked=true;delete a.blockedT;}
     if(!im||!ib)log.push(ao.name+"'s Army gains "+[ib?"":"Blocked",im?"":"Strained"].filter(Boolean).join(" and "));}
@@ -704,12 +708,13 @@ function sackApply(i,wardIdx){const T=realmTimers(),t=T[i];if(!t)return;const fr
 // Bandit sieges always sack after winning their resolution battle; use the first Ward as the automatic choice.
 function banditSack(t){if(!t||!t.bandit)return "";const from=pById(t.tp),s=from&&(from.board.settlements||[]).find(x=>String(x.id)===String(t.sid));
   const M=mapState(),camp=Object.values(M.camps||{}).find(c=>String(c.uid)===String(t.bandit));if(!from||!s||!camp)return "Bandit Sack: target or camp missing";
-  const fb=from.board,tierN=+((DATA.settlements||{})[s.tier]||{}).tier||0,log=[],W=sackWards(from,s),gone=W[0]||[],rm=new Set(gone.map(q=>String(q.id)));
+  const hs=hitSett(from,s),hit0=hitOpen("b","+Sack"),fb=from.board,tierN=+((DATA.settlements||{})[s.tier]||{}).tier||0,log=[],W=sackWards(from,s),gone=W[0]||[],rm=new Set(gone.map(q=>String(q.id)));
   const razed=W.slice(1).filter(w=>w.length).map(w=>w[w.length-1]),ck=Object.keys(M.camps||{}).find(k=>M.camps[k]===camp);sackRaze(from,razed,REPAIR_T,{act:"Sack",camp:ck||"?"},log);
   fb.placed=(fb.placed||[]).filter(q=>!rm.has(String(q.id)));if(gone.length)log.push("Ward removed: "+gone.map(q=>q.name).join(" + "));
   const ti=TIER_CHAIN.indexOf(s.tier),gone0=ti===0&&!s.capital;if(ti>0&&!(s.capital&&ti<=sackFloor())){log.push(s.tier+" → "+TIER_CHAIN[ti-1]);s.tier=TIER_CHAIN[ti-1];}
+  hitAdd(from,"b","+Sack",Object.assign(hs,{x:log.map(hitCap).concat(gone0?["Destroyed"]:[])}));
   const extorted=extortGold({b:fb},{camp},(+RC.SACK_EXTORT_PER_TIER||0)*tierN,"Bandit Sack");log.push("extort "+extorted.toLocaleString()+" to Bandit Treasury");
-  log.push(conquestFD(from,null));   // Dec 20 2026: the owner gains Doubt once
+  log.push(conquestFD(from,null));hitAdd(from,"b","+Sack",{d:conquestFD.d});hitShut(hit0);   // Dec 20 2026: the owner gains Doubt once
   if(gone0){endSettlementSieges(t.tp,t.sid);log.push(captureDestroy({tp:t.tp,by:null,sid:s.id}).replace(/^The besieger/,"Bandits"));}   // a Sacked Village is Destroyed
   else camp.sackTarget=String(t.tp)+":"+String(t.sid);
   const a=banditArmy(camp),uid="bsk"+Date.now();whyAdd(a,"strained","it Sacked "+(s.name||s.tier));whyAdd(camp,"blocked","it Sacked "+(s.name||s.tier));a.strained=true;a.strainT=tTurn();camp.blocked=true;delete camp.blockedT;
@@ -721,7 +726,8 @@ function resolveRealm(){const T=realmTimers(),out=[];
       // an Army or Garrison inside when the Capture Timer resolves: back to the Siege at 0, so its Siege Battle is fought first
       const q=pById(t.tp),st=q&&settById(q,t.sid);
       if(AI_AUTO_BATTLE&&st&&siegeDefender(q,st,t)&&t.by!=null){T.splice(i,1,Object.assign({type:"Siege Timer",kind:"siege",tp:t.tp,sid:t.sid,by:String(t.by),aid:t.aid!=null?String(t.aid):null,label:t.label,n:0},t.ap!=null?{ap:t.ap}:{},t.beat?{beat:t.beat}:{}));out.push((t.label||"Capture")+": a defender is inside — Siege Battle first");continue;}
-      const cq=pById(t.tp),cb=t.by!=null?pById(t.by):null,cr=t.destroy?captureDestroy(t):captureTransfer(t);out.push(cr+(cq?" · "+conquestFD(cq,cb):""));T.splice(i,1);}
+      const cq=pById(t.tp),cb=t.by!=null?pById(t.by):null,ha=t.destroy?"+Destroy":"+Capture",hit0=hitOpen(cb,ha);if(st)hitAdd(cq,cb,ha,hitSett(cq,st));
+      const cr=t.destroy?captureDestroy(t):captureTransfer(t);out.push(cr+(cq?" · "+conquestFD(cq,cb):""));hitShut(hit0);T.splice(i,1);}
     else if(t.kind==="sack"){out.push("Sack Timer resolved: "+t.label);T.splice(i,1);}}
   return out;}
 // games saved before Dec 23 2026 held a sacking Army by its Sack Timer (sackT); a Bandit Army's Strained from a Sack lasts one turn
@@ -1047,10 +1053,10 @@ function prowessEndTriggers(c,a){const k=a&&armyHex(c.o,a);if(!k)return;moveEndT
 // "Non-allied Armies that Move onto a Water Territory in your Reach gain Blocked" (False Lights): who catches this path
 function waterBlockers(p,path,from){const M=mapState();if(!M.grid||!path.length)return [];const V=decodeGrid(M.grid),own=terrOwners(),out=[];
   D.players.forEach(q=>{if(alliedP(p,q))return;srcMatch(q.board,"water_blocked").forEach(x=>{
-    if(path.some(z=>{const h=V.hex[z];return !!h&&terrWaterStop(h.t)&&!!own[z]&&own[z].has(String(q.id));})){out.push(x.n+" · "+q.name);noteAdd(q,x.n+": "+p.name+"'s Army gains Blocked");}});
+    if(path.some(z=>{const h=V.hex[z];return !!h&&terrWaterStop(h.t)&&!!own[z]&&own[z].has(String(q.id));})){out.push(x.n+" · "+q.name);if(!immuneBlocked(p))hitAdd(p,q,x.n,{x:["Your Army gains Blocked"]});noteAdd(q,x.n+": "+p.name+"'s Army gains Blocked");}});
     // "The first at-War Army to enter your Reach each turn gains Blocked" (Caravanery): entering = the path steps from outside it to inside
     if(atWarPair(p,q)&&srcHas(q.board,"first_war_blocked")){const inQ=z=>!!own[z]&&own[z].has(String(q.id));
-      if(q.board.warBlockT!==tTurn()&&path.some((z,i)=>inQ(z)&&!inQ(i?path[i-1]:from))){q.board.warBlockT=tTurn();srcMatch(q.board,"first_war_blocked").slice(0,1).forEach(x=>{out.push(x.n+" · "+q.name);noteAdd(q,x.n+": "+p.name+"'s Army gains Blocked");});}}});
+      if(q.board.warBlockT!==tTurn()&&path.some((z,i)=>inQ(z)&&!inQ(i?path[i-1]:from))){q.board.warBlockT=tTurn();srcMatch(q.board,"first_war_blocked").slice(0,1).forEach(x=>{out.push(x.n+" · "+q.name);if(!immuneBlocked(p))hitAdd(p,q,x.n,{x:["Your Army gains Blocked"]});noteAdd(q,x.n+": "+p.name+"'s Army gains Blocked");});}}});
   return out;}
 function moveArmyTo(dk){const mi=moveInfo();if(!mi||!mi.dest||!mi.dest[dk]||(MVPLAIN&&mi.dest[dk].engage&&!mi.dest[dk].plain))return false;
   if(armyHeld(mi.p,mi.a)){flash("This Army can't Move while besieged (Sally Forth only)");return false;}

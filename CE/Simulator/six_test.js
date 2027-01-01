@@ -89,5 +89,10 @@ const HELP=`globalThis.P=i=>D.players[i];globalThis.gold=i=>P(i).board.treasury;
   // 7. Skip: an Empire Phase action passed on no longer holds anyone up, and can be taken back
   if(part(2)){const L=await table();const id=L[2]("ERA(2).id");L[2](`DO.empskip({dataset:{who:String(P(2).id),env:${J(id)}}})`);await sync(L);const off=!L[0]("perfOwed(tSim()).some(p=>sameP(p,P(2)))"),card=L[2]("empireHoldingHTML(P(2))");
     L[2](`DO.empskip({dataset:{who:String(P(2).id),env:${J(id)}}})`);await sync(L);chk("Skip in the Empire Phase, and undo",off&&/skipped/.test(card)&&L[2]("!!ERA(2)&&!empSkips(P(2))[ERA(2).key]")&&same(L)===1);}
+  // 8. the card of what was done to you (67_hits.js): two players target the same one at the same moment; closing it holds on every device
+  if(part(2)){const L=await table();L.forEach(d=>d("D.hits=[];D.players.forEach(p=>{PT(p).ai=false;PT(p).hitSeen={};});save()"));await sync(L);const txt=d=>d("hitNew(P(4)).map(hitText).sort().join(' | ')");
+    L[0](`hitAdd(P(4),P(0),"Raze",{obj:"Quarry",x:["Damaged until Repaired"]});save()`);L[3](`hitAdd(P(4),P(3),"Courier Network",{x:["Authority −2 on your Cunning Envoy"]});hitAdd(P(0),P(3),"Tithe",{g:500});save()`);await sync(L);
+    chk("two players target the same one at once: both lines are on that player's card",L.every(d=>txt(d)===txt(L[4]))&&L[4]("hitNew(P(4)).length")===2,txt(L[4]));chk("... and nobody else's",all(L,"hitNew(P(1)).length")==="000000"&&all(L,"hitNew(P(0)).length")==="111111");
+    L[4]("hitClose(P(4));save()");L[3](`hitAdd(P(4),P(3),"Tithe",{g:500});save()`);await sync(L);chk("... closing it holds, and a line that arrives meanwhile still shows",L.every(d=>d("hitNew(P(4)).map(x=>x.act).join()")==="Tithe")&&same(L)===1,txt(L[4]));}
   console.log("seed",seed,"six devices");console.log(OK.join("\n"));const f=OK.filter(x=>x.startsWith("FAIL")).length;console.log(OK.length-f+" pass, "+f+" fail");process.exit(f?1:0);
 })().catch(e=>{console.log(OK.join("\n"));console.log("ERROR",e.stack);process.exit(2);});

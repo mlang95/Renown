@@ -94,14 +94,14 @@ function aiEmpireExtras(p){const b=p.board,pt=PT(p);pt.holdingActs=pt.holdingAct
     if((cb.length||ct.length)&&!done){const prov=provinceOf(p),last=pt.cipherArmy||{},capK=(()=>{const s=(b.settlements||[])[0];return s?settHex(p,s):null;})();
       const foes=D.players.filter(q=>!sameP(q,p)&&!alliedP(p,q)).flatMap(q=>(q.board.armies||[]).filter(a=>(+a.count||0)>0).map(a=>({q,a,k:armyHex(q,a)}))).filter(x=>x.k&&!(last.turn===t-1&&last.id===String(x.q.id)+":"+String(x.a.id)))
         .map(x=>({...x,war:atWarPair(p,x.q),inP:prov.has(x.k),d:capK?hexDist(hk(x.k),hk(capK)):99})).filter(x=>x.inP||(x.war&&x.d<=6)).sort((x,y)=>(y.inP-x.inP)||(y.war-x.war)||(x.d-y.d));
-      if(cb.length&&+used.cipherArmy!==t&&foes.length){const f=foes[0];whyAdd(f.a,"blocked","Cipher Chamber of "+p.name);f.a.blocked=true;f.a.blockedT=t;pt.cipherArmy={turn:t,id:String(f.q.id)+":"+String(f.a.id)};used.cipherArmy=t;
+      if(cb.length&&+used.cipherArmy!==t&&foes.length){const f=foes[0];hitArmy(f.q,p,"Cipher Chamber",f.a,"Blocked");whyAdd(f.a,"blocked","Cipher Chamber of "+p.name);f.a.blocked=true;f.a.blockedT=t;pt.cipherArmy={turn:t,id:String(f.q.id)+":"+String(f.a.id)};used.cipherArmy=t;
         aiNote(p,"Cipher Chamber: "+f.q.name+"'s "+(f.a.label||("Army "+f.a.id))+" gains Blocked");n++;}
       else if(ct.length&&+used.cipherTimer!==t&&!(one&&+used.cipherArmy===t)){const N=+ct[0].m[1]||2,lastT=pt.cipherTimer||{},rt=realmTimers();
         const L=activeCipherTimers().filter(x=>!(lastT.turn===t-1&&lastT.id===x.key)).map(x=>{let s=0;
           if(x.ref.kind==="realm"){const r=rt[+x.ref.i]||{};if(r.kind==="siege"&&String(r.tp)===String(p.id)&&!sameP(pById(r.by)||{},p))s=10;}
           else{const q=pById(x.ref.pid);if(q&&!sameP(q,p)&&!alliedP(p,q)&&x.ref.field!=="dmg")s=1+aiEdictN(q)+((((q.board.placed||[]).find(y=>String(y.id)===String(x.ref.id))||{}).name&&R[((q.board.placed||[]).find(y=>String(y.id)===String(x.ref.id))||{}).name]||{}).monument?5:0);}
           return {x,s};}).filter(y=>y.s>0).sort((a,c)=>c.s-a.s);
-        if(L.length){const tm=cipherTimerResolve(L[0].x.ref);if(tm&&tm.n>0){tm.n+=N;pt.cipherTimer={turn:t,id:L[0].x.key};used.cipherTimer=t;aiNote(p,"Cipher Chamber: "+L[0].x.label+" +"+N);n++;}}}}}
+        if(L.length){const tm=cipherTimerResolve(L[0].x.ref);if(tm&&tm.n>0){hitTimer(p,"Cipher Chamber",L[0].x.ref,N);tm.n+=N;pt.cipherTimer={turn:t,id:L[0].x.key};used.cipherTimer=t;aiNote(p,"Cipher Chamber: "+L[0].x.label+" +"+N);n++;}}}}}
   // The Gilded Shield: pay the tribute to the strongest rival at war with the seat, when the Treasury can spare it
   {const m=tributeShieldOf(p);if(m&&+used.shieldGift!==t){const g=+m.m[1]||0,war=D.players.filter(q=>!sameP(q,p)&&atWarPair(p,q)).sort((a,c)=>aiEdictN(c)-aiEdictN(a))[0];
     if(war&&(+b.treasury||0)-(+aiArch(p).reserve||0)>=g*(+C.shieldKeep||3)){tGold(b,-g,m.n+" → "+war.name);tGold(war.board,g,m.n+" from "+p.name);b.shieldGift={turn:t,pid:String(war.id)};used.shieldGift=t;
@@ -138,24 +138,24 @@ function aiIntrigue(p,R){const t=tTurn(),pt=PT(p),c=tCurW(p),plan=R.plan||[],riv
       if(aiOn(q)){const v=aiVoteOk(q,E,aiVoteWant(q,E));if(v&&v.a==="O")x=Math.min(cap,Math.max(1,+v.x||0));}
       else if(effPair(p.id,q.id).war||aiRel(p,q)<=-3)x=cap;
       if(x&&(!best||x>best.x))best={E,q,x};}));
-    if(best){c.clandestine={envoy:best.E.id,target:String(best.q.id),src:s.src,ts:tnow()};aiNote(p,s.src+": "+best.q.name+" Abstains on "+envLabel(best.E)+" (own Envoy)");}}}
+    if(best){silenceHit(p,best.E.id,best.q,s.src);c.clandestine={envoy:best.E.id,target:String(best.q.id),src:s.src,ts:tnow()};aiNote(p,s.src+": "+best.q.name+" Abstains on "+envLabel(best.E)+" (own Envoy)");}}}
   // Clandestine Councilor: else the biggest expected Support on a rival's Envoy, from a player with a lower value in the Domain (Dec 25
   // 2026: was the Envoy's own owner, who can't vote on it); no one would Support one: not used
   {const s=standingHit(p.board,"intrigue_silence");if(s&&!c.clandestine){const dom=s.m[1],mine=(p.board.domains||{})[dom]||0;let best=null;
     riv.forEach(E=>D.players.forEach(q=>{if(sameP(q,p)||sameP(q,E.owner)||!seated().includes(q)||((q.board.domains||{})[dom]||0)>=mine)return;
       let x=0;if(aiOn(q)){const v=aiVoteOk(q,E,aiVoteWant(q,E));if(v&&v.a==="S")x=Math.min(Math.max(1,voteCap(q,E.dom,false)),Math.max(1,+v.x||0));}else if(alliedP(q,E.owner))x=1;
       if(x&&(!best||x>best.x))best={E,q,x};}));
-    if(best){c.clandestine={envoy:best.E.id,target:String(best.q.id),src:s.src,ts:tnow()};aiNote(p,s.src+": "+best.q.name+" Abstains on "+envLabel(best.E));}}}
+    if(best){silenceHit(p,best.E.id,best.q,s.src);c.clandestine={envoy:best.E.id,target:String(best.q.id),src:s.src,ts:tnow()};aiNote(p,s.src+": "+best.q.name+" Abstains on "+envLabel(best.E));}}}
   // Indomitable Warmonger, with two or more Envoys of its Domain: the first one planned (the seat's top pick)
   {const own=authPlusOwn(p,R.plan),h=authPlusOf(p);if(own.length>1&&!c.authPlus){c.authPlus=own[0].id;aiNote(p,h.src+": Authority +"+h.n+" on "+envLabel(own[0]));}}
   // Courier Network, Star Chamber: Authority -N, the largest on the top rival Envoy, the next on the one after it
   if(riv.length)courierSources(p).sort((x,y)=>y.n-x.n).forEach((h,i)=>{if(courierUses(p).some(x=>x.src===h.src))return;const E=riv[i]||riv[0];courierUse(p,h,E.id);aiNote(p,h.src+": Authority -"+h.n+" on "+envLabel(E));});
   // Senate Hall: Condemn an Envoy of a player at war with the seat, else Endorse an ally's
   {const h=srcMatch(p.board,"senate_intervene")[0];if(h&&+pt.holdingActs.senateHall!==t){const w=plan.find(E=>E.owner&&atWarPair(p,E.owner)),a=!w&&plan.find(E=>E.owner&&!sameP(E.owner,p)&&alliedP(p,E.owner));
-    const E=w||a;if(E){pt.senateChoice={turn:t,envoy:E.id,out:w?"Condemned":"Endorsed",src:h.n};pt.holdingActs.senateHall=t;aiNote(p,h.n+": "+(w?"Condemned ":"Endorsed ")+envLabel(E));}}}
+    const E=w||a;if(E){hitEnv(p,E.id,h.n,e=>e+" is "+(w?"Condemned":"Endorsed"));pt.senateChoice={turn:t,envoy:E.id,out:w?"Condemned":"Endorsed",src:h.n};pt.holdingActs.senateHall=t;aiNote(p,h.n+": "+(w?"Condemned ":"Endorsed ")+envLabel(E));}}}
   // Whispering Undercroft: the top rival's eligible Envoy must declare its action and target
   {if(srcMatch(p.board,"whisper_declare").length&&!(pt.whisperUse&&pt.whisperUse.turn===t)){const el=new Set(whisperEligibleEnvoys(R).map(E=>E.id)),E=riv.find(E=>el.has(E.id));
-    if(E){pt.whisperUse={turn:t,envoy:E.id,done:false};PT(E.owner).whisperDeclare={turn:t,envoy:E.id,by:String(p.id)};aiNote(p,"Whispering Undercroft: "+envLabel(E)+" must declare");}}}
+    if(E){hitEnv(p,E.id,"Whispering Undercroft",e=>"Declare the action and target of "+e+" now");pt.whisperUse={turn:t,envoy:E.id,done:false};PT(E.owner).whisperDeclare={turn:t,envoy:E.id,by:String(p.id)};aiNote(p,"Whispering Undercroft: "+envLabel(E)+" must declare");}}}
   // Colossus: put part of this turn's unspent Influence on the seat's own Envoys (the Domain the effect names, if any)
   {const h=srcMatch(p.board,"colossus_self")[0];if(h){const dom=DOMAINS.includes(h.m[2])?h.m[2]:null,room=Math.floor(Math.max(0,(R.pool[p.id]||0)-(R.spent[p.id]||0))*(+aiFxCfg().colossusShare||0.5));
     let left=room;c.selfSup=c.selfSup||{};plan.filter(E=>sameP(E.owner,p)&&!E.council&&(!dom||E.dom===dom)).forEach(E=>{if(left<=0)return;const x=Math.min(left,voteCap(p,E.dom,false));if(x>0){c.selfSup[E.id]=x;left-=x;}});

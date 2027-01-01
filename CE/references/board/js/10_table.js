@@ -495,15 +495,15 @@ const AA={
     sub:(o,q)=>pillageOpts(o,q).map(x=>({v:x.v,label:x.label})),   // from where the Army stands, or after its Move (Dec 5 2026: the Move was missing)
     run:c=>{followMove(c);const [aid,sid,h]=c.sub.split("|"),a=(c.o.board.armies||[]).find(x=>String(x.id)===aid);if(!a||blockedFails(c,a,"Pillage"))return;
       if(h&&h!==armyHex(c.o,a)&&!aiMoveTo(c.o,a,h)){c.flag("Pillage: "+(a.label||"Army "+a.id)+" can't move to "+h);return;}
-      a.pillage={tp:String(c.q.id),sid,t:tTurn()};const bad=pillageCheck(c.o,a);if(bad){delete a.pillage;c.flag("Pillage: "+bad);return;}c.log(c.o.name+"'s "+(a.label||"Army "+a.id)+" Pillages "+c.q.name+"'s "+settName(c.q,sid)+" ("+pillageWhen()+")");prowessEndTriggers(c,a);}},
+      a.pillage={tp:String(c.q.id),sid,t:tTurn()};const bad=pillageCheck(c.o,a);if(bad){delete a.pillage;c.flag("Pillage: "+bad);return;}hitAdd(c.q,c.o,"Pillage",hitSett(c.q,settById(c.q,sid)));c.log(c.o.name+"'s "+(a.label||"Army "+a.id)+" Pillages "+c.q.name+"'s "+settName(c.q,sid)+" ("+pillageWhen()+")");prowessEndTriggers(c,a);}},
   "Intercept Caravan":{tgt:"player",elig:(o,q)=>BST().ic[q.id]?"already intercepted":"",
-    run:c=>{BST().ic[c.q.id]={by:String(c.o.id)};whyAdd(BST().ic[c.q.id],"on","Intercept Caravan by "+c.o.name);c.log(c.q.name+"'s Trade Income goes to "+c.o.name+" "+tradeWhen(null)+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT?" (none: Extort "+DATA.rulesConst.INTERCEPT_EXTORT_PER_CRAFT+" × Craft)":""));}},
+    run:c=>{BST().ic[c.q.id]={by:String(c.o.id)};whyAdd(BST().ic[c.q.id],"on","Intercept Caravan by "+c.o.name);hitAdd(c.q,c.o,"Intercept Caravan",{x:["Trade Income goes to them "+tradeWhen(null)]});c.log(c.q.name+"'s Trade Income goes to "+c.o.name+" "+tradeWhen(null)+((DATA.rulesConst||{}).INTERCEPT_EXTORT_PER_CRAFT?" (none: Extort "+DATA.rulesConst.INTERCEPT_EXTORT_PER_CRAFT+" × Craft)":""));}},
   "Foster Rebellion":{tgt:"player",run:c=>{const fd=/gain Doubt \+(\d+)/.exec(String(((DATA.actions||{})["Foster Rebellion"]||{}).effect||""));if(fd){c.doubt(c.q,+fd[1],true);return;}   // Dec 24 2026 (designer): the Board Game's gives Doubt
     const rk=c.out==="Endorsed"?srcMatch(c.o.board,"foster_endorsed")[0]:null,n=rk?+rk.m[1]:10;
     const x={pid:String(c.q.id),by:String(c.o.id),n},what=n+"-Retinue Bandit Camp in "+c.q.name+"'s Outlaw Country"+(rk?" ("+rk.n+")":"");
-    if(mapState().grid){const k=fosterPlace(x);c.log(c.o.name+" fosters rebellion: "+(k?what+" @ "+k:"no open Outlaw Country for "+c.q.name+" (no camp placed)"));}   // Dec 4 2026: at once
+    if(mapState().grid){const k=fosterPlace(x);if(k)hitAdd(c.q,c.o,"Foster Rebellion",{x:["Bandit Camp of "+n+" Retinues in your Outlaw Country"],k});c.log(c.o.name+" fosters rebellion: "+(k?what+" @ "+k:"no open Outlaw Country for "+c.q.name+" (no camp placed)"));}   // Dec 4 2026: at once
     else{BST().foster.push(x);c.log(c.o.name+" fosters rebellion: "+what+" (place it on the map)");}}},
-  "Raze":{tgt:"player",sub:(o,q)=>{const L=[],imm=srcHas(q.board,"immune_raze"),R=razeHoldings(q);
+  "Raze":{tgt:"player",hit:(c,obj,txt,sid)=>hitAdd(c.q,c.o,"Raze",{obj,x:[txt],k:(sid!=null&&(feelHoldHex(obj,c.q)||hitSett(c.q,settById(c.q,sid)).k))||""}),sub:(o,q)=>{const L=[],imm=srcHas(q.board,"immune_raze"),R=razeHoldings(q);
       R.filter(r=>r.k==="h").forEach(({x})=>L.push({v:"h:"+x.id,label:x.name+" · "+settName(q,x.sid)}));
       if(!imm)withBoard(q.board,()=>Object.keys(S.infra||{}).filter(infraOn).forEach(n=>L.push({v:"i:"+n,label:n+" (Infrastructure)"})));
       // the top-most Holding of a Ward under a Build Timer instead: it gains +N (Wonders can't be targeted)
@@ -511,15 +511,15 @@ const AA={
       Object.keys(q.board.itimer||{}).filter(n=>q.board.itimer[n]>0&&INFRA[n]&&!((q.board.idmg||{})[n]>0)).forEach(n=>L.push({v:"bi:"+n,label:n+" · Build Timer "+q.board.itimer[n]}));return L;},
     run:c=>{const [k,v]=[c.sub.slice(0,1),c.sub.slice(2)],b=c.q.board;
       if(k==="b"){const n=razeTimerPlus(),[t,id]=[c.sub[1],c.sub.slice(3)];
-        if(t==="h"){const x=(b.placed||[]).find(y=>String(y.id)===id);if(x){x.bt+=n;c.log(c.o.name+" razes "+c.q.name+"'s "+x.name+" build · "+settName(c.q,x.sid)+" (Build Timer +"+n+" → "+x.bt+")");}}
-        else if((b.itimer||{})[id]>0){b.itimer[id]+=n;c.log(c.o.name+" razes "+c.q.name+"'s "+id+" build (Build Timer +"+n+" → "+b.itimer[id]+")");}}
-      else if(k==="h"){const x=(b.placed||[]).find(y=>String(y.id)===v);if(x){x.dmg=razeTime(c.o);delete x.rep;x.dmgBy=dmgMark(Object.assign({by:c.o.name,pid:String(c.o.id)},razeMark(c.o)));c.log(c.o.name+" razes "+c.q.name+"'s "+x.name+" · "+settName(c.q,x.sid)+" (Damaged: inactive until Repaired)");}}
-      else{b.idmg=b.idmg||{};b.idmg[v]=razeTime(c.o);if(b.irep)delete b.irep[v];b.idmgBy=b.idmgBy||{};b.idmgBy[v]=dmgMark(Object.assign({by:c.o.name,pid:String(c.o.id)},razeMark(c.o)));c.log(c.o.name+" razes "+c.q.name+"'s "+v+" (Damaged: inactive until Repaired)");}
+        if(t==="h"){const x=(b.placed||[]).find(y=>String(y.id)===id);if(x){x.bt+=n;AA.Raze.hit(c,x.name,"Build Timer +"+n+" → "+x.bt,x.sid);c.log(c.o.name+" razes "+c.q.name+"'s "+x.name+" build · "+settName(c.q,x.sid)+" (Build Timer +"+n+" → "+x.bt+")");}}
+        else if((b.itimer||{})[id]>0){b.itimer[id]+=n;AA.Raze.hit(c,id,"Build Timer +"+n+" → "+b.itimer[id]);c.log(c.o.name+" razes "+c.q.name+"'s "+id+" build (Build Timer +"+n+" → "+b.itimer[id]+")");}}
+      else if(k==="h"){const x=(b.placed||[]).find(y=>String(y.id)===v);if(x){AA.Raze.hit(c,x.name,"Damaged until Repaired",x.sid);x.dmg=razeTime(c.o);delete x.rep;x.dmgBy=dmgMark(Object.assign({by:c.o.name,pid:String(c.o.id)},razeMark(c.o)));c.log(c.o.name+" razes "+c.q.name+"'s "+x.name+" · "+settName(c.q,x.sid)+" (Damaged: inactive until Repaired)");}}
+      else{AA.Raze.hit(c,v,"Damaged until Repaired");b.idmg=b.idmg||{};b.idmg[v]=razeTime(c.o);if(b.irep)delete b.irep[v];b.idmgBy=b.idmgBy||{};b.idmgBy[v]=dmgMark(Object.assign({by:c.o.name,pid:String(c.o.id)},razeMark(c.o)));c.log(c.o.name+" razes "+c.q.name+"'s "+v+" (Damaged: inactive until Repaired)");}
       const rx=facHit(b,"raze_extort");if(rx){const t=extortGold({b:c.o.board},{b},+rx[1],c.q.board.faction);c.log(c.q.name+" ("+c.q.board.faction+") extorts "+t.toLocaleString()+" from "+c.o.name);}}},
   // Dec 17 2026 (designer): a Settlement may be Destabilized more than once; in Winter the highest Cunning collects it, a tie the first (destPick)
   "Destabilize":{tgt:"player",sub:(o,q)=>(q.board.settlements||[]).map(st=>{const x=BST().dest[q.id+":"+st.id],w=x&&destPick(x);
       return {v:String(st.id),label:(st.name||st.tier)+" · tax "+settTax(q.board,st).toLocaleString()+(w?" · Destabilized by "+destWho(w):"")};}),
-    run:c=>{const k=c.q.id+":"+c.sub,B=BST(),x=B.dest[k];
+    run:c=>{const k=c.q.id+":"+c.sub,B=BST(),x=B.dest[k];hitAdd(c.q,c.o,"Destabilize",Object.assign(hitSett(c.q,settById(c.q,c.sub)),{x:["Tax Income goes to them next Winter"]}));
       if(x&&destClaims(x).length){{const y={by:String(c.o.id)};whyAdd(y,"on","Destabilize by "+c.o.name);x.alt=(x.alt||[]).concat([y]);}const w=destPick(x);c.log("Next Winter: "+settName(c.q,c.sub)+" is Destabilized more than once · highest Cunning collects (now "+destWho(w)+")");}
       else{B.dest[k]={by:String(c.o.id)};whyAdd(B.dest[k],"on","Destabilize by "+c.o.name);c.log("Next Winter: "+settName(c.q,c.sub)+"'s Tax Income goes to "+c.o.name);}}},
   // Sabotage: a player's Army, or (no player target) a Bandit Army — "b:<camp hex>"; its Extort comes out of that camp's treasury
@@ -527,6 +527,7 @@ const AA={
     sub:(o,q)=>{const M=mapState(),L=[];Object.keys(M.cells).forEach(k=>{const x=M.cells[k];if(x.type!=="Army"||String(x.player)!==String(q.id)||x.blocked)return;const a=cellArmy(k).a;if(a&&a.blocked)return;L.push({v:"c:"+k,label:(a?(a.label||"Army "+a.id):"Army")+" @ "+k});});
       (q.board.armies||[]).filter(a=>armyInside(q,a)&&!a.blocked).forEach(a=>L.push({v:"a:"+a.id,label:(a.label||"Army "+a.id)+" (inside "+(armyInside(q,a).s.name||armyInside(q,a).s.tier)+")"}));return L;},
     run:c=>{const k=c.sub.slice(2);if(c.sub[0]==="b"){const cp=mapState().camps[k];if(cp){whyAdd(cp,"blocked","Sabotage by "+c.o.name);cp.blocked=true;cp.blockedT=tTurn();c.log(c.o.name+" sabotages the Bandit Army @ "+k+": it gains Blocked");}return;}
+      {const a=c.sub[0]==="c"?cellArmy(k).a:(c.q.board.armies||[]).find(y=>String(y.id)===k);hitAdd(c.q,c.o,"Sabotage",{obj:a?a.label||"Army "+a.id:"Army",x:["Blocked"],k:c.sub[0]==="c"?k:a?armyHex(c.q,a):""});}
       if(c.sub[0]==="c"){const x=mapState().cells[k];if(x){whyAdd(x,"blocked","Sabotage by "+c.o.name);x.blocked=true;x.blockedT=tTurn();}}else{const a=(c.q.board.armies||[]).find(y=>String(y.id)===k);if(a){whyAdd(a,"blocked","Sabotage by "+c.o.name);a.blocked=true;a.blockedT=tTurn();}}
       c.log(c.o.name+" sabotages "+c.q.name+"'s Army: it gains Blocked");}},
   "Hold Rites":{tgt:"none",run:c=>{addFaith(c.o.board,2);c.log(c.o.name+": Faith +2 (Hold Rites)");}},   // Dec 6 2026 (designer): the default Piety action
@@ -538,10 +539,10 @@ const AA={
   "Tithe":{tgt:"player",run:c=>{const m=/Extort (\d+)%/i.exec(((DATA.actions||{}).Tithe||{}).effect||""),pct=m?+m[1]:0,amt=Math.floor(Math.max(0,+c.q.board.treasury||0)*pct/100/100)*100,
       t=extortGold({b:c.q.board},{b:c.o.board},amt,"Tithe");c.log(c.o.name+" tithes "+t.toLocaleString()+" from "+c.q.name);}},
   "Convert":{tgt:"player",elig:(o,q)=>convertWhyNot(o,q),
-    run:c=>{const r=convertStart(c.o,c.q);if(r.err){c.flag("Convert: "+r.err+" — no effect");return;}
+    run:c=>{const r=convertStart(c.o,c.q);if(r.err){c.flag("Convert: "+r.err+" — no effect");return;}hitAdd(c.q,c.o,"Convert",Object.assign(hitSett(c.q,r.st),{x:["Convert Timer "+r.n]}));
       c.log(c.o.name+" begins to Convert "+c.q.name+"'s "+(r.st.name||r.st.tier)+" · Convert Timer "+r.n);}},
   "Sacred War":{tgt:"player",elig:(o,q)=>AA["Declare War"].elig(o,q)||(swOneOnly(o)&&swDeclared(o).length?"already on a Sacred War":""),
-    run:c=>{const x=topPair(c.o,c.q);if(x){x.war=true;x.sacredWar=true;x.swBy=String(c.o.id);x.trade=false;}c.log(c.o.name+" and "+c.q.name+" are At War (Sacred War); their treaties end");warOnFac(c);
+    run:c=>{const x=topPair(c.o,c.q);hitAdd(c.q,c.o,"Sacred War");if(x){x.war=true;x.sacredWar=true;x.swBy=String(c.o.id);x.trade=false;}c.log(c.o.name+" and "+c.q.name+" are At War (Sacred War); their treaties end");warOnFac(c);
       warThenAct(c,"Sacred War");}},
   "Improve":{tgt:"none",sub:o=>improveOpts(o),run:c=>runImprove(c)},
   "Build":{tgt:"none",sub:o=>buildOpts(o),place:(o,sub)=>buildPlaces(o,sub),run:c=>runBuild(c)},
@@ -554,7 +555,7 @@ const AA={
   "Negotiate":{tgt:"player",run:c=>c.flag("Agree terms with "+c.q.name+" and apply them by hand")},
   "End Treaty":{tgt:"player",elig:(o,q)=>{const x=effPair(o.id,q.id);return x.sacredWar?"Sacred War":!x.trade?"no Trade Agreement":x.truce>0?"truce "+x.truce:"";},
     sub:(o,q)=>{const x=effPair(o.id,q.id),L=[];if(x.trade)L.push({v:"trade",label:"Trade Agreement"});return L;},
-    run:c=>{const x=topPair(c.o,c.q);if(!x)return;if(c.sub==="trade"){x.trade=false;c.log("Trade Agreement with "+c.q.name+" ends");}}},
+    run:c=>{const x=topPair(c.o,c.q);if(!x)return;if(c.sub==="trade"){x.trade=false;hitAdd(c.q,c.o,"End Treaty",{obj:"Trade Agreement"});c.log("Trade Agreement with "+c.q.name+" ends");}}},
 };
 // Muster (Prowess): Raise a new Army in a Settlement you Control, or Reinforce one; the Muster Timer then runs on the Army card
 function musterOpts(o){const b=o.board,L=[],mx=EQ.army_max||25,cap=withBoard(b,()=>eraCap("armies")),n=(b.armies||[]).length;
@@ -732,7 +733,7 @@ function warMove(c){if(typeof aiOn==="function"&&aiOn(c.o)&&typeof aiWarMove==="
 function warThenAct(c,label){if(typeof aiOn==="function"&&aiOn(c.o)&&typeof aiMove==="function"){const r=aiMove(c.o);c.log(c.o.name+" ("+label+"): Prowess action · "+aiMoveAct(r)+" · "+r);}
   else{mvGrant(c.o,{src:label});c.log(label+": perform a Prowess action with one of your Armies");}}
 function warOnFac(c){const h=facHit(c.q.board,"war_on_you_doubt");
-  if(h)D.players.filter(p=>sameP(p,c.o)||(!sameP(p,c.q)&&sameAlliance(String(p.id),String(c.o.id)))).forEach(p=>{const g=gainDoubt(p.board,+h[1],undefined,[{pid:String(c.q.id),kind:"faction"}]);
+  if(h)D.players.filter(p=>sameP(p,c.o)||(!sameP(p,c.q)&&sameAlliance(String(p.id),String(c.o.id)))).forEach(p=>{const g=gainDoubt(p.board,+h[1],undefined,[{pid:String(c.q.id),kind:"faction",src:c.q.board.faction}]);
     c.log(p.name+": Doubt +"+h[1]+" ("+c.q.name+" · "+c.q.board.faction+")"+(g<+h[1]?" — "+(+h[1]-g)+" reduced":""));});
   if(facHit(c.q.board,"duke_war"))c.flag(c.q.name+" ("+c.q.board.faction+"): "+c.o.name+"'s Trade Agreements and Defensive Alliances are void; every other player Declares War on "+c.o.name+" and their Military Alliance");}
 // Military Alliance (Dec 5 2026, designer; was: next turn each member Declares War and sends 1 fewer Envoy): when a member Declares War,
@@ -748,8 +749,8 @@ function warBreach(o,q,why){if(!o||!q||alliedP(o,q))return false;const x=topPair
 // Sacred War (Dec 17 2026): the ones p declared and still on; one at a time unless p's Heritage lifts the cap ("no cap on active Sacred Wars")
 function swDeclared(p){return D.players.filter(q=>!sameP(q,p)&&(()=>{const x=effPair(p.id,q.id);return x.war&&x.sacredWar&&String(x.swBy||"")===String(p.id);})());}
 function swOneOnly(p){const f=(typeof FAC!=="undefined"&&FAC[(p.board||{}).faction||""])||null;return !(f&&/no cap on active Sacred Wars/i.test(JSON.stringify(f)));}
-function warOn(c,o,q,cascade){const x=topPair(o,q);if(!x)return;if(!x.war)chron("war",{player:o.name,other:q.name,key:pk(topSuz(o.id),topSuz(q.id))});x.war=true;x.sacredWar=false;x.trade=false;c.log(o.name+" and "+q.name+" are At War"+(x.trade===false?"":""));
-  if(!cascade)return;const d=diplo(),g=d.member[topSuz(q.id)];if(g&&(d.alliances[g]||{}).type==="Defensive")allyGroup(g).forEach(m=>{if(sameP(m,q)||sameP(m,o))return;const y=topPair(o,m);if(y&&!y.war){y.war=true;y.sacredWar=false;y.trade=false;c.log(m.name+" (Defensive Alliance) is At War with "+o.name);}});}
+function warOn(c,o,q,cascade){const x=topPair(o,q);if(!x)return;if(!x.war)chron("war",{player:o.name,other:q.name,key:pk(topSuz(o.id),topSuz(q.id))});if(!x.war)hitAdd(q,o,c.o&&!sameP(c.o,o)?"+War":"Declare War");x.war=true;x.sacredWar=false;x.trade=false;c.log(o.name+" and "+q.name+" are At War"+(x.trade===false?"":""));
+  if(!cascade)return;const d=diplo(),g=d.member[topSuz(q.id)];if(g&&(d.alliances[g]||{}).type==="Defensive")allyGroup(g).forEach(m=>{if(sameP(m,q)||sameP(m,o))return;const y=topPair(o,m);if(y&&!y.war){hitAdd(m,o,"+WarD");y.war=true;y.sacredWar=false;y.trade=false;c.log(m.name+" (Defensive Alliance) is At War with "+o.name);}});}
 // Grand Vizier: "Players may not target you with Cunning actions if your Cunning value is higher" — a Holding may unlock it
 // on another value ("Unlocks Grand Vizier which uses your Piety Value / Public Order instead of Cunning")
 function grandVizier(q){const b=q.board,h=srcMatch(b,"grand_vizier_alt")[0];
@@ -922,7 +923,7 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
     if(n)E.votes.filter(v=>v.a==="O").forEach(v=>{const t=extortGold({b:v.who.board},{b:o.board},n,src);if(t)fx.push(o.name+" extorts "+t.toLocaleString()+" from "+v.who.name+" ("+src+")");});}
   // Dark Scriptorium (Dec 19 2026): "Whenever a player Opposes an Envoy of yours, they gain Doubt +N" — each Opposing player
   if(!E.slot){const L=srcMatch(o.board,"oppose_doubt"),n=L.reduce((a,x)=>a+(+x.m[1]||0),0),src=L.map(x=>x.n).join(" + ");
-    if(n)E.votes.filter(v=>v.a==="O"&&v.who&&!sameP(v.who,o)).forEach(v=>{const g=gainDoubt(v.who.board,n,undefined,[{pid:String(o.id),kind:srcKind(L[0].n)}]);if(g)fx.push(v.who.name+": Doubt +"+g+" for Opposing "+o.name+" ("+src+")");});}
+    if(n)E.votes.filter(v=>v.a==="O"&&v.who&&!sameP(v.who,o)).forEach(v=>{const g=gainDoubt(v.who.board,n,undefined,[{pid:String(o.id),kind:srcKind(L[0].n),src}]);if(g)fx.push(v.who.name+": Doubt +"+g+" for Opposing "+o.name+" ("+src+")");});}
   const txt=E.slot?"":outText(E.dom,fin),f=+((txt.match(/^\s*Faith \+?(\d+)/)||[])[1]||0),dz=+((txt.match(/^\s*Doubt \+?(\d+)/)||[])[1]||0);   // the player's own: only what the outcome starts with ("its target gains Doubt +2" is not theirs)
   if(f){addFaith(o.board,f);res.f=f;fx.push(o.name+": Faith +"+f+" ("+fin+")");}
   if(dz){const n=gainDoubt(o.board,dz);res.d=dz;fx.push(o.name+": Doubt +"+dz+" ("+fin+")"+(n<dz?" — "+(dz-n)+" reduced":""));}
@@ -960,12 +961,13 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
     pay(actCost(act,pe&&pe.rec&&pe.rec.sub,o),act,recoup);
     const markActionTarget=p=>{if(p&&p.id!=null)actionTargets.set(String(p.id),p);};
     const ctx={o,q,al,sub:pe.rec.sub||"",place:pe.rec.place||"",E,out:fin,log:x=>fx.push(x),flag:x=>flags.push(x),
-      pend:msg=>{const b=o.board;b.pending=b.pending||[];b.pending.push({id:E.id,turn:tTurn(),act,msg,snap:boardCounts(b)});},faith:(p,n,src)=>{markActionTarget(p);addFaith(p.board,n);faithTo[p.id]=(faithTo[p.id]||0)+(+n||0);fx.push(p.name+": Faith +"+n+" ("+act+(src?" · "+src:"")+")");},
+      pend:msg=>{const b=o.board;b.pending=b.pending||[];b.pending.push({id:E.id,turn:tTurn(),act,msg,snap:boardCounts(b)});},faith:(p,n,src)=>{markActionTarget(p);addFaith(p.board,n);hitAdd(p,o,act,{f:+n||0});faithTo[p.id]=(faithTo[p.id]||0)+(+n||0);fx.push(p.name+": Faith +"+n+" ("+act+(src?" · "+src:"")+")");},
       doubt:(p,n,isT,src,more)=>{markActionTarget(p);n=+n||0;const h=hits.get(String(p.id))||{p,n:0,isT:false,src:[]};h.n+=n;if(isT&&!more)h.isT=true;if(src)h.src.push(src+" +"+n);hits.set(String(p.id),h);rawTo[p.id]=(rawTo[p.id]||0)+n;}};
     // Dec 25 2026: an action's Doubt lands on each player as one hit. The "+N more" of Charnel House, Unforgotten Shrine … used to land apart, each
     // raised again by "All player actions that cause Doubt are increased by 1" and each paying "Whenever another player gains Doubt"
     const hits=new Map(),landDoubt=()=>{let hurt=false;hits.forEach(({p,n,isT,src})=>{const raw={},k=actDoubt(o,AD,p,n,isT,notes,raw),g=k?gainDoubt(p.board,k,undefined,[{pid:String(o.id),kind:AD==="Cunning"?"cunning":"action"}]):0;doubtTo[p.id]=(doubtTo[p.id]||0)+k;
       if(k)fx.push(p.name+": Doubt +"+k+" ("+act+(src.length?" · "+src.join(", "):"")+")"+(g<k?" — "+(k-g)+" reduced":""));if((g>0||(!k&&raw.n>0&&!srcHas(p.board,"immune_doubt")))&&!sameP(p,o))hurt=true;});hits.clear();if(hurt)res.hurt=true;};
+    const hit0=hitOpen(o,act);   // 67_hits.js: all it does to a player is one line on their card
     if((sp.tgt==="player"&&!sp.opt&&!q)||(sp.sub&&!sp.subOpt&&!ctx.sub))flags.push(act+": no target recorded — resolve by hand");
     else if(sp.run)sp.run(ctx);
     if(AD==="Cunning"&&fin==="Endorsed"&&q&&!E.slot&&!E.bonus&&!E.standingAction)chaosMark(o,q,fx);   // Agent of Chaos: a Cunning Edict Endorsed by the vote
@@ -990,7 +992,7 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
       D.players.forEach(p=>{if(gf[p.id]>0)ctx.faith(p,+x.m[2],x.n);
         if(gd[p.id]>0)ctx.doubt(p,+x.m[3],sameP(p,q),x.n,true);});});
     landDoubt();
-    if(q)SM(q.board,"doubt_backlash").forEach(x=>{if(!((x.m[1]?rawTo:doubtTo)[q.id]>0))return;x.m[1]=x.m[2];const g=gainDoubt(o.board,+x.m[1],undefined,[{pid:String(q.id),kind:srcKind(x.n)}]);fx.push(o.name+": Doubt +"+x.m[1]+" ("+q.name+" · "+x.n+")");});
+    if(q)SM(q.board,"doubt_backlash").forEach(x=>{if(!((x.m[1]?rawTo:doubtTo)[q.id]>0))return;x.m[1]=x.m[2];const g=gainDoubt(o.board,+x.m[1],undefined,[{pid:String(q.id),kind:srcKind(x.n),src:x.n}]);fx.push(o.name+": Doubt +"+x.m[1]+" ("+q.name+" · "+x.n+")");});
     if(fin==="Endorsed"){const m=/Extort (\d+)/i.exec(end),n=m?+m[1]+(AD==="Cunning"?cunningExtortMore():0):0;   // Rogue Network: Cunning actions Extort more
       if(m&&q){const t=extortGold({b:q.board},{b:o.board},n,"Endorsed "+E.dom);fx.push("Endorsed: extort "+t.toLocaleString()+" from "+q.name);}
       else if(m&&campTgt(pe))fx.push("Endorsed: extort "+campExtort(campTgt(pe),o,n,"Endorsed "+E.dom).toLocaleString()+" from the Bandit Army @ "+campTgt(pe));
@@ -1000,7 +1002,7 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
       if(q){const t=extortGold({b:q.board},{b:o.board},n,"Passed "+AD);fx.push("Passed: extort "+t.toLocaleString()+" from "+q.name);}
       else if(campTgt(pe))fx.push("Passed: extort "+campExtort(campTgt(pe),o,n,"Passed "+AD).toLocaleString()+" from the Bandit Army @ "+campTgt(pe));
       else flags.push("Passed: Extort "+n+" — no player target");}
-    notes.forEach(x=>fx.push(x));}
+    hitShut(hit0);notes.forEach(x=>fx.push(x));}
   if(res.hurt)absolveAll(o,E,fx);
   return res;}
 // a Cunning action aimed at a Bandit Army (sub "b:<camp hex>"): its hex, and Extort out of its camp's treasury (an Army away keeps its gold at home; no more than it holds)

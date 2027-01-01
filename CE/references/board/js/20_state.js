@@ -200,6 +200,7 @@ function empPO(b,done){const m=boardMetrics(b),p0=b.po||0,fd=m.po||0,pm=poModTot
   b.po=applyPOFloor(b,Math.max(PO_MIN,Math.min(PO_MAX,p0+dpo)));edictTick(b,"Living Saints");
   doubtGold(b,left);
   {const L=(m.doubtL||[]).filter(n=>n>0).length;poModRows(b).filter(r=>r.side==="doubt"&&r.n>0).forEach((r,i)=>doubtGoldOwn(b,left[L+i],r.by));}
+  hitRows(b,left,(m.doubtL||[]).filter(n=>n>0).length);   // 67_hits.js
   duressMark(b,poModRows(b).filter(r=>r.side==="doubt"&&r.n>0&&r.by).flatMap(r=>r.by));   // Duress: who gave Doubt this step
   if(p0>PO_MIN&&(b.po||0)<=PO_MIN)poFell(b);duressTick(b);
   // "Gain +N per Faith|Doubt|Influence": this step's Faith and Doubt (after first-Doubt cuts), and the turn's Influence, every Season (designer, Dec 22 2026)
@@ -243,7 +244,7 @@ function siegeIncome(t,steps){if(!(steps>0)||t.bandit||t.by==null||!siegePays(cu
     const g=extortGold({b:q.board},{b:by.board},amt,"Siege of "+nm);SG_INC.push(by.name+" besieges "+nm+" ("+q.name+"): extort "+g.toLocaleString()+(g<amt?" (of "+amt.toLocaleString()+")":""));}}
 // Sacristy Redoubt: each count-down step of a Siege Timer on the defender's Settlement gives the sieging Army Fatigue +N
 function siegeFatigue(t,steps){const q=pById(t.tp);if(!(steps>0)||!q)return;const n=srcMatch(q.board,"siege_fatigue").reduce((s,x)=>s+(+x.m[1]||0),0);if(!n)return;
-  const hit=(a,pid)=>{if(a){whyAdd(a,"fatigue","+"+n*steps+": in the Siege of "+((settById(q,t.sid)||{}).name||(settById(q,t.sid)||{}).tier||"a Settlement")+" ("+srcMatch(q.board,"siege_fatigue").map(x=>x.n).join(", ")+" · "+q.name+")");a.fatigue=(a.fatigue||0)+n*steps;SG_ROUT.push({t,a,pid});}};
+  const hit=(a,pid)=>{if(a){whyAdd(a,"fatigue","+"+n*steps+": in the Siege of "+((settById(q,t.sid)||{}).name||(settById(q,t.sid)||{}).tier||"a Settlement")+" ("+srcMatch(q.board,"siege_fatigue").map(x=>x.n).join(", ")+" · "+q.name+")");a.fatigue=(a.fatigue||0)+n*steps;SG_ROUT.push({t,a,pid});if(pid!=null)hitArmy(pById(pid),q,srcMatch(q.board,"siege_fatigue")[0].n,a,"Fatigue +"+n*steps);}};
   if(t.bandit){const M=mapState(),ck=Object.keys(M.camps||{}).find(k=>M.camps[k].uid===t.bandit);hit(ck?banditArmy(M.camps[ck]):null);}
   else siegeForces(t).forEach(f=>hit(sideArmy(f).a,f.pid));}   // every Army in the Siege
 // Dec 5 2026 (designer): Siege Fatigue Routs an Army outside a Battle once its modified Morale reaches the Rout value. A Routed
@@ -296,10 +297,10 @@ function empirePhase(ar){ar=ar||{};const P=D.players,done={},log=[];P.forEach(p=
   const ec={};P.forEach(p=>ec[p.id]=empEconomy(p.board));
   // "Whenever a player who isn't your Trade Partner receives Trade Income, they gain Doubt +N" (Corsair Haven)
   P.forEach(h=>srcMatch(h.board,"trade_doubt").forEach(x=>P.forEach(q=>{if(sameP(q,h)||tradeOpen(h.id,q.id)||!(Math.round(ec[q.id].sn.trade||0)>0))return;
-    const g=gainDoubt(q.board,+x.m[1],undefined,[{pid:String(h.id),kind:srcKind(x.n)}]);log.push(q.name+": Doubt +"+x.m[1]+" ("+x.n+" · "+h.name+")"+(g<+x.m[1]?" — "+(+x.m[1]-g)+" reduced":""));})));
+    const g=gainDoubt(q.board,+x.m[1],undefined,[{pid:String(h.id),kind:srcKind(x.n),src:x.n}]);log.push(q.name+": Doubt +"+x.m[1]+" ("+x.n+" · "+h.name+")"+(g<+x.m[1]?" — "+(+x.m[1]-g)+" reduced":""));})));
   // Sacred War (Dec 19 2026, designer): "While a Sacred War is active, the other player gains Doubt +2 in each Empire Phase"
   {const swN=(()=>{const a=(DATA.actions||{})["Sacred War"]||{},m=/the other player gains Doubt \+(\d+) in each Empire Phase/.exec((a.notes||[]).join(" "));return m?+m[1]:0;})();
-  if(swN)P.forEach(h=>swDeclared(h).forEach(q=>{const n=swN,g=gainDoubt(q.board,n,undefined,[{pid:String(h.id),kind:"piety"}]);
+  if(swN)P.forEach(h=>swDeclared(h).forEach(q=>{const n=swN,g=gainDoubt(q.board,n,undefined,[{pid:String(h.id),kind:"piety",src:"+SW"}]);
     log.push(q.name+": Doubt +"+n+" (Sacred War · "+h.name+")"+(g<n?" — "+(n-g)+" reduced":""));}));}
   // 3 (cont.). Negotiate gold owed per turn (in Winter, the bill's last item: then the Suzerain's Extort), before the Extorts and the
   // Edict check, so the Wealth check counts gold already paid (Dec 5 2026, designer; was after the whole Empire Phase)

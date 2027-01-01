@@ -90,8 +90,8 @@ function dsAccept(o){const S=DS(),p=pById(o.from),q=pById(o.to);if(!p||!q||(o.st
   dsLog("Diplomacy: "+p.name+" and "+q.name+" — "+(o.type==="Negotiate"?"agreed: "+(o.deal?negText(p,q,o.deal):(o.terms||"(none written)")):o.type+" signed"),[p,q]);
   [p,q].forEach(x=>{if(dsDone(x))dsClose(x);});return true;}
 function dsEnd(p,e){const S=DS();if(dsDone(p))return false;let left=[];const prev=dsSnap(e.q?[p.id,e.q.id]:[p.id]);
-  if(e.q){const x=pairOf(p.id,e.q.id);x.trade=false;}
-  else{hbBreak(p);left=allyLeave(p);}
+  if(e.q){const x=pairOf(p.id,e.q.id);x.trade=false;hitAdd(e.q,p,"End Treaty",{obj:e.t});}
+  else{hbBreak(p);left=allyLeave(p);left.forEach(m=>hitAdd(m,p,"+Left",{obj:e.t}));}
   S.acts.push({id:"a"+(++S.n),pid:String(p.id),act:"End Treaty",what:e.t,with:e.q?String(e.q.id):"",prev});if(e.q)S.acts[S.acts.length-1].court=dsCourt(p,e.q);
   dsLog("Diplomacy: "+p.name+(e.q?" ends the "+e.t+" with "+e.q.name:" leaves the "+e.t),e.q?[p,e.q]:[p].concat(left));if(dsDone(p))dsClose(p);
   if(typeof aiAllyLeft==="function")left.forEach(m=>{if(aiOn(m))aiAllyLeft(m,p);});return true;}

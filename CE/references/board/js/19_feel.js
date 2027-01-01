@@ -108,9 +108,12 @@ function courtSteps(c){if(c.fix)return c.n.map(x=>({t:"fx",html:esc(x),d:0,src:x
   fx.filter(f=>!f.d&&!f.v).forEach(f=>out.push({t:"fx",html:esc(f.x),d:0,src:f.src}));
   const rest=c.net-out.reduce((t,s)=>t+s.d,0);if(rest&&!c.fix)out.push({t:"auth",html:"",d:rest});return out;}
 function feelPic(n){const A=DATA.atlas;if(!atlasOn()||!A||!A.hold||!A.hold[n])return "";return '<svg class="fc-pic" viewBox="-24 -24 48 48" aria-hidden="true">'+atlasWard(n,0,1.5,34,"#c9a24a")+'</svg>';}
+// the middle of the part of the map in view
+function feelMid(){const m=document.querySelector("#rlMap .mp-base"),r=m&&m.getBoundingClientRect(),w=innerWidth-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mvw"))||0);
+  return (r&&r.width?Math.max(Math.min(200,w/2),Math.min((Math.max(0,r.left)+Math.min(w,r.right))/2,w-200)):w/2).toFixed(0)+"px";}
 function feelCourt(){if(FEEL.cur||!FEEL.cq.length)return;const c=FEEL.cur=FEEL.cq.shift(),p=pById(c.p),q=FEEL.cq.length,L=courtSteps(c),still=feelStill(),ms=still?0:q>5?230:q>2?340:520,stay=still?1500:q>5?650:q>2?950:1500;
   let b=document.getElementById("feelCourt");if(!b){b=document.createElement("div");b.id="feelCourt";document.body.appendChild(b);b.onclick=()=>feelCourtEnd();}
-  {const m=document.querySelector("#rlMap .mp-base"),r=m&&m.getBoundingClientRect(),w=innerWidth-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mvw"))||0);b.style.left=(r&&r.width?Math.max(Math.min(200,w/2),Math.min((Math.max(0,r.left)+Math.min(w,r.right))/2,w-200)):w/2).toFixed(0)+"px";}
+  b.style.left=feelMid();
   b.className="on";b.innerHTML='<div class="fc-h">'+(p?tName(p):"?")+' <span class="fc-d">'+(domIcon(c.dom)||"")+esc(c.dom)+'</span><b class="fc-n">0</b></div><div class="fc-l"></div>';
   const l=b.querySelector(".fc-l"),num=b.querySelector(".fc-n");let i=0,n=0;
   const step=()=>{if(FEEL.cur!==c)return;if(b.matches(":hover")&&i>=L.length){FEEL.ct=setTimeout(step,400);return;}

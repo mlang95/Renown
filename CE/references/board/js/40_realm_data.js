@@ -264,7 +264,7 @@ function siegeCapture(i,destroy){const T=realmTimers(),t=T[i];if(!t)return;
   if(siegeDefenderHolds(t)){flash("A defender is inside: win the Siege Battle first");return;}
   if(destroy){const q=pById(t.tp),st=q&&settById(q,t.sid);if(st&&st.capital){flash("A capital can't be destroyed — Capture or Sack it");return;}}
   siegeLost(t);T.splice(i,1,Object.assign({type:"Capture Timer",kind:"capture",tp:t.tp,sid:t.sid,by:t.by,aid:t.aid,label:t.label+(destroy?" (destroy)":""),destroy:!!destroy,n:+((TMR["Capture Timer"]||{}).default)||1,why:{on:"the Siege was won · "+whenTxt()}},t.ap!=null?{ap:t.ap}:{}));
-  resolveRealm().forEach(x=>flash(x));save();render();}
+  hitWon(t);resolveRealm().forEach(x=>flash(x));save();render();}
 function siegeSack(i,k){const t=realmTimers()[i];if(!t)return;
   if(siegeDefenderHolds(t)){flash("A defender is inside: win the Siege Battle first");return;}
   const q=pById(t.tp),s=q&&settById(q,t.sid),vil=!!s&&s.tier==="Village"&&!s.capital;
