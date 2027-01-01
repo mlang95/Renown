@@ -6017,6 +6017,58 @@ SPRITES["st:damaged"] = [        # cracked masonry
     "uuuuuuuukuuu",
     "uuuuuuuuuuuu",
     "kkkkkkkkkkkk"]
+SPRITES["st:weary"] = [       # torn red banner
+    "kkk.........",
+    "kbkkkkkkkk..",
+    "kbkccccccck.",
+    "kbkccckccck.",
+    "kbkccckkck..",
+    "kbkcckcck...",
+    "kbkccccccck.",
+    "kbkcckccck..",
+    "kbkck.kck...",
+    "kbkk...k....",
+    "kbk.........",
+    "kkk........."]
+SPRITES["st:triumph"] = [     # raised gold banner
+    "kkk.........",
+    "kbkkkkkkkkkk",
+    "kbkyyyyyyyyk",
+    "kbkyyykkyyk.",
+    "kbkyykyykk..",
+    "kbkyyykkyyk.",
+    "kbkyyyyyyyyk",
+    "kbkkkkkkkkkk",
+    "kbk.........",
+    "kbk.........",
+    "kbk.........",
+    "kkk........."]
+SPRITES["st:lowpo"] = [       # broken crown
+    "............",
+    "k....k.....k",
+    "kk..kyk...kk",
+    "kyk.kyyk.kyk",
+    "kyykyyk.kyyk",
+    "kyyyyk.kyyyk",
+    "kyyyyyk.kyyk",
+    "kyyyyk.kyyyk",
+    "kyyyk.kyyyyk",
+    "kcccck.kccck",
+    "kkkkk.kkkkkk",
+    "............"]
+SPRITES["st:build"] = [       # hammer
+    "..kkkkkkkk..",
+    ".kmmmmmmmmk.",
+    ".kmmmmmmmmk.",
+    ".kmmmmmmmmk.",
+    "..kkkbbkkk..",
+    "....kbbk....",
+    "....kbbk....",
+    "....kbbk....",
+    "....kbbk....",
+    "....kbbk....",
+    "....kbbk....",
+    "....kkkk...."]
 SPRITES["st:intercept"] = [      # barrier with warning light
     ".....kk.....",
     "....kyyk....",
@@ -7088,7 +7140,7 @@ for _k in [k for k in SPRITES if k.startswith(("army:", "map:", "mk:", "eq:", "s
     SPRITES[_k] = shade_rim(SPRITES[_k], ground=not _k.startswith(("eq:", "st:", "mk:")))
 
 # ---------------------------------------------------------------- status icon order (st:<state>)
-STATUS_ICONS = ["endurance", "strained", "blocked", "fatigue", "routed", "muster", "sieging", "besieged", "battle", "pillage", "destabilize", "tension", "invasion", "unrest", "damaged", "intercept"]
+STATUS_ICONS = ["endurance", "strained", "blocked", "fatigue", "routed", "muster", "sieging", "besieged", "battle", "pillage", "destabilize", "tension", "invasion", "unrest", "damaged", "intercept", "weary", "triumph", "lowpo", "build"]
 
 
 # ---------------------------------------------------------------- map terrain: scattered props in the hex's own tones (prop: art is above)

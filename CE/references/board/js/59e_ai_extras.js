@@ -94,7 +94,7 @@ function aiEmpireExtras(p){const b=p.board,pt=PT(p);pt.holdingActs=pt.holdingAct
     if((cb.length||ct.length)&&!done){const prov=provinceOf(p),last=pt.cipherArmy||{},capK=(()=>{const s=(b.settlements||[])[0];return s?settHex(p,s):null;})();
       const foes=D.players.filter(q=>!sameP(q,p)&&!alliedP(p,q)).flatMap(q=>(q.board.armies||[]).filter(a=>(+a.count||0)>0).map(a=>({q,a,k:armyHex(q,a)}))).filter(x=>x.k&&!(last.turn===t-1&&last.id===String(x.q.id)+":"+String(x.a.id)))
         .map(x=>({...x,war:atWarPair(p,x.q),inP:prov.has(x.k),d:capK?hexDist(hk(x.k),hk(capK)):99})).filter(x=>x.inP||(x.war&&x.d<=6)).sort((x,y)=>(y.inP-x.inP)||(y.war-x.war)||(x.d-y.d));
-      if(cb.length&&+used.cipherArmy!==t&&foes.length){const f=foes[0];f.a.blocked=true;f.a.blockedT=t;pt.cipherArmy={turn:t,id:String(f.q.id)+":"+String(f.a.id)};used.cipherArmy=t;
+      if(cb.length&&+used.cipherArmy!==t&&foes.length){const f=foes[0];whyAdd(f.a,"blocked","Cipher Chamber of "+p.name);f.a.blocked=true;f.a.blockedT=t;pt.cipherArmy={turn:t,id:String(f.q.id)+":"+String(f.a.id)};used.cipherArmy=t;
         aiNote(p,"Cipher Chamber: "+f.q.name+"'s "+(f.a.label||("Army "+f.a.id))+" gains Blocked");n++;}
       else if(ct.length&&+used.cipherTimer!==t&&!(one&&+used.cipherArmy===t)){const N=+ct[0].m[1]||2,lastT=pt.cipherTimer||{},rt=realmTimers();
         const L=activeCipherTimers().filter(x=>!(lastT.turn===t-1&&lastT.id===x.key)).map(x=>{let s=0;

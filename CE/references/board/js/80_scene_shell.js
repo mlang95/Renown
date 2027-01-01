@@ -159,7 +159,7 @@ function renderScene(){
   cv.onclick=e=>{const q=Math.floor(e.offsetX/z),L=lots.find(l=>q>=l.x0&&q<=l.x1);if(L&&L.L.s.id!==activeSid){activeSid=L.L.s.id;render();}};
   const lb=document.createElement("div");lb.className="scnlabels";lb.style.width=(W*z)+"px";
   lots.forEach(o=>{const s=o.L.s,sp=document.createElement("span");sp.textContent=s.name||s.tier;sp.className=s.id===activeSid?"on":"";
-    {const pl=playerOfBoard(S),SL=pl?settStatus(pl,s):[],L=[...new Set(SL.map(o=>o.st))];if(L.length){sp.insertAdjacentHTML("afterbegin",L.map(t=>stIcon(t,12)).join("")+" ");sp.title=SL.map(o=>o.txt).join("\n");}}
+    {const pl=playerOfBoard(S),SL=pl?settStatus(pl,s):[],L=[...new Set(SL.map(o=>o.st))];if(L.length){sp.insertAdjacentHTML("afterbegin",L.map(t=>stIcon(t,12)).join("")+" ");sp.dataset.tipl=SL.map(o=>[o.txt].concat(stFrom(o)).join("\n")).join("\n");}}
     sp.style.left=(o.x0*z)+"px";sp.style.width=(o.Lw*z)+"px";sp.onclick=()=>{activeSid=s.id;render();};lb.appendChild(sp);});
   box.innerHTML="";box.appendChild(cv);box.appendChild(lb);
 }

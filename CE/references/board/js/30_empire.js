@@ -597,7 +597,7 @@ function renderPursuitBoard(earned,craft,tc,hideCombat,have){
     sel.appendChild(o);});
   const addB=document.createElement("button");addB.textContent="+ settlement";
   addB.onclick=()=>{
-    const id=nextId(S.settlements);sid=id+1;const ns={id,tier:sel.value};if(gameStarted()){const t=settBuildTime(sel.value),o=playerOfBoard(S);if(t>0)ns.bt=t;if(o)ns.stl=String(o.id);}S.settlements.push(ns);activeSid=id;autoFill();save();render();if(gameStarted()){const bn=buildNote(settBaseTime(sel.value));if(bn)flash(sel.value+bn);}};
+    const id=nextId(S.settlements);sid=id+1;const ns={id,tier:sel.value};if(gameStarted()){const t=settBuildTime(sel.value),o=playerOfBoard(S);if(t>0){ns.bt=t;ns.why={bt:"new "+sel.value+" · "+whenTxt()};}if(o)ns.stl=String(o.id);}S.settlements.push(ns);activeSid=id;autoFill();save();render();if(gameStarted()){const bn=buildNote(settBaseTime(sel.value));if(bn)flash(sel.value+bn);}};
   sel.className=addB.className="emp-m";tb.appendChild(sel);tb.appendChild(addB);
   const exAll=document.createElement("button");exAll.textContent="expand all";exAll.dataset.nav="1";
   exAll.onclick=()=>{S.expanded=S.placed.map(p=>p.id);save();render();};
@@ -1486,7 +1486,7 @@ function armyCard(a,u){
       ms.innerHTML='<span class="note">Muster</span> ';const inp=document.createElement("input");inp.type="number";inp.min="1";inp.max=String(room);inp.value=String(Math.min(room,MUSTER_DEFAULT));inp.style.width="56px";
       const go=document.createElement("button");go.textContent="start";
       const nt=document.createElement("span");nt.className="note";const upd=()=>{const n=Math.max(0,Math.min(room,+inp.value||0));nt.textContent=musterFull()?" Muster Timer 1":L.lim?" Muster Timer "+Math.ceil(n/L.lim)+" (limit "+L.lim+(L.src.length?": "+L.src.join(", "):"")+")":" no muster limit in reach";};
-      inp.oninput=upd;upd();go.onclick=()=>{const n=Math.max(0,Math.min(room,+inp.value||0));if(!n)return;a.muster=musterFull()?{n:room,t:1}:{n,t:L.lim?Math.ceil(n/L.lim):0};save();render();};
+      inp.oninput=upd;upd();go.onclick=()=>{const n=Math.max(0,Math.min(room,+inp.value||0));if(!n)return;delete a.muster;whyAdd(a,"muster","Muster, set by hand");a.muster=musterFull()?{n:room,t:1}:{n,t:L.lim?Math.ceil(n/L.lim):0};save();render();};
       if(!musterFull())ms.appendChild(inp);ms.appendChild(go);ms.appendChild(nt);}
     card.appendChild(ms);
     if(p){const st=document.createElement("div");st.className="bcrow";st.style.margin="2px 0";st.style.flexWrap="wrap";
@@ -1495,8 +1495,7 @@ function armyCard(a,u){
         return '<option value="'+x.id+'"'+(cur?' selected':'')+(ec.ok?'':' disabled')+'>'+esc(x.name||x.tier)+(ec.ok?(ec.kick?' (ally pushed out)':''):' (occupied)')+'</option>';}).join('');
       sel.onchange=()=>{const M=mapState();if(sel.value){const k=armyHex(p,Object.assign({},a,{sid:null}));if(k&&M.cells[k]&&M.cells[k].type==="Army")delete M.cells[k];{const st=settById(p,sel.value),ec=st?enterCheck(p,a,p,st):null;if(ec&&ec.kick)kickOut(p,st,ec.kick);}a.sid=+sel.value;delete a.inAlly;}else{delete a.sid;delete a.inAlly;}save();render();};
       st.appendChild(sel);
-      armyStateTags(p,a).filter(x=>x.k!=="in").forEach(x=>{const bd=document.createElement("span");bd.className="badge "+(x.k==="note"||x.k==="in"?"tier":"noearn");bd.textContent=x.txt;st.appendChild(bd);});
-      if(a.blocked){const bl=document.createElement("span");bl.className="badge noearn";bl.textContent="Blocked";st.appendChild(bl);}
+      armyStatus(p,a,armyHex(p,a)).filter(x=>x.st!=="muster"&&x.st!=="routed").forEach(x=>{const bd=document.createElement("span");bd.className="badge "+(x.st==="endurance"?"tier":"noearn");bd.style.cursor="help";bd.innerHTML=stIcon(x.st,12)+" ";bd.appendChild(document.createTextNode(x.txt));bd.dataset.tipl=stTip(x);st.appendChild(bd);});
       card.appendChild(st);}}
   if(routed){const b=document.createElement("div");b.className="routebar";
     b.textContent="ROUTED — morale ≥ 11+, retinues drop to 0";card.appendChild(b);}
@@ -1539,7 +1538,7 @@ function armyCard(a,u){
   fminus.onclick=()=>{a.fatigue=Math.max(0,(a.fatigue||0)-1);save();render();};
   const fval=document.createElement("span");fval.textContent=(a.fatigue||0);
   const fplus=document.createElement("button");fplus.textContent="+";
-  fplus.onclick=()=>{a.fatigue=(a.fatigue||0)+1; if(isRouted(a))a.count=0; save();render();};
+  fplus.onclick=()=>{whyAdd(a,"fatigue","set by hand");a.fatigue=(a.fatigue||0)+1; if(isRouted(a))a.count=0; save();render();};
   fat.appendChild(fminus);fat.appendChild(fval);fat.appendChild(fplus);line.appendChild(fat);
   card.appendChild(line);
 
@@ -1547,7 +1546,7 @@ function armyCard(a,u){
   const st=document.createElement("div");st.className="status";
   [["strained","Strained"],["blunder","Blunder"]].forEach(([key,lbl])=>{
     const c=document.createElement("span");c.className="stog emp-v"+(key==="blunder"?" blunder":"")+(a[key]?" on":"");
-    c.textContent=lbl;c.onclick=()=>{a[key]=!a[key];save();render();};st.appendChild(c);
+    c.textContent=lbl;c.onclick=()=>{if(!a[key])whyAdd(a,key,"set by hand");a[key]=!a[key];save();render();};st.appendChild(c);
   });
   card.appendChild(st);
   return card;

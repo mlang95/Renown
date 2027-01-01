@@ -67,16 +67,16 @@ function sinceHTML(){const me=mySeat();if(!me||!D.started)return "";const seen=s
 function mapHoverHTML(k){const M=mapState(),c=M.cells[k],cp=(M.camps||{})[k],w=(M.wards||{})[k];let h="";
   if(c&&c.type==="Army"){const {p,a}=cellArmy(k);if(!p||!a)return "";let sp="";try{sp=speedOf(p,a,k).speed;}catch(e){}
     h='<b>'+esc(a.label||("Army "+a.id))+'</b><div>'+pTok(p,11)+esc(p.name)+relCard(p)+'</div><div>'+esc(a.retinue||"")+' ×'+(a.count||0)+(sp!==""?' · Speed '+sp:'')+' · Endurance '+(a.endurance??0)+'</div>'+
-      (armyGear(a).length?'<div class="note">'+esc(armyGear(a).join(", "))+'</div>':'');}
+      (armyGear(a).length?'<div class="note">'+esc(armyGear(a).join(", "))+'</div>':'')+stHoverHTML(armyStatus(p,a,k).filter(o=>o.st!=="endurance"));}
   else if(c){const {p,s}=cellSett(k);if(!p||!s)return "";const H=settHoldings(p,s),e=settEconC(p,s),g=garrisonOf(p,s.id),st=settStatus(p,s);
     h='<b>'+(s.capital?"★ ":"")+esc(s.name||s.tier)+'</b><div>'+pTok(p,11)+esc(p.name)+relCard(p)+' · '+esc(s.tier)+'</div>'+
       '<div>'+H.length+' Holdings'+(e?' · gold '+kfmt(e.gold).replace(/^\+/,"")+' · Craft '+e.craft:'')+(g&&g.count?' · Garrison '+g.count:'')+'</div>'+
       (H.length?'<div class="note">'+esc(H.map(q=>q.name+(q.bt>0?" (building)":q.dmg>0?" (Damaged)":"")).join(", "))+'</div>':'')+
-      (st.length?'<div class="neg">'+esc(st.map(x=>x.txt).join(" · "))+'</div>':'');}
-  else if(cp)h='<b>Bandit '+(typeof banArmyAt==="function"&&banArmyAt(cp.n)?"Army":"Camp")+'</b><div>Strength '+cp.n+'</div>';
+      stHoverHTML(st);}
+  else if(cp)h='<b>Bandit '+(typeof banArmyAt==="function"&&banArmyAt(cp.n)?"Army":"Camp")+'</b><div>Strength '+cp.n+'</div>'+stHoverHTML(campStatus(k));
   else if(w){const p=pById(w.player),s=p&&settById(p,w.sid);if(!p||!s)return "";
-    h='<b>Ward of '+esc(s.name||s.tier)+'</b><div>'+pTok(p,11)+esc(p.name)+relCard(p)+'</div>'+(wardRootQ(w)?'<div>'+esc(wardRootQ(w).name)+' chain</div>':'');}
-  const t=cellTitle(k),ml=mlogAtHTML(k);return h||ml?h+(h&&t?'<div class="note">'+esc(t)+'</div>':'')+ml.replace(/<button[^>]*>.*?<\/button>/g,""):"";}
+    h='<b>Ward of '+esc(s.name||s.tier)+'</b><div>'+pTok(p,11)+esc(p.name)+relCard(p)+'</div>'+(wardRootQ(w)?'<div>'+esc(wardRootQ(w).name)+' chain</div>':'')+stHoverHTML(wardStatus(p,s,w));}
+  const t=c&&c.type==="Army"?"":cellTitle(k),ml=mlogAtHTML(k);return h||ml?h+(h&&t?'<div class="note">'+esc(t)+'</div>':'')+ml.replace(/<button[^>]*>.*?<\/button>/g,""):"";}
 {let T=null,K=null;const box=()=>{let b=document.getElementById("mapHover");if(!b){b=document.createElement("div");b.id="mapHover";b.className="maphover";b.hidden=true;document.body.appendChild(b);}return b;};
   document.addEventListener("pointermove",e=>{if(!document.body.classList.contains("mf-on")||document.body.dataset.view!=="table")return;
     const el=e.target.closest&&e.target.closest("#rlMap [data-cell]"),k=el?el.dataset.cell:null,b=box();

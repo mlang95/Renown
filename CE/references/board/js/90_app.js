@@ -76,7 +76,8 @@ function boardDiff(a,b){const L=[];
   ab.forEach((x,id)=>{const o=aa.get(id);if(!o){L.push("raised "+an(x)+": "+(x.count||0)+"× "+x.retinue);return;}
     if((o.count||0)!==(x.count||0))L.push(an(x)+" "+(o.count||0)+" → "+(x.count||0)+" "+x.retinue);
     ["retinue","weapon","weapon2h","ranged","ranged2","armor","shield"].forEach(f=>{if((o[f]||"None")!==(x[f]||"None"))L.push(an(x)+" "+f+": "+o[f]+" → "+x[f]);});
-    if(!o.strained&&x.strained)L.push(an(x)+" Strained");});
+    if(!o.strained&&x.strained)L.push(an(x)+" Strained"+(whyOf(x,"strained")?" — "+whyOf(x,"strained").split("\n").pop():""));
+    if(!o.blocked&&x.blocked)L.push(an(x)+" Blocked"+(whyOf(x,"blocked")?" — "+whyOf(x,"blocked").split("\n").pop():""));});
   aa.forEach((x,id)=>{if(!ab.has(id))L.push("disbanded "+an(x));});
   if((a.turn||0)!==(b.turn||0))L.push("ended turn "+(a.turn||0)+" → "+(b.turn||0));
   if((a.treasury||0)!==(b.treasury||0)){const d=(b.treasury||0)-(a.treasury||0);L.push("gold "+fmtG(a.treasury)+" → "+fmtG(b.treasury)+" ("+(d>0?"+":"")+fmtG(d)+")");}

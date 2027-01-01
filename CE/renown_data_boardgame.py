@@ -69,7 +69,7 @@ END_AFTER_ZENITH = (_os.environ.get("RENOWN_END_ERA") or "Zenith") == "Zenith"
 DECLINE = _os.environ.get("RENOWN_DECLINE", "1") != "0" and not END_AFTER_ZENITH
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.1.6"
+VERSION = f"0.5.1.7"
 # Dec 26 2026 (designer): "some sort of footer note that makes it clear it's an alpha product & a work in progress ... extended to all the outputs". Printed at the foot of the rulebook,
 # every sheet, the wiki, the board and the map maker; "" takes it out everywhere. The lobby page (references/lobby.html) has its own copy of the line.
 DRAFT_NOTE = "Alpha draft: work in progress, subject to change"
@@ -4804,7 +4804,7 @@ GLOSSARY = {
 
     # ── Combat keywords ported from the Escalation Campaign glossary ──
     "AP":            "Armor Penetration — a weapon's (negative) modifier to the defender's Save roll; the more negative, the harder to save.",
-    "Blocked":       "The next Prowess action this Army performs fails, and then it loses Blocked.",
+    "Blocked":       "The Army can't Intercept. Its next Prowess action fails, and so do all its other Prowess actions that turn. It loses Blocked at the end of that turn.",   # Dec 31 2026 (designer): was the next Prowess action only; no Intercept
     "Strained":      "Initiative -1 every Skirmish. The Army doesn't gain Endurance in the Rest Phase; then it loses Strained.",
     #"Improved Parry": "Your Parry succeeds on 4+ instead of 5+.",
     #"Heal X":        "At the end of each Skirmish, for every X casualties you took from Strikes, return 1 retinue to your Army.",
