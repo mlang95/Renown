@@ -125,7 +125,7 @@ The Year sets the Era, and each Era raises everyone's limits. An Era begins in t
 
 ## Empire Phase
 
-1. **Timers** — count down every Timer by 1, in this order: Build, Repair, Truce, Siege, Muster, Sack, Capture, Convert. Resolve each one that reaches 0.{{IF:GARRISON_GROWS}} {{IF:MUSTER_FULL}}Garrisons return to full{{ELSE}}Garrisons gain Retinues{{ENDIF}} along with the Muster Timers (see Garrisons).{{ENDIF}}
+1. **Timers** — count down every Timer by 1, in this order: Build, Repair, Truce, Siege, Muster, Sack, Capture, Convert. Resolve each one that reaches 0.{{IF:GARRISON_GROWS}} Garrisons return to full along with the Muster Timers (see Garrisons).{{ENDIF}}
 2. **Start of the phase** — resolve every effect that happens at the start of the Empire Phase or Each Empire Phase, Standing effects included.
 3. **Build** — in every Season and Era, each player may perform 1 {{VAL:ERAS.Founding.empire_action}} action, paying its cost.
 4. **Season** — resolve these in order:
@@ -312,13 +312,17 @@ Settlements{{IDX:Settlement}} come in four tiers: Village, Town, City and Metrop
 
 ## Settling a Village
 
-Place a new Village on Grassland (a Hill counts), in your Reach or in the Presence of one of your Forces. It must be at least Range {{VAL:SETTLE_MIN_RANGE}} from every Settlement{{IF:BANDIT_OPTIONS.bandits}}, and at least Range {{VAL:OUTLAW_BUFFER_RANGE}} from any Outlaw Country{{ENDIF}}.
+Place a new Village on Grassland (a Hill counts), in your Reach{{IF:BORDERS}}, or in the Presence of one of your Forces if the Territory is in no one's Reach{{ELSE}} or in the Presence of one of your Forces{{ENDIF}}. It must be at least Range {{VAL:SETTLE_MIN_RANGE}} from every Settlement{{IF:BANDIT_OPTIONS.bandits}}, and at least Range {{VAL:OUTLAW_BUFFER_RANGE}} from any Outlaw Country{{ENDIF}}.
 
 You can't Settle while you control as many Settlements as your Era's Max Settlements, or more. Every Settlement you control counts, captured ones included.{{IF:!ERA_REWORK}} Your Era's Max Cities limits how many of them may be Cities or a Metropolis.{{ENDIF}}
 
 ## Settlement Reach
 
-At Reach X, every Territory within Range X of a Settlement is in its Reach. Your Reach is the Reach of all your Settlements together. {{IF:REACH_LOCAL}}A Holding's Reach +X counts only for the Settlement it's in. Copies of the same Holding in one Settlement count once. {{ENDIF}}A Territory in more than one player's Reach is **Contested**.{{IDX:Contested}}
+At Reach X, every Territory within Range X of a Settlement is in its Reach. Your Reach is the Reach of all your Settlements together. {{IF:REACH_LOCAL}}A Holding's Reach +X counts only for the Settlement it's in. Copies of the same Holding in one Settlement count once. {{ENDIF}}{{IF:BORDERS}}Where several players' Settlements reach the same Territory, only one player holds it, and it's in no other player's Reach:
+
+- **Kept land.** A Settlement always holds the Territories within its tier's Reach: {{VAL:SETTLEMENTS.Village.reach}} for a Village, {{VAL:SETTLEMENTS.Town.reach}} for a Town, {{VAL:SETTLEMENTS.City.reach}} for a City and {{VAL:SETTLEMENTS.Metropolis.reach}} for a Metropolis. Where that land overlaps, the closest Settlement holds the Territory. If they tie, it's the one with the most Reach left there.
+- **Any other Territory** goes to the Settlement with the most Reach left there: its Reach minus its Range to the Territory. If they tie, the closest one holds it.
+- If they're still tied, the Territory is in the Reach of each of those players, and is **Contested**.{{IDX:Contested}}{{ELSE}}A Territory in more than one player's Reach is **Contested**.{{IDX:Contested}}{{ENDIF}}
 
 {{TERM:Border}}
 
@@ -487,7 +491,7 @@ A Battle is a series of Skirmishes. Repeat the Skirmish steps until one side has
 6. **Panic check.** A side that has taken {{VAL:PANIC_CASUALTY_THRESHOLD}} or more casualties this Skirmish tests its Morale (see Morale). Strikes that were Recovered count toward the {{VAL:PANIC_CASUALTY_THRESHOLD}}{{IF:!TIER_GEAR}}, unless it has Enduring{{ENDIF}}. A side takes at most one Panic check each Skirmish. {{RULE:panic}}
     - The side Struck first takes it at once, when its casualties have left the field and before it Strikes back. If it Routs, it doesn't Strike back.
     - Otherwise it's taken after both sides have Struck: by the side that Struck first, or by both sides when they Strike at once.
-7. **Fatigue.** Each side that fought loses 1 Endurance. A side at 0 Endurance is Fatigued: it takes a Break check, which tests its Morale and never causes a Panic check, and then gains a Fatigue token. Each token worsens its Morale by {{VAL:FATIGUE_MORALE}} until the Battle ends. {{RULE:fatigue}}
+7. **Fatigue.** Each side that fought loses 1 Endurance. A side at 0 Endurance is Fatigued: it takes a Break check, which tests its Morale and never causes a Panic check, and then gains a Fatigue token. Each token worsens its Morale by {{VAL:FATIGUE_MORALE}} until the Battle ends. Both sides' Break checks happen at once, but a side whose opponent was destroyed or Routed before this step takes no Break check and gains no Fatigue token. {{RULE:fatigue}}
 8. **End the Skirmish.** Finish every casualty, Panic check and Break check on both sides. Then, if the Battle isn't over, refill the lines and begin the next Skirmish. {{RULE:end-skirmish}}
 
 > {{VAL:RULE_EXAMPLES.skirmish}}
@@ -528,11 +532,21 @@ A Siege Timer is the total of the Settlement's defenses, minus the besieger's Si
 
 {{TABLE:siege_calculus}}
 
-## While a Settlement is Besieged
+{{IF:SIEGE_JOIN}}## Joining a Siege
+
+A Force may also Lay Siege to a Settlement that you or an ally is already besieging, if you're At War with its owner. It joins that Siege instead of starting one. Any number of Forces may join.{{IDX:Joining a Siege}}
+
+- The Siege Timer doesn't change, whatever Siege Timer effects the player joining has.
+- The Siege still belongs to the player who started it. They are the besieger: they collect its gold, make its deals, and Capture or Sack the Settlement.
+- The besieging Force is the one that started the Siege. The others wait their turn, in the order they joined. Each must stay where it is and can't take other actions.
+- When the besieging Force is beaten, the next in turn becomes the besieging Force, and the Siege goes on with the same Siege Timer.
+- A Force leaves the Siege if its player is no longer the besieger's ally, or no longer At War with the besieged player.
+
+{{ENDIF}}## While a Settlement is Besieged
 
 The besieging Force must stay where it is and can't take other actions. Until the Siege ends, the besieged Settlement is cut off:
 
-- Its Holdings don't count toward your Craft, and its {{IF:MUSTER_FULL}}Garrison doesn't regain Retinues{{ELSE}}Muster Limit is 0{{ENDIF}}.
+- Its Holdings don't count toward your Craft, {{IF:MUSTER_FULL}}and its{{ELSE}}its Muster Limit is 0, and its{{ENDIF}} Garrison doesn't regain Retinues.
 - Forces in it gain Strained and can't perform Prowess actions.
 - Timers on it don't count down, and Industry actions can't target it.
 - Each time the Siege Timer counts down{{IF:SEASONAL_ECONOMY.siege_income_seasons}} in {{VAL:SEASONAL_ECONOMY.siege_income_seasons.0}}{{ENDIF}}, the besieger Extorts its Holding Income.
@@ -540,23 +554,23 @@ The besieging Force must stay where it is and can't take other actions. Until th
 In each Rest Phase:
 
 - The besieged player and the besieger may each **offer a deal** (see Deals). If the other accepts, the Siege ends.
-- The besieged player may **Sally Forth**{{IDX:Sally Forth}} with a Force or Garrison inside: Battle the besieger at once, without performing an action.{{IF:SIEGE_BOTH}} A Force inside must do so at least once before the Siege Timer reaches 0. If the besieged player loses, the Siege goes on while another Force or Garrison inside hasn't Battled the besieger; otherwise it resolves at once in the besieger's favor.{{ELSE}} If the besieged player loses, the Siege resolves at once in the besieger's favor.{{ENDIF}}
+- The besieged player may **Sally Forth**{{IDX:Sally Forth}} with a Force or Garrison inside: Battle the besieger at once, without performing an action.{{IF:SIEGE_BOTH}} A Force inside must do so at least once before the Siege Timer reaches 0. If the besieged player loses, the Siege goes on while another Force or Garrison inside hasn't {{IF:SIEGE_JOIN}}lost a Battle in this Siege{{ELSE}}Battled the besieger{{ENDIF}}; otherwise it resolves at once in the besieger's favor.{{ELSE}} If the besieged player loses, the Siege resolves at once in the besieger's favor.{{ENDIF}}
 
-If the besieging Force loses a Battle or Falls Back, whoever attacked it, the Siege ends and its Timer is removed.
+{{IF:SIEGE_JOIN}}If the besieging Force loses a Battle or Falls Back, whoever attacked it, it leaves the Siege. If no other Force has joined, the Siege ends and its Timer is removed.{{ELSE}}If the besieging Force loses a Battle or Falls Back, whoever attacked it, the Siege ends and its Timer is removed.{{ENDIF}}
 
 ## Resolving a Siege
 
 When a Siege Timer reaches 0, resolve the Siege at once:
 
 1. **Last offer** — the besieged player, then the besieger, may each offer one more deal. If the other accepts, the Siege ends.
-2. **Battle** — otherwise, {{IF:SIEGE_BOTH}}Battle the Garrison inside at once, after any Force inside that hasn't Sallied Forth in this Siege.{{ELSE}}if there's a Force or Garrison inside, Battle at once.{{ENDIF}}
-3. **Capture or Sack** — if the besieger wins{{IF:SIEGE_BOTH}} every Battle{{ENDIF}}, or no one is left to fight, the besieger chooses one:
+2. **Battle** — otherwise, {{IF:SIEGE_BOTH}}Battle the Garrison inside at once, after any Force inside that hasn't {{IF:SIEGE_JOIN}}lost a Battle{{ELSE}}Sallied Forth{{ENDIF}} in this Siege.{{ELSE}}if there's a Force or Garrison inside, Battle at once.{{ENDIF}}{{IF:SIEGE_JOIN}} If the besieging Force doesn't win, the next Force in the Siege Battles whoever is left at once. The defenders recover nothing in between.{{ENDIF}}
+3. **Capture or Sack** — {{IF:SIEGE_JOIN}}once every defender inside has lost, or if no one is there to fight{{ELSE}}if the besieger wins{{IF:SIEGE_BOTH}} every Battle{{ENDIF}}, or no one is left to fight{{ENDIF}}, the besieger chooses one:
     - **Capture**{{IDX:Capture}} — set Capture Timer {{VAL:TIMERS.Capture Timer.default}}. When it resolves, you control the Settlement, with its Holdings, Tax Income and Reach. {{IF:INFRA_ON}}It receives your active Infrastructure's effects. {{ENDIF}}Its Monuments' Renown{{IF:INFRA_ON}} (and, for a capital, its Wonders' Renown){{ENDIF}} now counts for you. Its previous controller gains Doubt +{{VAL:CONQUEST_DOUBT}}, and you gain Doubt +{{VAL:CONQUEST_ATTACKER_DOUBT}}. A Capture may take you over your Era's Max Settlements.
-    - **Sack**{{IDX:Sack}} — Raze the top-most Holding of each of its Wards (not with Immune Raze). Extort {{VAL:SACK_EXTORT_PER_TIER}} for each of its tiers, then reduce it by 1 tier. Its controller removes one Ward of your choice, with every Holding in it, and gains Doubt +{{VAL:CONQUEST_DOUBT}}. A Sacked Village is Destroyed instead: it leaves play with its Holdings and Wards. (A capital stays a Town.) Unless it was Destroyed, set Sack Timer {{VAL:TIMERS.Sack Timer.default}}: the Settlement can't be besieged again until it resolves. Your Force gains Blocked and Strained.
+    - **Sack**{{IDX:Sack}} — Raze the top-most Holding of each of its Wards (not with Immune Raze). Extort {{VAL:SACK_EXTORT_PER_TIER}} for each of its tiers, then reduce it by 1 tier. Its controller removes one Ward of your choice, with every Holding in it, and gains Doubt +{{VAL:CONQUEST_DOUBT}}. A Sacked Village is Destroyed instead: it leaves play with its Holdings and Wards. (A capital stays a Town.) Unless it was Destroyed, set Sack Timer {{VAL:TIMERS.Sack Timer.default}}: the Settlement can't be besieged again until it resolves. {{IF:SIEGE_JOIN}}The besieging Force{{ELSE}}Your Force{{ENDIF}} gains Blocked and Strained.
 
 ## Breaking off a Siege
 
-When a Siege ends any other way and the besieging Force survives, it stays where it is. It can be Intercepted like any other Force (see Intercept).
+{{IF:SIEGE_JOIN}}When a Siege ends any other way, or a Force leaves it, each Force that survives stays where it is. It{{ELSE}}When a Siege ends any other way and the besieging Force survives, it stays where it is. It{{ENDIF}} can be Intercepted like any other Force (see Intercept).
 
 # Diplomacy & Treaties
 

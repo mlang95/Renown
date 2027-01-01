@@ -51,7 +51,7 @@ function seenGet(){let v=null;try{v=localStorage.getItem(seenKey());}catch(e){}i
 function seenSet(o){try{localStorage.setItem(seenKey(),JSON.stringify(o));}catch(e){}}
 function seenHash(x){let h=0;const s=x.t+"|"+x.html;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h;}
 function sinceItems(){const me=mySeat(),seen=seenGet();if(!me||!seen)return [];let L=[];
-  try{L=turnLogItems(tSim()).filter(x=>x.who.includes(String(me.id))&&x.type!=="edits");}catch(e){return [];}
+  try{L=logNow().filter(x=>x.who.includes(String(me.id))&&x.type!=="edits");}catch(e){return [];}
   const H=new Set(seen.h||[]);return L.filter(x=>x.t>seen.t||(x.t===seen.t&&(seen.h?!H.has(seenHash(x)):true)));}
 DO.seenok=()=>{const T=tTurn();let L=[];try{L=sinceItems();}catch(e){}const prev=seenGet(),H=prev&&prev.t===T&&prev.h?prev.h.slice():[];
   L.filter(x=>x.t===T).forEach(x=>H.push(seenHash(x)));seenSet({t:T,h:H.slice(-200)});renderTable();};
@@ -66,17 +66,17 @@ function sinceHTML(){const me=mySeat();if(!me||!D.started)return "";const seen=s
 // ---- hover cards on the map: a Settlement, Army, Bandit camp or Ward at a glance ----
 function mapHoverHTML(k){const M=mapState(),c=M.cells[k],cp=(M.camps||{})[k],w=(M.wards||{})[k];let h="";
   if(c&&c.type==="Army"){const {p,a}=cellArmy(k);if(!p||!a)return "";let sp="";try{sp=speedOf(p,a,k).speed;}catch(e){}
-    h='<b>'+esc(a.label||("Army "+a.id))+'</b><div>'+pTok(p,11)+esc(p.name)+'</div><div>'+esc(a.retinue||"")+' ×'+(a.count||0)+(sp!==""?' · Speed '+sp:'')+' · Endurance '+(a.endurance??0)+'</div>'+
+    h='<b>'+esc(a.label||("Army "+a.id))+'</b><div>'+pTok(p,11)+esc(p.name)+relCard(p)+'</div><div>'+esc(a.retinue||"")+' ×'+(a.count||0)+(sp!==""?' · Speed '+sp:'')+' · Endurance '+(a.endurance??0)+'</div>'+
       (armyGear(a).length?'<div class="note">'+esc(armyGear(a).join(", "))+'</div>':'');}
   else if(c){const {p,s}=cellSett(k);if(!p||!s)return "";const H=settHoldings(p,s),e=settEconC(p,s),g=garrisonOf(p,s.id),st=settStatus(p,s);
-    h='<b>'+(s.capital?"★ ":"")+esc(s.name||s.tier)+'</b><div>'+pTok(p,11)+esc(p.name)+' · '+esc(s.tier)+'</div>'+
+    h='<b>'+(s.capital?"★ ":"")+esc(s.name||s.tier)+'</b><div>'+pTok(p,11)+esc(p.name)+relCard(p)+' · '+esc(s.tier)+'</div>'+
       '<div>'+H.length+' Holdings'+(e?' · gold '+kfmt(e.gold).replace(/^\+/,"")+' · Craft '+e.craft:'')+(g&&g.count?' · Garrison '+g.count:'')+'</div>'+
       (H.length?'<div class="note">'+esc(H.map(q=>q.name+(q.bt>0?" (building)":q.dmg>0?" (Damaged)":"")).join(", "))+'</div>':'')+
       (st.length?'<div class="neg">'+esc(st.map(x=>x.txt).join(" · "))+'</div>':'');}
   else if(cp)h='<b>Bandit '+(typeof banArmyAt==="function"&&banArmyAt(cp.n)?"Army":"Camp")+'</b><div>Strength '+cp.n+'</div>';
   else if(w){const p=pById(w.player),s=p&&settById(p,w.sid);if(!p||!s)return "";
-    h='<b>Ward of '+esc(s.name||s.tier)+'</b><div>'+pTok(p,11)+esc(p.name)+'</div>'+(wardRootQ(w)?'<div>'+esc(wardRootQ(w).name)+' chain</div>':'');}
-  const t=cellTitle(k);return h?h+(t?'<div class="note">'+esc(t)+'</div>':''):"";}
+    h='<b>Ward of '+esc(s.name||s.tier)+'</b><div>'+pTok(p,11)+esc(p.name)+relCard(p)+'</div>'+(wardRootQ(w)?'<div>'+esc(wardRootQ(w).name)+' chain</div>':'');}
+  const t=cellTitle(k),ml=mlogAtHTML(k);return h||ml?h+(h&&t?'<div class="note">'+esc(t)+'</div>':'')+ml.replace(/<button[^>]*>.*?<\/button>/g,""):"";}
 {let T=null,K=null;const box=()=>{let b=document.getElementById("mapHover");if(!b){b=document.createElement("div");b.id="mapHover";b.className="maphover";b.hidden=true;document.body.appendChild(b);}return b;};
   document.addEventListener("pointermove",e=>{if(!document.body.classList.contains("mf-on")||document.body.dataset.view!=="table")return;
     const el=e.target.closest&&e.target.closest("#rlMap [data-cell]"),k=el?el.dataset.cell:null,b=box();

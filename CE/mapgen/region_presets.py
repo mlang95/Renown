@@ -14,6 +14,10 @@ palette      set of terrains permitted to appear AT ALL. Anything outside the
              palette is never stamped and is stripped from resource logic.
              Closing the palette is what makes a region read as itself.
 shares       {terrain: fraction-of-board} targets for non-substrate terrain.
+middle       {terrain: fraction} what the inside of the region's pentagon / hexagon
+             is made of (gen.js fillMiddle); the rest is Grassland. Left out =
+             shares. Set from what the region's rectangle looks like, so every
+             shape keeps the region's character.
 morphology   {terrain: "blob"|"band"|"scatter"|"fringe"|"core"|...} shaper per terrain.
 buffers      list of terrain PAIRS that must stay one plains hex apart.
              Replaces mapgen's global all-biomes-buffer rule.
@@ -60,6 +64,7 @@ PRESETS = {
     # ── additive: the existing generator, expressed as a preset ─────────────
     "Default": preset(
         name="Default",
+        middle={"forest": 0.22, "wetland": 0.22, "tundra": 0.12, "mountain": 0.12},
         climate="temperate",
         substrate="plains",
         shares={"forest": 0.18, "wetland": 0.18, "tundra": 0.08, "mountain": 0.08},
@@ -156,6 +161,7 @@ PRESETS = {
     # ── scatter: open ground broken by isolated peaks ───────────────────────
     "Bleak Highlands": preset(
         name="Bleak Highlands",
+        middle={"mountain": 0.32, "tundra": 0.13, "wetland": 0.07},
         climate="wastes",
         substrate="plains",
         palette={"plains", "mountain", "tundra", "water", "wetland"},
@@ -181,6 +187,7 @@ PRESETS = {
     # ── two-tone arid: tundra badlands over grassland ───────────────────────
     "Draggath Wastes": preset(
         name="Draggath Wastes",
+        middle={"tundra": 0.47, "mountain": 0.15},
         climate="wastes",
         substrate="plains",
         palette={"plains", "tundra", "mountain", "water"},
@@ -199,6 +206,7 @@ PRESETS = {
     # ── near-pure grassland ────────────────────────────────────────────────
     "Wheat Fields": preset(
         name="Wheat Fields",
+        middle={"forest": 0.36, "wetland": 0.05},
         climate="olive",
         substrate="plains",
         palette={"plains", "forest", "water", "wetland"},
@@ -237,6 +245,7 @@ PRESETS = {
     # ── enclosed pocket of tillable land ───────────────────────────────────
     "Glen of Pravak": preset(
         name="Glen of Pravak",
+        middle={"mountain": 0.20, "forest": 0.19, "tundra": 0.06},
         climate="wastes",
         substrate="plains",
         palette={"plains", "mountain", "tundra", "forest", "water"},
@@ -258,6 +267,7 @@ PRESETS = {
     # ── two parallel ranges with a held gap ────────────────────────────────
     "Hermit's Row": preset(
         name="Hermit's Row",
+        middle={"mountain": 0.42, "tundra": 0.11},
         climate="steppe",
         substrate="plains",
         palette={"plains", "mountain", "tundra", "water"},
@@ -274,6 +284,7 @@ PRESETS = {
     # ── Piety heartland: settled, open, cut by a river ─────────────────────
     "Lenaveron": preset(
         name="Lenaveron",
+        middle={"mountain": 0.18, "tundra": 0.11, "wetland": 0.08, "forest": 0.10},
         climate="frozen",
         substrate="plains",
         palette={"plains", "tundra", "mountain", "water", "forest", "wetland"},
@@ -325,6 +336,7 @@ PRESETS = {
     # ── smallest landmass for the size of the culture on it ────────────────
     "Drakenheart": preset(
         name="Drakenheart",
+        middle={"mountain": 0.27, "forest": 0.14, "tundra": 0.08},
         climate="steppe",
         substrate="plains",
         palette={"plains", "water", "mountain", "forest", "tundra"},
@@ -369,6 +381,7 @@ PRESETS = {
     # ── the centre: balanced, wooded, one lake ─────────────────────────────
     "Vaelohk": preset(
         name="Vaelohk",
+        middle={"forest": 0.32, "mountain": 0.07, "tundra": 0.08},
         climate="temperate",
         substrate="plains",
         palette={"plains", "forest", "water", "mountain", "tundra"},
@@ -392,6 +405,7 @@ PRESETS = {
     # ── castle in the mountains, heath below ───────────────────────────────
     "Blighthold": preset(
         name="Blighthold",
+        middle={"mountain": 0.28, "tundra": 0.12, "forest": 0.13},
         climate="heath",
         substrate="plains",
         palette={"plains", "mountain", "tundra", "forest", "water"},

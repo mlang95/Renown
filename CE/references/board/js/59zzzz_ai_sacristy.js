@@ -5,7 +5,7 @@
 const AI_SACRISTY={on:1};
 function aiSiegeDoomed(p,a,q,st){if(!AI_SACRISTY.on||!p||!a||!q||!st)return false;
   const n=srcMatch(q.board,"siege_fatigue").reduce((s,x)=>s+(+x.m[1]||0),0);if(!n)return false;
-  let timer=1;{const sg=siegeState(),keep=Object.assign({},sg);Object.assign(sg,{mode:"Lay Siege",tp:String(q.id),sid:st.id,by:String(p.id),aid:String(a.id),army:armiesInside(q,st).length>0});
+  let timer=1;const jn=siegeJoinable(p,q.id,st.id);if(jn)timer=Math.max(1,+jn.n||1);else{const sg=siegeState(),keep=Object.assign({},sg);Object.assign(sg,{mode:"Lay Siege",tp:String(q.id),sid:st.id,by:String(p.id),aid:String(a.id),army:armiesInside(q,st).length>0});
     try{timer=Math.max(1,+siegeCalc().total||1);}catch(e){}Object.keys(sg).forEach(x=>delete sg[x]);Object.assign(sg,keep);}
   // Fatigue +N per count-down step (siegeFatigue): N × the whole Siege Timer by 0, however fast it counts down; each Fatigue worsens Morale by fatigueMorale
   return effMorale(a)+(BT.fatigueMorale??2)*n*timer>=(BT.routThr||11);}

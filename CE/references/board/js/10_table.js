@@ -471,7 +471,7 @@ function actDoubt(o,dom,q,base,isTarget,notes,raw){let n=base;if(n<=0)return 0;
 // Baggage Train (follow_move): once per turn, when one of your Armies performs a Prowess action, that Army may
 // perform another Prowess action (the same Army) — flagged for the player (the AI takes it in aiPerform)
 function followMove(c){const o=c.o,hit=srcMatch(o.board,"follow_move")[0];if(!hit)return;const pt=PT(o);if(pt.followMoveT===tTurn())return;
-  if(!aiOn(o)){pt.followMoveT=tTurn();c.flag(hit.n+": that Army may perform another Prowess action (once per turn)");}}
+  const aid=mvSubAid(String(c.sub||""));if(!aiOn(o)&&aid!=null&&mvArmy(o,aid)){pt.followMoveT=tTurn();mvGrant(o,{src:hit.n,aid});c.log(hit.n+": that Army may perform another Prowess action (once per turn)");}}
 // ---- what each action needs and does ----
 const AA={
   // March-Tower: a Garrison Battle instead of the Move (sub "gb:…", garrisonTargets); without one the sub list is absent
@@ -481,15 +481,16 @@ const AA={
       bqAdd({kind:"battle",A:t.A,B:t.B,seize:"",src:"Garrison Battle (March-Tower)"});c.log("Garrison Battle queued: "+t.label);}},
   // Nov 27 2026: the old Move's modes are three Prowess actions; each moves the Army on the map (the same machinery as Move, kept for
   // saved games and the AI, which records the action its move turned out to be). March: the map's March box (2x Speed).
-  "Battle":{tgt:"none",subOpt:true,sub:o=>AA.Move.sub(o),run:c=>{followMove(c);if(String(c.sub||"").startsWith("gb:"))return AA.Move.run(c);c.flag("Battle: move the Army on the map (Select ▸ your Army ▸ a lit hex beside the enemy Army)");}},
-  "Lay Siege":{tgt:"none",subOpt:true,sub:o=>AA.Move.sub(o),run:c=>{followMove(c);if(String(c.sub||"").startsWith("gb:"))return AA.Move.run(c);c.flag("Lay Siege: move the Army on the map (Select ▸ your Army ▸ a lit hex beside the enemy Settlement)");}},
-  "March":{tgt:"none",subOpt:true,sub:o=>AA.Move.sub(o),run:c=>{followMove(c);if(String(c.sub||"").startsWith("gb:"))return AA.Move.run(c);c.flag("March: move the Army on the map with the March box ticked (up to "+(+RC.MARCH_MULTIPLIER||2)+"× Speed)");}},
+  // Dec 31 2026 (designer): the Move is part of the action, picked before it is performed (65_force_act.js)
+  "Battle":{tgt:"none",subOpt:true,sub:o=>mvSubs(o,"Battle"),run:c=>mvRun(c,"Battle")},
+  "Lay Siege":{tgt:"none",subOpt:true,sub:o=>mvSubs(o,"Lay Siege"),run:c=>mvRun(c,"Lay Siege")},
+  "March":{tgt:"none",subOpt:true,sub:o=>mvSubs(o,"March"),run:c=>mvRun(c,"March")},
   "Muster":{tgt:"none",sub:o=>musterOpts(o),run:c=>{followMove(c);runMuster(c);}},
   // a non-allied player you aren't At War with; between two AI seats it resolves at once (aiTributeResolve)
   "Demand Tribute":{tgt:"player",elig:(o,q)=>{const x=effPair(o.id,q.id);return x.household||sameAlliance(String(o.id),String(q.id))?"allied":x.war?"At War":"";},
     run:c=>{if(aiOn(c.o)&&aiOn(c.q)){aiTributeResolve(c);return;}c.flag("Negotiate terms with "+c.q.name+"; if refused, Declare War");}},
   "Declare War":{tgt:"player",elig:(o,q)=>{const x=effPair(o.id,q.id);return x.household||sameAlliance(String(o.id),String(q.id))?"allied":x.war?"already at war":x.truce>0?"truce "+x.truce:"";},
-    run:c=>{if(warInCourt()&&!c.dip)warMove(c);warOn(c,c.o,c.q,true);warOnFac(c);milJoin(c,c.o,c.q);}},
+    subOpt:true,sub:(o,q)=>mvWarSubs(o,q),run:c=>{if(warInCourt()&&!c.dip)warMove(c);warOn(c,c.o,c.q,true);warOnFac(c);milJoin(c,c.o,c.q);}},
   "Pillage":{tgt:"player",elig:(o,q)=>pillageOK(o,q)?"":"not at war",
     sub:(o,q)=>pillageOpts(o,q).map(x=>({v:x.v,label:x.label})),   // from where the Army stands, or after its Move (Dec 5 2026: the Move was missing)
     run:c=>{followMove(c);const [aid,sid,h]=c.sub.split("|"),a=(c.o.board.armies||[]).find(x=>String(x.id)===aid);if(!a)return;
@@ -561,16 +562,62 @@ function musterOpts(o){const b=o.board,L=[],mx=EQ.army_max||25,cap=withBoard(b,(
   (b.armies||[]).forEach(a=>{if(ai&&shut(armyHeld(o,a)))return;const room=Math.max(0,mx-(a.count||0)),nm=a.label||("Army "+a.id),m=a.muster;if(!(room>0)||(musterFull()&&m&&m.n>0))return;
     if(m&&m.n>0){const lim=musterLimit(o,a).lim;L.push({v:"r:"+a.id,label:"Reinforce "+nm+" — hurry its Muster (+"+Math.min(lim,m.n,room)+" now · Muster Timer "+m.t+" → "+Math.max(0,m.t-1)+")"});}
     else L.push({v:"r:"+a.id,label:"Reinforce "+nm+" (+"+Math.min(room,MUSTER_DEFAULT)+")"});});
-  // Raise: one option per Settlement × Retinue type unlocked; it pays that Retinue's Supply (+ every "Supply +X") up front
+  // Raise: one option per Settlement (Dec 31 2026, designer: not a Hamlet, which isn't one) × Retinue type unlocked; it pays that Retinue's Supply (+ every "Supply +X") up front
   const one=oneRet(b),rets=one?[one]:withBoard(b,()=>[...armyUnlocks(computeEarned(new Set(Object.keys(PC))).earned).retinues]).filter(r=>EQ.retinues[r]),tr=+b.treasury||0;
-  (b.settlements||[]).filter(s=>!settUnbuilt(s)).forEach(s=>{const occ=armiesInside(o,s).length,bs=shut(settBesieged(o,s.id));if(ai&&bs)return;
+  (b.settlements||[]).filter(s=>!settUnbuilt(s)&&s.tier!=="Hamlet").forEach(s=>{const occ=armiesInside(o,s).length,bs=shut(settBesieged(o,s.id));if(ai&&bs)return;
     rets.forEach(r=>{const g=raiseCost(b,r);
       L.push({v:"n:"+s.id+":"+r,dis:g>tr,label:"Raise "+r+" in "+(s.name||s.tier)+" · pay "+g.toLocaleString()+(g>tr?" (can't pay)":"")+(occ?" · occupied":"")+(bs?" · ⚑ under Siege":"")+(cap!=null&&n>=cap?" · ⚑ "+n+"/"+cap+" Armies":"")});});});
   return L;}
+// ---- the Muster card (Dec 31 2026, designer): dropdowns for the Army, Settlement, Retinue type and equipment instead of a button per
+// combination, with the Muster Limit and Timer of the place picked. They only write the option's own value (musterOpts), and the
+// equipment as d.place (JSON); with one Retinue type and one set of equipment for all Armies those two are shown, not picked
+function musterPart(v){const m=/^n:([^:]+):(.+)$/.exec(String(v||""));return m?{sid:m[1],ret:m[2]}:{aid:String(v||"").slice(2)};}
+// the option to start on: the Settlement asked for (else a free one, not under Siege), with the Retinue type asked for if it can be paid
+function musterPick(L,want){want=want||{};const N=L.filter(x=>x.v.startsWith("n:")&&!x.dis),z=x=>musterPart(x.v),rank=x=>(want.sid!=null&&z(x).sid!==String(want.sid)?8:0)+(/· under Siege|⚑ under Siege/.test(x.label)?4:0)+(/· occupied/.test(x.label)?2:0)+(want.ret&&z(x).ret!==want.ret?1:0);
+  return (N.slice().sort((a,b)=>rank(a)-rank(b))[0]||{v:""}).v;}
+const KIT0={weapon:"Farm Tools",ranged:"None",armor:"Cloth",shield:"None"};
+function musterKit(d,b){const k=Object.assign({},KIT0,d.kit||(b&&kitInUse(b))||{});delete k.retinue;return k;}   // to start with: the equipment already in use
+// the equipment a new Army can carry: the Force card's own rules (loadoutFields), without the options still locked
+function musterSlots(b,kit){if(RC.ONE_RETINUE||SG)return [];return withBoard(b,()=>{const u=armyUnlocks(computeEarned(new Set(Object.keys(PC))).earned);u.mods=u.mods.concat(facCombat(b));
+  const T=(it,n)=>tierOK(it.tier,u.wTiers)||!!(u.anyTier&&u.anyTier.has(n)),ks=(o,f)=>Object.keys(o).filter(n=>f(o[n],n)).map(n=>({v:n==="null"?"None":n,t:n==="null"?"None":n})),L=[],st=unlockedShieldTiers(u);
+  const add=(k,label,opts,get,set)=>{let c=get();if(!opts.some(x=>x.v===c)){c=(opts[0]||{v:"None"}).v;set(c);}L.push({k,label,opts,cur:c});};
+  add("weapon","Main",ks(EQ.weapons,(it,n)=>T(it,n)&&reqMet(it,u)&&weaponUnlockMet(n,u)&&lanceOnlyOK(n,u,true)),()=>kit.weapon,v=>{kit.weapon=v;});fixWeaponNotes(kit);
+  add("shield","Shield",ks(EQ.shields,(it,n)=>n==="null"||n==="None"||(u.shields&&(it.tier==null||st.has(it.tier)||(u.anyTier&&u.anyTier.has(n)))&&!(n==="Tower Shield"&&weaponForbids(kit.weapon,"tower")))),()=>kit.shield,v=>{kit.shield=v;});
+  add("second","Secondary",secondaryOptions(kit,u).filter(x=>x.ok).map(x=>({v:x.v,t:x.t})),()=>secondaryValue(kit),v=>setSecondary(kit,v));
+  if(u.mods.some(m=>m.tok==="Advanced Ranger"))add("ranged2","Second Ranged",[{v:"None",t:"None"}].concat(ks(EQ.ranged,(it,n)=>!(it.tags||[]).includes("One-Shot")&&n!=="None"&&u.rangedUnl.has(n)&&reqMet(it,u))),()=>kit.ranged2||"None",v=>{kit.ranged2=v;});else delete kit.ranged2;
+  add("armor","Armor",ks(EQ.armors,(it,n)=>u.armors.has(n)||n==="Cloth"),()=>kit.armor,v=>{kit.armor=v;});
+  return L;});}
+// the Muster Limit where that Army would stand and the Timer it would get; now = Retinues gained at once ("When you Muster, …")
+function musterSee(o,part){const mx=EQ.army_max||25,b=o.board,a=part.aid!=null?(b.armies||[]).find(x=>String(x.id)===String(part.aid)):{id:"new",sid:(settById(o,part.sid)||{}).id,count:0};if(!a)return null;
+  const L=musterLimit(o,a),room=Math.max(0,mx-(+a.count||0));if(musterFull())return {full:true,to:mx,lim:L.lim,t:1,paused:L.paused,src:L.src,now:0};
+  const on=a.muster&&a.muster.n>0;let n=on?a.muster.n:Math.min(MUSTER_DEFAULT,room),now=0;const step=()=>{const g=Math.min(L.lim,n,room-now);n-=g;now+=g;};
+  if(on)step();const rush=srcMatch(b,"muster_rush");rush.forEach(step);return {lim:L.lim,src:L.src,paused:L.paused,t:n>0&&L.lim?Math.ceil(n/L.lim):0,left:n,now,by:rush.map(x=>x.n)};}
+function musterSeeTxt(x,short){if(!x)return "";const w=x.paused.length?" (under Siege)":"",m=short?"":"Muster ";if(x.full)return x.lim?(short?"":"Musters to "+x.to+" · ")+m+"Timer "+x.t:m+"Timer paused"+w;
+  return x.lim?m+"Limit "+x.lim+" · "+m+"Timer "+x.t:"no Muster Limit in Reach"+w;}
+function musterHTML(E,d,subs){const o=E.owner,b=o.board,id=E.id;if(!subs.length)return '<div class="note">nothing eligible</div>';
+  const N=subs.filter(x=>x.v.startsWith("n:")),Rf=subs.filter(x=>x.v.startsWith("r:")),pt=musterPart(d.sub),nw=pt.aid==null,mx=EQ.army_max||25,one=oneRet(b);
+  const sel=(k,label,L,cur)=>'<label class="fld"><span>'+esc(label)+'</span><select data-do="pfmu" data-who="'+o.id+'" data-pf="'+esc(id)+'|'+k+'">'+L.map(x=>'<option value="'+esc(x.v)+'"'+(String(x.v)===String(cur)?' selected':'')+(x.dis?' disabled':'')+'>'+esc(x.t)+'</option>').join("")+'</select></label>',
+    say=(label,t)=>'<div class="fld"><span>'+esc(label)+'</span><b>'+esc(t)+'</b></div>';
+  let h='<div class="pf-mu">'+sel("force","Army",(N.length?[{v:"n",t:"Raise a new Army",dis:!N.some(x=>!x.dis)}]:[]).concat(Rf.map(x=>{const a=(b.armies||[]).find(z=>"r:"+z.id===x.v)||{};
+    return {v:x.v,dis:x.dis,t:"Reinforce "+(a.label||("Army "+a.id))+" · "+(a.count||0)+"/"+mx+(a.muster&&a.muster.n>0?" · hurry its Muster":"")};})),nw?"n":d.sub);
+  if(nw){const sids=[...new Set(N.map(x=>musterPart(x.v).sid))],at=sid=>N.filter(x=>musterPart(x.v).sid===sid),cost=r=>raiseCost(b,r),rets=at(pt.sid).map(x=>({r:musterPart(x.v).ret,dis:x.dis})),same=new Set(rets.map(x=>cost(x.r))).size<2;
+    h+=sel("sett","Settlement",sids.map(sid=>{const s=settById(o,sid)||{},l=(at(sid)[0]||{}).label||"";
+      return {v:sid,dis:!at(sid).some(x=>!x.dis),t:(s.name||s.tier)+(s.name?" · "+s.tier:"")+" · "+musterSeeTxt(musterSee(o,{sid}),true)+(/· occupied/.test(l)?" · occupied":"")};}),pt.sid);
+    h+=one?say("Retinue",one):sel("ret","Retinue",rets.map(x=>({v:x.r,dis:x.dis,t:x.r+(same?"":" · pay "+cost(x.r).toLocaleString())+(x.dis?" (can't pay)":"")})),pt.ret);
+    const kit=musterKit(d,b),SL=musterSlots(b,kit);
+    if(SL.length){h+=SL.map(x=>sel(x.k,x.label,x.opts,x.cur)).join("");d.place=JSON.stringify(kit);}
+    else{const g=garrisonGear(b);if(!SG)h+=say("Equipment",[g.weapon,g.weapon2h,g.ranged,g.ranged2,g.armor,g.shield].filter(x=>x&&x!=="None").join(", "));delete d.place;}}
+  else delete d.place;
+  h+='</div>';const x=musterSee(o,pt),fl=[];
+  if(x)h+='<div class="pf-mul"><b>'+esc(musterSeeTxt(x))+'</b>'+(x.src.length&&!x.full?' <span class="note">'+esc(x.src.join(" · "))+'</span>':'')+(x.now?' · +'+x.now+' at once'+(x.by.length?' ('+esc(x.by.join(", "))+')':''):'')+(nw?' · pay <b>'+raiseCost(b,pt.ret).toLocaleString()+'</b>':'')+'</div>';
+  const l=(subs.find(z=>z.v===d.sub)||{}).label||"",cap=/⚑ (\d+\/\d+ Armies)/.exec(l);if(cap)fl.push(cap[1]);if(/⚑ under Siege/.test(l))fl.push("under Siege");if(/· occupied/.test(l))fl.push("occupied");
+  return h+(fl.length?'<div class="why">⚑ '+esc(fl.join(" · "))+'</div>':'');}
 function runMuster(c){const o=c.o,b=o.board,k=c.sub.slice(0,1),v=c.sub.slice(2),mx=EQ.army_max||25;let a=null;b.armies=b.armies||[];
   if(k==="n"){const [sid,rq]=v.split(":"),rn=rq&&EQ.retinues[rq]?rq:"Levy",L=EQ.retinues[rn]||{},s=settById(o,sid),id=b.armies.reduce((m,x)=>Math.max(m,+x.id||0),0)+1;
     const g=raiseCost(b,rn);if(g>(+b.treasury||0)){c.flag("Muster: can't pay "+g.toLocaleString()+" to raise "+rn);return;}
     a={id,label:"",upkeep:L.cost||0,retinue:rn,count:0,endurance:L.endurance||0,fatigue:0,weapon:"Farm Tools",ranged:"None",armor:"Cloth",shield:"None",strained:false,blunder:false,open:true,paidSupply:g};
+    if(!RC.ONE_RETINUE&&!SG&&!aiOn(o)&&kitInUse(b)){const z=musterKit({},b);musterSlots(b,z);Object.assign(a,z);}   // raised without the Muster card
+    if(!RC.ONE_RETINUE&&/^\{/.test(c.place||""))try{const z=JSON.parse(c.place);KIT_KEYS.forEach(x=>{if(typeof z[x]==="string")a[x]=z[x];else if(x==="b2h")delete a[x];if(x==="b2h"&&z[x])a[x]=z[x];});}catch(e){}   // the equipment picked on the Muster card
     if(g)tGold(b,-g,"Muster: raise "+rn);
     if(s)a.sid=s.id;b.armies.push(a);shareKit(b,garrisonGear(b));c.log(o.name+" raises Army "+id+" ("+rn+") in "+(s?(s.name||s.tier):"?")+(g?" · pays "+g.toLocaleString():""));
     const cap=withBoard(b,()=>eraCap("armies"));if(cap!=null&&b.armies.length>cap)c.flag("Armies "+b.armies.length+" / "+cap+" allowed in "+currentEra());
@@ -680,10 +727,10 @@ function settName(q,sid){const st=settById(q,sid);return st?(st.name||st.tier):"
 // "When a player Declares War on the Duke, …" (The Great Arbiter) — flagged, resolved by hand
 function warInCourt(){return ((DATA.actions||{})["Declare War"]||{}).domain==="Prowess";}   // trial (Dec 24 2026): Declare War is a Prowess action too ("Move one of your Armies up to its Speed, then Declare War"); Spring's Diplomacy Phase keeps its own (c.dip: no Move)
 function warMove(c){if(typeof aiOn==="function"&&aiOn(c.o)&&typeof aiWarMove==="function"){const r=aiWarMove(c.o,c.q);if(r)c.log(c.o.name+" (Declare War): "+r);}
-  else c.flag("First Move one of your Armies up to its Speed");}
+  else mvWarMove(c);}
 // "… then immediately perform a Prowess action with one of your Armies" (Sacred War): an AI seat moves on its new enemy at once
 function warThenAct(c,label){if(typeof aiOn==="function"&&aiOn(c.o)&&typeof aiMove==="function"){const r=aiMove(c.o);c.log(c.o.name+" ("+label+"): Prowess action · "+aiMoveAct(r)+" · "+r);}
-  else c.flag("Perform a Prowess action with one of your Armies");}
+  else{mvGrant(c.o,{src:label});c.log(label+": perform a Prowess action with one of your Armies");}}
 function warOnFac(c){const h=facHit(c.q.board,"war_on_you_doubt");
   if(h)D.players.filter(p=>sameP(p,c.o)||(!sameP(p,c.q)&&sameAlliance(String(p.id),String(c.o.id)))).forEach(p=>{const g=gainDoubt(p.board,+h[1],undefined,[{pid:String(c.q.id),kind:"faction"}]);
     c.log(p.name+": Doubt +"+h[1]+" ("+c.q.name+" · "+c.q.board.faction+")"+(g<+h[1]?" — "+(+h[1]-g)+" reduced":""));});
@@ -747,8 +794,9 @@ function pfTargets(E,a){const sp=pfSpec(a),o=E.owner,dip=actDom(a,E)==="Diplomac
   if(sp.opt&&!E.retry)L.unshift(Object.assign({v:"",label:sp.optLabel||"no player target"},(()=>{const ev=comboEval(E,a,null),fl=pfHardFlags(E,a,null);if(sp.subNone&&!sp.subNone(o).length)fl.push("nothing eligible");
     return {legal:!fl.length,ok:ev.ok&&!fl.length,ev,flag:fl.join("; ")};})()));
   return L;}
-function pfSubs(o,a,tid){const sp=pfSpec(a);if(!sp.sub)return null;if(sp.tgt==="none")return sp.sub(o,null);const q=tid&&!String(tid).startsWith("al:")?pById(tid):null;return q?sp.sub(o,q):sp.subNone?sp.subNone(o):[];}
-function pfSubLabel(o,a,tid,v){const L=pfSubs(o,a,tid)||[],x=L.find(s=>s.v===v);if(x)return x.label;
+function pfSubs(o,a,tid){const L=pfSubs0(o,a,tid);return MV_ONLY!=null&&L?L.filter(x=>x.v==="none"||String(mvSubAid(String(x.v)))===MV_ONLY):L;}   // an action one Army may take (Baggage Train)
+function pfSubs0(o,a,tid){const sp=pfSpec(a);if(!sp.sub)return null;if(sp.tgt==="none")return sp.sub(o,null);const q=tid&&!String(tid).startsWith("al:")?pById(tid):null;return q?sp.sub(o,q):sp.subNone?sp.subNone(o):[];}
+function pfSubLabel(o,a,tid,v){if(mvHexed(a)&&(v==="none"||mvParse(v)))return mvSubText(o,v);const L=pfSubs(o,a,tid)||[],x=L.find(s=>s.v===v);if(x)return x.label;
   const ap=AA[a];if(a==="Raze")return v.slice(2);if(a==="Destabilize"){const q=pById(tid);return q?settName(q,v):v;}return v;}
 function evTxt(ev){return 'net '+ev.adj+' <b class="'+tOutCls(ev.out)+'">'+ev.out+'</b>';}
 // RULES: post-Envoy modifiers apply once the action and target are chosen; on a would-be fail the player may instead perform a
@@ -785,7 +833,8 @@ function pfSummary(E,d,T){const o=E.owner,a=d.action||"",s=String(d.sub||""),n=p
   if(a==="Build"&&n){const sid=buildTarget(o,s,d.place),st=sid!=null&&sid!=="faction"?settById(o,sid):null,h=st?pfBuildHost(o,n,st.id):"";
     return "Build <b>"+esc(n)+"</b>"+(h?" onto "+esc(h):"")+(sid==="faction"?" — "+esc(FAC_TERM):st?" — "+esc(st.name||st.tier)+(h?"":" (a new Ward)"):"");}
   return "<b>"+esc(a)+"</b>"+(T&&T.v?" → "+esc(T.label||""):"")+(s&&s!=="hand"?": "+esc(String(pfSubLabel(o,a,d.target,s)||n).split(" · ")[0]):s==="hand"?": by hand":"");}
-function pfForm(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[id]||{},L=rec&&rec.lock,W=mode==="whisper",M=mode==="empire";
+function pfForm(E,rec,mode){MV_ONLY=E.mvg&&E.mvg.aid!=null?String(E.mvg.aid):null;try{return pfForm0(E,rec,mode);}finally{MV_ONLY=null;}}
+function pfForm0(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[id]||{},L=rec&&rec.lock,W=mode==="whisper",G=mode==="grant",M=G||mode==="empire";
   const tgtKind=a=>pfSpec(a).tgt==="none"?"none":"player";
   if(L)d.target=String(L.target||"");
   if(!W&&!M){const pk=tTurn()+"|"+tPhase();Object.keys(PFM_LIVE).forEach(k=>{if(PFM_LIVE[k].pk!==pk)delete PFM_LIVE[k];});
@@ -793,22 +842,25 @@ function pfForm(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[i
   let st=acts.map(a=>{let tg=pfTargets(E,a);if(L)tg=tg.filter(t=>t.v===String(L.target||""));
     const tried=L&&(L.tried||[]).includes(a),ok=L?(!tried&&tg.some(t=>t.ok)):tg.some(t=>t.legal);
     // an option-picking action with nothing to pick can't be performed (by hand still can)
-    let line="",none=false;const sp2=pfSpec(a);
+    let line="",none=false,whyNone="";const sp2=pfSpec(a);
     // no list at all (null): Battle, Lay Siege and March are done by moving the Army on the map (Dec 28 2026: they were greyed out since Dec 14)
-    if(ok&&sp2.subOpt&&!pfSubs(o,a,"")){none=!(o.board.armies||[]).some(x=>+x.count>0);line=none?"":"on the map";}
+    if(ok&&mvIs(a)&&!W&&!aiOn(o)){const z=mvTile(o,a);none=z.none;line=z.line;whyNone=z.why;}   // Dec 31 2026: its Armies' options now
+    else if(ok&&a==="Declare War")line=tg.filter(t=>t.legal&&!t.flag).length+" target"+(tg.filter(t=>t.legal&&!t.flag).length===1?"":"s");
+    else if(ok&&sp2.subOpt&&!pfSubs(o,a,"")){none=!(o.board.armies||[]).some(x=>+x.count>0);line=none?"":"on the map";}
     else if(ok&&sp2.sub&&sp2.tgt==="none"){const S2=pfSubs(o,a,"")||[],n=S2.filter(x=>!x.dis&&x.v!=="hand").length,hand=S2.some(x=>x.v==="hand"&&!x.dis);
-      none=!n&&!hand;line=n?n+" to choose":hand?"by hand only":"";}
+      none=!n&&!hand;line=a==="Muster"?"":n?n+" to choose":hand?"by hand only":"";}
     else if(ok&&sp2.tgt!=="none"){const n=tg.filter(t=>t.legal).length;line=n+" target"+(n===1?"":"s");}
     else if(ok){const c=actCost(a,"",o).txt;line=c.length<=24?c:"";}
     const gate=sp2.gate?sp2.gate(o)||"":"";   // a gate is a flag, not a lock: the tile stays open
-    const why=tried?"would fail":!ok?(L?"fails":((tg.find(t=>t.flag)||{}).flag||"no legal target")):none?(sp2.subOpt?"no Army":"nothing eligible"):"";
+    const why=tried?"would fail":!ok?(L?"fails":((tg.find(t=>t.flag)||{}).flag||"no legal target")):none?(whyNone||(sp2.subOpt?"no Army":"nothing eligible")):"";
     return {a,tg,ok,tried,pick:ok&&!none,line,why,gate};});
   if(L){const lk=L.target?"player":"none";st=st.filter(x=>tgtKind(x.a)===lk||(pfSpec(x.a).opt&&!L.target));}
   if(!st.some(x=>x.a===d.action&&x.ok))d.action=(st.find(x=>x.pick)||st.find(x=>x.ok)||st[0]||{}).a;
   const cur=st.find(x=>x.a===d.action)||{tg:[]},sp=pfSpec(d.action);
   if(!cur.tg.some(t=>t.v===d.target))d.target=((cur.tg.find(t=>t.legal&&!t.flag)||cur.tg.find(t=>t.legal)||cur.tg[0])||{v:""}).v;
-  const T=cur.tg.find(t=>t.v===d.target)||null,subs=pfSubs(o,d.action,d.target);
-  if(subs&&!subs.some(x=>x.v===d.sub&&!x.dis))d.sub=(subs.find(x=>!x.dis)||{v:""}).v;
+  const T=cur.tg.find(t=>t.v===d.target)||null,mvf=mvHexed(d.action)&&!aiOn(o),subs=W&&mvIs(d.action)?null:pfSubs(o,d.action,d.target);   // declared before the vote: the Army is chosen when it is performed
+  if(mvf){if(subs&&!subs.some(x=>x.v===d.sub))d.sub=d.action==="Declare War"?"none":"";}
+  else if(subs&&!subs.some(x=>x.v===d.sub&&!x.dis)){const x0=subs.find(x=>!x.dis);d.sub=(d.action==="Muster"&&x0&&x0.v.startsWith("n:")&&musterPick(subs,{ret:(kitInUse(o.board)||{}).retinue}))||(x0||{v:""}).v;}
   const pls=sp.place?sp.place(o,d.sub):null;if(pls&&!pls.some(x=>x.v===d.place&&!x.dis))d.place=((pls.find(x=>x.auto&&!x.dis)||pls.find(x=>!x.dis))||{v:""}).v;
   const anyLeft=st.some(x=>x.ok);
   let h='<div class="pform" data-pform="'+esc(id)+'">';
@@ -823,7 +875,9 @@ function pfForm(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[i
     if(sp.tgt!=="none")h+='<div class="pf-lbl">Target</div><div class="pf-chips">'+cur.tg.map(t=>{const on=t.v===d.target;
         return '<button class="pf-chip'+(on?' on':'')+'" data-do="pf" data-pf="'+esc(id)+'|target" value="'+esc(t.v)+'"'+((t.legal&&!L)||on?'':' disabled')+'><span><b>'+esc(t.label)+'</b>'+
           (W||M?'':'<small class="'+tOutCls(t.ev.out)+'">net '+t.ev.adj+' · '+esc(t.ev.out)+'</small>')+(t.flag?'<small class="why">⚑ '+esc(t.flag)+'</small>':'')+'</span></button>';}).join("")+'</div>';
-    if(subs){const ok=subs.filter(x=>!x.dis),no=subs.filter(x=>x.dis),G={};no.forEach(x=>{const w=pfWhy(x.label);(G[w]=G[w]||[]).push(x);});
+    if(mvf){if(subs)h+=mvFormHTML(E,d,subs);}
+    else if(subs&&d.action==="Muster")h+=musterHTML(E,d,subs);
+    else if(subs){const ok=subs.filter(x=>!x.dis),no=subs.filter(x=>x.dis),G={};no.forEach(x=>{const w=pfWhy(x.label);(G[w]=G[w]||[]).push(x);});
       h+='<div class="pf-lbl">'+(d.action==="Build"?"Holding":d.action==="Improve"?"Infrastructure / Wonder":"Choose")+'</div>';
       h+=subs.length?'<div class="pf-chips">'+ok.map(x=>pfChip(id,"sub",x,x.v===d.sub,false,pfOptCol(x.v))).join("")+'</div>':'<div class="note">nothing eligible</div>';
       if(no.length){h+='<button class="pf-more" data-do="pfnot" data-env="'+esc(id)+'">'+(d.notOpen?'▾':'▸')+' Not yet: '+no.length+'</button>';
@@ -843,8 +897,8 @@ function pfForm(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[i
         (moveSpeedFlag(o,d.action,d.sub)?' · <span class="neg">⚑ '+esc(moveSpeedFlag(o,d.action,d.sub))+'</span>':'')+
         (!ev.ok&&!L?' · <span class="neg">if chosen, only other '+esc(E.dom)+' actions against this target remain</span>':'')+'</div>';}
     {const rd=actRiders(o,d.action,T&&T.ev.tgt);if(rd.length)h+='<div class="note">'+rd.map(esc).join(' · ')+'</div>';}
-    h+='<div class="pf-go"><button class="pf-perform" data-do="'+(W?'whisperDeclare':M?'standingPerform':'perf')+'" data-env="'+esc(id)+'" data-who="'+o.id+'"'+(okGo?'':' disabled')+'>'+(W?'Declare action &amp; target':M?'Resolve effect':'Perform')+'</button>'+
-      (W||L?'':'<button data-do="'+(M?'empskip':'perfskip')+'" data-env="'+esc(id)+'" data-who="'+o.id+'" title="perform no action">Skip</button>')+'</div></div>';
+    h+='<div class="pf-go"><button class="pf-perform" data-do="'+(W?'whisperDeclare':G?'mvgPerform':M?'standingPerform':'perf')+'" data-env="'+esc(id)+'" data-who="'+o.id+'"'+(okGo?'':' disabled')+'>'+(W?'Declare action &amp; target':G?'Perform':M?'Resolve effect':'Perform')+'</button>'+
+      (W||L?'':'<button data-do="'+(G?'mvgSkip':M?'empskip':'perfskip')+'" data-env="'+esc(id)+'" data-who="'+o.id+'" title="perform no action">Skip</button>')+'</div></div>';
     h+='<details><summary class="note">'+esc(d.action||"")+' — rules</summary>'+actInfoHTML(o,d.action||acts[0],T&&T.ev.tgt)+'</details>';}
   return h+'</div>';}
 // ---- pending Industry flags: cleared when the build shows up on the board, or by hand ----

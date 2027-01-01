@@ -33,7 +33,9 @@ function sideHex(sd){if(!sd)return null;if(sd.kind==="bandit")return mapState().
   if(String(sd.aid||"").startsWith("g:")){const st=settById(q,String(sd.aid).slice(2));return st?settHex(q,st):null;}
   const a=(q.board.armies||[]).find(x=>String(x.id)===String(sd.aid));return a?armyHex(q,a):null;}
 // queue a battle from the map and open it in the Battle view when that view is on
-function bqStart(o){o=bqAdd(o);if(typeof bqAiOnly==="function"&&bqAiOnly(o)&&AI_AUTO_BATTLE)return o;   // AI-only: fought by aiAutoBattle
+function bqStart(o){o=bqAdd(o);
+  if(MV_RUN){setTimeout(()=>{if(bq().some(x=>x.id===o.id))bqStart(o);},0);return o;}   // part of an action still being recorded: opens right after it
+  if(typeof bqAiOnly==="function"&&bqAiOnly(o)&&AI_AUTO_BATTLE)return o;   // AI-only: fought by aiAutoBattle
   if(mods().battle){if(!battle().id)bqLoad(o);D.view="battle";flash("Battle queued: "+bqSideName(o.A)+" vs "+bqSideName(o.B));}
   else flash("Battle queued — turn on modules ▸ Battle tab to resolve it");save();render();return o;}
 const BLO=DATA.banditLoadouts||{},BLO_HC=DATA.banditLoadoutsHardcore||BLO;
@@ -226,14 +228,14 @@ function sideCalc(X){
   const sFx=standingFxOf(sideDomains(sd,p)),immBlunder=sFx.some(f=>/Immune Blunder/i.test(f.text)),stImmPanic=sFx.some(f=>/Immune Panic/i.test(f.text));
   const oFx=standingFxOf(sideDomains(o,sideArmy(o).p)),oStrain=oFx.find(f=>/Opponent gains Strained/i.test(f.text)),
         oBlunder=(B.sk||1)===1?oFx.find(f=>/Opponent gains Blunder in the first Skirmish/i.test(f.text)):null;
-  const strainI=((effStrained(p,a)||tundra||(oStrain&&!immuneStrainIn(p,a)))&&!mt.has("Immune Strained"))?-1:0;   // Strained: −1 Init unless Immune Strained (or inside a controlled Settlement: Granary)
+  const sgImm=siegeStrainImm(p,a,o),strainI=((effStrained(p,a)||tundra||(oStrain&&!immuneStrainIn(p,a)))&&!mt.has("Immune Strained")&&!sgImm)?-1:0;   // Strained: −1 Init unless Immune Strained (or inside a controlled Settlement: Granary)
   const maxI=mt.has("MaxInit3")?INIT_MAX+1:INIT_MAX;   // Ministry of Military Strategy only: ceiling +1
   const rawI=(wpn.init||0)+(sh.init||0)+initPlus+nimI+tmI+seize+hillI+beachI+strainI+sd.adj.I;
   // INIT_CAP_FIRST: bonuses are capped at the maximum, then penalties apply · INIT_FLOOR off: no lower limit (Blunder at INIT_MIN or lower)
   const negI=[wpn.init||0,sh.init||0,initPlus,nimI,tmI,seize,hillI,beachI,strainI,sd.adj.I].reduce((s,v)=>s+Math.min(v,0),0);
   const I0=INIT_CAP_FIRST?Math.min(maxI,rawI-negI)+negI:Math.min(maxI,rawI);
   const tacBlunder=!!tm.blunder;   // Tactic pairing that says this side Blunders (TACTIC_PAIRS blunder=True)
-  const I=INIT_FLOOR?Math.max(INIT_MIN,I0):I0,blunder=!immBlunder&&(I<=INIT_MIN||!!oBlunder||tacBlunder);
+  const I=INIT_FLOOR?Math.max(INIT_MIN,I0):I0,blunDue=I<=INIT_MIN||!!oBlunder||tacBlunder,blunder=blunDue&&!immBlunder,blunImm=blunDue&&immBlunder;
   // where Initiative comes from, part by part (datasheet breakdown); a Tactic modifier its gear ignores is listed as ignored
   const initParts=[[eqWName(a,eqX)||"weapon",wpn.init||0]];
   if(sh.init)initParts.push([a.shield,sh.init]);
@@ -307,10 +309,10 @@ function sideCalc(X){
   if(apOwn)trig.push("Weapons: AP "+apOwn+" ("+u.mods.filter(m=>/^AP -\d+$/.test(m.tok)).map(m=>m.node).join(", ")+")");
   if(terrR)tmx((onHill(X)?"Hill (Grassland)":"Grassland")+": Ranged Weapons gain Strike +1");
   if(hasM("Always Unwieldy"))trig.push(FAC_TERM+": always Unwieldy"+(hasM("No Immune Unwieldy")?", can't gain Immune Unwieldy":""));
-  if(immBlunder&&(I<=INIT_MIN||oBlunder||tacBlunder))tmx("Immune Blunder (Standing): no Blunder");
-  if(blunder)tmx("Blunder: to-Strike "+CAP+"+ before penalties"+(tacBlunder&&I>INIT_MIN?" (Tactic matchup)":oBlunder&&I>INIT_MIN?" (enemy "+oBlunder.t+" "+oBlunder.d+", first Skirmish)":""));
+  if(blunImm)tmx("Immune Blunder (Standing): no Blunder");
+  if(blunder)tmx("Blunder: to-Strike "+CAP+"+"+(I<=INIT_MIN?" (Initiative "+I+")":tacBlunder&&I>INIT_MIN?" (Tactic matchup)":oBlunder&&I>INIT_MIN?" (enemy "+oBlunder.t+" "+oBlunder.d+", first Skirmish)":""));
   if(mire)tmx("Wetlands: Unwieldy, Immune Steady, Save −1");
-  if(a.strained||tundra||siegeStrains(p,a)||oStrain)tmx(strainI?"Strained: Initiative −1"+(a.strained?"":tundra?" (Tundra)":siegeStrains(p,a)?" (Besieged)":" (enemy "+oStrain.t+" "+oStrain.d+")"):"Immune Strained: no Initiative loss");
+  if(a.strained||tundra||siegeStrains(p,a)||oStrain)tmx(strainI?"Strained: Initiative −1"+(a.strained?"":tundra?" (Tundra)":siegeStrains(p,a)?" (Besieged)":" (enemy "+oStrain.t+" "+oStrain.d+")"):"Immune Strained"+(sgImm?" ("+sgImm+")":"")+": no Initiative loss");
   {const ms=moraleStanding(a);if(ms)trig.push(ms.src+" Morale +"+ms.n+": Morale value −"+ms.n+" (steadier)");}
   {const mp=moralePO(a);if(mp)trig.push(mp.src+" (Public Order) Morale −"+mp.n+": Morale value +"+mp.n);}
   if(maxI>INIT_MAX)trig.push("Max Initiative +"+maxI);
@@ -342,6 +344,8 @@ function sideCalc(X){
   // Florentine (Dual Wield): Parry can't be worse than FLOR_PARRY, Deadly Strikes included, and Riposte +1
   const dwFloor=FLOR_PARRY,pThr=dualW?Math.min(parryThr,dwFloor):parryThr,pThrMelee=dualW?Math.min(parryThrMelee,dwFloor):parryThrMelee,
         parryThrD0=DPM?parryThr+DPM:Math.max(dpThr(),parryThr),parryThrD=dualW?Math.min(parryThrD0,dwFloor):parryThrD0;   // Deadly Strikes: Parry at best on dpThr() (none if the normal target is already past it), or the floor
+  // what makes the Parry number, as changes to the roll (the stat tile and its row list them)
+  const WDG=(DATA.rulesConst||{}).WEDGE||"Cavalry Charge",parryParts=[parryPlus?["Parry +"+parryPlus*IPM,parryPlus*IPM]:0,eUnstop?["Unstoppable",-UM]:0,eWedge?[WDG,-eWedge]:0,adjP?["Duke adjust",adjP]:0].filter(Boolean);
   const ripP=mt.has("Riposte +1")||dualW,hasRip=mt.has("Riposte"),eNegRip=eTok.has("Negate Riposte"),riposte=hasRip&&!eW.has("Negate Riposte")&&!eNegRip&&!eRanged,riposteMelee=hasRip&&!eWm.has("Negate Riposte")&&!eNegRip;   // Florentine (Dual Wield) gives Riposte +1
   // Poison (attacker keyword): a Save of pzThr() or more fails, and that wound Recovers only on the same roll
   const imPz=mt.has("Immune Poison"),ePzAll=eTok.has("Poison");
@@ -378,13 +382,12 @@ function sideCalc(X){
   if(th1)strikeParts.push(["Ministry",-th1]);if(tacTH>0)strikeParts.push(["Tactic",-tacTH]);
   if(eShielded)strikeParts.push(["their "+eo.shield+" (Shielded"+(eShN>(BT.shielded||1)?" "+eShN:"")+(eShEff<eShN?", Hook −"+(eShN-eShEff):"")+")",eShEff]);if((sh.tags||[]).includes("Ponderous"))strikeParts.push(["your "+a.shield+" (Ponderous)",1]);
   if(tacTH<0&&!mt.has("Immune Tactic TH"))strikeParts.push(["Tactic",-tacTH]);if(sd.adj.TH)strikeParts.push(["Duke adjust",-sd.adj.TH]);
-  if(blunder)strikeParts.push(["Blunder: no better than "+CAP+"+",0]);
-  if(pre+worsen-sd.adj.TH>CAP)strikeParts.push(["no worse than "+CAP+"+",0]);
+  if(blunder)strikeParts.push(["Blunder: "+CAP+"+",0]);
   const eAP=(ewpn.ap||0)+eApMod,saveParts=[[(a.armor||"Cloth")+" base",ar.save||0]];
   if(eAP)saveParts.push(["their "+(eWName||"weapon")+" (AP "+String(eAP).replace("-","−")+")",-eAP]);if(flut&&eAP<0)saveParts.push([HARD+" "+flutN,-Math.min(flutN,-eAP)]);if(sh.save_bonus)saveParts.push([a.shield,-sh.save_bonus]);
   if(tm.TS)saveParts.push(["Tactic",-tm.TS]);if(mireS)saveParts.push(["Wetlands",mireS]);if(sd.adj.TS)saveParts.push(["Duke adjust",-sd.adj.TS]);
   if(planOn&&saveRaw>CAP)saveParts.push([planTok+": no worse than "+CAP+"+",0]);
-  return {mtrig:mtr,dualW,ripP,drilled:mt.has("Drilled"),immunePanic:mt.has("Immune Panic")||stImmPanic||(typeof escOn==="function"&&escOn()&&escBoon(p,"immune_panic")),eqX,shOff,enduring,canParry,parryThr:pThr,parryThrMelee:pThrMelee,parryThrD,riposte,riposteMelee,saveMelee,poisoned,poisonedMelee,recThr,serrN,p,a,rt,I,rawI,tmNote,initParts,strainI,strainBy:a.strained?"":tundra?"Tundra":siegeStrains(p,a)?"Besieged":oStrain&&!immuneStrainIn(p,a)?"enemy "+oStrain.t+" "+oStrain.d:"",tmEff:Object.assign({},tm,{I:tmI,TH:mt.has("Immune Tactic TH")&&tacTH<0?0:tacTH}),tmBlk:[tmNote,mt.has("Immune Tactic TH")&&tacTH<0?"Immune Tactic TH: Tactic "+tacTH+" ignored":""].filter(Boolean),blunder,toStrike,save,saveRaw,deadlySave,planOn,critFloor,hasDeadly,hasCleave,hasDestroy,shDest,trig,apOwn,morale,front,field,reserve:Math.max(0,field-front),camp:Math.max(0,(a.count||0)-field),skCas,tags,tm,seize,cell:!!cell,outrider:(u.outEvery||(u.outFirst&&B.sk===1)),outEvery:u.outEvery,
+  return {mtrig:mtr,dualW,ripP,drilled:mt.has("Drilled"),immunePanic:mt.has("Immune Panic")||stImmPanic||(typeof escOn==="function"&&escOn()&&escBoon(p,"immune_panic")),eqX,shOff,enduring,canParry,noParry:!canParry&&crude&&(!!gainParry||mt.has("Parry")),parryParts,parryFloor:dualW&&parryThr>dwFloor?dwFloor:0,parryThr:pThr,parryThrMelee:pThrMelee,parryThrD,riposte,riposteMelee,saveMelee,poisoned,poisonedMelee,recThr,serrN,p,a,rt,I,rawI,tmNote,initParts,strainI,strainBy:a.strained?"":tundra?"Tundra":siegeStrains(p,a)?"Besieged":oStrain&&!immuneStrainIn(p,a)?"enemy "+oStrain.t+" "+oStrain.d:"",tmEff:Object.assign({},tm,{I:tmI,TH:mt.has("Immune Tactic TH")&&tacTH<0?0:tacTH}),tmBlk:[tmNote,mt.has("Immune Tactic TH")&&tacTH<0?"Immune Tactic TH: Tactic "+tacTH+" ignored":""].filter(Boolean),blunder,blunImm,toStrike,save,saveRaw,deadlySave,planOn,critFloor,hasDeadly,hasCleave,hasDestroy,shDest,trig,apOwn,morale,front,field,reserve:Math.max(0,field-front),camp:Math.max(0,(a.count||0)-field),skCas,tags,tm,seize,cell:!!cell,outrider:(u.outEvery||(u.outFirst&&B.sk===1)),outEvery:u.outEvery,
     wName,wpn,eWName,strikeParts,saveParts,ar};
 }
 // hidden picks: server when online, in-page when not
@@ -440,6 +443,10 @@ function mdLite(t){return esc(t||"").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").repla
 function fmtModLong(m){if(!m)return "—";const L={I:"Initiative",TH:"Strike",TS:"Save"},o=[];
   ["I","TH","TS"].forEach(k=>{if(m[k])o.push(L[k]+" "+(m[k]>0?"+":"")+m[k]);});
   if(m.no_combat)o.push("no combat");if(m.end)o.push("ends");if(m.strain)o.push("Strained");if(m.blunder)o.push("Blunder");return o.join(", ")||"no modifier";}
+// a revealed side: its Tactic modifiers as they apply (what its gear ignores is named), and whether it Blunders
+function tacEffTxt(c){return fmtModLong(Object.assign({},c.tmEff,{blunder:false}))+c.tmBlk.map(t=>' · '+t).join("");}
+function blunTxt(c){return c.tm&&c.tm.no_combat?"":c.blunder?"Blunder":c.blunImm?"Immune Blunder":"";}
+function initLineHTML(c){const b=blunTxt(c);return 'Initiative '+String(c.I).replace("-","−")+(b?' · <span style="color:var(--'+(c.blunder?'upkeep':'income')+')">'+b+'</span>':'');}
 function fmtMod(m){if(!m)return"—";const o=[];["I","TH","TS"].forEach(k=>{if(m[k])o.push(k+" "+(m[k]>0?"+":"")+m[k]);});
   if(m.no_combat)o.push("no combat");if(m.end)o.push("ends");if(m.strain)o.push("Strained");if(m.blunder)o.push("Blunder");return o.join(" ")||"·";}
 // roll modifiers go on the dice, not the target: a die shows its natural roll + mod and succeeds at base+ (same maths as
@@ -538,7 +545,10 @@ function datasheetHTML(X,c,pl){
   T.push(tile(I.strike,"Strike",tgt(c.toStrike),dsTip("Strike","to-Strike number",(a.retinue||"")+" "+(rt.to_hit??"?")+"+"),c.toStrike>F?"auto-fail":c.blunder?"Blunder":"",c.blunder||c.toStrike>F));
   T.push(tile(I.save,"Save",tgt(c.save),dsTip("Save","Save","armor − enemy AP − shield − TS"+(c.planOn?" · "+GUSS+" cap":"")),c.save>F?"auto-fail":c.planOn&&c.saveRaw>c.save?"capped":"",c.save>F));
   if(oc&&oc.hasDeadly)T.push(tile(I.save,"Save",tgt(c.deadlySave),dsTip("Save vs Deadly","Deadly",(BT.deadlyMode==="set"?"Deadly strikes: AP −"+(BT.deadlyAp??10):"Deadly strikes: save +"+(BT.deadlyAp??5))+(c.planOn?", "+GUSS+" cap":"")),c.deadlySave>F?"auto-fail":"vs Deadly",c.deadlySave>F));
-  if(c.canParry)T.push(tile(I.parry,"Parry",tgt(c.parryThr),dsTip("Parry","Parry","vs enemy Strikes; Deadly: "+(c.parryThrD>F?"can't":c.parryThrD<F?c.parryThrD+"+":F+" only")+"; vs Riposte "+tgtTxt(c.parryThrMelee)),c.parryThr>F?"can't":"",c.parryThr>F));
+  if(c.canParry){const pb=BT.parryBase||8,sum=[["Parry",pb+"+"]].concat(c.parryParts.map(([n,v])=>[(v<0?"enemy ":"")+n,sg2(v)+" to the roll"])).map(([n,v])=>n+" "+v).join("\n")+"\n= "+tgtTxt(c.parryThr)+(c.parryFloor?" (Dual Wield: never worse than "+c.parryFloor+"+)":"")+"\nvs Riposte "+tgtTxt(c.parryThrMelee);
+    T.push(tile(I.parry,"Parry",tgt(c.parryThr),dsTip("Parry","Parry",sum),c.parryThr>F?"can't":c.parryThr!==pb?"base "+pb+"+":"",c.parryThr>pb));
+    if(oc&&oc.hasDeadly)T.push(tile(I.parry,"Parry",tgt(c.parryThrD),dsTip("Parry vs Deadly","Deadly",sum),c.parryThrD>F?"can't":"vs Deadly",c.parryThrD>F));}
+  else if(c.noParry)T.push(tile(I.parry,"Parry","–",dsTip("Parry",UNBAL,""),"can't",true));
   if(c.recThr!=null)T.push(tile(I.heal,"Recover",c.recThr+"+",dsTip("Recover","Recover","after a failed Save; Deadly: "+(DHM?tgtTxt(c.recThr+DHM):BT.deadlyMode==="set"?"can't be Recovered":(BT.focusedThr||10)+" only")),"",false));
   {const ms=moraleStanding(a),mp=moralePO(a),fat=a.fatigue||0,FMo=BT.fatigueMorale??2,cap=moraleCap(a),mo=[[a.retinue||"base",moraleBase(a)+"+"]];
    if(ms)mo.push([ms.src+" Morale +"+ms.n,sg2(-ms.n)]);if(fat)mo.push(["Fatigue ×"+fat,sg2(FMo*fat)]);if(mp)mo.push([mp.src,sg2(mp.n)]);if(sd.adj.M)mo.push(["Duke adjust",sg2(sd.adj.M)]);
@@ -547,7 +557,10 @@ function datasheetHTML(X,c,pl){
   if(a.fatigue)T.push(tile(stIcon("fatigue",20),"Fatigue",a.fatigue,dsTip("Fatigue Tokens","Fatigue Token",""),"",true));
   h+='<div class="ds-stats">'+T.join("")+'</div>';
   {const TI={init:I.initiative,strike:I.strike,save:I.save,parry:I.parry,recover:I.heal,morale:I.morale,endurance:stIcon("endurance",16)};
-   const tr=Object.keys(TI).filter(k=>RT[k]).map(k=>'<div class="ds-tr"><span class="ki">'+(TI[k]||'')+'</span><span class="dp-k">'+RT[k].map(box).join('')+'</span></div>').join('');
+   // the Parry row also shows the enemy's part of the number (Unstoppable, Cavalry Charge), and a Parry +1 from the Equipped weapon
+   const pw=(c.wpn&&c.wpn.tags||[]).filter(t=>t==="Parry +1").length,PX=c.canParry?(pw?[["Parry +"+pw,0,c.wName]]:[]).concat(c.parryParts.filter(x=>x[1]<0).map(([n,v])=>[n+" "+sg2(v),1,"enemy"])):[],
+         px=PX.map(([l,bad,w])=>'<span class="kw tipk'+(bad?' pbad':'')+'" data-tipl="'+esc(w+"\n"+(glossLookup(l.replace(/ [−-]\d+$/,"")).def||""))+'">'+esc(l)+'</span>').join('');
+   const tr=Object.keys(TI).filter(k=>RT[k]||(k==="parry"&&px)).map(k=>'<div class="ds-tr"><span class="ki">'+(TI[k]||'')+'</span><span class="dp-k">'+(RT[k]||[]).map(box).join('')+(k==="parry"?px:'')+'</span></div>').join('');
    if(tr)h+='<div class="ds-trs">'+tr+'</div>';}
   if(c.cell)h+='<div class="ds-mods"><span>Tactic: '+esc(fmtModLong(c.tmEff)+c.tmBlk.map(t=>' · '+t).join(''))+'</span></div>';
   // wargear: one card per item — base profile (before modifiers); the Equipped weapon first, the carried alternative dimmed
@@ -625,7 +638,7 @@ function tacticPickHTML(X){
     h+='<div class="tcards">'+BT.tactics.map(t=>{const ok=tacOK(X,t),on=pk2.tactic===t||(!pk2.picked&&TAC_SEL[X]===t);return '<button class="btac tcard'+(on?' on':'')+'" data-x="'+X+'" data-t="'+esc(t)+'"'+(ok&&!pk2.picked?'':' disabled'+(ok?'':' title="'+tacWhyNot(X,t)+'"'))+'>'+(ok?tacCardBody(X,t):'<b>'+esc(t)+'</b><div class="note">'+tacWhyNot(X,t)+'</div>')+'</button>';}).join('')+
       (!pk2.picked&&sideSwaps(X)?'<label class="note" title="'+esc(sideSwaps(X))+'"><input type="checkbox" class="bswap" data-x="'+X+'"'+(SWAP_SEL[X]?' checked':'')+'> swap Tactics with the opponent</label> ':'')+
       (!pk2.picked?'<button class="btlock" data-x="'+X+'"'+(TAC_SEL[X]&&tacOK(X,TAC_SEL[X])?'':' disabled')+'>Lock in'+(TAC_SEL[X]?' '+esc(TAC_SEL[X]):'')+'</button>':'')+'</div>'+
-      (tacAllowed(X)?'<div class="note">'+(tacAllowedT()?esc(bfTerrain().tile)+(tacAllowedW(X)?' + weapon':'')+' allows only: ':'Equipped weapon allows only: ')+tacAllowed(X).map(esc).join(", ")+'</div>':'')+tacDetailHTML(X,pk2.tactic||TAC_SEL[X]);
+      (tacAllowed(X)?'<div class="note">'+(tacAllowedT()?esc(bfTerrain().tile)+(tacAllowedW(X)?' + weapon':'')+' allows only: ':'Equipped weapon allows only: ')+tacAllowed(X).map(esc).join(", ")+'</div>':'')+((!pk2.picked&&tacPrintHTML(X))||tacDetailHTML(X,pk2.tactic||TAC_SEL[X]));
     if(mine&&c.outrider)h+='<div style="margin-top:4px"><button id="bpeek"'+(PEEK?' disabled':'')+'>Outrider: reveal opponent'+(op.picked?'':' (once they pick)')+'</button> <span class="note">'+(c.outEvery?'every Skirmish':'first Skirmish')+'</span></div>';
   }
   return h+'</div>';}
@@ -689,6 +702,31 @@ function tacDetailHTML(X,t){if(!t)return '<div class="note" style="margin-top:4p
       (ADMIN?'<td style="color:'+col(r.deal-r.take)+'">'+f1(r.deal)+' / '+f1(r.take)+'</td>':''))+'</tr>';}).join("");
   return '<div class="tc-detail"><div class="note"><b>'+esc(t)+'</b> with your '+esc(c0.rt&&c0.a.retinue||"")+' ×'+c0.front+' in front, '+esc(c0.wName)+', '+esc(c0.a.armor||"Cloth")+(c0.a.shield&&c0.a.shield!=="None"&&!c0.shOff?' + '+esc(c0.a.shield):'')+'</div>'+
     '<table class="dtable" style="font-size:11px;margin-top:4px"><thead><tr><th>If they play</th><th>What happens</th><th>First</th><th>Your Strike</th><th>Their Save</th><th>Their Strike</th><th>Your Save</th>'+(ADMIN?'<th>≈ deal / take</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';}
+// ---- the open card (Dec 31 2026, designer): a clicked Tactic opens as its printed card (tactic_cards.py) in the place of the table under the picker; a click elsewhere brings the table back ----
+// The rows are worked out for these two Armies: a modifier that a side's gear ignores is struck through, and a side that would Blunder says so.
+let TAC_OPEN=null;   // {id, sk, X, t, fresh}: this device only
+const TCP_F=[["I","Initiative"],["TH","Strike"],["TS","Save"]];
+function tcpSide(c,base,m){                                    // one side of a pairing: its lines, their colour, its worth
+  if(m.end)return {L:["Battle ends"].concat(m.strain?["gain Strained"]:[]),k:"end",v:0};if(m.no_combat)return {L:["No combat"],k:"dim",v:0};
+  const L=[],e=c.tmEff,off=(t,why)=>'<s title="'+esc(why)+'">'+t+'</s>';
+  TCP_F.forEach(([f,n])=>{const v=m[f]||0;if(v)L.push((e[f]||0)===v?n+" "+sgnD(v):off(n+" "+sgnD(v),c.tmBlk.join("; ")));});
+  if(c.blunder)L.push("Blunder");else if(m.blunder)L.push(off("Blunder","Immune Blunder"));if(m.strain)L.push("gain Strained");
+  const v=TCP_F.reduce((q,[f])=>q+(e[f]||0),0)-5*(c.blunder&&(m.blunder||!base.blunder)?1:0);
+  return {L:L.length?L:["—"],k:!L.length?"dim":v>0?"good":v<0?"bad":"",v};}
+function tcpNotes(t){const T=TREF.tactical||{},C=DATA.rulesConst||{},no=[],L=[],F=/may only play ([^.]+)/i.exec(String((T.Forest||{}).effect||""));   // where the Tactic can't be played, as tacOK reads it
+  if(t==="Fall Back"){if(FB_LATE)no.push("in the first Skirmish");if(/can't play Fall Back/i.test(String((T.Hill||{}).effect||"")))no.push("on a Hill");}
+  else if(F&&!F[1].includes(t))no.push("in a Forest");
+  if(no.length)L.push("Not "+no.join(" or "));if(C.WEDGE&&t===C.CHARGE_TACTIC)L.push(C.WEDGE+" needs this Tactic");return L;}
+function tacPrintHTML(X){const B=battle(),o=TAC_OPEN;if(!o||o.X!==X||o.id!==B.id||o.sk!==B.sk||TAC_SEL[X]!==o.t||!tacOK(X,o.t))return "";
+  const O=X==="A"?"B":"A",b1=sideCalc(X),b2=sideCalc(O),seen=(PICKS[O]||{}).tactic,p=sideArmy(B[X]).p;if(!b1||!b2)return "";
+  const td=q=>'<td class="'+q.k+'">'+q.L.join("<br>")+'</td>';
+  const rows=BT.tactics.map(u=>{const r=tacPair(X,o.t,u),[m,w]=tacCells(X,o.t,u);if(!r||!m)return "";const a=tcpSide(r.cx,b1,m),z=tcpSide(r.co,b2,w),v=m.end||m.no_combat?0:a.v-z.v,ok=tacOK(O,u);
+    return '<tr class="'+(ok?'':'no')+(seen===u?' on':'')+'"'+(ok?'':' title="'+esc(tacWhyNot(O,u))+'"')+' style="--tc:'+(v>0?'63,122,53':v<0?'158,43,37':'138,128,114')+','+(v?Math.min(.24,.1+.05*Math.abs(v)):.08).toFixed(2)+'"><th>'+esc(u)+'</th>'+td(a)+td(z)+'</tr>';}).join("");
+  const fr=o.fresh;o.fresh=false;
+  return '<div class="tcp'+(fr?' in':'')+'" data-x="'+X+'" data-t="'+esc(o.t)+'"><div class="tcp-h"><b>'+esc(o.t)+'</b><span>'+esc(p?p.name:"Bandits")+'</span></div><div class="tcp-n">'+esc((BT.tacticNotes||{})[o.t]||"")+'</div>'+
+    '<table><thead><tr><th>If they play</th><th>you gain</th><th>they gain</th></tr></thead><tbody>'+rows+'</tbody></table>'+tcpNotes(o.t).map(n=>'<div class="tcp-f">'+esc(n)+'</div>').join("")+'</div>';}
+function tcpFold(){TAC_OPEN=null;document.querySelectorAll(".tcp").forEach(e=>{e.outerHTML=tacDetailHTML(e.dataset.x,TAC_SEL[e.dataset.x]);});}
+document.addEventListener("click",e=>{if(TAC_OPEN&&e.target instanceof Element&&!e.target.closest(".tcp,.btac"))tcpFold();});
 // the next roll for side X, in words: what is rolled, with which gear, the number needed and why, and what a 10 does
 function rollGuideHTML(X){const B=battle(),fl=bFlow(),c=sideCalc(X);if(!c||!B.dice||!B.id)return "";const O=X==="A"?"B":"A",co=sideCalc(O),F=BT.faces||10,FOC=BT.focusedThr||10;
   // the same steps the buttons offer: a step the flow allows but this side can't take (no Dual Wield, Parry, Recover …) is skipped
@@ -770,8 +808,12 @@ function sideHTML(X){
 // an army's name for the Battle view: its label, else its player's name; Bandits; else Side A / B
 // Fortified Church: the side is its owner's Garrison and the owner has "Garrisons gain Immune Fatigue"
 function fatigueImmune(X){const sa=sideArmy(battle()[X]||{});return !!(sa.garrison&&sa.p&&srcHas(sa.p.board,"immune_fatigue_garrison"));}
+// a side destroyed or Routed before the Break checks (designer, Dec 31 2026): the Battle is won, so the other side takes no Break check and
+// gains no Fatigue token. Break checks are simultaneous: a side that falls to its own doesn't spare the other
+function outBefore(X){const B=battle(),c=sideCalc(X);if(!B.id||!c||((B.brk||{})[X]||{}).sk===B.sk)return false;
+  return (c.a.count||0)<=0||!!(c.a.retinue&&isRouted(c.a))||((B.pnk||{})[X]===B.sk&&c.morale>=(BT.routThr||11));}
 // a side whose Endurance reaches 0 at the end of this Skirmish (Fatigued: Break check, then a Fatigue token)
-function fatiguesNow(X){const B=battle(),c=sideCalc(X);if(!B.id||!c||fatigueImmune(X))return false;const cell=B.rev&&B.rev.sk===B.sk?TMX[B.rev.A+"|"+B.rev.B]:null,
+function fatiguesNow(X){const B=battle(),c=sideCalc(X);if(!B.id||!c||fatigueImmune(X)||outBefore(X==="A"?"B":"A"))return false;const cell=B.rev&&B.rev.sk===B.sk?TMX[B.rev.A+"|"+B.rev.B]:null,
   tm=cell?cell[X==="A"?0:1]:null;return Math.max(0,(c.a.endurance||0)-(endLoss(c,tm)?1:0))===0;}
 // loses 1 Endurance at the end of this Skirmish: not when the Tactic pairing says so, nor in the first Skirmish with Drilled (Ministry)
 function endLoss(c,tm){return (!tm||tm.endurance_loss!==false)&&!(c&&c.drilled&&(battle().sk||1)===1);}
@@ -989,7 +1031,6 @@ function renderBattle(){WHATIF.clear();
 function battleGlanceHTML(){const B=battle(),cA=sideCalc("A"),cB=sideCalc("B");if(!cA||!cB)return "";const rev=B.rev&&B.rev.sk===B.sk?B.rev:null,cell=rev?TMX[rev.A+"|"+rev.B]:null;
   const col=X=>{const sd=B[X],p=sd&&sd.pid!=null?pById(sd.pid):null;return (p&&p.color)||(X==="A"?"#4a8ad8":"#c8302a");};
   const pk=X=>{const P=(PICKS||{})[X]||{};return rev?'<span class="gl-tac">'+esc(rev[X])+'</span>':P.picked?'<span class="gl-tac wait">🔒 locked</span>':'<span class="gl-tac wait">choosing…</span>';};
-  const md=(m)=>{if(!m)return "";const L=[];if(m.I)L.push("Initiative "+(m.I>0?"+":"")+m.I);if(m.TH)L.push("Strike "+(m.TH>0?"+":"")+m.TH);if(m.TS)L.push("Save "+(m.TS>0?"+":"")+m.TS);if(m.strain)L.push("Strained");if(m.blunder)L.push("Blunder");if(m.end)L.push("ends the Battle");if(m.no_combat)L.push("no combat");return L.join(" · ");};
   const troops=(X,c)=>{const a=c.a,st=+((B.start||{})[X]||0)||(+a.count||0),fallen=Math.max(0,st-(+a.count||0)),tot=Math.max(1,st),f=+c.front||0,r=+c.reserve||0,cp=Math.max(0,(+a.count||0)-f-r);
     const seg=(n,cls,t)=>n>0?'<i class="'+cls+'" style="flex:'+n+'" title="'+t+' '+n+'"></i>':'';
     return '<div class="gl-bar">'+seg(f,"f","front")+seg(r,"r","reserve")+seg(cp,"c","camp")+seg(fallen,"x","fallen")+'</div><div class="gl-cnt"><span>⚔ front '+f+'</span><span>reserve '+r+'</span><span>camp '+cp+'</span>'+(fallen?'<span class="neg">✝ '+fallen+' fallen</span>':'')+'</div>';};
@@ -997,7 +1038,7 @@ function battleGlanceHTML(){const B=battle(),cA=sideCalc("A"),cB=sideCalc("B");i
     return '<div class="gl-stats"><span class="tipk"'+dsTip("Morale","Morale","Roll this or higher; Routs at "+(BT.routThr||11)+"+")+'>❤ Morale <b>'+c.morale+'+</b></span>'+
       '<span class="tipk"'+dsTip("Endurance "+e+"/"+e0,"Endurance","")+'>⧗ '+"■".repeat(Math.min(e,8))+'<span class="dim">'+"□".repeat(Math.max(0,Math.min(e0,8)-e))+'</span></span>'+
       '<span class="tipk'+(cas>=pt?' neg':'')+'"'+dsTip("Casualties this Skirmish: "+cas,"Panic check",pt+" or more = Panic check")+'>☠ '+cas+'/'+pt+(cas>=pt?' Panic!':'')+'</span>'+(c.a.fatigue?'<span class="neg tipk"'+dsTip("Fatigue Tokens "+c.a.fatigue,"Fatigue Token","")+'>Fatigue '+c.a.fatigue+'</span>':'')+'</div>';};
-  const side=X=>{const c=X==="A"?cA:cB;return '<div class="gl-side" style="--sc:'+col(X)+'"><div class="gl-nm"><b>'+esc(sideNm(X))+'</b> '+pk(X)+'</div>'+(cell?'<div class="gl-md note">'+esc(md(X==="A"?cell[0]:cell[1]))+'</div>':'')+troops(X,c)+sk(X,c)+'</div>';};
+  const side=X=>{const c=X==="A"?cA:cB;return '<div class="gl-side" style="--sc:'+col(X)+'"><div class="gl-nm"><b>'+esc(sideNm(X))+'</b> '+pk(X)+'</div>'+(cell?'<div class="gl-md note">'+esc(tacEffTxt(c))+' · '+initLineHTML(c)+'</div>':'')+troops(X,c)+sk(X,c)+'</div>';};
   const first=cA.I===cB.I?'<div class="gl-first">⇆ <b>Simultaneous</b><span class="note">Initiative '+cA.I+' each</span></div>':
     '<div class="gl-first">'+(cA.I>cB.I?'<b>'+esc(sideNm("A"))+'</b> ⇒':'⇐ <b>'+esc(sideNm("B"))+'</b>')+'<span class="note">strikes first · Initiative '+cA.I+' vs '+cB.I+'</span></div>';
   // the exchange: each roll as dice (lit = success), with what it did
@@ -1154,11 +1195,11 @@ function panicOwed(){const B=battle();if(!B.id||!B.dice)return [];const T=BT.pan
 function endSkirmish(){
   ["A","B"].forEach(X=>{const n=pendCas(X);if(n>0){blog(X+": "+n+" pending casualties applied at End Skirmish");applyCasNow(X,n);}});
   {const P=panicOwed();if(P.length){flash("Panic check first: "+P.map(sideNm).join(", "));save();render();return;}}
-  const B=battle();const cell=B.rev&&B.rev.sk===B.sk?TMX[B.rev.A+"|"+B.rev.B]:null,rep=[];
+  const B=battle();const cell=B.rev&&B.rev.sk===B.sk?TMX[B.rev.A+"|"+B.rev.B]:null,rep=[],won={A:outBefore("B"),B:outBefore("A")};   // set before either side's Break check: a side that has won takes none
   ["A","B"].forEach((X,i)=>{const c=sideCalc(X);if(!c)return;const a=c.a,tm=cell?cell[i]:null,r={X,e0:a.endurance||0};
     if(endLoss(c,tm)){a.endurance=Math.max(0,(a.endurance||0)-1);}
     r.e1=a.endurance||0;
-    if((a.endurance||0)===0&&!fatigueImmune(X)){
+    if((a.endurance||0)===0&&!fatigueImmune(X)&&!won[X]&&((a.count||0)>0||((B.brk||{})[X]||{}).sk===B.sk)){   // none for a side already destroyed
       const n=(BT.moraleDiceMax||5),done=(B.brk||{})[X];r.brk={n,target:c.morale};
       if(done&&done.sk===B.sk){Object.assign(r.brk,{n:done.n,target:done.target,dice:done.dice,lost:done.lost});if((a.count||0)===0)r.wiped=true;}
       else if(B.dice)rollBreak(X,r,a);
@@ -1173,7 +1214,14 @@ function endSkirmish(){
   B.sk++;B.round=0;B.rev=null;EQSEL={};delete SWAP_SEL.A;delete SWAP_SEL.B;B.rolls={};B.strk={};B.par={};PEEK=false;B.endRep={sk:B.sk,rows:rep};picksBlank();
   blog("— Skirmish begins —");save();loadPicks().then(render);
 }
+// does this Skirmish, fully played, end the Battle: a side destroyed or Routed (its next Fatigue token included), or a Tactic that ends it
+function battleEnds(){const B=battle(),fl=bFlow();if(!fl||!fl.done)return false;const cell=TMX[B.rev.A+"|"+B.rev.B]||[{},{}];if(cell[0].end||cell[1].end)return true;
+  return ["A","B"].some(X=>{const c=sideCalc(X);return !c||(c.a.count||0)<=0||outBefore(X)||(fatiguesNow(X)&&effMorale(Object.assign({},c.a,{fatigue:(c.a.fatigue||0)+1}))>=(BT.routThr||11));});}
+// after a roll or casualties by hand: a decided Battle needs no "End Skirmish" click. It waits for the field to play the last roll; this device only
+function endWhenDecided(){const B=battle(),id=B.id,sk=B.sk;if(!id||AUTO_FIGHT||autoOn()||!battleEnds())return;
+  const go=()=>{const b=battle();if(b.id!==id||b.sk!==sk||autoOn()||!battleEnds())return;if(autoBusy()){setTimeout(go,300);return;}endSkirmish();};setTimeout(go,300);}
 function endBattle(win){
+  let ML=null;try{ML=mlogBattle(win);}catch(e){console.warn("trace",e);}   // where it was fought and how it ended (64_trace.js)
   const bHome=["A","B"].map(X=>{const sd=battle()[X];if(!sd||sd.kind!=="bandit")return null;const cp=mapState().camps[sd.camp];return cp&&cp.home?{k:sd.camp,home:cp.home,uid:cp.uid}:null;}).filter(Boolean);
   const routedNow={};{const B0=battle(),R=B0.endRep&&B0.endRep.sk===B0.sk?B0.endRep:null;if(R)R.rows.forEach(r=>{if(r.rout)routedNow[r.X]=true;});}
   const B=battle(),side=X=>{const sa=sideArmy(B[X]);return sa.bandit?{camp:sa.camp,name:"Bandits"}:sa.p?{b:sa.p.board,name:sa.p.name}:null;};
@@ -1214,6 +1262,7 @@ function endBattle(win){
     if(W&&W.b&&L&&L.b)chron("battle",{winner:W.name,loser:L.name});
     const wc=sideCalc(win);if(L&&L.b&&W&&wc&&srcHas(L.b,"spoils_always")){
       const t2=extortGold(W,L,spoilsVs(!!W.b,wc.rt,W.b,wc.a)*spoilsMul(L.b),"Spoils of War");if(t2){blog(L.name+" also collects Spoils of War: "+t2.toLocaleString());if(oc){reinf(L,O,oc.a,"spoils_reinforce");}}}
+    if(ML&&wSpoils)ML.sp=wSpoils;
     if(wSpoils>0&&wc)reinf(W,win,wc.a,"spoils_reinforce");
     // "If your Army wins a Battle, it Reinforces N Retinues of its current type at once" (Fleet Anchorage): no cost or Muster Timer, up to the cap
     // "If your Army of <Retinue> wins …" (m[1]) only for Armies of that Retinue (singular or plural name); m[2] = N
@@ -1240,22 +1289,24 @@ function endBattle(win){
     if(i>=0){const t=T[i],nx=win==="A"?siegeNext(t,queued.B):null;if(nx){delete t.sbq;campStays=String(siegeUid);blog("Siege Battle won — "+bqSideName(nx)+" is next");}else if(win==="A"){blog(banditSack(t));endSettlementSieges(t.tp,t.sid);}else T.splice(i,1);}}
   // a player's Siege Battle: won → Capture or Sack (Timer row; an AI besieger chooses); lost → the Siege is broken
   const sgRet=[];   // besieging Armies whose Siege this Battle broke: noted once the Battle is settled (siegeRetreat)
-  if(playerSiege){const T=realmTimers(),i=T.findIndex(t=>t.kind==="siege"&&String(t.by)===String(queued.A.pid)&&String(t.aid)===String(queued.A.aid)&&+t.n<=0);
-    if(i>=0){const t=T[i],nx=win==="A"?siegeNext(t,queued.B):null;delete t.sbq;if(nx)blog("Siege Battle won — "+bqSideName(nx)+" is next");else if(win==="A"){t.won=true;blog("Siege Battle won — Capture or Sack");}else{T.splice(i,1);blog("Siege broken");sgRet.push({pid:String(t.by),aid:String(t.aid),why:"lost the Siege Battle"});}}}
+  if(playerSiege){const T=realmTimers(),i=T.findIndex(t=>t.kind==="siege"&&+t.n<=0&&siegeLeads(t,queued.A));
+    if(i>=0){const t=T[i],nx=win==="A"?siegeNext(t,queued.B):null;delete t.sbq;if(nx)blog("Siege Battle won — "+bqSideName(nx)+" is next");else if(win==="A"){t.won=true;blog("Siege Battle won — Capture or Sack");}else{if(siegeDrop(t,queued.A.pid,queued.A.aid))blog(siegeOnTxt(t));else{T.splice(i,1);blog("Siege broken");}sgRet.push({pid:String(queued.A.pid),aid:String(queued.A.aid),why:"lost the Siege Battle"});}}}
   // Dec 20 2026 (designer): a lost Sally Forth against a player's Siege resolves the Siege at once in the besieger's favour (Capture or Sack)
-  if(queued&&queued.kind==="sally"&&win==="B"&&queued.B&&queued.B.pid!=null){const T=realmTimers(),t=T.find(x=>x.kind==="siege"&&!x.bandit&&String(x.tp)===String(queued.A.pid)&&String(x.by)===String(queued.B.pid)&&String(x.aid)===String(queued.B.aid));
+  if(queued&&queued.kind==="sally"&&win==="B"&&queued.B&&queued.B.pid!=null){const T=realmTimers(),t=T.find(x=>x.kind==="siege"&&!x.bandit&&String(x.tp)===String(queued.A.pid)&&siegeLeads(x,queued.B));
     const nx=t&&siegeNext(t,queued.A);if(nx)blog("Sally Forth lost — the Siege goes on: "+bqSideName(nx)+" is still inside");
     else if(t){t.n=0;t.won=true;delete t.sbq;blog("Sally Forth lost — the Siege resolves: Capture or Sack");}}
   if(queued&&queued.kind==="sally"&&win==="B"&&queued.B&&queued.B.kind==="bandit"){const c=mapState().camps[queued.B.camp],t=c&&realmTimers().find(x=>x.kind==="siege"&&x.bandit===c.uid&&String(x.tp)===String(queued.A.pid));if(t)siegeNext(t,queued.A);}
+  if(queued&&queued.kind==="sally"&&win==="A"&&queued.B&&queued.B.pid!=null)realmTimers().forEach(t=>{if(t.kind==="siege"&&siegeLeads(t,queued.B))(t.sal=t.sal||[]).push(queued.A.pid+"|"+queued.A.aid);});   // SIEGE_JOIN: it has Sallied Forth, so it needn't again
   // RULES › Beginning a Siege 3: a besieging Army that loses a Battle, Falls Back, Routs or is wiped out breaks its Siege (a Sally Forth too)
   {const fellBack=X=>!!(B.endRep&&B.endRep.sk===B.sk&&B.endRep.rows.some(r=>r.X===X&&r.fb));
     ["A","B"].forEach(X=>{const sd=B[X];if(!sd||sd.kind==="bandit"||sd.pid==null||String(sd.aid||"").startsWith("g:"))return;
       const a=sideArmy(sd).a,lost=(win&&win!==X)||fellBack(X)||!!routedNow[X]||!a||!(+a.count>0);if(!lost)return;
-      const T=realmTimers();for(let i=T.length-1;i>=0;i--){const t=T[i];if(t.kind==="siege"&&String(t.by)===String(sd.pid)&&String(t.aid)===String(sd.aid)){T.splice(i,1);blog("Siege broken: "+(t.label||""));sgRet.push({pid:String(sd.pid),aid:String(sd.aid),why:fellBack(X)?"Fall Back":"lost a Battle"});}}});}
+      const T=realmTimers();for(let i=T.length-1;i>=0;i--){const t=T[i];if(t.kind==="siege"&&siegeHas(t,sd.pid,sd.aid)){if(siegeDrop(t,sd.pid,sd.aid))blog(siegeOnTxt(t));else{T.splice(i,1);blog("Siege broken: "+(t.label||""));}sgRet.push({pid:String(sd.pid),aid:String(sd.aid),why:fellBack(X)?"Fall Back":"lost a Battle"});}}});}
   sgRet.filter((r,i)=>sgRet.findIndex(x=>x.pid===r.pid&&x.aid===r.aid)===i).forEach(r=>{const p=pById(r.pid),a=p&&(p.board.armies||[]).find(x=>String(x.id)===r.aid);const m=a?siegeRetreat(p,a,r.why):"";if(m)blog(m);});
   // a Bandit Army goes home after every Battle (survivors re-join its camp); if it was destroyed, its camp stays and re-musters
   bHome.filter(h=>campStays==null||String(h.uid)!==campStays).forEach(h=>{const M=mapState();if(M.camps[h.k])banditReturn(h.k);else{const c=M.camps[h.home];if(c&&c.out===h.uid){delete c.out;blog("Bandit Camp @ "+h.home+" stays and re-musters (its Army was destroyed)");}}});
   if(escOn())try{escAfterBattle(win,B);}catch(e){console.warn("escalation",e);}
+  if(ML)mlogAdd(ML);
   blog("Battle ended — Fatigue tokens removed");B.id=null;B.seizeSet=false;B.rev=null;B.rolls={};save();render();
 }
 function wireBattle(host){
@@ -1296,9 +1347,10 @@ function wireBattle(host){
     if(pb&&pb.length){flash("Roll the Break check first: "+pb.join(", "));return;}endSkirmish();});
   host.querySelectorAll(".bBrk").forEach(b=>b.onclick=()=>rollBreakBtn(b.dataset.x));
   host.querySelectorAll(".bEndB").forEach(eb=>eb.onclick=()=>{const why=battleOwed();if(why){flash("Before the Battle ends: "+why);return;}if(confirm("End the battle"+(eb.dataset.w?" — "+eb.dataset.w+" won (Spoils of War)":" with no winner")+"? Removes Fatigue tokens."))endBattle(eb.dataset.w||null);});
-  host.querySelectorAll(".btac").forEach(b=>b.onclick=()=>{TAC_SEL[b.dataset.x]=b.dataset.t;render();});
+  host.querySelectorAll(".btac").forEach(b=>b.onclick=()=>{const X=b.dataset.x,t=b.dataset.t,o=TAC_OPEN;TAC_SEL[X]=t;TAC_OPEN=o&&o.X===X&&o.t===t?null:{id:B.id,sk:B.sk,X,t,fresh:true};render();
+    const el=TAC_OPEN&&window.innerWidth<=700&&document.querySelector(".tcp");if(el)el.scrollIntoView({block:"nearest"});});   // a phone: the card is below the Tactics, off the screen
   host.querySelectorAll(".bswap").forEach(cb=>cb.onchange=()=>{SWAP_SEL[cb.dataset.x]=cb.checked;});
-  host.querySelectorAll(".btlock").forEach(b=>b.onclick=()=>{const X=b.dataset.x,t=TAC_SEL[X];if(!t)return;delete TAC_SEL[X];pickTactic(X,t);});
+  host.querySelectorAll(".btlock").forEach(b=>b.onclick=()=>{const X=b.dataset.x,t=TAC_SEL[X];if(!t)return;delete TAC_SEL[X];tcpFold();pickTactic(X,t);});
   host.querySelectorAll(".btmode").forEach(b=>b.onclick=()=>{B[b.dataset.x].tmode=b.dataset.m;save();render();});
   host.querySelectorAll(".btrand").forEach(b=>b.onclick=()=>{const X=b.dataset.x,pool=randomTacticPool(X),t=pool[Math.floor(Math.random()*pool.length)];
     blog(X+" random Tactic → picked (hidden until reveal)");pickTactic(X,t);});
@@ -1314,8 +1366,8 @@ function wireBattle(host){
   host.querySelectorAll(".bshd").forEach(cb=>cb.onchange=()=>{B.shDest=B.shDest||{};B.shDest[cb.dataset.x]=cb.checked;blog(cb.dataset.x+"'s shield "+(cb.checked?"destroyed":"restored")+" (manual)");save();render();});
   host.querySelectorAll(".bstr").forEach(cb=>cb.onchange=()=>{const {a}=sideArmy(B[cb.dataset.x]);if(a){a.strained=cb.checked;save();render();}});
   host.querySelectorAll(".broll").forEach(b=>b.onclick=()=>{const X=b.dataset.x,k=b.dataset.k,inp=host.querySelector('.bn[data-x="'+X+'"]');
-    roll(X,k,(k==="Parry"||k==="Save")&&inp?Math.max(0,+inp.value||0):null);});
-  host.querySelectorAll(".bcasgo").forEach(b=>b.onclick=()=>{const inp=host.querySelector('.bcas[data-x="'+b.dataset.x+'"]');applyCas(b.dataset.x,Math.max(0,+inp.value||0));});
+    roll(X,k,(k==="Parry"||k==="Save")&&inp?Math.max(0,+inp.value||0):null);endWhenDecided();});
+  host.querySelectorAll(".bcasgo").forEach(b=>b.onclick=()=>{const inp=host.querySelector('.bcas[data-x="'+b.dataset.x+'"]');applyCas(b.dataset.x,Math.max(0,+inp.value||0));endWhenDecided();});
 }
 setInterval(()=>{if((D.view==="battle")&&battle().id&&!editing()){const before=JSON.stringify(PICKS);loadPicks().then(()=>{if(JSON.stringify(PICKS)!==before)render();});}},2000);
 // ---- Edict scoreboard ----
@@ -1347,7 +1399,7 @@ function edictCount(p,name){const b=p.board;if((EDICTS[name]||{}).held)return ed
 // (Capture or Sack) is a loss for its owner and ends the besieger's run of losses. One Siege is one loss: not again after its last Battle
 function warLosses(b){const n=+b.lossStreak||0;return n>=(+RC.WAR_WEARINESS_MIN||1)?n:0;}
 function siegeLost(t){if(!RC.WAR_WEARINESS_SIEGES||!t||t.kind!=="siege"||t.lostN)return;const from=pById(t.tp),to=pById(t.by);if(!from||!to)return;t.lostN=1;
-  const x=from.board.lostTo;if(x&&x.t===tTurn()&&x.by===String(to.id))return;from.board.lossStreak=(+from.board.lossStreak||0)+1;from.board.lossT=tTurn();to.board.lossStreak=0;}
+  const x=from.board.lostTo;if(x&&x.t===tTurn()&&(x.by===String(to.id)||x.by===siegeLead(t).pid))return;from.board.lossStreak=(+from.board.lossStreak||0)+1;from.board.lossT=tTurn();to.board.lossStreak=0;}
 function warWeary(p){const b=p.board;return warLosses(b)>0&&playerAtWar(String(p.id))&&!srcHas(b,"immune_war_weariness");}
 function renownLost(p){const n=+RC.WAR_WEARINESS_RENOWN||0;return n&&warWeary(p)?n:0;}
 // what changes a player's Renown count besides what they scored, for the Renown pop-up: War Weariness; a Vassal can't win (VASSAL_SHARES_WIN off)
@@ -1549,4 +1601,4 @@ function renderRenown(){const host=document.getElementById("viewRenown");if(!hos
   host.innerHTML=edictBoardHTML();wireEdicts(document.getElementById("viewRealm")||host);}
 
 DO.battleclose=()=>{D.view="table";save();render();};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&D.view==="battle"){D.view="table";save();render();}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&D.view==="battle"){if(TAC_OPEN){tcpFold();return;}D.view="table";save();render();}});

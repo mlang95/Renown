@@ -7,11 +7,11 @@
 const AI_RECLAIM=Object.assign({on:0,siege:1,cap:1,win:0.45,lift:1.3},globalThis.AI_RECLAIM_OVERRIDE||{});
 // what it fights for: [{k: hex, foe: the Army to beat or null, q: the rival, sid: the Settlement to besiege, home: a capital, war}]
 function aiHomeFight(p){const C=AI_RECLAIM,out=[];if(!+C.on||!p||!p.board||isVassal(p.id))return out;
-  if(+C.siege)realmTimers().forEach(t=>{if(t.kind!=="siege"||t.bandit||t.by==null||String(t.tp)!==String(p.id))return;const q=pById(t.by),s=settById(p,t.sid),a=q&&(q.board.armies||[]).find(x=>String(x.id)===String(t.aid)),k=a&&armyHex(q,a);
+  if(+C.siege)realmTimers().forEach(t=>{if(t.kind!=="siege"||t.bandit||t.by==null||String(t.tp)!==String(p.id))return;const ld=t.aid!=null?sideArmy(siegeLead(t)):{},q=ld.p||pById(t.by),s=settById(p,t.sid),a=ld.a,k=a&&armyHex(q,a);
     if(k&&s)out.push({k,foe:a,q,aid:a.id,home:!!s.capital,war:!!effPair(p.id,q.id).war,why:q.name+"'s Army besieging "+(s.name||s.tier)});});
   if(+C.cap)D.players.forEach(q=>{if(sameP(q,p))return;(q.board.settlements||[]).forEach(s=>{if(s.capOf==null||String(s.capOf)!==String(p.id))return;const k=settHex(q,s);if(!k)return;const war=!!effPair(p.id,q.id).war;
     aiLiveArmies(q.board).forEach(a=>{const h=armyHex(q,a);if(h&&h!==k&&hexDist(hk(h),hk(k))<=2)out.push({k:h,foe:a,q,aid:a.id,home:true,war,why:q.name+"'s Army beside its lost capital"});});
-    if(!siegeBlocked(q.id,s.id)){const d=siegeDefender(q,s);out.push({k,foe:d?sideArmy(d).a:null,q,sid:s.id,home:true,war,why:"its lost capital, held by "+q.name});}});});
+    if(!siegeBlocked(q.id,s.id,p)){const d=siegeDefender(q,s);out.push({k,foe:d?sideArmy(d).a:null,q,sid:s.id,home:true,war,why:"its lost capital, held by "+q.name});}});});
   return out.some(g=>g.home)?out.filter(g=>g.home):out;}
 const aiHomeWin=(a,g)=>RC.SIEGE_BOTH&&g.sid!=null?aiSiegeWin(aiArmyOwner(a),a,g.q,settById(g.q,g.sid)):g.foe&&(+g.foe.count||0)>0?aiWinChance(a,g.foe):1;
 const aiHomeCan=(a,g)=>g.war&&(+a.count||0)>=5&&aiHomeWin(a,g)>=AI_RECLAIM.win;

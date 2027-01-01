@@ -355,7 +355,7 @@ function aiMoveTargets(p){const M=mapState(),own=terrOwners(),T=Object.keys(M.ca
   // Dec 21 2026: no Settlement it can't Lay Siege to (siegeBlocked: a Hamlet, or one already under a Siege, Capture or Sack Timer).
   // batch_dec21e: 59% of "no Army can reach a target" at war were Armies beside their own Siege (the Vassalize agenda keeps only the
   // enemy capital), the rest mostly beside a Hamlet or a Settlement already taken
-  Object.keys(M.cells).forEach(k=>{const c=M.cells[k],q=cellPlayer(c);if(q&&c.type!=="Army"){const cs=cellSett(k);if(cs.s&&siegeBlocked(q.id,cs.s.id))return;}
+  Object.keys(M.cells).forEach(k=>{const c=M.cells[k],q=cellPlayer(c);if(q&&c.type!=="Army"){const cs=cellSett(k);if(cs.s&&siegeBlocked(q.id,cs.s.id,p))return;if(cs.s){const t=siegeJoinable(p,q.id,cs.s.id);if(t&&!aiJoinWant(t))return;}}
     if(q&&!sameP(q,p)&&effPair(p.id,q.id).war)T.push({k,why:q.name+(c.type==="Army"?"'s Army":"'s Settlement"),army:c.type==="Army"?{pid:String(q.id),aid:String(c.aid)}:null});});return T;}
 function aiMovable(p){return (p.board.armies||[]).filter(a=>(+a.endurance||0)>0&&!(a.muster&&a.muster.n>0)&&!armyHeld(p,a)&&armyHex(p,a)&&(+a.count||0)>0);}
 // an Army hunts only at full strength (Muster to EQ.army_max first) and only engages what it outnumbers
@@ -370,7 +370,13 @@ const AI_WAR_FIT=Object.assign({on:1,win:0.5},globalThis.AI_WAR_FIT_OVERRIDE||{}
 const AI_SIEGE_BOTH={loss:0.3,win:0.4};
 function aiSiegeWin(p,a,q,st,t){const L=siegeDefenders(q,st,t);let w=1,n=+a.count||0;for(const B of RC.SIEGE_BOTH?L:L.slice(0,1)){const o=sideArmy(B).a;if(!o)continue;
   w*=aiWithSelf(p,()=>aiWinChance(n===(+a.count||0)?a:Object.assign({},a,{count:n}),o));n=Math.max(1,Math.round(n-AI_SIEGE_BOTH.loss*(+o.count||0)));}return w;}
-function aiWarFit(p,a,t){if(RC.SIEGE_BOTH&&t&&t.tp!=null){const q=pById(t.tp),st=q&&settById(q,t.sid);if(st&&siegeDefenders(q,st).length>1&&aiSiegeWin(p,a,q,st)<AI_SIEGE_BOTH.win)return false;}   // no Siege it would likely lose to the two of them
+// Joining a Siege (Dec 31 2026, designer: any number of own and allied Armies): an AI seat adds an Army while the Siege may still fail: the
+// Armies in it win it with less than need (siegeLoseP), fewer than max are in it, and this one has win+ of its own. Knob: AI_SIEGE_JOIN (env as JSON)
+const AI_SIEGE_JOIN=Object.assign({on:1,need:0.85,win:0.25,max:4},globalThis.AI_SIEGE_JOIN_OVERRIDE||{});
+function aiJoinWant(t){return !!+AI_SIEGE_JOIN.on&&siegeForces(t).length<AI_SIEGE_JOIN.max&&siegeLoseP(t)<AI_SIEGE_JOIN.need;}
+function aiJoinFit(p,a,t){const q=pById(t.tp),st=q&&settById(q,t.sid);return !!st&&(+a.count||0)>=aiSpine(p).huntMin&&aiJoinWant(t)&&aiSiegeWin(p,a,q,st,t)>=AI_SIEGE_JOIN.win;}
+function aiWarFit(p,a,t){if(t&&t.tp!=null){const j=siegeJoinable(p,t.tp,t.sid);if(j)return aiJoinFit(p,a,j);}
+  if(RC.SIEGE_BOTH&&t&&t.tp!=null){const q=pById(t.tp),st=q&&settById(q,t.sid);if(st&&siegeDefenders(q,st).length>1&&aiSiegeWin(p,a,q,st)<AI_SIEGE_BOTH.win)return false;}   // no Siege it would likely lose to the two of them
   if(aiFull(a)||((aiProfile(p)||{}).prowess_coded&&(+a.count||0)>=15))return true;
   if(!AI_WAR_FIT.on||(+a.count||0)<aiSpine(p).huntMin)return false;
   const foes=D.players.filter(q=>!sameP(q,p)&&effPair(p.id,q.id).war);if(!foes.length)return false;
@@ -529,7 +535,7 @@ function aiMove(p){const df=aiDefend(p);if(df.msg)return df.msg;
     // player would — the march below can't, since an Army inside a non-allied Presence may only leave it or attack
     {const t=engageTargets(p,a).find(e=>e.kind==="siege"&&aiWarFit(p,a,e));
       if(t){const q=pById(t.tp),st=q&&settById(q,t.sid),n=laySiegeStart(p,a,q,st);
-        if(n!=null)return (a.label||("Army "+a.id))+": Lay Siege to "+q.name+"'s "+(st.name||st.tier)+" · Siege Timer "+n;}}
+        if(n!=null)return (a.label||("Army "+a.id))+": "+(t.join?"Lay Siege, joining the Siege of ":"Lay Siege to ")+q.name+"'s "+(st.name||st.tier)+" · Siege Timer "+n;}}
     const k=armyHex(p,a),mi=moveRange(p,a,k);if(!mi||!mi.dest)continue;const D_=Object.keys(mi.dest).map(h=>Object.assign({h},mi.dest[h]));
     // at war and marching on the enemy (aiWarFirst): a Bandit fight on the way only at good odds (AI_WAR_DETOUR), so the Army arrives whole
     const wf=aiWarFirst(p)&&T.some(t=>t.n==null),okB=B=>{if(!wf||B.kind!=="bandit")return B.kind==="bandit"?aiHuntOk(a,B):aiBeats(a,B);const o=sideArmy(B).a;return !!o&&aiWinChance(a,o)>=AI_WAR_DETOUR;};
@@ -563,7 +569,7 @@ function aiMove(p){const df=aiDefend(p);if(df.msg)return df.msg;
     if(!pick)continue;
     const view=D.view;SEL={pid:String(p.id),aid:String(a.id)};if(pick.march)MOVEMARCH=true;let ok=false;try{ok=moveArmyTo(pick.h);}finally{MOVEMARCH=false;SEL=null;D.view=view;}
     if(ok&&pick.engage&&pick.engage.kind==="siege"){   // Lay Siege: the Move starts its Siege Timer (laySiegeStart)
-      const t=realmTimers().find(x=>x.kind==="siege"&&String(x.tp)===String(pick.engage.tp)&&String(x.sid)===String(pick.engage.sid)&&String(x.by)===String(p.id));
+      const t=realmTimers().find(x=>x.kind==="siege"&&String(x.tp)===String(pick.engage.tp)&&String(x.sid)===String(pick.engage.sid)&&siegeHas(x,p.id,a.id));
       if(t)return (a.label||("Army "+a.id))+" → "+pick.h+": "+why+" · Siege Timer "+t.n;}
     if(ok){const e=pick.engage?null:engage(a);return (a.label||("Army "+a.id))+" → "+pick.h+": "+why+(e?" · Battle "+e:"");}}
   if(blk.length){const a=blk[0];blockedMoveFails(p,a);return (a.label||("Army "+a.id))+": Move fails (Blocked) — Blocked removed";}   // nothing else moves: spend the Block
@@ -585,7 +591,7 @@ const AI_SALLY_WIN=0.6;
 function aiSallies(log){const M=mapState();tOrder().filter(aiOn).forEach(q=>realmTimers().filter(t=>t.kind==="siege"&&String(t.tp)===String(q.id)&&+t.n>0).forEach(t=>{
   const st=settById(q,t.sid),def=st&&armiesInside(q,st).find(x=>sameP(x.p,q)&&(+x.a.count||0)>0);if(!def)return;
   let att=null;if(t.bandit){const ck=Object.keys(M.camps||{}).find(k=>M.camps[k].uid===t.bandit);att=ck?{kind:"bandit",camp:ck}:null;}
-  else if(t.by!=null&&t.aid!=null){const bp=pById(t.by);if(!bp||srcHas(bp.board,"no_sally_forth"))return;att={pid:String(t.by),aid:String(t.aid)};}
+  else if(t.by!=null&&t.aid!=null){const bp=pById(t.by);if(!bp||srcHas(bp.board,"no_sally_forth"))return;att=siegeLead(t);}
   const o=att&&sideArmy(att).a;if(!o||!(+o.count>0))return;
   if(aiWinChance(def.a,o)<AI_SALLY_WIN&&sallyDue(t)!==def.a)return;   // at even odds or worse it waits for its last Rest Phase, when it must
   bqAdd({kind:"sally",A:{pid:String(q.id),aid:String(def.a.id)},B:att,seize:"",src:"Sally Forth"});

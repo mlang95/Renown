@@ -55,7 +55,7 @@ function negText(p,q,d){const a=negSideTxt(p,d.give),b=negSideTxt(q,d.get),L=[];
 // ---- carry it out ----
 function negMoveArmy(g,r,a){const M=mapState(),nid=nextId(r.board.armies||[]);
   Object.keys(M.cells).forEach(k=>{const c=M.cells[k];if(c.type==="Army"&&String(c.player)===String(g.id)&&String(c.aid)===String(a.id)){c.player=r.id;c.aid=nid;}});
-  const T=realmTimers();for(let i=T.length-1;i>=0;i--){const t=T[i];if(t.kind==="siege"&&String(t.by)===String(g.id)&&String(t.aid)===String(a.id))T.splice(i,1);}   // its Siege ends
+  siegeLeave(g.id,a.id);   // it leaves its Siege
   D.bqueue=bq().filter(o=>![o.A,o.B].some(s=>s&&String(s.pid)===String(g.id)&&String(s.aid)===String(a.id)));
   g.board.armies=(g.board.armies||[]).filter(x=>x!==a);a.id=nid;delete a.pillage;(r.board.armies=r.board.armies||[]).push(a);}
 function negApply(p,q,d,ctx){if(negProblems(p,q,d).length)return false;const txt=negText(p,q,d),out=[];
@@ -85,7 +85,7 @@ function negPayments(){if(D.negPaid===tTurn())return;D.negPaid=tTurn();const win
 // ---- offers outside the Diplomacy Phase (allies, Sieges) ----
 function negAllies(p,q){return !sameP(p,q)&&(sameAlliance(String(p.id),String(q.id))||topSuz(p.id)===topSuz(q.id));}
 function negAllyUsed(p,q){return (D.negAllyT||{})[NEG_PK(p.id,q.id)]===tTurn();}
-function negSiegeKey(t){return [t.by,t.aid,t.tp,t.sid].map(String).join("|");}
+function negSiegeKey(t){return [t.by,t.a0!=null?t.a0:t.aid,t.tp,t.sid].map(String).join("|");}
 function negSiegeTimer(key){return realmTimers().find(t=>t.kind==="siege"&&!t.bandit&&negSiegeKey(t)===key)||null;}
 function negOffer(p,q,deal,ctx){const id="n"+Date.now().toString(36)+Math.floor(Math.random()*1e3);
   negs().push({id,from:String(p.id),to:String(q.id),ctx,deal:JSON.parse(JSON.stringify(deal)),status:"open",turn:tTurn(),ph:tPhase()});return id;}
@@ -97,7 +97,7 @@ function negAccept(o){const p=pById(o.from),q=pById(o.to);if(!p||!q||o.status!==
   o.status="accepted";
   if(c.kind==="ally")(D.negAllyT=D.negAllyT||{})[NEG_PK(p.id,q.id)]=tTurn();
   if(c.kind==="siege"){const T=realmTimers(),i=T.indexOf(negSiegeTimer(c.key));if(i>=0){const t=T[i];T.splice(i,1);[p,q].forEach(x=>noteAdd(x,"Siege of "+(t.label||"")+" ends by agreement"));
-    const by=pById(t.by),ba=by&&t.aid!=null?(by.board.armies||[]).find(x=>String(x.id)===String(t.aid)):null;if(ba)siegeRetreat(by,ba,"agreement");}}
+    siegeForces(t).forEach(f=>{const x=sideArmy(f);if(x.p&&x.a)siegeRetreat(x.p,x.a,"agreement");});}}
   return true;}
 function negDecline(o){if(o.status!=="open")return;o.status="declined";const c=o.ctx||{};
   if(c.kind==="siege"){const t=negSiegeTimer(c.key);if(t&&+t.n<=0)negSidePass(t,o.from);}}   // at Timer 0 a declined offer was that side's last
@@ -118,15 +118,15 @@ function aiDealOK(ai,other,d,ctx){   // d from other's side: other gives d.give 
     if(t&&String(t.tp)===String(ai.id))need-=Math.round(negSackValue(t)*siegeLoseP(t));}   // the besieged pays up to what a lost Siege would likely cost
   return val>=need?{ok:true,why:"worth "+val.toLocaleString()+(need?" (wanted "+need.toLocaleString()+")":"")}:{ok:false,why:"wants "+need.toLocaleString()+", offered "+val.toLocaleString()};}
 // the odds that the besieged player loses the Siege Battle (1 = no one inside to fight it)
-function siegeLoseP(t){const def=pById(t.tp),by=pById(t.by),st=def&&settById(def,t.sid),ba=by&&(by.board.armies||[]).find(a=>String(a.id)===String(t.aid));if(!st||!ba||typeof aiWinChance!=="function")return 1;
-  if(RC.SIEGE_BOTH)return aiSiegeWin(by,ba,def,st,t);
+function siegeLoseP(t){const def=pById(t.tp),st=def&&settById(def,t.sid),L=siegeForces(t).map(f=>sideArmy(f)).filter(x=>x.p&&x.a&&(+x.a.count||0)>0),ba=L.length?L[0].a:null;if(!st||!ba||typeof aiWinChance!=="function")return 1;
+  if(RC.SIEGE_BOTH)return 1-L.reduce((m,x)=>m*(1-aiSiegeWin(x.p,x.a,def,st,t)),1);   // one Army after the other
   const inn=siegeDefender(def,st),da=!inn||!inn.aid?null:String(inn.aid).startsWith("g:")?garrisonOf(def,t.sid):(def.board.armies||[]).find(a=>String(a.id)===String(inn.aid));
   return da&&+da.count>0?1-aiWinChance(da,ba):1;}
 // an AI besieger likely to lose the Siege Battle settles for gold: the Sack's worth × its chance to win
 function aiBesiegerOffer(by,t){const def=pById(t.tp),w=siegeLoseP(t);if(!def||w>=0.5)return null;
   const v=Math.floor(Math.min(negSackValue(t)*w,Math.max(0,+def.board.treasury||0))/100)*100;if(v<500)return null;const d=negBlank();d.get.gold=v;return d;}
 function aiSiegeOffer(def,t){const by=pById(t.by),st=settById(def,t.sid);if(!by||!st)return null;const v=negSackValue(t),tr=+def.board.treasury||0;if(v>tr)return null;
-  const inn=siegeDefender(def,st),ba=(by.board.armies||[]).find(a=>String(a.id)===String(t.aid));
+  const inn=siegeDefender(def,st),ba=sideArmy(siegeLead(t)).a;
   const da=inn&&inn.aid&&!String(inn.aid).startsWith("g:")?(def.board.armies||[]).find(a=>String(a.id)===String(inn.aid)):null;
   if(RC.SIEGE_BOTH?siegeLoseP(t)<=0.5:da&&ba&&typeof aiWinChance==="function"&&aiWinChance(da,ba)>=0.5)return null;   // would rather fight
   const d=negBlank();d.give.gold=v;return d;}

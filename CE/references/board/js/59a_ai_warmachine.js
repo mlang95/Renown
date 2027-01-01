@@ -80,7 +80,7 @@ function aiWM(p){const now=tTurn()+"|"+tPhase()+"|"+((p.board.placed||[]).length
 // an Army laying a Siege holds it until the Siege resolves (big1: 49% of the 336 sieges an Army walked away from ended because it
 // left to Battle a player, others because it moved on to lay another Siege). Every AI seat; AI_WM.holdSiege 0 turns it off.
 AI_WM.holdSiege=1;
-const aiSieging=(p,a)=>realmTimers().some(t=>t.kind==="siege"&&String(t.by)===String(p.id)&&String(t.aid)===String(a.id)&&!!settById(pById(t.tp)||{board:{}},t.sid));
+const aiSieging=(p,a)=>realmTimers().some(t=>t.kind==="siege"&&siegeHas(t,p.id,a.id)&&!!settById(pById(t.tp)||{board:{}},t.sid));
 {const _mv=aiMovable;aiMovable=function(p){const L=_mv(p);if(!aiWMCfg().holdSiege)return L;return L.filter(a=>!aiSieging(p,a));};}
 // Settle towards the Raw Material the troops' chain Root needs when none is in Reach (Wheat Fields / Dreadwood: Wetlands on the map,
 // none in Reach for 15-28% of War College seats in big5): a site on or next to a hex that yields it scores AI_WM.rawSettle more

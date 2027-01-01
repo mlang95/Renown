@@ -96,7 +96,7 @@ function bfQRun(b){const it=b.q.shift();if(!it){b.qOn=false;return;}b.qOn=true;
   setTimeout(()=>bfQRun(b),it.ms*BF_PACE*(b.q.length>6&&!battle().dice?.5:1));}   // emulated dice: always full pace
 // Skirmish over: the report floats over each army, the survivors walk back to camp, then the next Skirmish's field is built
 function bfLeave(sig){const b=BF;b.leaving=sig;const B=battle(),R=B.endRep&&B.endRep.sk===B.sk?B.endRep:null;
-  if(R){BF_REP=B.id+"|"+JSON.stringify(R);bfQ(()=>bfReportFloats(R,b.S),2000);}
+  if(R){BF_REP=B.id+"|"+JSON.stringify(R);bfQ(()=>bfReportFloats(R,b.S),1500);}
   bfQ(()=>{b.wrap.querySelectorAll(".bf-u").forEach(u=>{if(u.classList.contains("dead")||u.style.opacity==="0"){u.style.opacity="0";return;}
       const [x,y]=bfXY(u.dataset.x,28,(+u.dataset.id%5-2)*16);u.style.transform="translate("+(x-BF_S/2)+"px,"+(y-BF_S/2)+"px)";});},1300);
   bfQ(()=>b.wrap.querySelectorAll(".bf-u").forEach(u=>{u.style.opacity="0";}),500);
@@ -140,9 +140,9 @@ function bfLaySig(S){return ["A","B"].map(X=>{const s=S[X];return s?[s.tac,s.F0,
 function bfUpdate(S,T){const W=BF.wrap,B=battle(),fresh=BF.fresh;BF.fresh=false;
   // header: army name + Equipped gear, Tactic (+ its modifiers once revealed), line / reserve / camp counts
   W.querySelector(".bf-head").innerHTML=["A","B"].map(X=>{const s=S[X];if(!s)return '<div></div>';
-    const gear=SPR?bfGear(s).map(n=>'<span title="'+esc(n)+'">'+eqSVG(n,18)+'</span>').join(""):"",mods=s.c.cell?fmtModLong(s.c.tmEff)+s.c.tmBlk.map(t=>' · '+t).join(""):"";
+    const gear=SPR?bfGear(s).map(n=>'<span title="'+esc(n)+'">'+eqSVG(n,18)+'</span>').join(""):"",mods=s.c.cell?tacEffTxt(s.c):"";
     return '<div class="bf-side" style="--pc:'+s.col+'"><div class="bf-nm"><b>'+esc(s.nm)+'</b><span class="bf-gear">'+gear+'</span></div>'+
-      '<div class="bf-tac">'+esc(s.tac||(s.locked?"Tactic locked in":"Tactic hidden"))+(s.tac?esc(s.tst):'')+(mods?' · <i>'+esc(mods)+'</i>':'')+'</div>'+(B.id?(s.pend?'<span>wounded '+s.pend+'</span>':''):'<span>front '+s.c.front+' · reserve '+s.c.reserve+' · camp '+s.c.camp+'</span>')+'</div>';}).join('<div class="bf-mid"><span class="bf-sk">Skirmish '+(B.id?B.sk:'—')+'</span></div>');
+      '<div class="bf-tac">'+esc(s.tac||(s.locked?"Tactic locked in":"Tactic hidden"))+(s.tac?esc(s.tst):'')+(mods?' · <i>'+esc(mods)+'</i>':'')+'</div>'+(s.c.cell&&!s.c.tm.no_combat?'<span>'+initLineHTML(s.c)+'</span>':'')+(B.id?(s.pend?'<span>wounded '+s.pend+'</span>':''):'<span>front '+s.c.front+' · reserve '+s.c.reserve+' · camp '+s.c.camp+'</span>')+'</div>';}).join('<div class="bf-mid"><span class="bf-sk">Skirmish '+(B.id?B.sk:'—')+'</span></div>');
   // caption: the battle tile and its rule
   const TT=(TREF.tactical||{})[T&&T.tile]||null;
   W.querySelector(".bf-cap").innerHTML=T?((atlasMapOn()?atlasSwatch(T.kind,22):typeof pxSwatch==="function"&&SPR&&SCAT[T.kind]?pxSwatch(T.kind,T.fill,22):'')+'<b>'+esc(T.tile||"")+'</b>'+(TT?' <span>'+esc(TT.effect||"")+'</span>':'')+(T.key?' <span class="note">hex '+esc(T.key)+'</span>':''))
@@ -179,10 +179,10 @@ function bfDefLine(s){const t=BF.t[s.X],c=s.c,o=[];
 // end-of-Skirmish report, as combat text over each army: Endurance lost, the Break check, the Fatigue token, Routs / wiped out
 let BF_REP="";
 function bfReportFloats(R,S){R.rows.forEach((r,i)=>{const s=S&&S[r.X];if(!s)return;const d=r.e0-r.e1,X=r.X,t0=i*300;
-  bfFloat(X,d>0?'Endurance −'+d:'Endurance holds',"#cfd8dc",t0,"md");
-  if(r.brk)bfFloat(X,r.brk.dice?'Break: '+bfN(r.brk.lost,"lost","lost"):'Break check due',"#ffb74d",t0+350,"md");
-  if(r.fat!=null)bfFloat(X,'Fatigue '+r.fat+' · Morale '+r.m1+'+',"#ffcc80",t0+700);
-  if(r.rout||r.wiped)bfFloat(X,r.rout?'ROUT!':'WIPED OUT',"#ff5252",t0+1000,"xl");});}
+  if(d>0)bfFloat(X,'Endurance −'+d,"#cfd8dc",t0,"md");
+  if(r.brk&&r.brk.dice&&r.brk.lost)bfFloat(X,'Break: '+bfN(r.brk.lost,"lost","lost"),"#ffb74d",t0+250,"md");
+  if(r.fat!=null)bfFloat(X,'Fatigue '+r.fat+' · Morale '+r.m1+'+',"#ffcc80",t0+450);
+  if(r.rout||r.wiped)bfFloat(X,r.rout?'ROUT!':'WIPED OUT',"#ff5252",t0+650,"xl");});}
 // what has already been shown: each side's last roll, pending Ripostes, the reveal
 function bfSeen(){const B=battle(),o={rev:B.rev&&B.rev.sk===B.sk?B.rev.A+"|"+B.rev.B:""};
   ["A","B"].forEach(X=>{o[X]=JSON.stringify((B.rolls||{})[X]||null);o["rip"+X]=ripN(X);o["cas"+X]=(B[X]||{}).cas||0;});return o;}
@@ -204,9 +204,10 @@ const BF_ATL_MS={healed:1500,parry:1100,saved:1100,dying:1000};
 function bfAnim(u,cls,ms){if(atlasOn()&&BF_ATL_MS[cls])ms=Math.max(ms||0,BF_ATL_MS[cls]);u.classList.remove(cls);void u.getBBox();u.classList.add(cls);setTimeout(()=>u.classList.remove(cls),ms||700);}
 // floating text over a side's line ("6 Strikes", "2 saved", "✝ 3"): rises and fades; several in a row stack upwards
 function bfFloat(X,txt,col,delay,size){const go=()=>{if(!BF)return;const P=BF.pos[X]||[],now=Date.now();
-    let x,y;if(P.length){x=P.reduce((a,m)=>a+m.x,0)/P.length;y=Math.min(...P.map(m=>m.y))-16;}else[x,y]=bfXY(X,190,0);
-    BF.fl=BF.fl||{};const L=(BF.fl[X]||[]).filter(t=>now-t<1600);L.push(now);BF.fl[X]=L;y-=(L.length-1)*42;
-    x=Math.max(110,Math.min(BF_W-110,x));y=Math.max(40,y);
+    let x,y;if(X==="*"){x=BF_W/2;y=BF_H*.4;}else if(P.length){x=P.reduce((a,m)=>a+m.x,0)/P.length;y=Math.min(...P.map(m=>m.y))-16;}else[x,y]=bfXY(X,190,0);
+    BF.fl=BF.fl||{};const L=(BF.fl[X]||[]).filter(t=>now-t<1600);L.push(now);BF.fl[X]=L;y=Math.max(40,y);{const k=(L.length-1)*42;y+=y-k<40?k:-k;}   // no room above: the next line goes below
+    {const w=Math.min(BF_W/2,Math.max(110,String(txt).length*({md:27,lg:36,xl:50}[size]||20)*.27+8));x=Math.max(w,Math.min(BF_W-w,x));}   // the whole line stays on the field
+    y=Math.max(40,y);
     bfFx('<text class="bf-float'+(size?' '+size:'')+'" x="'+x.toFixed(0)+'" y="'+y.toFixed(0)+'" text-anchor="middle" fill="'+col+'">'+txt+'</text>');};
   if(delay)setTimeout(go,delay);else go();}
 function bfPick(L,n){const a=L.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,n);}
@@ -225,22 +226,23 @@ function bfEffects(S){const B=battle(),now=bfSeen(),was=BF.seen;BF.seen=now;cons
     bfQ(()=>bfFx('<g class="bf-ban"><rect x="'+(BF_W/2-230)+'" y="'+(BF_H/2-40)+'" width="460" height="80" rx="6" fill="#000" fill-opacity=".75"/>'+
       '<text x="'+BF_W/2+'" y="'+(BF_H/2-10)+'" text-anchor="middle" font-size="20" font-weight="600" fill="#fff">'+esc(ta)+'  vs  '+esc(tb)+'</text>'+
       '<text x="'+BF_W/2+'" y="'+(BF_H/2+12)+'" text-anchor="middle" font-size="13" fill="#ddd">'+ml(S.A)+'</text>'+
-      '<text x="'+BF_W/2+'" y="'+(BF_H/2+29)+'" text-anchor="middle" font-size="13" fill="#ddd">'+ml(S.B)+'</text></g>'),2400);
+      '<text x="'+BF_W/2+'" y="'+(BF_H/2+29)+'" text-anchor="middle" font-size="13" fill="#ddd">'+ml(S.B)+'</text></g>'),1900);
     bfQ(()=>{bfLayout(S,false);BF.lay=bfLaySig(S);},900);                     // into the revealed formations
-    bfQ(()=>{if(nc){bfFloat("A","No combat","#cfd8dc",0,"md");bfFloat("B","No combat","#cfd8dc",0,"md");}
+    bfQ(()=>{if(nc)bfFloat("*","No combat","#cfd8dc",0,"md");
       else if(f)bfFloat(f.X,'Strikes first · Initiative '+f.c.I,"#fff59d",0,"md");
-      else{bfFloat("A","Simultaneous","#fff59d",0,"md");bfFloat("B","Simultaneous","#fff59d",0,"md");}
-      if(S.A.c.tm.end||S.B.c.tm.end)bfFloat(S.A.c.tm.end?"A":"B","Fall Back: last Skirmish","#cfd8dc",500);},1400);}
-  const casBeat=X=>{const s=S[X],d=now["cas"+X]-(was["cas"+X]||0);if(!s||d<=0)return;const up=Math.min(d,BF.res[X]||0);
-    bfQ(()=>{bfLayout(S,false);BF.lay=bfLaySig(S);bfFloat(X,'✝ '+d,"#ff5252",150,"lg");if(up)bfFloat(X,up+' step up',"#cfd8dc",500);},1300);
+      else bfFloat("*","Simultaneous","#fff59d",0,"md");
+      if(S.A.c.tm.end||S.B.c.tm.end)bfFloat(S.A.c.tm.end?"A":"B","Fall Back: last Skirmish","#cfd8dc",350);},1000);
+    const bl=["A","B"].filter(X=>blunTxt(S[X].c));if(bl.length)bfQ(()=>bl.forEach(X=>{const c=S[X].c;bfFloat(X,blunTxt(c),c.blunder?"#ff5252":"#c5e1a5",0,"md");}),1000);}
+  const casBeat=X=>{const s=S[X],d=now["cas"+X]-(was["cas"+X]||0);if(!s||d<=0)return;
+    bfQ(()=>{bfLayout(S,false);BF.lay=bfLaySig(S);bfFloat(X,'✝ '+d,"#ff5252",100,"lg");},1000);
     const sd=B[X],pn=(sd.cas||0)+(s.c.enduring?0:(sd.rcv||0)),T=BT.panicThreshold||5;
-    if(pn>=T&&!BF.panic[X]){BF.panic[X]=1;bfQ(()=>bfFloat(X,s.c.immunePanic?'Immune Panic':'PANIC CHECK',"#ffb74d",0,"md"),900);}};
+    if(pn>=T&&!BF.panic[X]){BF.panic[X]=1;if(s.c.immunePanic)bfQ(()=>bfFloat(X,'Immune Panic',"#ffb74d",0,"md"),700);}};
   const casDone={};
   ["A","B"].forEach(X=>{if(now[X]===was[X])return;const R=(B.rolls||{})[X],s=S[X],O=X==="A"?"B":"A";if(!R||!s)return;
     const dl=R.dl?R.dl.succ:0;
     if(R.kind==="Strike"){
       if(!s.ranged&&!BF.eng[X]&&!BF_HOLD.has(s.tac))                    // up to contact before the blow lands
-        bfQ(()=>{BF.eng[X]=true;bfLayout(BF.S,false);BF.lay=bfLaySig(BF.S);},1100);
+        bfQ(()=>{BF.eng[X]=true;bfLayout(BF.S,false);BF.lay=bfLaySig(BF.S);},850);
       bfQ(()=>{const mine=BF.pos[X],theirs=BF.pos[O],fly=s.ranged?bfShotTime(s.rw):220;
         if(s.ranged)bfPick(mine,10).forEach((m,i)=>{const t=theirs[Math.floor(Math.random()*Math.max(1,theirs.length))];
           if(t)setTimeout(()=>bfFx(bfShot(s.rw,m.x,m.y-6,t.x,t.y)),i*40);});
@@ -249,23 +251,23 @@ function bfEffects(S){const B=battle(),now=bfSeen(),was=BF.seen;BF.seen=now;cons
         const cl=cleaveN(X);
         bfFloat(O,(R.cleave?'Cleave +':R.rr?'Re-roll +':'')+bfN(R.succ,"Strike")+(R.target>F?" (can't Strike)":''),"#ffd54f",fly,R.succ>=6?"lg":"md");
         if(R.deadly)bfFloat(O,R.deadly+' DEADLY',"#ff5252",650,"lg");
-        if(cl)bfFloat(X,'Cleave ×'+cl,"#ffb74d",900);},1600);}
+        if(cl)bfFloat(X,'Cleave ×'+cl,"#ffb74d",700);},Math.max(1150,(s.ranged?bfShotTime(s.rw):220)+650));}
     else if(R.kind==="Parry")bfQ(()=>{bfPick(BF.pos[X],R.succ+dl).forEach(m=>{bfFx(BF_MARK.parry(m.x,m.y));bfAnim(m.u,"parry",600);});
-      bfFloat(X,(R.succ+dl)+' parried'+(R.prr?' ↻':''),"#eceff1",0,"md");BF.t[X].parry+=R.succ+dl;BF.t[X].on.parry=1;},1300);
+      if(R.succ+dl)bfFloat(X,(R.succ+dl)+' parried'+(R.prr?' ↻':''),"#eceff1",0,"md");BF.t[X].parry+=R.succ+dl;BF.t[X].on.parry=1;},R.succ+dl?950:300);
     else if(R.kind==="Save")bfQ(()=>{bfPick(BF.pos[X],R.succ+dl).forEach(m=>{bfFx(BF_MARK.save(m.x,m.y));bfAnim(m.u,"saved",700);});
-      bfFloat(X,(R.succ+dl)+' saved',"#90caf9",0,"md");if(R.cas)bfFloat(X,R.cas+' unsaved',"#ef9a9a",350);BF.t[X].save+=R.succ+dl;BF.t[X].on.save=1;},1300);
-    else if(R.kind==="Recover")bfQ(()=>{W_heal(X,R.succ+dl);bfFloat(X,'+'+(R.succ+dl)+' recovered',"#81c784",0,"md");BF.t[X].heal+=R.succ+dl;BF.t[X].on.heal=1;},1200);
+      if(R.succ+dl)bfFloat(X,(R.succ+dl)+' saved',"#90caf9",0,"md");BF.t[X].save+=R.succ+dl;BF.t[X].on.save=1;},R.succ+dl?950:300);
+    else if(R.kind==="Recover")bfQ(()=>{W_heal(X,R.succ+dl);if(R.succ+dl)bfFloat(X,'+'+(R.succ+dl)+' recovered',"#81c784",0,"md");BF.t[X].heal+=R.succ+dl;BF.t[X].on.heal=1;},R.succ+dl?900:300);
     else if(R.kind==="Morale"||R.kind==="Break"){            // instant: the losses already left the army; they run now
       const fl=R.kind==="Morale"?R.dice.length-R.succ:(R.cas||0);
       casBeat(X);casDone[X]=1;BF.fledN[X]+=fl;                // anyone who fell before the check falls first
       bfQ(()=>{const P=BF.pos[X].slice();P.forEach(m=>bfAnim(m.u,"shake",500));
         bfFloat(X,R.kind==="Morale"?'PANIC!':'BREAK!',"#ffb74d",0,"lg");
         bfFloat(X,fl?bfN(fl,"flees","flee"):'they hold',fl?"#ffcc80":"#c5e1a5",350,"md");
-        setTimeout(()=>{bfPick(P,fl).forEach(m=>BF.fled[X].add(+m.u.dataset.id));bfLayout(S,false);BF.lay=bfLaySig(S);},500);},1900);}});
+        setTimeout(()=>{bfPick(P,fl).forEach(m=>BF.fled[X].add(+m.u.dataset.id));bfLayout(S,false);BF.lay=bfLaySig(S);},400);},1400);}});
   // Riposte: a new pending Riposte against O comes back from X's line
   ["A","B"].forEach(O=>{const X=O==="A"?"B":"A",d=now["rip"+O]-(was["rip"+O]||0);if(d<=0)return;
     bfQ(()=>{if(S[X]){BF.t[X].rip+=d;bfFloat(X,'Riposte ×'+d,"#ffb300",0,"md");}
-      bfPick(BF.pos[X],d).forEach((m,i)=>{bfAnim(m.u,"lunge",600);const t=BF.pos[O][i%Math.max(1,BF.pos[O].length)];if(t){bfFx(BF_MARK.shot(m.x,m.y,t.x,t.y,"#ffb300"));setTimeout(()=>bfFx(BF_MARK.hit(t.x,t.y,false)),400);}});},1300);});
+      bfPick(BF.pos[X],d).forEach((m,i)=>{bfAnim(m.u,"lunge",600);const t=BF.pos[O][i%Math.max(1,BF.pos[O].length)];if(t){bfFx(BF_MARK.shot(m.x,m.y,t.x,t.y,"#ffb300"));setTimeout(()=>bfFx(BF_MARK.hit(t.x,t.y,false)),350);}});},1000);});
   // casualties applied: who falls, who steps up from reserve; a Panic check is due once losses pass the threshold
   ["A","B"].forEach(X=>{if(!casDone[X])casBeat(X);});}
 

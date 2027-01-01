@@ -23,6 +23,12 @@ PHASE_REFORM = _os.environ.get("RENOWN_PHASES", "1") == "1"
 # build_all_CE.bat: RENOWN_CLAIMS=1|0. The rules prose that differs sits in {{IF:CLAIM_TERMS}} blocks.
 # Dec 7 2026 (designer): the score players win by prints as Renown (data keys, EDICTS and the code still say Edict), and the
 # shared progress track that sets the Era is the Season count (+1 each Rest Phase, with the Season; keys still say renown).
+# Dec 31 2026 (designer: "make it so there's actual boundary lines between empires"): Borders, an optional rule. A Territory is in one player's Reach
+# only, and a Force's Presence lets you Settle only in no one's Reach ("the forces presence is for settling in uncontrolled parts of the map").
+# RENOWN_BORDERS=1 = the rules text has it and new games start with it; off, a game can still turn it on (New game, map tools).
+BORDERS = _os.environ.get("RENOWN_BORDERS", "0") == "1"
+SETTLE_WHERE = ("in your Reach, or in the Presence of one of your Armies if the Territory is in no one's Reach" if BORDERS
+                else "in your Reach or in the Presence of one of your Armies")
 # LIVE since Dec 26 2026 (designer: "1 3-6 8-10 on"): GOLD_CUTS, PILLAGE_SUMMER, HOLDINGS_DEC25 (with PAPAL_LINE and PAPAL_WALLS), ARCHLAVRA, SEMINARY, ROOKERY and TRADE_BORDER; set the switch to 0 for the rule before.
 # Dec 25 2026 (designer). RENOWN_GOLD_CUTS=1: Customs House Gold +500 -> +200 per Craft, Inquisitorial Palace Gold +400 each
 # time another player gains Doubt -> only when an action or effect of yours gives it (about 50 times a game for its owner, 20,000 gold; it was 82,000). RENOWN_PILLAGE_SUMMER=1: a Pillage Extorts in Summer only (was every Season) and its Army pays no Supply.
@@ -63,7 +69,7 @@ END_AFTER_ZENITH = (_os.environ.get("RENOWN_END_ERA") or "Zenith") == "Zenith"
 DECLINE = _os.environ.get("RENOWN_DECLINE", "1") != "0" and not END_AFTER_ZENITH
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.1.4"
+VERSION = f"0.5.1.5"
 # Dec 26 2026 (designer): "some sort of footer note that makes it clear it's an alpha product & a work in progress ... extended to all the outputs". Printed at the foot of the rulebook,
 # every sheet, the wiki, the board and the map maker; "" takes it out everywhere. The lobby page (references/lobby.html) has its own copy of the line.
 DRAFT_NOTE = "Alpha draft: work in progress, subject to change"
@@ -1317,7 +1323,7 @@ NODES = {
     "Siege Camp": {
         "group": "g_logistics",
         "unlock": "Rising Prowess",
-        "innate": "Siege Timer -1; Armies do not pay Supply while laying Siege; Armies gain Immune Strained during Lay Siege",   # Dec 15 2026 (designer): Supply -500 dropped for no Supply while sieging
+        "innate": "Siege Timer -1; Armies do not pay Supply while laying Siege; Armies gain Immune Strained during Lay Siege, except against an Army outside the Settlement",   # Dec 31 2026 (designer): it counts in Battles with the Garrison and Armies inside, not with attackers from outside. Dec 15 2026 (designer): Supply -500 dropped for no Supply while sieging
         "efficient": ["Forestry","Furnace"],
         "monument": False},
     "Siege Works": {
@@ -2498,7 +2504,7 @@ TACTICAL_TERRAIN = {
     "Grassland":  {"identify": "Any other grassland",
                    "effect": "Ranged Weapons gain Strike +1."},
     "Forest":     {"identify": "Forest",
-                   "effect": "You may only play Scout, Ambush, Flank, or Defensive Formation. The defending player Seizes the Initiative."},
+                   "effect": "You may only play Scout, Ambush, Flank, Defensive Formation, or Fall Back. The defending player Seizes the Initiative."},   # Dec 31 2026 (designer): Fall Back is allowed in a Forest
     "Wetlands":   {"identify": "Wetlands",
                    "effect": "Gain Unwieldy and Immune Steady; Save -1."},
     "Tundra":     {"identify": "Tundra",
@@ -2660,9 +2666,10 @@ CAPITAL_EDGE_RANGE = 4       # capital Town is deployed within this range of the
 # Players: (columns, rows), about 100 hexes a player. The one table: the video game, the sims, the printed map and the map tool all read it.
 BOARD_SIZES = {1: (15, 14), 2: (15, 14), 3: (18, 17), 4: (20, 20), 5: (23, 22), 6: (25, 24), 7: (27, 26)}   # Dec 24 2026 (designer)
 # Dec 31 2026 (designer: "maps should have more corners depending on how many players are playing", with "the edges starting settlement zones for
-# players to deploy and the center meant to be sprawled"): an option. Players -> (outline, columns, rows of the box it fills). Hexes: pentagon 523
-# (the rectangle: 506), hexagon 774. RENOWN_MAP_SHAPES=1 = new games start with it; off, a game can still pick it (New game, Setup, map tools).
-BOARD_SHAPES = {5: ("pentagon", 31, 25), 6: ("hexagon", 37, 28)}
+# players to deploy and the center meant to be sprawled"): an option. Players -> (outline, columns, rows of the box it fills). Starts are pockets
+# ringed by the region's materials, 3-4 in from the edge (mapgen/gen.js), so the box is a little larger than the first one (31x25, 37x28): rivals are as far
+# apart and the middle starts as open (about 150 hexes a player). RENOWN_MAP_SHAPES=1 = new games start with it; off, a game can still pick it (New game, Setup, map tools).
+BOARD_SHAPES = {5: ("pentagon", 37, 30), 6: ("hexagon", 41, 31)}
 MAP_SHAPES = _os.environ.get("RENOWN_MAP_SHAPES", "0") == "1"
 
 
@@ -3085,6 +3092,10 @@ VASSAL_CAPITAL_ONLY = _os.environ.get("RENOWN_VASSAL_CAPITAL_ONLY", "1") == "1"
 # Sally Forth before the Siege Timer reaches 0, then the Garrison Battles when it does; a lost Sally Forth ends the Siege at once only if
 # nobody else is left inside (the Dec 20 rule). False = one Battle at 0, against the Army or, without one, the Garrison
 SIEGE_BOTH = _os.environ.get("RENOWN_SIEGE_BOTH", "1") == "1"   # LIVE since Dec 25 2026 (designer); RENOWN_SIEGE_BOTH=0 = one Battle at 0
+# Dec 31 2026 (designer): any number of the besieger's own and allied Armies may join a Siege with a Lay Siege action. They don't change its Siege
+# Timer; the Siege stays the besieger's. One Army fights at a time: once it is beaten, at 0 or before, the next takes the Siege over.
+# RENOWN_SIEGE_JOIN=0 = one Army per Siege (the rule before)
+SIEGE_JOIN = _os.environ.get("RENOWN_SIEGE_JOIN", "1") == "1"
 # Dec 25 2026 (designer: "turn off muster & prowess actions inside the settlement again as another thing to consider"; off by default:
 # RENOWN_SIEGE_NO_MUSTER=1): no Raise, Reinforce or Muster Timer inside a Settlement under Siege, except with Citadel's Unlock
 SIEGE_NO_MUSTER = _os.environ.get("RENOWN_SIEGE_NO_MUSTER", "0") == "1"
@@ -3177,7 +3188,7 @@ ACTIONS = {
         'domain': 'Prowess',
         'cost': 'None',
         'requires': 'Rising Prowess',   # Dec 6 2026 (designer): Standing tiers for actions
-        'effect': "Move one of your Armies up to its Speed in Territories, ending Adjacent to an at-war Settlement or one of its Wards, then begin a Siege (see Siege Warfare). " + ("If its Siege Timer counts down in Summer" if SIEGE_SUMMER else "Each time its Siege Timer counts down") + ", Extort that Settlement's Holding Income (as Pillage).",
+        'effect': "Move one of your Armies up to its Speed in Territories, ending Adjacent to an at-war Settlement or one of its Wards, then begin a Siege" + (", or join one that you or an ally has there" if SIEGE_JOIN else "") + " (see Siege Warfare). " + ("If its Siege Timer counts down in Summer" if SIEGE_SUMMER else "Each time its Siege Timer counts down") + ", Extort that Settlement's Holding Income (as Pillage).",
         'endorsed': 'Perform a Prowess action.',
         'notes': list(_PROWESS_NOTES),
     },
@@ -3352,7 +3363,7 @@ ACTIONS = {
         'domain': 'Industry',
         'cost': f"The new Village's {'unmodified ' + UPKEEP_TERM} (see Settlements)",
         'requires': '',   # Rising Industry requirement removed Nov 24 2026
-        'effect': f'Found a new Village on Grassland in your Reach or in the Presence of one of your Armies, Range {SETTLE_MIN_RANGE}+ from every Settlement' + ', and set a Build Timer 2.',
+        'effect': f'Found a new Village on Grassland {SETTLE_WHERE}, Range {SETTLE_MIN_RANGE}+ from every Settlement' + ', and set a Build Timer 2.',
         'endorsed': 'Build Timer -1.',   # Dec 23 2026 (designer): this action's Build Timer -1 (was -2, Dec 19); Dec 2 2026: was Recoup 2000
         'notes': [],
     },
@@ -4880,7 +4891,7 @@ GLOSSARY.update({
     "Contested": "In more than one player's Reach. Uncontested: in only one player's.",
     "Adjacent": "Range 1.",
     "Range X": "The distance from one Territory to another, counted in Territories, whatever the terrain.",
-    "Reach X": "Set by a Settlement's tier: every Territory within Range X of the Settlement is in its Reach. Your Reach is all your Settlements' Reach together. Reach +X adds X to the Reach of each of your Settlements.",
+    "Reach X": "Set by a Settlement's tier: every Territory within Range X of the Settlement is in its Reach. Your Reach is all your Settlements' Reach together. Reach +X adds X to the Reach of each of your Settlements." + (" Where several players' Settlements reach the same Territory, only one player holds it." if BORDERS else ""),
 	"Host": "The player holding the Host token: every clockwise order starts with them, and ties are settled clockwise from them unless a rule says otherwise. The token passes clockwise each Rest Phase.",
     "Targeting you": "An effect or action targeting you also targets what you own: your Settlements, Armies and Holdings.",
     "Presence": (f"Territory within Range {PRESENCE_RANGE} of a non-allied Army, "
@@ -5059,7 +5070,7 @@ GLOSSARY.update({
                         f"to {INFRA_TIERS[-1]}; each needs one active Infrastructure of the tier below."),
     "Wonder":          "Wondrous-tier Infrastructure, one per game. Several players may build the same Wonder; the first to finish takes it.",
     "Damaged":         f"A Holding hit by Raze or Sack: it has no effect until Repaired.",
-    "Lay Siege":       "A Prowess action: an Army moves to end Adjacent to an at-war Settlement or one of its Wards, starting its Siege Timer.",
+    "Lay Siege":       "A Prowess action: an Army moves to end Adjacent to an at-war Settlement or one of its Wards, starting its Siege Timer" + (" or joining a Siege that you or an ally has there" if SIEGE_JOIN else "") + ".",
     "Capture":         f"When a Siege resolves in your favor: set a Capture Timer; when it resolves, the Settlement comes under your Control, its previous controller gains Doubt +{CONQUEST_DOUBT} and you gain Doubt +{CONQUEST_ATTACKER_DOUBT}.",   # Dec 20 2026 (designer)
     "Sack":            (f"When a Siege resolves in your favor: Raze the top-most Holding of each Ward (not with Immune Raze), Extort {SACK_EXTORT_PER_TIER} per "
                         "Settlement tier and reduce it one tier (a Village is Destroyed instead; a capital stays a Town). Its controller "
