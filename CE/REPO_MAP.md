@@ -1,6 +1,6 @@
 # REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`)
 
-Generated 2026-12-31 · data VERSION `0.5.1.4` · HEAD `37e9c74c 2026-12-31`
+Generated 2026-12-31 · data VERSION `0.5.1.5` · HEAD `682bdd82 2026-12-31`
 
 Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to the repo root.
 
@@ -20,13 +20,13 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
       report/  (4 files)
     Tasks/  (22 files)
     ask-the-bot/  (3 files)
-    lab_out/  (1297 files, generated/assets — not indexed)
+    lab_out/  (1299 files, generated/assets — not indexed)
     mapgen/  (21 files)
       maps/  (20 files)
     outputs/  (370 files, generated/assets — not indexed)
     references/  (110 files)
       board/  (4 files)
-        js/  (86 files)
+        js/  (89 files)
       cards/  (3 files)
       fonts/  (22 files, generated/assets — not indexed)
       holding_editor/  (1 files)
@@ -98,10 +98,10 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\MONUMENT_PATHS_DEC21.md` | 495 | Monument paths — worksheet for cutting one step (Dec 21 2026) |
 | `CE\PLAYSTYLE_REVIEW.md` | 105 | Playstyle reference — fit review (SIMPLE build, 2026-10-30) |
 | `CE\PRONOUN_WORDING_AUDIT.md` | 85 | "You / this player / the target" wording audit |
-| `CE\REPO_MAP.md` | 1735 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
+| `CE\REPO_MAP.md` | 1743 | REPO_MAP — generated index (do not edit; run `python CE/repo_map.py`) |
 | `CE\RULES_AUDIT.md` | 130 | Rules audit — RULES_push_simple.md (Nov 18) |
 | `CE\RULES_push.md` | 649 | Renown |
-| `CE\RULES_push_simple.md` | 795 | Renown |
+| `CE\RULES_push_simple.md` | 809 | Renown |
 | `CE\RULES_reorganized_6.md` | 638 | Renown |
 | `CE\SIMPLE_EQUIPMENT_DEC21.md` | 134 | Simple equipment — worksheet (Dec 21 2026) |
 | `CE\SIMPLE_NODES.PY` | 1 |  |
@@ -122,10 +122,10 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\patch_cultures.py` | 245 | patch_cultures.py - replace the PLAYSTYLES block (or an existing CULTURES block) |
 | `CE\promote_alpha.bat` | 165 | promote_alpha.bat - publish a committed dev state as the public alpha. |
 | `CE\rebuild_board.bat` | 20 | rebuild_board.bat - regenerate only the settlement board (no full build). |
-| `CE\renown_data.py` | 7157 | renown_data — single source of truth (CSV/0.4.8 branch, card-verified) |
+| `CE\renown_data.py` | 7169 | renown_data — single source of truth (CSV/0.4.8 branch, card-verified) |
 | `CE\renown_data_CE.py` | 2718 | renown_data — single source of truth (CSV/0.4.8 branch, card-verified) |
-| `CE\renown_data_boardgame.py` | 6421 | renown_data_boardgame — the board game version of Renown: Holdings, gear, rules numbers and texts. EDIT THIS FILE for that version. |
-| `CE\renown_data_d10.py` | 7157 | renown_data — single source of truth (CSV/0.4.8 branch, card-verified) |
+| `CE\renown_data_boardgame.py` | 6432 | renown_data_boardgame — the board game version of Renown: Holdings, gear, rules numbers and texts. EDIT THIS FILE for that version. |
+| `CE\renown_data_d10.py` | 7169 | renown_data — single source of truth (CSV/0.4.8 branch, card-verified) |
 | `CE\renown_data_d10_legacy.py` | 5076 | renown_data_d10_legacy — FROZEN 2026-10-30. The legacy (SIMPLE=0) data: innate + mastery Pursuits, the |
 | `CE\renown_data_d10_pre_tree_2026-11-08.py` | 4524 | renown_data — single source of truth (CSV/0.4.8 branch, card-verified) |
 | `CE\renown_data_d8.py` | 2801 | renown_data — single source of truth (CSV/0.4.8 branch, card-verified) |
@@ -179,7 +179,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\Simulator\game_lab.py` | 161 | game_lab.py — load simulated games (sim_runner.js → lab_out/sim/<tag>/games.jsonl) into pandas frames for the Game Lab |
 | `CE\Simulator\guide_test.js` | 102 | guide_test.js — plays the guided first game (references/board/js/92_guide.js) from its start to its last step, headless. |
 | `CE\Simulator\headsup.json` | 997 |  |
-| `CE\Simulator\human_test.js` | 139 | human_test.js — the screens a person uses and an all-AI game never does (Dec 28 2026): Extort targets for the next Season, changing an action |
+| `CE\Simulator\human_test.js` | 237 | human_test.js — the screens a person uses and an all-AI game never does (Dec 28 2026): Extort targets for the next Season, changing an action |
 | `CE\Simulator\info_report.js` | 89 | info_report.js — what game information the AI reads at each decision (SIM_INFO=1 runs), grouped into the pieces of |
 | `CE\Simulator\learn.py` | 86 | Learn the Trained AI's weights from --learn runs (sim_runner.js) and compare AIs from --variants runs. |
 | `CE\Simulator\lineups.json` | 26 |  |
@@ -206,12 +206,12 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\Simulator\treaty_test.js` | 67 | treaty_test.js — live test of the Dec 24 2026 rules: Alliances (Trade Agreement with every member, every member agrees, leaving and |
 | `CE\Simulator\war_report.py` | 164 | Wars and conquest digest for sim_report (section 7c). Dec 21 2026. |
 | `CE\Simulator\whatwins.py` | 100 | whatwins.py <run> [<run> ...] [--hard-only] [--min N] — which Monuments, Wonders, Holdings, Edicts and actions go with winning? |
-| `CE\Simulator\wire_test.js` | 269 | wire_test.js — live test of the Holding clauses the wiring audit can only read in parts (Dec 22 2026): Abbey, Aristocratic Court, Black Market, |
+| `CE\Simulator\wire_test.js` | 378 | wire_test.js — live test of the Holding clauses the wiring audit can only read in parts (Dec 22 2026): Abbey, Aristocratic Court, Black Market, |
 | `CE\Simulator\wiring_audit.js` | 94 | wiring_audit.js — is every effect clause in the data acted on by the board?  (Dec 4 2026) |
 | `CE\Simulator\engine\dom_shim.js` | 81 | dom_shim.js — a do-nothing browser for running the settlement board's script headless. |
 | `CE\Simulator\engine\info_probe.js` | 57 | info_probe.js — appended after sim_core.js when env SIM_INFO=1 (load_board.js). Record-only: what game information each AI |
 | `CE\Simulator\engine\load_board.js` | 47 | load_board.js — read the built settlement board once and hand back its script, ready to run in a sandbox. |
-| `CE\Simulator\engine\sim_core.js` | 579 | sim_core.js — appended inside the settlement board's script (same scope: D, tSim, aiTick, roll, … are all in reach). |
+| `CE\Simulator\engine\sim_core.js` | 586 | sim_core.js — appended inside the settlement board's script (same scope: D, tSim, aiTick, roll, … are all in reach). |
 | `CE\Simulator\report\app.js` | 235 | app.js — filter row, views and charts of the interactive sim report (core.js does the sums) |
 | `CE\Simulator\report\check_report.js` | 30 | check_report.js <report.html> <run folder> — the interactive report's sums against games.csv / seats.csv (written by analyse_sim.py), |
 | `CE\Simulator\report\core.js` | 97 | core.js — data, filters and statistics of the interactive sim report (no page access, so it also runs under Node: check_report.js) |
@@ -240,10 +240,10 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\ask-the-bot\equipment_table.csv` | 42 | columns: Item,Type,Tier,AP_or_Save,Init,Keywords |
 | `CE\ask-the-bot\factions_table.csv` | 60 | columns: Faction,Difficulty,Strength,Mechanic |
 | `CE\ask-the-bot\renown_faq.txt` | 541 |  |
-| `CE\mapgen\app_shell.html` | 826 | Renown — Map Generator |
+| `CE\mapgen\app_shell.html` | 862 | Renown — Map Generator |
 | `CE\mapgen\build_board.py` | 521 | build_board.py - print-and-tape Renown board from a procedural map. |
 | `CE\mapgen\build_mapapp.py` | 270 | build_mapapp.py - assemble renown-maps.html from its sources. |
-| `CE\mapgen\gen.js` | 2110 | gen.js — Renown regional map generator, JS port. |
+| `CE\mapgen\gen.js` | 2309 | gen.js — Renown regional map generator, JS port. |
 | `CE\mapgen\gen_cli.js` | 20 | gen_cli.js - run gen.js from Python (mapgen_regional.generate_region), so the app, the settlement |
 | `CE\mapgen\gen_settlement_board.py` | 5268 | gen_settlement_board.py  --  Renown settlement-board emulator generator. |
 | `CE\mapgen\hexgen.py` | 258 | hexgen.py — generate the Renown hex asset set as standalone SVGs. |
@@ -252,11 +252,11 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\mapgen\map_svg.js` | 16 | map_svg.js - the printed map drawn by the video game's own map code (references/board/js/60_map.js, 61_atlas.js), so paper and screen match. |
 | `CE\mapgen\mapgen.py` | 908 | mapgen.py — procedural Renown map generator. |
 | `CE\mapgen\mapgen_regional.py` | 254 | mapgen_regional.py — preset-driven map generation for Renown, through gen.js. |
-| `CE\mapgen\presets.js` | 1628 | presets.js - GENERATED from region_presets.py. Do not hand-edit. */ |
-| `CE\mapgen\presets_boardgame.js` | 1628 | presets.js - GENERATED from region_presets.py. Do not hand-edit. */ |
-| `CE\mapgen\region_presets.py` | 517 | region_presets.py — regional map-generation presets for Renown. |
-| `CE\mapgen\renown-maps.html` | — | generated HTML (200 KB) |
-| `CE\mapgen\renown-maps_boardgame.html` | — | generated HTML (200 KB) |
+| `CE\mapgen\presets.js` | 1677 | presets.js - GENERATED from region_presets.py. Do not hand-edit. */ |
+| `CE\mapgen\presets_boardgame.js` | 1677 | presets.js - GENERATED from region_presets.py. Do not hand-edit. */ |
+| `CE\mapgen\region_presets.py` | 531 | region_presets.py — regional map-generation presets for Renown. |
+| `CE\mapgen\renown-maps.html` | — | generated HTML (224 KB) |
+| `CE\mapgen\renown-maps_boardgame.html` | — | generated HTML (224 KB) |
 | `CE\references\action_spread.py` | 157 | action_spread.py - every action on one open-book spread: two portrait Letter pages, two columns each. |
 | `CE\references\aid_kit.py` | 192 | aid_kit.py - the printed aids' shared look (player_aid, combat_sheet, host_sheet, setup_sheet): Letter pages in the rulebook's fonts and colours. |
 | `CE\references\atlas_art.py` | 724 | Atlas map style for the settlement board (Dec 15 2026, tabled for review; Pixel stays the default). |
@@ -335,8 +335,8 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\rule_numbers.py` | 294 | rule_numbers.py — MTG-style rule numbers for the rules markdown, computed at render time. |
 | `CE\references\rules_extract.py` | 109 | rules_extract.py — read step lists and paragraphs out of RULES_push_simple.md for the printed aids |
 | `CE\references\server.py` | 730 | Renown settlement-board server  —  stdlib only, no pip installs. |
-| `CE\references\settlement_board.html` | — | generated HTML (7869 KB) |
-| `CE\references\settlement_board_boardgame.html` | — | generated HTML (5736 KB) |
+| `CE\references\settlement_board.html` | — | generated HTML (7983 KB) |
+| `CE\references\settlement_board_boardgame.html` | — | generated HTML (5850 KB) |
 | `CE\references\settlement_mats.py` | 303 | settlement_mats.py - modular ward mats. One Settlement mat (Village -> City, 3 |
 | `CE\references\spec_tree_sheet.py` | 1184 | Renown — Specialization Tree renderer. |
 | `CE\references\stack_cards.py` | 211 | stack_cards.py - MOCK-UP (Dec 22 2026): one poker-size card (63 x 88 mm) per Holding, made to be stacked in a Ward: each new |
@@ -355,8 +355,8 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\board\showcase_boardgame.json` | 1 |  |
 | `CE\references\board\showcase_full.json` | 1 |  |
 | `CE\references\board\js\00_core.js` | 68 | __DATA__*/; |
-| `CE\references\board\js\10_table.js` | 1382 | ===================== TABLE: seating, Council & Envoy phases ===================== |
-| `CE\references\board\js\15_realm.js` | 810 | ===================== REALM: the play surface ===================== |
+| `CE\references\board\js\10_table.js` | 1436 | ===================== TABLE: seating, Council & Envoy phases ===================== |
+| `CE\references\board\js\15_realm.js` | 830 | ===================== REALM: the play surface ===================== |
 | `CE\references\board\js\15b_mapfirst.js` | 243 | ---- Map-first Realm view (Dec 13 2026, designer) -------------------------------------------------------------------------------- |
 | `CE\references\board\js\15c_upgrades.js` | 132 | 15c_upgrades.js — Dec 13 2026 (designer): map-first upgrades. Settlement badges on the map plates, map lenses (Holdings / Income / |
 | `CE\references\board\js\15d_court.js` | 23 | ===================== THE COURT, EDICT BY EDICT (Dec 31 2026, designer) ===================== |
@@ -365,15 +365,16 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\board\js\17a_alliance.js` | 39 | ===================== ALLIANCES: joining and leaving (Dec 24 2026, designer) ===================== |
 | `CE\references\board\js\17b_clash.js` | 77 | ---- Clashes (Dec 31 2026, designer): everyone acts at once, each on their own device, and nobody waits. Two players who start the same |
 | `CE\references\board\js\18_negotiate.js` | 242 | ===================== NEGOTIATE (Dec 1 2026): one offer, the same everywhere ===================== |
+| `CE\references\board\js\19_feel.js` | 140 | ===================== WHAT JUST HAPPENED, ON THE BOARD (Dec 31 2026, designer) ===================== |
 | `CE\references\board\js\20_state.js` | 758 | ---- state: multiplayer dashboard ---- |
 | `CE\references\board\js\30_empire.js` | 1962 | ---- catalog ---- |
 | `CE\references\board\js\35_plan.js` | 112 | ---- Plans (this device only): goal Holdings / Infrastructure / Wonders per player, in priority order. Each goal's path is worked |
 | `CE\references\board\js\40_realm_data.js` | 485 | ---- Dashboards view ---- |
-| `CE\references\board\js\50_battle.js` | 1553 | ---- Battle ---- |
-| `CE\references\board\js\52_battlefield.js` | 286 | ---- Battle field: a top-down view between the two datasheets ---- |
+| `CE\references\board\js\50_battle.js` | 1605 | ---- Battle ---- |
+| `CE\references\board\js\52_battlefield.js` | 288 | ---- Battle field: a top-down view between the two datasheets ---- |
 | `CE\references\board\js\52_simple_gear.js` | 68 | Simple equipment (build RENOWN_SIMPLE_GEAR=1, DATA.simpleGear): no Equip step. Each Force's kit is its Retinue's base |
 | `CE\references\board\js\53_autobattle.js` | 35 | ---- Auto battle: plays the open Battle with emulated dice, one step at a time, at the battle field's pace ---- |
-| `CE\references\board\js\55_ai.js` | 1213 | ---- AI players: culture-driven bots for seats marked AI (and, later, the headless simulator) ---- |
+| `CE\references\board\js\55_ai.js` | 1219 | ---- AI players: culture-driven bots for seats marked AI (and, later, the headless simulator) ---- |
 | `CE\references\board\js\56_ai_hard.js` | 286 | ---- Hard AI: seats with PT(p).aiLevel === "hard" (the simulator's --hard; normal seats play 55_ai.js unchanged) ---- |
 | `CE\references\board\js\57_escalation.js` | 479 | ---- Escalation Campaign (lobby game type) ---- |
 | `CE\references\board\js\58_ai_temper.js` | 261 | ---- Temperament (AI_TEMPERAMENT in the data; its options in AI_TEMPERAMENT_OPTIONS) ---- |
@@ -388,7 +389,7 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\board\js\59h_ai_hard_plays.js` | 94 | ---- Hard AI: culture plays (Dec 2 2026) ----------------------------------------------------------------------------------------- |
 | `CE\references\board\js\59i_ai_envoy_odds.js` | 90 | ---- AI: Envoy odds that count the voters' Influence (Dec 2 2026) --------------------------------------------------------------- |
 | `CE\references\board\js\59j_ai_doubt_room.js` | 20 | ---- AI: Doubt where it still moves Public Order (Dec 2 2026) ------------------------------------------------------------------- |
-| `CE\references\board\js\59k_ai_win_odds.js` | 62 | ---- AI: Battle odds that count Standings (Dec 2 2026) ------------------------------------------------------------------------- |
+| `CE\references\board\js\59k_ai_win_odds.js` | 63 | ---- AI: Battle odds that count Standings (Dec 2 2026) ------------------------------------------------------------------------- |
 | `CE\references\board\js\59l_ai_po_era.js` | 20 | ---- AI: the Aimless band by Era (Dec 3 2026) ---------------------------------------------------------------------------------- |
 | `CE\references\board\js\59m_ai_war_reach.js` | 46 | ---- AI: war only on a rival its Armies can reach (Dec 3 2026) ----------------------------------------------------------------- |
 | `CE\references\board\js\59n_ai_mon_race.js` | 24 | ---- AI: Monument races (Dec 3 2026) -------------------------------------------------------------------------------------------- |
@@ -428,15 +429,17 @@ Hand-written orientation: `CLAUDE.md` (same folder). Paths below are relative to
 | `CE\references\board\js\59zzzzzzzzzzzzzzzzzzzzzz_ai_endorsed.js` | 17 | ---- An extra action when an Envoy is Endorsed (Supreme Hierophant, trial RENOWN_PIETY_INDUSTRY, Dec 25 2026) ---- |
 | `CE\references\board\js\59zzzzzzzzzzzzzzzzzzzzzzz_ai_rookery.js` | 25 | ---- Syndicate Hub and Outlaw Rookery (trial RENOWN_ROOKERY, Dec 26 2026) ---- |
 | `CE\references\board\js\59zzzzzzzzzzzzzzzzzzzzzzzz_ai_reach_local.js` | 32 | ---- Reach only where the Holding is (RENOWN_REACH_LOCAL, Dec 26 2026) ---- |
-| `CE\references\board\js\60_map.js` | 1724 | ---- Map view ---- |
+| `CE\references\board\js\60_map.js` | 1751 | ---- Map view ---- |
 | `CE\references\board\js\61_atlas.js` | 234 | ---- Atlas map style (Dec 15 2026; the default look from Dec 15 2026, designer - Pixel stays one click away) ---- |
 | `CE\references\board\js\62_pixhex.js` | 65 | Pixel map style (designer, Dec 15 2026): Settlements drawn at 64 px that fill their hex, the same plan as the Atlas style |
 | `CE\references\board\js\63_armyform.js` | 43 | ---- Armies one figure per Retinue (px64_troops.py pieces; designer, Dec 15 2026: "a dude per retinue so it gets bigger and |
-| `CE\references\board\js\70_rules.js` | 1051 | ===================== EFFECT PLUMBING: the effect registry (references/effect_registry.py) ===================== |
+| `CE\references\board\js\64_trace.js` | 71 | ===================== WHERE MOVES AND BATTLES HAPPENED, ON THE MAP (Dec 31 2026, designer) ===================== |
+| `CE\references\board\js\65_force_act.js` | 180 | ---- a Force acts through a Prowess action (Dec 31 2026, designer) ----------------------------------------------------------------- |
+| `CE\references\board\js\70_rules.js` | 1103 | ===================== EFFECT PLUMBING: the effect registry (references/effect_registry.py) ===================== |
 | `CE\references\board\js\80_scene_shell.js` | 553 | ---- pixel scene: every settlement of the active player, drawn from sprites.py (every theme) ---- |
 | `CE\references\board\js\85_ux.js` | 110 | ===================== CHROME: Inbox · HUD drill-down · read-only badge · phone phase pill · setup stepper ===================== |
 | `CE\references\board\js\86_welcome.js` | 113 | ===================== WELCOME: seats + profile (server games) ===================== |
-| `CE\references\board\js\87_newgame.js` | 41 | ===================== NEW GAME: the first screen of a game that hasn't started (publisher pass, Dec 24 2026) ===================== |
+| `CE\references\board\js\87_newgame.js` | 46 | ===================== NEW GAME: the first screen of a game that hasn't started (publisher pass, Dec 24 2026) ===================== |
 | `CE\references\board\js\89_ai_memo.js` | 33 | ---- AI speed: totals remembered while one decision is worked out (Dec 22 2026) -------------------------------------------------- |
 | `CE\references\board\js\90_app.js` | 411 | ===================== UNDO / REDO ===================== |
 | `CE\references\board\js\92_guide.js` | 158 | ===================== GUIDED FIRST GAME (Dec 24 2026, designer) ===================== |
@@ -607,7 +610,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `END_AFTER_ZENITH` | 56 | bool | False |
 | `DECLINE` | 57 | bool | True |
 | `ERA_REWORK` | 62 | bool | False |
-| `VERSION` | 65 | str | '0.5.1.4' |
+| `VERSION` | 65 | str | '0.5.1.5' |
 | `DRAFT_NOTE` | 68 | str | 'Alpha draft: work in progress, subject  |
 | `BLUNDER_THR` | 101 | int | 10 |
 | `DICE_PROVENANCE` | 102 | str | 'd10 / Focused 10+ / Parry 8+ / Recover  |
@@ -641,7 +644,7 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `UPRISING_NAME` | 167 | str | 'Uprising' |
 | `INFRA_ON` | 169 | bool | True |
 | `INFRA_GARRISONS` | 171 | bool | True |
-| `GARRISON_GROWS` | 172 | bool | False |
+| `GARRISON_GROWS` | 172 | bool | True |
 | `ONE_RETINUE` | 173 | bool | False |
 | `MUSTER_FULL` | 174 | bool | False |
 | `EQUIP_PHASE` | 175 | bool | False |
@@ -742,368 +745,371 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `ENDURANCE_REGAIN` | 372 | int | 1 |
 | `NEW_MONUMENTS` | 385 | bool | True |
 | `REACH_LOCAL` | 391 | bool | True |
-| `NEW_MONUMENT_NODES` | 392 | tuple | 15 |
-| `SHORT_PATHS` | 393 | bool | False |
-| `SIMPLE_GEAR` | 394 | bool | False |
-| `NEW_ECON` | 399 | bool | False |
-| `TIER_GEAR` | 404 | bool | False |
-| `FLORENTINE_PARRY` | 407 | int | 9 |
-| `SIMPLE_GEAR_BASE` | 410 | dict | 5 |
-| `SIMPLE_GEAR_NAMES` | 418 | dict | 23 |
-| `RETINUES` | 429 | dict | 5 |
-| `WEAPONS` | 437 | dict | 23 |
-| `WEAPON_2H_PROFILES` | 471 | dict | 2 |
-| `CAVALRY_WEAPONS` | 472 | tuple | 2 |
-| `RANGED_WEAPON` | 473 | list | 3 |
-| `RANGED` | 474 | dict | 6 |
-| `SHIELDS` | 484 | dict | 6 |
-| `ARMORS` | 493 | dict | 6 |
-| `TIER_GEAR_WEAPONS` | 505 | dict | 11 |
-| `TIER_GEAR_RANGED` | 521 | dict | 5 |
-| `TIER_GEAR_SHIELDS` | 529 | dict | 3 |
-| `TIER_GEAR_ARMORS` | 534 | dict | 6 |
-| `TIER_GEAR_RETINUES` | 542 | dict | 1 |
-| `TIERS` | 546 | list | 5 |
-| `TIER_UNLOCK` | 547 | dict | 5 |
-| `STANDING_EFFECTS` | 558 | dict | 4 |
-| `TACTIC_PAIRS` | 583 | dict | 28 |
-| `TACTIC_MATRIX` | 633 | dict | 49 |
-| `TACTICS` | 635 | list | 7 |
-| `TACTIC_NOTES` | 640 | dict | 6 |
-| `BATTLE_NARRATION` | 653 | dict | 19 |
-| `CULTURE_SELF_MADE` | 701 | str | 'Self-made' |
-| `CULTURES` | 703 | dict | 15 |
-| `SHORT_PATH_MONUMENTS` | 866 | dict | 15 |
-| `TIER_GEAR_MONUMENTS` | 883 | dict | 2 |
-| `NEW_MONUMENT_CULTURES` | 888 | dict | 6 |
-| `NODES` | 909 | dict | 167 |
-| `SHORT_PATH_CUTS` | 2085 | tuple | 20 |
-| `SHORT_PATH_NODES` | 2086 | dict | 77 |
-| `NEW_ECON_NODES` | 2167 | dict | 15 |
-| `TIER_GEAR_CUTS` | 2185 | tuple | 4 |
-| `TIER_GEAR_NODES` | 2186 | dict | 28 |
-| `TIER_GEAR_SHIELD_FALLBACK` | 2216 | dict | 1 |
-| `TIER_GEAR_WORTH` | 2217 | dict | 27 |
-| `DEPRECATED_NODES` | 2247 | dict | 5 |
-| `HOLDING_GROUPS` | 2258 | dict | 9 |
-| `SCOPES` | 2275 | tuple | 3 |
-| `SCOPE_BY_TYPE` | 2276 | dict | 2 |
-| `SCOPE_SETTLEMENT` | 2280 | str | 'Roots and Apiary' |
-| `LINE_LABELS` | 2282 | dict | 32 |
-| `lines_of` | 2317 | function |  |
-| `REQ_KEY` | 2323 | str | 'infrastructure_req' |
-| `REQ_LABEL` | 2324 | str | 'Infrastructure Req' |
-| `TYPE_ORDER` | 2326 | list | 10 |
-| `CHAIN_TERM` | 2328 | str | 'Mastery Chain' |
-| `UPKEEP_TERM` | 2332 | str | 'Upkeep' |
-| `SUPPLY_TERM` | 2333 | str | 'Supply' |
-| `PURSUIT_TERM` | 2335 | tuple | 2 |
-| `node_parents` | 2337 | function |  |
-| `get_data` | 2345 | function |  |
-| `MONUMENT_SUMMARY` | 2354 | dict | 33 |
-| `MONUMENT_TRACK_OBJECTIVE` | 2415 | dict | 36 |
-| `WONDER_SUMMARY` | 2467 | dict | 4 |
-| `efficient_graph` | 2479 | function |  |
-| `EFFICIENT_MULTI` | 2489 | dict | 158 |
-| `EFFICIENT` | 2490 | dict | 158 |
-| `HOLDING_KEYWORDS` | 2495 | dict | 4 |
-| `INFRA_PER_SETTLEMENT` | 2516 | bool | True |
-| `INFRASTRUCTURE` | 2517 | dict | 20 |
-| `INFRASTRUCTURE_CUT` | 2642 | dict | 0 |
-| `WONDERS` | 2647 | dict | 4 |
-| `INFRASTRUCTURE_RETIRED` | 2649 | dict | 2 |
-| `INFRA_TIERS` | 2655 | list | 5 |
-| `HAMLET_RANGE` | 2664 | int | 2 |
-| `SETTLEMENTS` | 2669 | dict | 5 |
-| `TAX_PER_REACH` | 2685 | int | 2000 |
-| `SETTLEMENT_UPKEEP_PER_REACH` | 2686 | int | 1000 |
-| `CAPITAL_EXTRA_WARDS` | 2688 | int | 0 |
-| `SETTLEMENT_REACH_RULE` | 2690 | str | "For each Ward its tier has, a Settlemen |
-| `REACH_WARDS` | 2695 | bool | True |
-| `CAPITAL_EXTRA_REACH` | 2696 | int | 3 |
-| `SETTLEMENT_REACH_VALUES` | 2697 | str | "A Settlement's Reach equals its Wards.  |
-| `PRESENCE_RANGE` | 2712 | int | 1 |
-| `WARD_MODEL` | 2716 | str | 'range1' |
-| `WARD_RULES` | 2717 | dict | 2 |
-| `WARD_RULE` | 2725 | str | 'A Settlement Ward is a slot that holds  |
-| `FAITH_FICKLE_PO` | 2729 | int | 0 |
-| `ERAS` | 2734 | dict | 5 |
-| `YEAR_TRACK` | 2762 | bool | True |
-| `SEASONS_PER_YEAR` | 2763 | int | 4 |
-| `ARMY_COST_PER_ERA` | 2770 | int | 2500 |
-| `PO_BANDS` | 2794 | dict | 11 |
-| `po_scale` | 2813 | function |  |
-| `po_value` | 2820 | function |  |
-| `po_effect` | 2825 | function |  |
-| `PUBLIC_ORDER` | 2832 | dict | 11 |
-| `PUBLIC_ORDER_BY_ERA` | 2833 | dict | 5 |
-| `PO_MODIFIERS` | 2839 | dict | 2 |
-| `PO_MODIFIER_AMOUNT` | 2859 | dict | 1 |
-| `CUNNING_INFLUENCE` | 2865 | bool | True |
-| `REACH_WARDS_HOLDINGS` | 2868 | dict | 4 |
-| `DOMAIN_BOARD` | 2896 | dict | 6 |
-| `TALLY_SUPPORT` | 2925 | bool | False |
-| `WORKS_PHASE_ACTIONS` | 2931 | int | 1 |
-| `CUNNING_PHASE_ACTIONS` | 2932 | int | 1 |
-| `PIETY_PHASE_ACTIONS` | 2933 | int | 1 |
-| `PIETY_CUNNING_PHASES` | 2936 | bool | False |
-| `SEASONS` | 2947 | dict | 4 |
-| `TRADE_BORDER` | 2956 | bool | False |
-| `TRADE_RULES` | 2957 | dict | 6 |
-| `TIMERS` | 2966 | dict | 8 |
-| `CHARTER_MIN_RANGE` | 2981 | int | 4 |
-| `SETTLE_MIN_RANGE` | 2982 | int | 4 |
-| `OUTLAW_BUFFER_RANGE` | 2983 | int | 2 |
-| `OUTLAW_COUNTRY_START` | 2984 | int | 4 |
-| `TERRAIN` | 2986 | dict | 7 |
-| `MOVEMENT_MODIFIERS` | 3007 | dict | 6 |
-| `TACTICAL_TERRAIN` | 3019 | dict | 7 |
-| `TACTICAL_GLOBAL` | 3035 | list | 1 |
-| `COUNCIL_DOMAIN` | 3044 | str | 'Industry' |
-| `COUNCIL_DOMAIN_SPRING` | 3045 | str | 'Diplomacy' |
-| `COUNCIL_SEASON` | 3052 | dict | 4 |
-| `SEASON_EXTRA` | 3059 | NoneType |  |
-| `MUSTER_PHASE_ACTIONS` | 3061 | int | 1 |
-| `VOTE_BY_DOMAIN` | 3064 | bool | True |
-| `ENVOY_PHASE_SPRING` | 3065 | NoneType |  |
-| `COURT_SESSIONS` | 3068 | dict | 4 |
-| `ENVOY_CARD_DOUBLE` | 3075 | str | 'Redouble' |
-| `ACTION_REMINDERS` | 3078 | dict | 23 |
-| `ENDORSED_REMINDERS` | 3103 | dict | 4 |
-| `CONDEMNED_REMINDERS` | 3109 | dict | 4 |
-| `FORUM_DOMAIN` | 3115 | NoneType |  |
-| `FORUM_ACTIONS` | 3116 | int | 1 |
-| `PHASES` | 3117 | tuple | 5 |
-| `STARTING_TURN_PHASE_OPENER` | 3118 | str | 'Envoy' |
-| `EMPIRE_START_TIERS` | 3122 | tuple | 2 |
-| `STARTING_TREASURY` | 3123 | int | 10000 |
-| `TWO_PLAYER_NO_ALLIANCES` | 3130 | bool | True |
-| `TWO_PLAYER_NO_VOTES` | 3131 | bool | True |
-| `TWO_PLAYER_SUZERAIN_WINS` | 3133 | bool | True |
-| `SETUP_CAPITAL_PICKS` | 3134 | int | 1 |
-| `SETUP_HAMLET_PICKS` | 3135 | int | 1 |
-| `SETUP_PICK_TYPES` | 3136 | tuple | 1 |
-| `SETUP_PICK_NOT` | 3137 | str | 'Animal Husbandry, Courtyard, Inn or Moo |
-| `SETUP_HAMLET_STARTER` | 3138 | bool | True |
-| `SETUP_HAMLET_HOLDINGS` | 3139 | tuple | 1 |
-| `SETUP_HAMLET_TEXT` | 3140 | str | 'Common Land' |
-| `HAMLET_NATURAL_ROOTS` | 3144 | int | 0 |
-| `HAMLET_REPEATABLE` | 3146 | tuple | 1 |
-| `HAMLET_REPEATABLE_TEXT` | 3147 | str | 'Common Land' |
-| `HAMLET_ONLY` | 3149 | tuple | 2 |
-| `HAMLET_ONLY_TEXT` | 3150 | str | 'Arable Land and Manor House' |
-| `AGES` | 3156 | dict | 5 |
-| `AGE_YEAR_SEASON` | 3163 | str | 'Spring' |
-| `AGE_YEAR_ROLL_MEAN` | 3166 | float | 0.45 |
-| `AGE_YEAR_ROLL_SD` | 3167 | float | 0.16666666666666666 |
-| `CAPITAL_EDGE_RANGE` | 3168 | int | 4 |
-| `BOARD_SIZES` | 3171 | dict | 7 |
-| `BOARD_SHAPES` | 3175 | dict | 2 |
-| `MAP_SHAPES` | 3176 | bool | False |
-| `RENOWN_MAX` | 3180 | int | 40 |
-| `RENOWN_PER_TURN` | 3181 | int | 1 |
-| `DOMAIN_POINTS_PER_TURN` | 3182 | int | 1 |
-| `DOMAIN_MAX` | 3187 | int | 24 |
-| `BUILD_TIMERS` | 3196 | dict | 11 |
-| `HOLDING_UPKEEP` | 3212 | dict | 2 |
-| `PURSUIT_UPKEEP_DEFAULT` | 3213 | int | 0 |
-| `HOLDING_TIER_COST` | 3215 | dict | 4 |
-| `HOLDING_COST_STEP` | 3227 | int | 1000 |
-| `HOLDING_BUILD_COST` | 3228 | dict | 4 |
-| `BUILD_TIMER_GOLD` | 3229 | int | 1000 |
-| `INFRA_TIER_COST` | 3232 | dict | 5 |
-| `HOLDING_BUILD_RULE` | 3234 | str | "Building a Holding costs 1000, plus 100 |
-| `holding_standing` | 3237 | function |  |
-| `holding_step` | 3244 | function |  |
-| `holding_cost` | 3250 | function |  |
-| `holding_build_time` | 3257 | function |  |
-| `holding_build_cost` | 3260 | function |  |
-| `HOLDING_COST_TEXT` | 3267 | str | 'none (Settlements pay it)' |
-| `HOLDING_BUILD_TEXT` | 3268 | str | 'by Standing: Untested 1, Rising 2, Esta |
-| `PURSUIT_UPKEEP_BY_TYPE` | 3285 | dict | 3 |
-| `UPKEEP_TRACKS` | 3295 | dict | 3 |
-| `pursuit_upkeep` | 3302 | function |  |
-| `ARMY_UPKEEP_NOTE` | 3313 | str | "Net Army Supply = the sum of each Army' |
-| `SEASONAL_ECONOMY` | 3332 | dict | 13 |
-| `BANDIT_CAMP_START` | 3372 | int | 10 |
-| `BANDIT_CAMP_GOLD` | 3373 | int | 0 |
-| `BANDIT_ARMY_THRESHOLD` | 3375 | int | 25 |
-| `BANDIT_GROWTH_PER_ERA` | 3376 | dict | 5 |
-| `BANDIT_EQUIPMENT_PER_ERA` | 3378 | dict | 5 |
-| `HARDCORE_BANDIT_EQUIPMENT_PER_ERA` | 3388 | dict | 5 |
-| `HARDCORE_WILD_OUTLAW` | 3392 | dict | 9 |
-| `BANDIT_SETUP_CAMPS` | 3405 | int | 1 |
-| `BANDIT_ERA_STANDING` | 3406 | dict | 5 |
-| `BANDITS` | 3407 | dict | 5 |
-| `WILD_OUTLAW` | 3423 | dict | 9 |
-| `WILD_OUTLAW_ZONES` | 3435 | bool | False |
-| `WILD_ZONES_FILL` | 3436 | bool | False |
-| `WILD_ZONES_FORMULA` | 3437 | bool | False |
-| `WILD_OUTLAW_CAP_TEXT` | 3438 | str | '' |
-| `HARDCORE_WILD_CAP_TEXT` | 3439 | str | ', at most 1' |
-| `wild_outlaw_count` | 3440 | function |  |
-| `BANDIT_CAMP_REACH` | 3447 | str | 'province' |
-| `BANDIT_BEHAVIOR` | 3453 | dict | 8 |
-| `BANDIT_FACES` | 3466 | int | 10 |
-| `BANDIT_CUNNING_MIN` | 3467 | int | 10 |
-| `die_table_ranges` | 3470 | function |  |
-| `die_table_rows` | 3478 | function |  |
-| `die_table_text` | 3486 | function |  |
-| `die_table_lookup` | 3494 | function |  |
-| `die_table_verify` | 3501 | function |  |
-| `die_table_weights` | 3520 | function |  |
-| `BANDIT_CUNNING_TABLE` | 3530 | dict | 4 |
-| `bandit_cunning_ranges` | 3537 | function |  |
-| `bandit_cunning_rows` | 3538 | function |  |
-| `bandit_cunning_lookup` | 3539 | function |  |
-| `bandit_cunning_text` | 3541 | function |  |
-| `BANDIT_TACTIC_TABLE` | 3548 | dict | 6 |
-| `BANDIT_TACTICS` | 3556 | list | 6 |
-| `bandit_tactic_ranges` | 3558 | function |  |
-| `bandit_tactic_rows` | 3559 | function |  |
-| `bandit_tactic_lookup` | 3560 | function |  |
-| `verify_bandit_tables` | 3563 | function |  |
-| `VASSAL_EXCHANGE_CAP` | 3591 | int | 5000 |
-| `VASSAL_INFLUENCE_TAKE` | 3592 | int | 3 |
-| `VASSAL_SPRING_EXTORT` | 3593 | int | 5000 |
-| `VASSAL_CAPITAL_ONLY` | 3596 | bool | True |
-| `SIEGE_BOTH` | 3600 | bool | True |
-| `SIEGE_NO_MUSTER` | 3603 | bool | False |
-| `VASSAL_ARMIES_COUNT` | 3604 | bool | False |
-| `INFLUENCE_GAIN` | 3611 | dict | 4 |
-| `ENVOY_OUTCOME_THRESHOLDS` | 3626 | dict | 4 |
-| `CUNNING_EXTORT` | 3640 | int | 2000 |
-| `CUNNING_EXTORT_ENDORSED` | 3641 | int | 5000 |
-| `SACK_CAPITAL_FLOOR` | 3642 | str | 'Town' |
-| `CUNNING_DOUBT` | 3643 | int | 2 |
-| `INDUSTRY_CONDEMN_PAY` | 3646 | int | 4000 |
-| `ENVOY_OUTCOMES` | 3647 | dict | 5 |
-| `ACTION_COMMON_NOTE` | 3676 | dict | 1 |
-| `ACTIONS` | 3680 | dict | 26 |
-| `DEPRECATED_ACTIONS` | 3920 | dict | 2 |
-| `TREATIES` | 3925 | dict | 4 |
-| `DEPRECATED_TREATIES` | 3932 | dict | 1 |
-| `ALLIANCE_BONUS_RENOWN` | 3937 | int | 1 |
-| `ALLY_NO_OPPOSE` | 3938 | bool | False |
-| `WAR_IN_COURT` | 3946 | bool | True |
-| `WAR_WEARINESS_RENOWN` | 3947 | int | 1 |
-| `WAR_WEARINESS_MIN` | 3948 | int | 1 |
-| `WAR_WEARINESS_SIEGES` | 3949 | bool | True |
-| `VASSAL_RENOWN_COUNTS` | 3950 | bool | False |
-| `VASSAL_SHARES_WIN` | 3951 | bool | False |
-| `VASSALS_FREED` | 3952 | bool | True |
-| `VASSALS_FREED_WEARY` | 3953 | bool | False |
-| `SPOILS_MODIFIED` | 3954 | bool | True |
-| `ALLIANCE_MAX_MEMBERS` | 3955 | dict | 6 |
-| `ALLIANCE_RULES` | 3957 | list | 7 |
-| `EDICT_STREAK_TURNS` | 3974 | int | 5 |
-| `DURESS_SOURCES` | 3977 | str | 'cunning' |
-| `GAME_TURN_LIMIT` | 3979 | int | 40 |
-| `GAME_YEARS` | 3980 | int | 10 |
-| `DECLINE_ERA` | 3987 | str | 'Collapse' |
-| `DECLINE_RENOWN` | 3988 | int | 33 |
-| `DECLINE_YEAR` | 3989 | int | 9 |
-| `DECLINE_TABLE` | 3990 | dict | 10 |
-| `DECLINE_START` | 4003 | int | 1 |
-| `EDICT_UNIQUE` | 4006 | bool | True |
-| `EDICT_UNIQUE_RULE` | 4011 | str | "If two or more players complete the sam |
-| `MASTERMIND_TOKENS` | 4029 | int | 10 |
-| `RENOWN_NAMES` | 4032 | dict | 8 |
-| `renown_name` | 4042 | function |  |
-| `EDICTS` | 4043 | dict | 11 |
-| `COSTS` | 4067 | dict | 13 |
-| `CITADEL_ALL` | 4089 | bool | True |
-| `SIEGE_WARDS` | 4092 | bool | True |
-| `SIEGE_CALCULUS` | 4093 | dict | 1 |
-| `SIEGE_SOURCE_VALUES` | 4104 | dict | 2 |
-| `FACTIONS` | 4117 | dict | 58 |
-| `DEPRECATED_FACTIONS` | 4858 | dict | 3 |
-| `NAME_DISPLAY` | 4873 | dict | 198 |
-| `TIER_DISPLAY` | 4947 | dict | 1 |
-| `ITEM_TIER_DISPLAY` | 4953 | dict | 1 |
-| `TERM_ENVOY_SCORE` | 4960 | str | 'Authority' |
-| `display_score` | 4970 | function |  |
-| `ALIASES` | 5011 | dict | 201 |
-| `EFFECT_SHORT` | 5015 | dict | 12 |
-| `display` | 5038 | function |  |
-| `display_tags` | 5043 | function |  |
-| `display_tier` | 5060 | function |  |
-| `commas` | 5075 | function |  |
-| `display_text` | 5081 | function |  |
-| `TIMING_LABELS` | 5116 | dict | 6 |
-| `LEADIN_RE` | 5125 | Pattern |  |
-| `leadin_split` | 5128 | function |  |
-| `leadin_wrap` | 5144 | function |  |
-| `display_list` | 5149 | function |  |
-| `display_md` | 5159 | function |  |
-| `display_html` | 5166 | function |  |
-| `display_obj` | 5178 | function |  |
-| `undisplay` | 5191 | function |  |
-| `verify_aliases` | 5200 | function |  |
-| `GLOSSARY` | 5254 | dict | 209 |
-| `PO_GLOSS_TERMS` | 5457 | list | 19 |
-| `GLOSSARY_POINTERS` | 5481 | dict | 6 |
-| `HOVER_NOLINK` | 5484 | list | 1 |
-| `expand_immune_lists` | 5518 | function |  |
-| `expand_unlock_lists` | 5527 | function |  |
-| `GLOSSARY_CATEGORIES` | 5610 | list | 19 |
-| `WIKI_NOLINK` | 5643 | list | 5 |
-| `GLOSSARY_SEE` | 5652 | dict | 107 |
-| `AI_DOMAIN_POINTS` | 5706 | str | 'Spend Domain Points one Standing at a t |
-| `AI_PRIORITIES` | 5708 | list | 8 |
-| `AI_FAITH_AVOID` | 5719 | list | 5 |
-| `AI_STYLE` | 5742 | dict | 3 |
-| `AI_ARCHETYPE` | 5768 | dict | 8 |
-| `AI_PO_GOLD` | 5782 | int | 800 |
-| `AI_MUSTER` | 5784 | dict | 3 |
-| `AI_DIPLOMACY` | 5786 | dict | 4 |
-| `AI_TEMPERAMENT_OPTIONS` | 5799 | dict | 24 |
-| `AI_TEMPERAMENT` | 5892 | dict | 15 |
-| `AI_GRUDGE_ON` | 6234 | bool | False |
-| `AI_GRUDGE_ALIKE` | 6238 | bool | False |
-| `AI_GRUDGE` | 6239 | dict | 15 |
-| `ESCALATION_STRUGGLE` | 6310 | list | 3 |
-| `ESCALATION` | 6315 | dict | 13 |
-| `COND_UPKEEP_FACTOR` | 6359 | float | 0.5 |
-| `holding_combat_tags` | 6376 | function |  |
-| `PACKAGE_RANGED` | 6551 | dict | 5 |
-| `PACKAGE_WORTH` | 6552 | dict | 3 |
-| `PACKAGE_PAIR` | 6553 | dict | 1 |
-| `package_spec` | 6556 | function |  |
-| `package_kits` | 6578 | function |  |
-| `SIMPLE_AP_CAP` | 6607 | int | -10 |
-| `SIMPLE_PARRY_BASE` | 6608 | int | 8 |
-| `simple_gear_spec` | 6609 | function |  |
-| `simple_gear_kit` | 6638 | function |  |
-| `simple_gear_names` | 6659 | function |  |
-| `package_ranged_name` | 6663 | function |  |
-| `simple_gear_register` | 6670 | function |  |
-| `holding_upkeep` | 6686 | function |  |
-| `holding_domain` | 6699 | function |  |
-| `HOLDING_SIM` | 6718 | dict | 167 |
-| `AI_TRAINED` | 6732 | dict | 1 |
-| `AI_PROFILES` | 6743 | dict | 15 |
-| `FACTION_NAMES` | 6765 | dict | 58 |
-| `FACTION_TERM` | 6773 | tuple | 2 |
-| `faction_body` | 6779 | function |  |
-| `PREPARED_ON` | 6846 | bool | True |
-| `gear_sources` | 6884 | function |  |
-| `package_rows` | 6900 | function |  |
-| `CLAIM_DISPLAY` | 6914 | dict | 49 |
-| `COMPANY_DISPLAY` | 6970 | dict | 10 |
-| `PLAYER_COUNT_TEXT` | 6984 | str | '3–7' |
-| `SETUP_STEP_PLAYERS` | 6985 | int | 6 |
-| `SETUP_STEP_FIRST` | 6986 | int | 7 |
-| `PLAYER_PIECES` | 6989 | str | 'a player mat, your five Edict cards, a  |
-| `COMPONENTS` | 6990 | list | 3 |
-| `HOLDINGS_INTRO` | 6995 | str | 'Each Holding is listed once. Holdings t |
-| `RULE_EXAMPLES` | 7051 | dict | 5 |
-| `ACTION_STEPS` | 7055 | dict | 4 |
-| `ARCHETYPE_DISPLAY` | 7090 | dict | 8 |
-| `archetype_text` | 7092 | function |  |
-| `TURN_CUES` | 7099 | dict | 4 |
-| `SKIRMISH_CUES` | 7134 | dict | 8 |
-| `RENOWN_REMINDERS` | 7144 | dict | 10 |
+| `BORDERS` | 395 | bool | False |
+| `SETTLE_WHERE` | 396 | str | 'in your Reach or in the Presence of one |
+| `NEW_MONUMENT_NODES` | 398 | tuple | 15 |
+| `SHORT_PATHS` | 399 | bool | False |
+| `SIMPLE_GEAR` | 400 | bool | False |
+| `NEW_ECON` | 405 | bool | False |
+| `TIER_GEAR` | 410 | bool | False |
+| `FLORENTINE_PARRY` | 413 | int | 9 |
+| `SIMPLE_GEAR_BASE` | 416 | dict | 5 |
+| `SIMPLE_GEAR_NAMES` | 424 | dict | 23 |
+| `RETINUES` | 435 | dict | 5 |
+| `WEAPONS` | 443 | dict | 23 |
+| `WEAPON_2H_PROFILES` | 477 | dict | 2 |
+| `CAVALRY_WEAPONS` | 478 | tuple | 2 |
+| `RANGED_WEAPON` | 479 | list | 3 |
+| `RANGED` | 480 | dict | 6 |
+| `SHIELDS` | 490 | dict | 6 |
+| `ARMORS` | 499 | dict | 6 |
+| `TIER_GEAR_WEAPONS` | 511 | dict | 11 |
+| `TIER_GEAR_RANGED` | 527 | dict | 5 |
+| `TIER_GEAR_SHIELDS` | 535 | dict | 3 |
+| `TIER_GEAR_ARMORS` | 540 | dict | 6 |
+| `TIER_GEAR_RETINUES` | 548 | dict | 1 |
+| `TIERS` | 552 | list | 5 |
+| `TIER_UNLOCK` | 553 | dict | 5 |
+| `STANDING_EFFECTS` | 564 | dict | 4 |
+| `TACTIC_PAIRS` | 589 | dict | 28 |
+| `TACTIC_MATRIX` | 639 | dict | 49 |
+| `TACTICS` | 641 | list | 7 |
+| `TACTIC_NOTES` | 646 | dict | 6 |
+| `BATTLE_NARRATION` | 659 | dict | 19 |
+| `CULTURE_SELF_MADE` | 707 | str | 'Self-made' |
+| `CULTURES` | 709 | dict | 15 |
+| `SHORT_PATH_MONUMENTS` | 872 | dict | 15 |
+| `TIER_GEAR_MONUMENTS` | 889 | dict | 2 |
+| `NEW_MONUMENT_CULTURES` | 894 | dict | 6 |
+| `NODES` | 915 | dict | 167 |
+| `SHORT_PATH_CUTS` | 2091 | tuple | 20 |
+| `SHORT_PATH_NODES` | 2092 | dict | 77 |
+| `NEW_ECON_NODES` | 2173 | dict | 15 |
+| `TIER_GEAR_CUTS` | 2191 | tuple | 4 |
+| `TIER_GEAR_NODES` | 2192 | dict | 28 |
+| `TIER_GEAR_SHIELD_FALLBACK` | 2222 | dict | 1 |
+| `TIER_GEAR_WORTH` | 2223 | dict | 27 |
+| `DEPRECATED_NODES` | 2253 | dict | 5 |
+| `HOLDING_GROUPS` | 2264 | dict | 9 |
+| `SCOPES` | 2281 | tuple | 3 |
+| `SCOPE_BY_TYPE` | 2282 | dict | 2 |
+| `SCOPE_SETTLEMENT` | 2286 | str | 'Roots and Apiary' |
+| `LINE_LABELS` | 2288 | dict | 32 |
+| `lines_of` | 2323 | function |  |
+| `REQ_KEY` | 2329 | str | 'infrastructure_req' |
+| `REQ_LABEL` | 2330 | str | 'Infrastructure Req' |
+| `TYPE_ORDER` | 2332 | list | 10 |
+| `CHAIN_TERM` | 2334 | str | 'Mastery Chain' |
+| `UPKEEP_TERM` | 2338 | str | 'Upkeep' |
+| `SUPPLY_TERM` | 2339 | str | 'Supply' |
+| `PURSUIT_TERM` | 2341 | tuple | 2 |
+| `node_parents` | 2343 | function |  |
+| `get_data` | 2351 | function |  |
+| `MONUMENT_SUMMARY` | 2360 | dict | 33 |
+| `MONUMENT_TRACK_OBJECTIVE` | 2421 | dict | 36 |
+| `WONDER_SUMMARY` | 2473 | dict | 4 |
+| `efficient_graph` | 2485 | function |  |
+| `EFFICIENT_MULTI` | 2495 | dict | 158 |
+| `EFFICIENT` | 2496 | dict | 158 |
+| `HOLDING_KEYWORDS` | 2501 | dict | 4 |
+| `INFRA_PER_SETTLEMENT` | 2522 | bool | True |
+| `INFRASTRUCTURE` | 2523 | dict | 20 |
+| `INFRASTRUCTURE_CUT` | 2648 | dict | 0 |
+| `WONDERS` | 2653 | dict | 4 |
+| `INFRASTRUCTURE_RETIRED` | 2655 | dict | 2 |
+| `INFRA_TIERS` | 2661 | list | 5 |
+| `HAMLET_RANGE` | 2670 | int | 2 |
+| `SETTLEMENTS` | 2675 | dict | 5 |
+| `TAX_PER_REACH` | 2691 | int | 2000 |
+| `SETTLEMENT_UPKEEP_PER_REACH` | 2692 | int | 1000 |
+| `CAPITAL_EXTRA_WARDS` | 2694 | int | 0 |
+| `SETTLEMENT_REACH_RULE` | 2696 | str | "For each Ward its tier has, a Settlemen |
+| `REACH_WARDS` | 2701 | bool | True |
+| `CAPITAL_EXTRA_REACH` | 2702 | int | 3 |
+| `SETTLEMENT_REACH_VALUES` | 2703 | str | "A Settlement's Reach equals its Wards.  |
+| `PRESENCE_RANGE` | 2718 | int | 1 |
+| `WARD_MODEL` | 2722 | str | 'range1' |
+| `WARD_RULES` | 2723 | dict | 2 |
+| `WARD_RULE` | 2731 | str | 'A Settlement Ward is a slot that holds  |
+| `FAITH_FICKLE_PO` | 2735 | int | 0 |
+| `ERAS` | 2740 | dict | 5 |
+| `YEAR_TRACK` | 2768 | bool | True |
+| `SEASONS_PER_YEAR` | 2769 | int | 4 |
+| `ARMY_COST_PER_ERA` | 2776 | int | 2500 |
+| `PO_BANDS` | 2800 | dict | 11 |
+| `po_scale` | 2819 | function |  |
+| `po_value` | 2826 | function |  |
+| `po_effect` | 2831 | function |  |
+| `PUBLIC_ORDER` | 2838 | dict | 11 |
+| `PUBLIC_ORDER_BY_ERA` | 2839 | dict | 5 |
+| `PO_MODIFIERS` | 2845 | dict | 2 |
+| `PO_MODIFIER_AMOUNT` | 2865 | dict | 1 |
+| `CUNNING_INFLUENCE` | 2871 | bool | True |
+| `REACH_WARDS_HOLDINGS` | 2874 | dict | 4 |
+| `DOMAIN_BOARD` | 2902 | dict | 6 |
+| `TALLY_SUPPORT` | 2931 | bool | False |
+| `WORKS_PHASE_ACTIONS` | 2937 | int | 1 |
+| `CUNNING_PHASE_ACTIONS` | 2938 | int | 1 |
+| `PIETY_PHASE_ACTIONS` | 2939 | int | 1 |
+| `PIETY_CUNNING_PHASES` | 2942 | bool | False |
+| `SEASONS` | 2953 | dict | 4 |
+| `TRADE_BORDER` | 2962 | bool | False |
+| `TRADE_RULES` | 2963 | dict | 6 |
+| `TIMERS` | 2972 | dict | 8 |
+| `CHARTER_MIN_RANGE` | 2987 | int | 4 |
+| `SETTLE_MIN_RANGE` | 2988 | int | 4 |
+| `OUTLAW_BUFFER_RANGE` | 2989 | int | 2 |
+| `OUTLAW_COUNTRY_START` | 2990 | int | 4 |
+| `TERRAIN` | 2992 | dict | 7 |
+| `MOVEMENT_MODIFIERS` | 3013 | dict | 6 |
+| `TACTICAL_TERRAIN` | 3025 | dict | 7 |
+| `TACTICAL_GLOBAL` | 3041 | list | 1 |
+| `COUNCIL_DOMAIN` | 3050 | str | 'Industry' |
+| `COUNCIL_DOMAIN_SPRING` | 3051 | str | 'Diplomacy' |
+| `COUNCIL_SEASON` | 3058 | dict | 4 |
+| `SEASON_EXTRA` | 3065 | NoneType |  |
+| `MUSTER_PHASE_ACTIONS` | 3067 | int | 1 |
+| `VOTE_BY_DOMAIN` | 3070 | bool | True |
+| `ENVOY_PHASE_SPRING` | 3071 | NoneType |  |
+| `COURT_SESSIONS` | 3074 | dict | 4 |
+| `ENVOY_CARD_DOUBLE` | 3081 | str | 'Redouble' |
+| `ACTION_REMINDERS` | 3084 | dict | 23 |
+| `ENDORSED_REMINDERS` | 3109 | dict | 4 |
+| `CONDEMNED_REMINDERS` | 3115 | dict | 4 |
+| `FORUM_DOMAIN` | 3121 | NoneType |  |
+| `FORUM_ACTIONS` | 3122 | int | 1 |
+| `PHASES` | 3123 | tuple | 5 |
+| `STARTING_TURN_PHASE_OPENER` | 3124 | str | 'Envoy' |
+| `EMPIRE_START_TIERS` | 3128 | tuple | 2 |
+| `STARTING_TREASURY` | 3129 | int | 10000 |
+| `TWO_PLAYER_NO_ALLIANCES` | 3136 | bool | True |
+| `TWO_PLAYER_NO_VOTES` | 3137 | bool | True |
+| `TWO_PLAYER_SUZERAIN_WINS` | 3139 | bool | True |
+| `SETUP_CAPITAL_PICKS` | 3140 | int | 1 |
+| `SETUP_HAMLET_PICKS` | 3141 | int | 1 |
+| `SETUP_PICK_TYPES` | 3142 | tuple | 1 |
+| `SETUP_PICK_NOT` | 3143 | str | 'Animal Husbandry, Courtyard, Inn or Moo |
+| `SETUP_HAMLET_STARTER` | 3144 | bool | True |
+| `SETUP_HAMLET_HOLDINGS` | 3145 | tuple | 1 |
+| `SETUP_HAMLET_TEXT` | 3146 | str | 'Common Land' |
+| `HAMLET_NATURAL_ROOTS` | 3150 | int | 0 |
+| `HAMLET_REPEATABLE` | 3152 | tuple | 1 |
+| `HAMLET_REPEATABLE_TEXT` | 3153 | str | 'Common Land' |
+| `HAMLET_ONLY` | 3155 | tuple | 2 |
+| `HAMLET_ONLY_TEXT` | 3156 | str | 'Arable Land and Manor House' |
+| `AGES` | 3162 | dict | 5 |
+| `AGE_YEAR_SEASON` | 3169 | str | 'Spring' |
+| `AGE_YEAR_ROLL_MEAN` | 3172 | float | 0.45 |
+| `AGE_YEAR_ROLL_SD` | 3173 | float | 0.16666666666666666 |
+| `CAPITAL_EDGE_RANGE` | 3174 | int | 4 |
+| `BOARD_SIZES` | 3177 | dict | 7 |
+| `BOARD_SHAPES` | 3182 | dict | 2 |
+| `MAP_SHAPES` | 3183 | bool | False |
+| `RENOWN_MAX` | 3187 | int | 40 |
+| `RENOWN_PER_TURN` | 3188 | int | 1 |
+| `DOMAIN_POINTS_PER_TURN` | 3189 | int | 1 |
+| `DOMAIN_MAX` | 3194 | int | 24 |
+| `BUILD_TIMERS` | 3203 | dict | 11 |
+| `HOLDING_UPKEEP` | 3219 | dict | 2 |
+| `PURSUIT_UPKEEP_DEFAULT` | 3220 | int | 0 |
+| `HOLDING_TIER_COST` | 3222 | dict | 4 |
+| `HOLDING_COST_STEP` | 3234 | int | 1000 |
+| `HOLDING_BUILD_COST` | 3235 | dict | 4 |
+| `BUILD_TIMER_GOLD` | 3236 | int | 1000 |
+| `INFRA_TIER_COST` | 3239 | dict | 5 |
+| `HOLDING_BUILD_RULE` | 3241 | str | "Building a Holding costs 1000, plus 100 |
+| `holding_standing` | 3244 | function |  |
+| `holding_step` | 3251 | function |  |
+| `holding_cost` | 3257 | function |  |
+| `holding_build_time` | 3264 | function |  |
+| `holding_build_cost` | 3267 | function |  |
+| `HOLDING_COST_TEXT` | 3274 | str | 'none (Settlements pay it)' |
+| `HOLDING_BUILD_TEXT` | 3275 | str | 'by Standing: Untested 1, Rising 2, Esta |
+| `PURSUIT_UPKEEP_BY_TYPE` | 3292 | dict | 3 |
+| `UPKEEP_TRACKS` | 3302 | dict | 3 |
+| `pursuit_upkeep` | 3309 | function |  |
+| `ARMY_UPKEEP_NOTE` | 3320 | str | "Net Army Supply = the sum of each Army' |
+| `SEASONAL_ECONOMY` | 3339 | dict | 13 |
+| `BANDIT_CAMP_START` | 3379 | int | 10 |
+| `BANDIT_CAMP_GOLD` | 3380 | int | 0 |
+| `BANDIT_ARMY_THRESHOLD` | 3382 | int | 25 |
+| `BANDIT_GROWTH_PER_ERA` | 3383 | dict | 5 |
+| `BANDIT_EQUIPMENT_PER_ERA` | 3385 | dict | 5 |
+| `HARDCORE_BANDIT_EQUIPMENT_PER_ERA` | 3395 | dict | 5 |
+| `HARDCORE_WILD_OUTLAW` | 3399 | dict | 9 |
+| `BANDIT_SETUP_CAMPS` | 3412 | int | 1 |
+| `BANDIT_ERA_STANDING` | 3413 | dict | 5 |
+| `BANDITS` | 3414 | dict | 5 |
+| `WILD_OUTLAW` | 3430 | dict | 9 |
+| `WILD_OUTLAW_ZONES` | 3442 | bool | False |
+| `WILD_ZONES_FILL` | 3443 | bool | False |
+| `WILD_ZONES_FORMULA` | 3444 | bool | False |
+| `WILD_OUTLAW_CAP_TEXT` | 3445 | str | '' |
+| `HARDCORE_WILD_CAP_TEXT` | 3446 | str | ', at most 1' |
+| `wild_outlaw_count` | 3447 | function |  |
+| `BANDIT_CAMP_REACH` | 3454 | str | 'province' |
+| `BANDIT_BEHAVIOR` | 3460 | dict | 8 |
+| `BANDIT_FACES` | 3473 | int | 10 |
+| `BANDIT_CUNNING_MIN` | 3474 | int | 10 |
+| `die_table_ranges` | 3477 | function |  |
+| `die_table_rows` | 3485 | function |  |
+| `die_table_text` | 3493 | function |  |
+| `die_table_lookup` | 3501 | function |  |
+| `die_table_verify` | 3508 | function |  |
+| `die_table_weights` | 3527 | function |  |
+| `BANDIT_CUNNING_TABLE` | 3537 | dict | 4 |
+| `bandit_cunning_ranges` | 3544 | function |  |
+| `bandit_cunning_rows` | 3545 | function |  |
+| `bandit_cunning_lookup` | 3546 | function |  |
+| `bandit_cunning_text` | 3548 | function |  |
+| `BANDIT_TACTIC_TABLE` | 3555 | dict | 6 |
+| `BANDIT_TACTICS` | 3563 | list | 6 |
+| `bandit_tactic_ranges` | 3565 | function |  |
+| `bandit_tactic_rows` | 3566 | function |  |
+| `bandit_tactic_lookup` | 3567 | function |  |
+| `verify_bandit_tables` | 3570 | function |  |
+| `VASSAL_EXCHANGE_CAP` | 3598 | int | 5000 |
+| `VASSAL_INFLUENCE_TAKE` | 3599 | int | 3 |
+| `VASSAL_SPRING_EXTORT` | 3600 | int | 5000 |
+| `VASSAL_CAPITAL_ONLY` | 3603 | bool | True |
+| `SIEGE_BOTH` | 3607 | bool | True |
+| `SIEGE_JOIN` | 3611 | bool | True |
+| `SIEGE_NO_MUSTER` | 3614 | bool | False |
+| `VASSAL_ARMIES_COUNT` | 3615 | bool | False |
+| `INFLUENCE_GAIN` | 3622 | dict | 4 |
+| `ENVOY_OUTCOME_THRESHOLDS` | 3637 | dict | 4 |
+| `CUNNING_EXTORT` | 3651 | int | 2000 |
+| `CUNNING_EXTORT_ENDORSED` | 3652 | int | 5000 |
+| `SACK_CAPITAL_FLOOR` | 3653 | str | 'Town' |
+| `CUNNING_DOUBT` | 3654 | int | 2 |
+| `INDUSTRY_CONDEMN_PAY` | 3657 | int | 4000 |
+| `ENVOY_OUTCOMES` | 3658 | dict | 5 |
+| `ACTION_COMMON_NOTE` | 3687 | dict | 1 |
+| `ACTIONS` | 3691 | dict | 26 |
+| `DEPRECATED_ACTIONS` | 3931 | dict | 2 |
+| `TREATIES` | 3936 | dict | 4 |
+| `DEPRECATED_TREATIES` | 3943 | dict | 1 |
+| `ALLIANCE_BONUS_RENOWN` | 3948 | int | 1 |
+| `ALLY_NO_OPPOSE` | 3949 | bool | False |
+| `WAR_IN_COURT` | 3957 | bool | True |
+| `WAR_WEARINESS_RENOWN` | 3958 | int | 1 |
+| `WAR_WEARINESS_MIN` | 3959 | int | 1 |
+| `WAR_WEARINESS_SIEGES` | 3960 | bool | True |
+| `VASSAL_RENOWN_COUNTS` | 3961 | bool | False |
+| `VASSAL_SHARES_WIN` | 3962 | bool | False |
+| `VASSALS_FREED` | 3963 | bool | True |
+| `VASSALS_FREED_WEARY` | 3964 | bool | False |
+| `SPOILS_MODIFIED` | 3965 | bool | True |
+| `ALLIANCE_MAX_MEMBERS` | 3966 | dict | 6 |
+| `ALLIANCE_RULES` | 3968 | list | 7 |
+| `EDICT_STREAK_TURNS` | 3985 | int | 5 |
+| `DURESS_SOURCES` | 3988 | str | 'cunning' |
+| `GAME_TURN_LIMIT` | 3990 | int | 40 |
+| `GAME_YEARS` | 3991 | int | 10 |
+| `DECLINE_ERA` | 3998 | str | 'Collapse' |
+| `DECLINE_RENOWN` | 3999 | int | 33 |
+| `DECLINE_YEAR` | 4000 | int | 9 |
+| `DECLINE_TABLE` | 4001 | dict | 10 |
+| `DECLINE_START` | 4014 | int | 1 |
+| `EDICT_UNIQUE` | 4017 | bool | True |
+| `EDICT_UNIQUE_RULE` | 4022 | str | "If two or more players complete the sam |
+| `MASTERMIND_TOKENS` | 4040 | int | 10 |
+| `RENOWN_NAMES` | 4043 | dict | 8 |
+| `renown_name` | 4053 | function |  |
+| `EDICTS` | 4054 | dict | 11 |
+| `COSTS` | 4078 | dict | 13 |
+| `CITADEL_ALL` | 4100 | bool | True |
+| `SIEGE_WARDS` | 4103 | bool | True |
+| `SIEGE_CALCULUS` | 4104 | dict | 1 |
+| `SIEGE_SOURCE_VALUES` | 4115 | dict | 2 |
+| `FACTIONS` | 4128 | dict | 58 |
+| `DEPRECATED_FACTIONS` | 4869 | dict | 3 |
+| `NAME_DISPLAY` | 4884 | dict | 198 |
+| `TIER_DISPLAY` | 4958 | dict | 1 |
+| `ITEM_TIER_DISPLAY` | 4964 | dict | 1 |
+| `TERM_ENVOY_SCORE` | 4971 | str | 'Authority' |
+| `display_score` | 4981 | function |  |
+| `ALIASES` | 5022 | dict | 201 |
+| `EFFECT_SHORT` | 5026 | dict | 12 |
+| `display` | 5049 | function |  |
+| `display_tags` | 5054 | function |  |
+| `display_tier` | 5071 | function |  |
+| `commas` | 5086 | function |  |
+| `display_text` | 5092 | function |  |
+| `TIMING_LABELS` | 5127 | dict | 6 |
+| `LEADIN_RE` | 5136 | Pattern |  |
+| `leadin_split` | 5139 | function |  |
+| `leadin_wrap` | 5155 | function |  |
+| `display_list` | 5160 | function |  |
+| `display_md` | 5170 | function |  |
+| `display_html` | 5177 | function |  |
+| `display_obj` | 5189 | function |  |
+| `undisplay` | 5202 | function |  |
+| `verify_aliases` | 5211 | function |  |
+| `GLOSSARY` | 5265 | dict | 209 |
+| `PO_GLOSS_TERMS` | 5469 | list | 19 |
+| `GLOSSARY_POINTERS` | 5493 | dict | 6 |
+| `HOVER_NOLINK` | 5496 | list | 1 |
+| `expand_immune_lists` | 5530 | function |  |
+| `expand_unlock_lists` | 5539 | function |  |
+| `GLOSSARY_CATEGORIES` | 5622 | list | 19 |
+| `WIKI_NOLINK` | 5655 | list | 5 |
+| `GLOSSARY_SEE` | 5664 | dict | 107 |
+| `AI_DOMAIN_POINTS` | 5718 | str | 'Spend Domain Points one Standing at a t |
+| `AI_PRIORITIES` | 5720 | list | 8 |
+| `AI_FAITH_AVOID` | 5731 | list | 5 |
+| `AI_STYLE` | 5754 | dict | 3 |
+| `AI_ARCHETYPE` | 5780 | dict | 8 |
+| `AI_PO_GOLD` | 5794 | int | 800 |
+| `AI_MUSTER` | 5796 | dict | 3 |
+| `AI_DIPLOMACY` | 5798 | dict | 4 |
+| `AI_TEMPERAMENT_OPTIONS` | 5811 | dict | 24 |
+| `AI_TEMPERAMENT` | 5904 | dict | 15 |
+| `AI_GRUDGE_ON` | 6246 | bool | False |
+| `AI_GRUDGE_ALIKE` | 6250 | bool | False |
+| `AI_GRUDGE` | 6251 | dict | 15 |
+| `ESCALATION_STRUGGLE` | 6322 | list | 3 |
+| `ESCALATION` | 6327 | dict | 13 |
+| `COND_UPKEEP_FACTOR` | 6371 | float | 0.5 |
+| `holding_combat_tags` | 6388 | function |  |
+| `PACKAGE_RANGED` | 6563 | dict | 5 |
+| `PACKAGE_WORTH` | 6564 | dict | 3 |
+| `PACKAGE_PAIR` | 6565 | dict | 1 |
+| `package_spec` | 6568 | function |  |
+| `package_kits` | 6590 | function |  |
+| `SIMPLE_AP_CAP` | 6619 | int | -10 |
+| `SIMPLE_PARRY_BASE` | 6620 | int | 8 |
+| `simple_gear_spec` | 6621 | function |  |
+| `simple_gear_kit` | 6650 | function |  |
+| `simple_gear_names` | 6671 | function |  |
+| `package_ranged_name` | 6675 | function |  |
+| `simple_gear_register` | 6682 | function |  |
+| `holding_upkeep` | 6698 | function |  |
+| `holding_domain` | 6711 | function |  |
+| `HOLDING_SIM` | 6730 | dict | 167 |
+| `AI_TRAINED` | 6744 | dict | 1 |
+| `AI_PROFILES` | 6755 | dict | 15 |
+| `FACTION_NAMES` | 6777 | dict | 58 |
+| `FACTION_TERM` | 6785 | tuple | 2 |
+| `faction_body` | 6791 | function |  |
+| `PREPARED_ON` | 6858 | bool | True |
+| `gear_sources` | 6896 | function |  |
+| `package_rows` | 6912 | function |  |
+| `CLAIM_DISPLAY` | 6926 | dict | 49 |
+| `COMPANY_DISPLAY` | 6982 | dict | 10 |
+| `PLAYER_COUNT_TEXT` | 6996 | str | '3–7' |
+| `SETUP_STEP_PLAYERS` | 6997 | int | 6 |
+| `SETUP_STEP_FIRST` | 6998 | int | 7 |
+| `PLAYER_PIECES` | 7001 | str | 'a player mat, your five Edict cards, a  |
+| `COMPONENTS` | 7002 | list | 3 |
+| `HOLDINGS_INTRO` | 7007 | str | 'Each Holding is listed once. Holdings t |
+| `RULE_EXAMPLES` | 7063 | dict | 5 |
+| `ACTION_STEPS` | 7067 | dict | 4 |
+| `ARCHETYPE_DISPLAY` | 7102 | dict | 8 |
+| `archetype_text` | 7104 | function |  |
+| `TURN_CUES` | 7111 | dict | 4 |
+| `SKIRMISH_CUES` | 7146 | dict | 8 |
+| `RENOWN_REMINDERS` | 7156 | dict | 10 |
 
 ### `CE\renown_data_boardgame.py` (the board game version, RENOWN_GAME=boardgame)
 
@@ -1119,488 +1125,491 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 | `SHORT_GAME_YEARS` | 13 | bool | True |
 | `INFRA_ON` | 14 | bool | False |
 | `PHASE_REFORM` | 19 | bool | True |
-| `GOLD_CUTS` | 29 | bool | True |
-| `PILLAGE_SUMMER` | 30 | bool | True |
-| `SIEGE_SUMMER` | 32 | bool | True |
-| `HOLDINGS_DEC25` | 36 | bool | True |
-| `PAPAL_LINE` | 37 | bool | True |
-| `PAPAL_WALLS` | 38 | bool | True |
-| `PIETY_INDUSTRY` | 40 | bool | True |
-| `ARCHLAVRA` | 42 | bool | True |
-| `SEMINARY` | 45 | bool | True |
-| `ROOKERY` | 48 | bool | True |
-| `CLAIM_TERMS` | 49 | bool | True |
-| `COMPANY_TERMS` | 54 | bool | True |
-| `HERITAGES` | 58 | bool | False |
-| `DECLINE_FROM_COLLAPSE` | 59 | bool | True |
-| `END_AFTER_ZENITH` | 62 | bool | True |
-| `DECLINE` | 63 | bool | False |
-| `VERSION` | 66 | str | '0.5.1.4' |
-| `DRAFT_NOTE` | 69 | str | 'Alpha draft: work in progress, subject  |
-| `BLUNDER_THR` | 102 | int | 10 |
-| `DICE_PROVENANCE` | 103 | str | 'd10 / Focused 10+ / Parry 8+ / Recover  |
-| `INSOLVENCY_WIPES_DEBT` | 106 | bool | False |
-| `CONQUEST_DOUBT` | 107 | int | 5 |
-| `CONQUEST_ATTACKER_DOUBT` | 108 | int | 5 |
-| `CONVERT_DOUBT` | 109 | int | 5 |
-| `SACK_EXTORT_PER_TIER` | 110 | int | 10000 |
-| `SPOILS_OF_WAR_PLAYER` | 111 | NoneType |  |
-| `INTERCEPT_EXTORT_PER_CRAFT` | 112 | int | 0 |
-| `WEALTH_EDICT_GOLD` | 113 | int | 100000 |
-| `GRAND_AUCTION_FROM_TURN` | 120 | int | 34 |
-| `GRAND_AUCTION_MIN` | 121 | int | 50000 |
-| `GRAND_AUCTION_RAISE` | 122 | int | 1000 |
-| `GRAND_AUCTION_DOMAIN_POINTS` | 123 | int | 4 |
-| `GRAND_AUCTION_PRIZES` | 124 | dict | 5 |
-| `MUSTER_RANGE` | 132 | int | 2 |
-| `MUSTER_NEEDS_FIELD` | 133 | bool | False |
-| `MARCH_MULTIPLIER` | 134 | int | 2 |
-| `PO_MIN` | 135 | int | -10 |
-| `PO_MAX` | 136 | int | 10 |
-| `UPRISING_COOLDOWN` | 137 | int | 4 |
-| `INITIATIVE_MIN` | 138 | int | 0 |
-| `INITIATIVE_MAX` | 139 | int | 5 |
-| `INITIATIVE_MAX_MINISTRY` | 140 | int | 6 |
-| `INIT_CAP_BEFORE_PENALTIES` | 141 | bool | True |
-| `INIT_FLOOR` | 142 | bool | False |
-| `STANDING_THRESHOLDS` | 143 | dict | 4 |
-| `STANDING_RANK` | 152 | dict | 4 |
-| `BANDIT_OPTIONS` | 158 | dict | 7 |
-| `UPRISING_NAME` | 168 | str | 'Insurrection' |
-| `INFRA_GARRISONS` | 169 | bool | True |
-| `GARRISON_GROWS` | 170 | bool | True |
-| `MUSTER_FULL` | 171 | bool | True |
-| `EQUIP_PHASE` | 172 | bool | True |
-| `ONE_RETINUE` | 173 | bool | True |
-| `STEADY` | 183 | str | 'Steady' |
-| `UNWIELDY` | 184 | str | 'Unwieldy' |
-| `TWO_H` | 185 | str | '2H' |
-| `DEADLY` | 186 | str | 'Deadly' |
-| `SHATTER_ARMOR` | 187 | str | 'Deadly' |
-| `UNSTOPPABLE` | 188 | str | 'Unstoppable' |
-| `CLEAVE` | 189 | str | 'Cleave' |
-| `POISON` | 190 | str | 'Poison' |
-| `NIMBLE` | 191 | str | 'Nimble' |
-| `DRILLED` | 192 | str | 'Drilled' |
-| `DESTROY_SHIELD` | 193 | str | 'Destroy Shield' |
-| `BLUNDER` | 194 | str | 'Blunder' |
-| `ONE_SHOT` | 195 | str | 'One-Shot' |
-| `SECOND_VOLLEY` | 196 | str | 'Second Volley' |
-| `DEFLECT` | 197 | str | 'Deflect' |
-| `IMMUNE_PANIC` | 198 | str | 'Immune Panic' |
-| `UNBREAKABLE` | 199 | str | 'Unbreakable' |
-| `PARRY` | 200 | str | 'Parry' |
-| `RIPOSTE` | 201 | str | 'Riposte' |
-| `UNBALANCED` | 202 | str | 'Unbalanced' |
-| `CRUDE` | 204 | str | 'Unbalanced' |
-| `NO_PARRY` | 205 | str | 'Unbalanced' |
-| `RECOVER` | 206 | str | 'Recover' |
-| `SERRATED` | 207 | str | 'Serrated' |
-| `SERRATED_MOD` | 208 | int | 2 |
-| `ENDURING` | 209 | str | 'Enduring' |
-| `TOKEN_TEXT` | 212 | dict | 3 |
-| `STRAIN` | 215 | str | 'Strained' |
-| `MINUS_1_TBH` | 216 | str | 'Shielded' |
-| `PONDEROUS` | 217 | str | 'Ponderous' |
-| `PROOF` | 218 | bool | True |
-| `GUSSETED` | 219 | str | 'Proof 10' |
-| `PLANISHING` | 221 | str | 'Proof 10' |
-| `SHIELD_WALL` | 222 | str | 'Shield Wall' |
-| `GUIGE_STRAP` | 223 | str | 'Guige Strap' |
-| `ADVANCED_RANGER` | 224 | str | 'Advanced Ranger' |
-| `RANGER` | 225 | str | 'Ranger' |
-| `FIRST_CHARGE` | 226 | str | 'First Charge' |
-| `CHARGE_TACTIC` | 227 | str | 'Charge' |
-| `FIRST_CHARGE_AP` | 228 | int | -1 |
-| `FIRST_CHARGE_PARRY` | 229 | int | 1 |
-| `WEDGE` | 230 | str | 'Cavalry Charge' |
-| `HARDENED` | 232 | str | 'Hardened' |
-| `ARTICULATED` | 234 | str | 'Proof 8' |
-| `ARTICULATED_SAVE` | 235 | int | 8 |
-| `FLUTED` | 236 | str | 'Hardened 1' |
-| `SHIELD_WALL_TEXT` | 237 | str | 'Hardened 1 in Defensive Formation with  |
-| `RANGED_KW` | 240 | str | 'Ranged' |
-| `BRACED` | 241 | str | 'Braced' |
-| `KEYWORD_BUNDLES` | 242 | dict | 1 |
-| `FATIGUE_TOKEN` | 246 | str | 'Fatigue Token' |
-| `CRUSADER` | 247 | str | 'Righteous Fervour' |
-| `EXPOSED` | 250 | str | 'Exposed' |
-| `EXPOSED_DOMAIN` | 251 | str | 'Cunning' |
-| `PREPARED` | 256 | str | 'Prepared' |
-| `BOLSTERED` | 259 | str | 'Bolstered' |
-| `INDUSTRY_OF_PEACE` | 262 | str | 'Industry of Peace' |
-| `AT_WAR_INFLUENCE` | 265 | int | -4 |
-| `CONDEMNED_INFLUENCE` | 270 | int | -4 |
-| `IMMUNE` | 272 | str | 'Immune' |
-| `immune` | 273 | function |  |
-| `NEGATE` | 278 | str | 'Negate' |
-| `negate` | 279 | function |  |
-| `IMMUNE_DESTROY_SHIELD` | 285 | str | 'Immune Destroy Shield' |
-| `IMMUNE_CLEAVE` | 286 | str | 'Immune Cleave' |
-| `CLEAVE_GUARD_DF_TEXT` | 287 | str | 'Immune Cleave in Defensive Formation wi |
-| `CLEAVE_GUARD_TEXT` | 288 | str | 'Immune Cleave while a Shield is Equippe |
-| `CLEAVE_GUARD_DF` | 289 | str | 'Cleave Guard DF' |
-| `CLEAVE_GUARD` | 290 | str | 'Cleave Guard' |
-| `IMMUNE_UNWIELDY` | 291 | str | 'Immune Unwieldy' |
-| `IMMUNE_STRAIN` | 292 | str | 'Immune Strained' |
-| `NEGATE_UNSTOPPABLE` | 294 | str | 'Immune Unstoppable' |
-| `NEGATE_GUSSETED` | 296 | str | 'Negate Proof' |
-| `NEGATE_TEMPERED` | 297 | str | 'Negate Proof' |
-| `NEGATE_RIPOSTE` | 298 | str | 'Negate Riposte' |
-| `NEGATE_SHIELDED` | 299 | str | 'Negate Shielded' |
-| `HOOK` | 300 | str | 'Hook' |
-| `HOOK_1` | 301 | str | 'Hook 1' |
-| `HOOK_2` | 302 | str | 'Hook 2' |
-| `HOOK_3` | 303 | str | 'Hook 3' |
-| `PHALANX` | 304 | str | 'Phalanx' |
-| `IMMUNE_HOOK` | 305 | str | 'Immune Hook' |
-| `SHIELDED_2` | 306 | str | 'Shielded 2' |
-| `SHIELDED_3` | 307 | str | 'Shielded 3' |
-| `MINUS_1_PARRY` | 308 | str | '-1 to Parry' |
-| `HALFSWORD` | 309 | str | 'Halfsword' |
-| `DUAL_WIELD` | 310 | str | 'Dual Wield' |
-| `FLORENTINE` | 311 | str | 'Florentine' |
-| `PIVOTAL` | 312 | str | 'Focused' |
-| `PANIC_CASUALTY_THRESHOLD` | 315 | int | 5 |
-| `MORALE_GLOSSARY` | 338 | dict | 4 |
-| `ARMY_MAX_RETINUES` | 368 | int | 25 |
-| `FRONT_LINE_MAX` | 371 | int | 10 |
-| `RESERVE_MAX` | 372 | int | 5 |
-| `MORALE_DICE_MAX` | 373 | int | 5 |
-| `ENDURANCE_REGAIN` | 374 | int | 1 |
-| `FLORENTINE_PARRY` | 379 | int | 10 |
-| `RETINUES` | 382 | dict | 5 |
-| `WEAPONS` | 391 | dict | 11 |
-| `WEAPON_2H_PROFILES` | 407 | dict | 0 |
-| `CAVALRY_WEAPONS` | 408 | tuple | 2 |
-| `RANGED_WEAPON` | 409 | list | 3 |
-| `RANGED` | 410 | dict | 5 |
-| `SHIELDS` | 418 | dict | 3 |
-| `ARMORS` | 423 | dict | 6 |
-| `TIERS` | 434 | list | 5 |
-| `TIER_UNLOCK` | 435 | dict | 5 |
-| `STANDING_EFFECTS` | 446 | dict | 4 |
-| `TACTIC_PAIRS` | 471 | dict | 28 |
-| `TACTIC_MATRIX` | 521 | dict | 49 |
-| `TACTICS` | 523 | list | 7 |
-| `TACTIC_NOTES` | 528 | dict | 6 |
-| `BATTLE_NARRATION` | 541 | dict | 19 |
-| `CULTURE_SELF_MADE` | 589 | str | 'Self-made' |
-| `CULTURES` | 593 | dict | 15 |
-| `NODES` | 766 | dict | 150 |
-| `TIER_GEAR_SHIELD_FALLBACK` | 1864 | dict | 1 |
-| `TIER_GEAR_WORTH` | 1865 | dict | 27 |
-| `DEPRECATED_NODES` | 1907 | dict | 27 |
-| `HOLDING_GROUPS` | 1918 | dict | 9 |
-| `SCOPES` | 1935 | tuple | 3 |
-| `SCOPE_BY_TYPE` | 1936 | dict | 2 |
-| `SCOPE_SETTLEMENT` | 1940 | str | 'Roots' |
-| `LINE_LABELS` | 1942 | dict | 32 |
-| `lines_of` | 1977 | function |  |
-| `REQ_KEY` | 1983 | str | 'infrastructure_req' |
-| `REQ_LABEL` | 1984 | str | 'Infrastructure Req' |
-| `TYPE_ORDER` | 1986 | list | 10 |
-| `CHAIN_TERM` | 1988 | str | 'Mastery Chain' |
-| `UPKEEP_TERM` | 1992 | str | 'Upkeep' |
-| `SUPPLY_TERM` | 1993 | str | 'Supply' |
-| `PURSUIT_TERM` | 1995 | tuple | 2 |
-| `node_parents` | 1997 | function |  |
-| `get_data` | 2005 | function |  |
-| `MONUMENT_SUMMARY` | 2014 | dict | 36 |
-| `MONUMENT_TRACK_OBJECTIVE` | 2061 | dict | 36 |
-| `WONDER_SUMMARY` | 2107 | dict | 4 |
-| `efficient_graph` | 2119 | function |  |
-| `EFFICIENT_MULTI` | 2129 | dict | 134 |
-| `EFFICIENT` | 2130 | dict | 134 |
-| `HOLDING_KEYWORDS` | 2135 | dict | 2 |
-| `INFRASTRUCTURE` | 2149 | dict | 0 |
-| `WONDERS` | 2150 | dict | 0 |
-| `INFRA_TIERS` | 2151 | list | 5 |
-| `HAMLET_RANGE` | 2158 | int | 2 |
-| `SETTLEMENTS` | 2166 | dict | 4 |
-| `TAX_PER_REACH` | 2175 | int | 2000 |
-| `SETTLEMENT_UPKEEP_PER_REACH` | 2176 | int | 1000 |
-| `CAPITAL_EXTRA_WARDS` | 2177 | int | 2 |
-| `SETTLEMENT_REACH_RULE` | 2179 | str | "For each Ward its tier has, a Settlemen |
-| `REACH_WARDS` | 2184 | bool | True |
-| `REACH_LOCAL` | 2185 | bool | False |
-| `CAPITAL_EXTRA_REACH` | 2186 | int | 2 |
-| `SETTLEMENT_REACH_VALUES` | 2187 | str | "A Settlement's Reach equals its Wards.  |
-| `PRESENCE_RANGE` | 2202 | int | 2 |
-| `WARD_MODEL` | 2206 | str | 'range1' |
-| `WARD_RULES` | 2207 | dict | 2 |
-| `WARD_RULE` | 2215 | str | 'A Settlement Ward is a slot that holds  |
-| `FAITH_FICKLE_PO` | 2219 | int | 0 |
-| `ERAS` | 2226 | dict | 4 |
-| `YEAR_TRACK` | 2248 | bool | True |
-| `SEASONS_PER_YEAR` | 2249 | int | 4 |
-| `ARMY_COST_PER_ERA` | 2254 | int | 2500 |
-| `PO_BANDS` | 2270 | dict | 11 |
-| `po_scale` | 2289 | function |  |
-| `po_value` | 2296 | function |  |
-| `po_effect` | 2301 | function |  |
-| `PUBLIC_ORDER` | 2308 | dict | 11 |
-| `PUBLIC_ORDER_BY_ERA` | 2309 | dict | 4 |
-| `PO_MODIFIERS` | 2315 | dict | 2 |
-| `PO_MODIFIER_AMOUNT` | 2329 | dict | 1 |
-| `CUNNING_INFLUENCE` | 2335 | bool | True |
-| `REACH_WARDS_HOLDINGS` | 2341 | dict | 5 |
-| `DOMAIN_BOARD` | 2370 | dict | 6 |
-| `TALLY_SUPPORT` | 2399 | bool | False |
-| `WORKS_PHASE_ACTIONS` | 2405 | int | 1 |
-| `CUNNING_PHASE_ACTIONS` | 2406 | int | 1 |
-| `PIETY_PHASE_ACTIONS` | 2407 | int | 1 |
-| `PIETY_CUNNING_PHASES` | 2410 | bool | False |
-| `SEASONS` | 2421 | dict | 4 |
-| `TRADE_BORDER` | 2432 | bool | True |
-| `TRADE_RULES` | 2433 | dict | 6 |
-| `TIMERS` | 2442 | dict | 8 |
-| `CHARTER_MIN_RANGE` | 2457 | int | 4 |
-| `SETTLE_MIN_RANGE` | 2458 | int | 4 |
-| `OUTLAW_BUFFER_RANGE` | 2459 | int | 2 |
-| `OUTLAW_COUNTRY_START` | 2460 | int | 4 |
-| `TERRAIN` | 2462 | dict | 7 |
-| `MOVEMENT_MODIFIERS` | 2483 | dict | 4 |
-| `TACTICAL_TERRAIN` | 2495 | dict | 7 |
-| `TACTICAL_GLOBAL` | 2511 | list | 1 |
-| `COUNCIL_DOMAIN` | 2520 | str | 'Industry' |
-| `COUNCIL_DOMAIN_SPRING` | 2521 | str | 'Diplomacy' |
-| `COUNCIL_SEASON` | 2528 | dict | 4 |
-| `SEASON_EXTRA` | 2535 | NoneType |  |
-| `MUSTER_PHASE_ACTIONS` | 2537 | int | 1 |
-| `VOTE_BY_DOMAIN` | 2540 | bool | True |
-| `ENVOY_PHASE_SPRING` | 2541 | NoneType |  |
-| `COURT_SESSIONS` | 2544 | dict | 4 |
-| `ENVOY_CARD_DOUBLE` | 2551 | str | 'Redouble' |
-| `ACTION_REMINDERS` | 2554 | dict | 22 |
-| `ENDORSED_REMINDERS` | 2580 | dict | 4 |
-| `CONDEMNED_REMINDERS` | 2586 | dict | 4 |
-| `FORUM_DOMAIN` | 2592 | NoneType |  |
-| `FORUM_ACTIONS` | 2593 | int | 1 |
-| `PHASES` | 2594 | tuple | 5 |
-| `STARTING_TURN_PHASE_OPENER` | 2595 | str | 'Envoy' |
-| `EMPIRE_START_TIERS` | 2599 | tuple | 1 |
-| `STARTING_TREASURY` | 2600 | int | 10000 |
-| `TWO_PLAYER_NO_ALLIANCES` | 2607 | bool | True |
-| `TWO_PLAYER_NO_VOTES` | 2608 | bool | True |
-| `TWO_PLAYER_SUZERAIN_WINS` | 2610 | bool | True |
-| `SETUP_CAPITAL_PICKS` | 2611 | int | 2 |
-| `SETUP_HAMLET_PICKS` | 2612 | int | 0 |
-| `SETUP_PICK_TYPES` | 2613 | tuple | 2 |
-| `SETUP_PICK_NOT` | 2614 | str | 'Chandlery, Courtyard, Inn or Moot Hill' |
-| `SETUP_HAMLET_STARTER` | 2615 | bool | True |
-| `SETUP_HAMLET_HOLDINGS` | 2616 | tuple | 1 |
-| `SETUP_HAMLET_TEXT` | 2617 | str | 'Common Land' |
-| `HAMLET_NATURAL_ROOTS` | 2621 | int | 0 |
-| `HAMLET_REPEATABLE` | 2623 | tuple | 1 |
-| `HAMLET_REPEATABLE_TEXT` | 2624 | str | 'Common Land' |
-| `HAMLET_ONLY` | 2626 | tuple | 0 |
-| `HAMLET_ONLY_TEXT` | 2627 | str | '' |
-| `AGES` | 2633 | dict | 5 |
-| `AGE_YEAR_SEASON` | 2640 | str | 'Spring' |
-| `AGE_YEAR_ROLL_MEAN` | 2643 | float | 0.45 |
-| `AGE_YEAR_ROLL_SD` | 2644 | float | 0.16666666666666666 |
-| `GUIDED_GAME` | 2648 | dict | 8 |
-| `CAPITAL_EDGE_RANGE` | 2658 | int | 4 |
-| `BOARD_SIZES` | 2661 | dict | 7 |
-| `BOARD_SHAPES` | 2665 | dict | 2 |
-| `MAP_SHAPES` | 2666 | bool | False |
-| `RENOWN_MAX` | 2670 | int | 32 |
-| `RENOWN_PER_TURN` | 2671 | int | 1 |
-| `DOMAIN_POINTS_PER_TURN` | 2672 | int | 1 |
-| `DOMAIN_MAX` | 2677 | int | 24 |
-| `BUILD_TIMERS` | 2686 | dict | 11 |
-| `HOLDING_UPKEEP` | 2702 | dict | 2 |
-| `PURSUIT_UPKEEP_DEFAULT` | 2703 | int | 0 |
-| `HOLDING_TIER_COST` | 2705 | dict | 4 |
-| `HOLDING_COST_STEP` | 2717 | int | 1000 |
-| `HOLDING_BUILD_COST` | 2718 | dict | 4 |
-| `BUILD_TIMER_GOLD` | 2719 | int | 1000 |
-| `INFRA_TIER_COST` | 2722 | dict | 5 |
-| `HOLDING_BUILD_RULE` | 2725 | str | "Building a Holding costs 1000, plus 100 |
-| `holding_standing` | 2728 | function |  |
-| `holding_step` | 2735 | function |  |
-| `holding_cost` | 2741 | function |  |
-| `holding_build_time` | 2748 | function |  |
-| `holding_build_cost` | 2751 | function |  |
-| `HOLDING_COST_TEXT` | 2758 | str | 'none (Settlements pay it)' |
-| `HOLDING_BUILD_TEXT` | 2759 | str | 'by Standing: Untested 1, Rising 2, Esta |
-| `PURSUIT_UPKEEP_BY_TYPE` | 2776 | dict | 3 |
-| `UPKEEP_TRACKS` | 2785 | dict | 2 |
-| `pursuit_upkeep` | 2792 | function |  |
-| `ARMY_UPKEEP_NOTE` | 2803 | str | "Net Army Supply = the sum of each Army' |
-| `SEASONAL_ECONOMY` | 2822 | dict | 14 |
-| `BANDIT_CAMP_START` | 2859 | int | 10 |
-| `BANDIT_CAMP_GOLD` | 2860 | int | 0 |
-| `BANDIT_ARMY_THRESHOLD` | 2862 | int | 25 |
-| `BANDIT_GROWTH_PER_ERA` | 2863 | dict | 5 |
-| `BANDIT_EQUIPMENT_PER_ERA` | 2865 | dict | 5 |
-| `HARDCORE_BANDIT_EQUIPMENT_PER_ERA` | 2875 | dict | 5 |
-| `HARDCORE_WILD_OUTLAW` | 2879 | dict | 9 |
-| `BANDIT_SETUP_CAMPS` | 2892 | int | 1 |
-| `BANDIT_ERA_STANDING` | 2893 | dict | 5 |
-| `BANDITS` | 2894 | dict | 5 |
-| `WILD_OUTLAW` | 2910 | dict | 9 |
-| `WILD_OUTLAW_ZONES` | 2922 | bool | False |
-| `WILD_ZONES_FILL` | 2923 | bool | False |
-| `WILD_ZONES_FORMULA` | 2924 | bool | False |
-| `WILD_OUTLAW_CAP_TEXT` | 2925 | str | '' |
-| `HARDCORE_WILD_CAP_TEXT` | 2926 | str | ', at most 1' |
-| `wild_outlaw_count` | 2927 | function |  |
-| `BANDIT_CAMP_REACH` | 2934 | str | 'province' |
-| `BANDIT_BEHAVIOR` | 2940 | dict | 8 |
-| `BANDIT_FACES` | 2953 | int | 10 |
-| `BANDIT_CUNNING_MIN` | 2954 | int | 10 |
-| `die_table_ranges` | 2957 | function |  |
-| `die_table_rows` | 2965 | function |  |
-| `die_table_text` | 2973 | function |  |
-| `die_table_lookup` | 2981 | function |  |
-| `die_table_verify` | 2988 | function |  |
-| `die_table_weights` | 3007 | function |  |
-| `BANDIT_CUNNING_TABLE` | 3017 | dict | 4 |
-| `bandit_cunning_ranges` | 3024 | function |  |
-| `bandit_cunning_rows` | 3025 | function |  |
-| `bandit_cunning_lookup` | 3026 | function |  |
-| `bandit_cunning_text` | 3028 | function |  |
-| `BANDIT_TACTIC_TABLE` | 3035 | dict | 6 |
-| `BANDIT_TACTICS` | 3043 | list | 6 |
-| `bandit_tactic_ranges` | 3045 | function |  |
-| `bandit_tactic_rows` | 3046 | function |  |
-| `bandit_tactic_lookup` | 3047 | function |  |
-| `verify_bandit_tables` | 3050 | function |  |
-| `VASSAL_EXCHANGE_CAP` | 3078 | int | 5000 |
-| `VASSAL_INFLUENCE_TAKE` | 3079 | int | 3 |
-| `VASSAL_SPRING_EXTORT` | 3080 | int | 5000 |
-| `VASSAL_CAPITAL_ONLY` | 3083 | bool | True |
-| `SIEGE_BOTH` | 3087 | bool | True |
-| `SIEGE_NO_MUSTER` | 3090 | bool | False |
-| `VASSAL_ARMIES_COUNT` | 3091 | bool | False |
-| `INFLUENCE_GAIN` | 3098 | dict | 4 |
-| `ENVOY_OUTCOME_THRESHOLDS` | 3113 | dict | 4 |
-| `CUNNING_EXTORT` | 3127 | int | 2000 |
-| `CUNNING_EXTORT_ENDORSED` | 3128 | int | 5000 |
-| `SACK_CAPITAL_FLOOR` | 3129 | str | 'Town' |
-| `CUNNING_DOUBT` | 3130 | int | 2 |
-| `INDUSTRY_CONDEMN_PAY` | 3133 | int | 4000 |
-| `ENVOY_OUTCOMES` | 3134 | dict | 5 |
-| `ACTION_COMMON_NOTE` | 3163 | dict | 1 |
-| `ACTIONS` | 3167 | dict | 25 |
-| `DEPRECATED_ACTIONS` | 3400 | dict | 2 |
-| `TREATIES` | 3405 | dict | 4 |
-| `DEPRECATED_TREATIES` | 3412 | dict | 1 |
-| `ALLIANCE_BONUS_RENOWN` | 3417 | int | 1 |
-| `ALLY_NO_OPPOSE` | 3418 | bool | False |
-| `WAR_IN_COURT` | 3426 | bool | True |
-| `WAR_WEARINESS_RENOWN` | 3427 | int | 1 |
-| `WAR_WEARINESS_MIN` | 3428 | int | 1 |
-| `WAR_WEARINESS_SIEGES` | 3429 | bool | True |
-| `VASSAL_RENOWN_COUNTS` | 3430 | bool | False |
-| `VASSAL_SHARES_WIN` | 3431 | bool | False |
-| `VASSALS_FREED` | 3432 | bool | True |
-| `VASSALS_FREED_WEARY` | 3433 | bool | False |
-| `SPOILS_MODIFIED` | 3434 | bool | True |
-| `ALLIANCE_MAX_MEMBERS` | 3435 | dict | 6 |
-| `ALLIANCE_RULES` | 3437 | list | 7 |
-| `EDICT_STREAK_TURNS` | 3454 | int | 5 |
-| `DURESS_SOURCES` | 3457 | str | 'cunning' |
-| `GAME_TURN_LIMIT` | 3459 | int | 32 |
-| `GAME_YEARS` | 3460 | int | 8 |
-| `DECLINE_ERA` | 3467 | NoneType |  |
-| `DECLINE_RENOWN` | 3468 | NoneType |  |
-| `DECLINE_YEAR` | 3469 | NoneType |  |
-| `DECLINE_TABLE` | 3470 | dict | 10 |
-| `DECLINE_START` | 3483 | int | 1 |
-| `EDICT_UNIQUE` | 3486 | bool | True |
-| `EDICT_UNIQUE_RULE` | 3491 | str | "If two or more players complete the sam |
-| `MASTERMIND_TOKENS` | 3509 | int | 10 |
-| `RENOWN_NAMES` | 3512 | dict | 8 |
-| `renown_name` | 3522 | function |  |
-| `EDICTS` | 3523 | dict | 11 |
-| `CITY_RENOWN` | 3545 | bool | False |
-| `CITY_RENOWN_CITIES` | 3546 | int | 3 |
-| `METRO_RENOWN` | 3555 | bool | True |
-| `COSTS` | 3567 | dict | 12 |
-| `CITADEL_ALL` | 3589 | bool | True |
-| `SIEGE_WARDS` | 3592 | bool | True |
-| `SIEGE_CALCULUS` | 3593 | dict | 1 |
-| `SIEGE_SOURCE_VALUES` | 3604 | dict | 2 |
-| `FACTIONS` | 3617 | dict | 58 |
-| `DEPRECATED_FACTIONS` | 4358 | dict | 3 |
-| `NAME_DISPLAY` | 4373 | dict | 195 |
-| `TIER_DISPLAY` | 4448 | dict | 1 |
-| `ITEM_TIER_DISPLAY` | 4454 | dict | 7 |
-| `TERM_ENVOY_SCORE` | 4461 | str | 'Authority' |
-| `display_score` | 4471 | function |  |
-| `ALIASES` | 4512 | dict | 198 |
-| `EFFECT_SHORT` | 4516 | dict | 12 |
-| `display` | 4539 | function |  |
-| `display_tags` | 4544 | function |  |
-| `display_tier` | 4561 | function |  |
-| `commas` | 4576 | function |  |
-| `display_text` | 4582 | function |  |
-| `TIMING_LABELS` | 4617 | dict | 6 |
-| `LEADIN_RE` | 4626 | Pattern |  |
-| `leadin_split` | 4629 | function |  |
-| `leadin_wrap` | 4645 | function |  |
-| `display_list` | 4650 | function |  |
-| `display_md` | 4660 | function |  |
-| `display_html` | 4667 | function |  |
-| `display_obj` | 4679 | function |  |
-| `undisplay` | 4692 | function |  |
-| `verify_aliases` | 4701 | function |  |
-| `GLOSSARY` | 4755 | dict | 148 |
-| `PO_GLOSS_TERMS` | 4929 | list | 15 |
-| `GLOSSARY_UNPRINTED` | 4930 | list | 15 |
-| `GLOSSARY_POINTERS` | 4952 | dict | 23 |
-| `HOVER_NOLINK` | 4958 | list | 0 |
-| `expand_immune_lists` | 4992 | function |  |
-| `expand_unlock_lists` | 5001 | function |  |
-| `GLOSSARY_CATEGORIES` | 5074 | list | 16 |
-| `WIKI_NOLINK` | 5106 | list | 4 |
-| `GLOSSARY_SEE` | 5115 | dict | 81 |
-| `AI_DOMAIN_POINTS` | 5158 | str | 'Spend Domain Points one Standing at a t |
-| `AI_PRIORITIES` | 5160 | list | 8 |
-| `AI_FAITH_AVOID` | 5171 | list | 5 |
-| `AI_STYLE` | 5194 | dict | 3 |
-| `AI_ARCHETYPE` | 5220 | dict | 8 |
-| `AI_PO_GOLD` | 5234 | int | 800 |
-| `AI_MUSTER` | 5236 | dict | 3 |
-| `AI_DIPLOMACY` | 5238 | dict | 4 |
-| `AI_TEMPERAMENT_OPTIONS` | 5251 | dict | 24 |
-| `AI_TEMPERAMENT` | 5344 | dict | 15 |
-| `AI_GRUDGE_ON` | 5686 | bool | False |
-| `AI_GRUDGE_ALIKE` | 5690 | bool | False |
-| `AI_GRUDGE` | 5691 | dict | 15 |
-| `ESCALATION_STRUGGLE` | 5762 | list | 3 |
-| `ESCALATION` | 5767 | dict | 13 |
-| `COND_UPKEEP_FACTOR` | 5811 | float | 0.5 |
-| `holding_combat_tags` | 5828 | function |  |
-| `holding_upkeep` | 5993 | function |  |
-| `holding_domain` | 6006 | function |  |
-| `HOLDING_SIM` | 6025 | dict | 150 |
-| `AI_TRAINED` | 6039 | dict | 1 |
-| `AI_PROFILES` | 6050 | dict | 15 |
-| `FACTION_NAMES` | 6072 | dict | 58 |
-| `FACTION_TERM` | 6080 | tuple | 2 |
-| `faction_body` | 6086 | function |  |
-| `PREPARED_ON` | 6143 | bool | False |
-| `GLOSSARY_UNUSED_GEAR` | 6154 | set | 8 |
-| `gear_sources` | 6159 | function |  |
-| `CLAIM_DISPLAY` | 6177 | dict | 49 |
-| `COMPANY_DISPLAY` | 6233 | dict | 10 |
-| `PLAYER_COUNT_TEXT` | 6247 | str | '3–5' |
-| `SETUP_STEP_PLAYERS` | 6248 | int | 5 |
-| `SETUP_STEP_FIRST` | 6249 | int | 6 |
-| `PLAYER_PIECES` | 6252 | str | 'a player mat, your five Edict cards, a  |
-| `COMPONENTS` | 6253 | list | 3 |
-| `HOLDINGS_INTRO` | 6258 | str | 'Each Holding is listed once. Holdings t |
-| `RULE_EXAMPLES` | 6314 | dict | 5 |
-| `ACTION_STEPS` | 6318 | dict | 4 |
-| `ARCHETYPE_DISPLAY` | 6353 | dict | 8 |
-| `archetype_text` | 6355 | function |  |
-| `TURN_CUES` | 6362 | dict | 4 |
-| `SKIRMISH_CUES` | 6398 | dict | 8 |
-| `RENOWN_REMINDERS` | 6408 | dict | 10 |
+| `BORDERS` | 29 | bool | False |
+| `SETTLE_WHERE` | 30 | str | 'in your Reach or in the Presence of one |
+| `GOLD_CUTS` | 35 | bool | True |
+| `PILLAGE_SUMMER` | 36 | bool | True |
+| `SIEGE_SUMMER` | 38 | bool | True |
+| `HOLDINGS_DEC25` | 42 | bool | True |
+| `PAPAL_LINE` | 43 | bool | True |
+| `PAPAL_WALLS` | 44 | bool | True |
+| `PIETY_INDUSTRY` | 46 | bool | True |
+| `ARCHLAVRA` | 48 | bool | True |
+| `SEMINARY` | 51 | bool | True |
+| `ROOKERY` | 54 | bool | True |
+| `CLAIM_TERMS` | 55 | bool | True |
+| `COMPANY_TERMS` | 60 | bool | True |
+| `HERITAGES` | 64 | bool | False |
+| `DECLINE_FROM_COLLAPSE` | 65 | bool | True |
+| `END_AFTER_ZENITH` | 68 | bool | True |
+| `DECLINE` | 69 | bool | False |
+| `VERSION` | 72 | str | '0.5.1.5' |
+| `DRAFT_NOTE` | 75 | str | 'Alpha draft: work in progress, subject  |
+| `BLUNDER_THR` | 108 | int | 10 |
+| `DICE_PROVENANCE` | 109 | str | 'd10 / Focused 10+ / Parry 8+ / Recover  |
+| `INSOLVENCY_WIPES_DEBT` | 112 | bool | False |
+| `CONQUEST_DOUBT` | 113 | int | 5 |
+| `CONQUEST_ATTACKER_DOUBT` | 114 | int | 5 |
+| `CONVERT_DOUBT` | 115 | int | 5 |
+| `SACK_EXTORT_PER_TIER` | 116 | int | 10000 |
+| `SPOILS_OF_WAR_PLAYER` | 117 | NoneType |  |
+| `INTERCEPT_EXTORT_PER_CRAFT` | 118 | int | 0 |
+| `WEALTH_EDICT_GOLD` | 119 | int | 100000 |
+| `GRAND_AUCTION_FROM_TURN` | 126 | int | 34 |
+| `GRAND_AUCTION_MIN` | 127 | int | 50000 |
+| `GRAND_AUCTION_RAISE` | 128 | int | 1000 |
+| `GRAND_AUCTION_DOMAIN_POINTS` | 129 | int | 4 |
+| `GRAND_AUCTION_PRIZES` | 130 | dict | 5 |
+| `MUSTER_RANGE` | 138 | int | 2 |
+| `MUSTER_NEEDS_FIELD` | 139 | bool | False |
+| `MARCH_MULTIPLIER` | 140 | int | 2 |
+| `PO_MIN` | 141 | int | -10 |
+| `PO_MAX` | 142 | int | 10 |
+| `UPRISING_COOLDOWN` | 143 | int | 4 |
+| `INITIATIVE_MIN` | 144 | int | 0 |
+| `INITIATIVE_MAX` | 145 | int | 5 |
+| `INITIATIVE_MAX_MINISTRY` | 146 | int | 6 |
+| `INIT_CAP_BEFORE_PENALTIES` | 147 | bool | True |
+| `INIT_FLOOR` | 148 | bool | False |
+| `STANDING_THRESHOLDS` | 149 | dict | 4 |
+| `STANDING_RANK` | 158 | dict | 4 |
+| `BANDIT_OPTIONS` | 164 | dict | 7 |
+| `UPRISING_NAME` | 174 | str | 'Insurrection' |
+| `INFRA_GARRISONS` | 175 | bool | True |
+| `GARRISON_GROWS` | 176 | bool | True |
+| `MUSTER_FULL` | 177 | bool | True |
+| `EQUIP_PHASE` | 178 | bool | True |
+| `ONE_RETINUE` | 179 | bool | True |
+| `STEADY` | 189 | str | 'Steady' |
+| `UNWIELDY` | 190 | str | 'Unwieldy' |
+| `TWO_H` | 191 | str | '2H' |
+| `DEADLY` | 192 | str | 'Deadly' |
+| `SHATTER_ARMOR` | 193 | str | 'Deadly' |
+| `UNSTOPPABLE` | 194 | str | 'Unstoppable' |
+| `CLEAVE` | 195 | str | 'Cleave' |
+| `POISON` | 196 | str | 'Poison' |
+| `NIMBLE` | 197 | str | 'Nimble' |
+| `DRILLED` | 198 | str | 'Drilled' |
+| `DESTROY_SHIELD` | 199 | str | 'Destroy Shield' |
+| `BLUNDER` | 200 | str | 'Blunder' |
+| `ONE_SHOT` | 201 | str | 'One-Shot' |
+| `SECOND_VOLLEY` | 202 | str | 'Second Volley' |
+| `DEFLECT` | 203 | str | 'Deflect' |
+| `IMMUNE_PANIC` | 204 | str | 'Immune Panic' |
+| `UNBREAKABLE` | 205 | str | 'Unbreakable' |
+| `PARRY` | 206 | str | 'Parry' |
+| `RIPOSTE` | 207 | str | 'Riposte' |
+| `UNBALANCED` | 208 | str | 'Unbalanced' |
+| `CRUDE` | 210 | str | 'Unbalanced' |
+| `NO_PARRY` | 211 | str | 'Unbalanced' |
+| `RECOVER` | 212 | str | 'Recover' |
+| `SERRATED` | 213 | str | 'Serrated' |
+| `SERRATED_MOD` | 214 | int | 2 |
+| `ENDURING` | 215 | str | 'Enduring' |
+| `TOKEN_TEXT` | 218 | dict | 3 |
+| `STRAIN` | 221 | str | 'Strained' |
+| `MINUS_1_TBH` | 222 | str | 'Shielded' |
+| `PONDEROUS` | 223 | str | 'Ponderous' |
+| `PROOF` | 224 | bool | True |
+| `GUSSETED` | 225 | str | 'Proof 10' |
+| `PLANISHING` | 227 | str | 'Proof 10' |
+| `SHIELD_WALL` | 228 | str | 'Shield Wall' |
+| `GUIGE_STRAP` | 229 | str | 'Guige Strap' |
+| `ADVANCED_RANGER` | 230 | str | 'Advanced Ranger' |
+| `RANGER` | 231 | str | 'Ranger' |
+| `FIRST_CHARGE` | 232 | str | 'First Charge' |
+| `CHARGE_TACTIC` | 233 | str | 'Charge' |
+| `FIRST_CHARGE_AP` | 234 | int | -1 |
+| `FIRST_CHARGE_PARRY` | 235 | int | 1 |
+| `WEDGE` | 236 | str | 'Cavalry Charge' |
+| `HARDENED` | 238 | str | 'Hardened' |
+| `ARTICULATED` | 240 | str | 'Proof 8' |
+| `ARTICULATED_SAVE` | 241 | int | 8 |
+| `FLUTED` | 242 | str | 'Hardened 1' |
+| `SHIELD_WALL_TEXT` | 243 | str | 'Hardened 1 in Defensive Formation with  |
+| `RANGED_KW` | 246 | str | 'Ranged' |
+| `BRACED` | 247 | str | 'Braced' |
+| `KEYWORD_BUNDLES` | 248 | dict | 1 |
+| `FATIGUE_TOKEN` | 252 | str | 'Fatigue Token' |
+| `CRUSADER` | 253 | str | 'Righteous Fervour' |
+| `EXPOSED` | 256 | str | 'Exposed' |
+| `EXPOSED_DOMAIN` | 257 | str | 'Cunning' |
+| `PREPARED` | 262 | str | 'Prepared' |
+| `BOLSTERED` | 265 | str | 'Bolstered' |
+| `INDUSTRY_OF_PEACE` | 268 | str | 'Industry of Peace' |
+| `AT_WAR_INFLUENCE` | 271 | int | -4 |
+| `CONDEMNED_INFLUENCE` | 276 | int | -4 |
+| `IMMUNE` | 278 | str | 'Immune' |
+| `immune` | 279 | function |  |
+| `NEGATE` | 284 | str | 'Negate' |
+| `negate` | 285 | function |  |
+| `IMMUNE_DESTROY_SHIELD` | 291 | str | 'Immune Destroy Shield' |
+| `IMMUNE_CLEAVE` | 292 | str | 'Immune Cleave' |
+| `CLEAVE_GUARD_DF_TEXT` | 293 | str | 'Immune Cleave in Defensive Formation wi |
+| `CLEAVE_GUARD_TEXT` | 294 | str | 'Immune Cleave while a Shield is Equippe |
+| `CLEAVE_GUARD_DF` | 295 | str | 'Cleave Guard DF' |
+| `CLEAVE_GUARD` | 296 | str | 'Cleave Guard' |
+| `IMMUNE_UNWIELDY` | 297 | str | 'Immune Unwieldy' |
+| `IMMUNE_STRAIN` | 298 | str | 'Immune Strained' |
+| `NEGATE_UNSTOPPABLE` | 300 | str | 'Immune Unstoppable' |
+| `NEGATE_GUSSETED` | 302 | str | 'Negate Proof' |
+| `NEGATE_TEMPERED` | 303 | str | 'Negate Proof' |
+| `NEGATE_RIPOSTE` | 304 | str | 'Negate Riposte' |
+| `NEGATE_SHIELDED` | 305 | str | 'Negate Shielded' |
+| `HOOK` | 306 | str | 'Hook' |
+| `HOOK_1` | 307 | str | 'Hook 1' |
+| `HOOK_2` | 308 | str | 'Hook 2' |
+| `HOOK_3` | 309 | str | 'Hook 3' |
+| `PHALANX` | 310 | str | 'Phalanx' |
+| `IMMUNE_HOOK` | 311 | str | 'Immune Hook' |
+| `SHIELDED_2` | 312 | str | 'Shielded 2' |
+| `SHIELDED_3` | 313 | str | 'Shielded 3' |
+| `MINUS_1_PARRY` | 314 | str | '-1 to Parry' |
+| `HALFSWORD` | 315 | str | 'Halfsword' |
+| `DUAL_WIELD` | 316 | str | 'Dual Wield' |
+| `FLORENTINE` | 317 | str | 'Florentine' |
+| `PIVOTAL` | 318 | str | 'Focused' |
+| `PANIC_CASUALTY_THRESHOLD` | 321 | int | 5 |
+| `MORALE_GLOSSARY` | 344 | dict | 4 |
+| `ARMY_MAX_RETINUES` | 374 | int | 25 |
+| `FRONT_LINE_MAX` | 377 | int | 10 |
+| `RESERVE_MAX` | 378 | int | 5 |
+| `MORALE_DICE_MAX` | 379 | int | 5 |
+| `ENDURANCE_REGAIN` | 380 | int | 1 |
+| `FLORENTINE_PARRY` | 385 | int | 10 |
+| `RETINUES` | 388 | dict | 5 |
+| `WEAPONS` | 397 | dict | 11 |
+| `WEAPON_2H_PROFILES` | 413 | dict | 0 |
+| `CAVALRY_WEAPONS` | 414 | tuple | 2 |
+| `RANGED_WEAPON` | 415 | list | 3 |
+| `RANGED` | 416 | dict | 5 |
+| `SHIELDS` | 424 | dict | 3 |
+| `ARMORS` | 429 | dict | 6 |
+| `TIERS` | 440 | list | 5 |
+| `TIER_UNLOCK` | 441 | dict | 5 |
+| `STANDING_EFFECTS` | 452 | dict | 4 |
+| `TACTIC_PAIRS` | 477 | dict | 28 |
+| `TACTIC_MATRIX` | 527 | dict | 49 |
+| `TACTICS` | 529 | list | 7 |
+| `TACTIC_NOTES` | 534 | dict | 6 |
+| `BATTLE_NARRATION` | 547 | dict | 19 |
+| `CULTURE_SELF_MADE` | 595 | str | 'Self-made' |
+| `CULTURES` | 599 | dict | 15 |
+| `NODES` | 772 | dict | 150 |
+| `TIER_GEAR_SHIELD_FALLBACK` | 1870 | dict | 1 |
+| `TIER_GEAR_WORTH` | 1871 | dict | 27 |
+| `DEPRECATED_NODES` | 1913 | dict | 27 |
+| `HOLDING_GROUPS` | 1924 | dict | 9 |
+| `SCOPES` | 1941 | tuple | 3 |
+| `SCOPE_BY_TYPE` | 1942 | dict | 2 |
+| `SCOPE_SETTLEMENT` | 1946 | str | 'Roots' |
+| `LINE_LABELS` | 1948 | dict | 32 |
+| `lines_of` | 1983 | function |  |
+| `REQ_KEY` | 1989 | str | 'infrastructure_req' |
+| `REQ_LABEL` | 1990 | str | 'Infrastructure Req' |
+| `TYPE_ORDER` | 1992 | list | 10 |
+| `CHAIN_TERM` | 1994 | str | 'Mastery Chain' |
+| `UPKEEP_TERM` | 1998 | str | 'Upkeep' |
+| `SUPPLY_TERM` | 1999 | str | 'Supply' |
+| `PURSUIT_TERM` | 2001 | tuple | 2 |
+| `node_parents` | 2003 | function |  |
+| `get_data` | 2011 | function |  |
+| `MONUMENT_SUMMARY` | 2020 | dict | 36 |
+| `MONUMENT_TRACK_OBJECTIVE` | 2067 | dict | 36 |
+| `WONDER_SUMMARY` | 2113 | dict | 4 |
+| `efficient_graph` | 2125 | function |  |
+| `EFFICIENT_MULTI` | 2135 | dict | 134 |
+| `EFFICIENT` | 2136 | dict | 134 |
+| `HOLDING_KEYWORDS` | 2141 | dict | 2 |
+| `INFRASTRUCTURE` | 2155 | dict | 0 |
+| `WONDERS` | 2156 | dict | 0 |
+| `INFRA_TIERS` | 2157 | list | 5 |
+| `HAMLET_RANGE` | 2164 | int | 2 |
+| `SETTLEMENTS` | 2172 | dict | 4 |
+| `TAX_PER_REACH` | 2181 | int | 2000 |
+| `SETTLEMENT_UPKEEP_PER_REACH` | 2182 | int | 1000 |
+| `CAPITAL_EXTRA_WARDS` | 2183 | int | 2 |
+| `SETTLEMENT_REACH_RULE` | 2185 | str | "For each Ward its tier has, a Settlemen |
+| `REACH_WARDS` | 2190 | bool | True |
+| `REACH_LOCAL` | 2191 | bool | False |
+| `CAPITAL_EXTRA_REACH` | 2192 | int | 2 |
+| `SETTLEMENT_REACH_VALUES` | 2193 | str | "A Settlement's Reach equals its Wards.  |
+| `PRESENCE_RANGE` | 2208 | int | 2 |
+| `WARD_MODEL` | 2212 | str | 'range1' |
+| `WARD_RULES` | 2213 | dict | 2 |
+| `WARD_RULE` | 2221 | str | 'A Settlement Ward is a slot that holds  |
+| `FAITH_FICKLE_PO` | 2225 | int | 0 |
+| `ERAS` | 2232 | dict | 4 |
+| `YEAR_TRACK` | 2254 | bool | True |
+| `SEASONS_PER_YEAR` | 2255 | int | 4 |
+| `ARMY_COST_PER_ERA` | 2260 | int | 2500 |
+| `PO_BANDS` | 2276 | dict | 11 |
+| `po_scale` | 2295 | function |  |
+| `po_value` | 2302 | function |  |
+| `po_effect` | 2307 | function |  |
+| `PUBLIC_ORDER` | 2314 | dict | 11 |
+| `PUBLIC_ORDER_BY_ERA` | 2315 | dict | 4 |
+| `PO_MODIFIERS` | 2321 | dict | 2 |
+| `PO_MODIFIER_AMOUNT` | 2335 | dict | 1 |
+| `CUNNING_INFLUENCE` | 2341 | bool | True |
+| `REACH_WARDS_HOLDINGS` | 2347 | dict | 5 |
+| `DOMAIN_BOARD` | 2376 | dict | 6 |
+| `TALLY_SUPPORT` | 2405 | bool | False |
+| `WORKS_PHASE_ACTIONS` | 2411 | int | 1 |
+| `CUNNING_PHASE_ACTIONS` | 2412 | int | 1 |
+| `PIETY_PHASE_ACTIONS` | 2413 | int | 1 |
+| `PIETY_CUNNING_PHASES` | 2416 | bool | False |
+| `SEASONS` | 2427 | dict | 4 |
+| `TRADE_BORDER` | 2438 | bool | True |
+| `TRADE_RULES` | 2439 | dict | 6 |
+| `TIMERS` | 2448 | dict | 8 |
+| `CHARTER_MIN_RANGE` | 2463 | int | 4 |
+| `SETTLE_MIN_RANGE` | 2464 | int | 4 |
+| `OUTLAW_BUFFER_RANGE` | 2465 | int | 2 |
+| `OUTLAW_COUNTRY_START` | 2466 | int | 4 |
+| `TERRAIN` | 2468 | dict | 7 |
+| `MOVEMENT_MODIFIERS` | 2489 | dict | 4 |
+| `TACTICAL_TERRAIN` | 2501 | dict | 7 |
+| `TACTICAL_GLOBAL` | 2517 | list | 1 |
+| `COUNCIL_DOMAIN` | 2526 | str | 'Industry' |
+| `COUNCIL_DOMAIN_SPRING` | 2527 | str | 'Diplomacy' |
+| `COUNCIL_SEASON` | 2534 | dict | 4 |
+| `SEASON_EXTRA` | 2541 | NoneType |  |
+| `MUSTER_PHASE_ACTIONS` | 2543 | int | 1 |
+| `VOTE_BY_DOMAIN` | 2546 | bool | True |
+| `ENVOY_PHASE_SPRING` | 2547 | NoneType |  |
+| `COURT_SESSIONS` | 2550 | dict | 4 |
+| `ENVOY_CARD_DOUBLE` | 2557 | str | 'Redouble' |
+| `ACTION_REMINDERS` | 2560 | dict | 22 |
+| `ENDORSED_REMINDERS` | 2586 | dict | 4 |
+| `CONDEMNED_REMINDERS` | 2592 | dict | 4 |
+| `FORUM_DOMAIN` | 2598 | NoneType |  |
+| `FORUM_ACTIONS` | 2599 | int | 1 |
+| `PHASES` | 2600 | tuple | 5 |
+| `STARTING_TURN_PHASE_OPENER` | 2601 | str | 'Envoy' |
+| `EMPIRE_START_TIERS` | 2605 | tuple | 1 |
+| `STARTING_TREASURY` | 2606 | int | 10000 |
+| `TWO_PLAYER_NO_ALLIANCES` | 2613 | bool | True |
+| `TWO_PLAYER_NO_VOTES` | 2614 | bool | True |
+| `TWO_PLAYER_SUZERAIN_WINS` | 2616 | bool | True |
+| `SETUP_CAPITAL_PICKS` | 2617 | int | 2 |
+| `SETUP_HAMLET_PICKS` | 2618 | int | 0 |
+| `SETUP_PICK_TYPES` | 2619 | tuple | 2 |
+| `SETUP_PICK_NOT` | 2620 | str | 'Chandlery, Courtyard, Inn or Moot Hill' |
+| `SETUP_HAMLET_STARTER` | 2621 | bool | True |
+| `SETUP_HAMLET_HOLDINGS` | 2622 | tuple | 1 |
+| `SETUP_HAMLET_TEXT` | 2623 | str | 'Common Land' |
+| `HAMLET_NATURAL_ROOTS` | 2627 | int | 0 |
+| `HAMLET_REPEATABLE` | 2629 | tuple | 1 |
+| `HAMLET_REPEATABLE_TEXT` | 2630 | str | 'Common Land' |
+| `HAMLET_ONLY` | 2632 | tuple | 0 |
+| `HAMLET_ONLY_TEXT` | 2633 | str | '' |
+| `AGES` | 2639 | dict | 5 |
+| `AGE_YEAR_SEASON` | 2646 | str | 'Spring' |
+| `AGE_YEAR_ROLL_MEAN` | 2649 | float | 0.45 |
+| `AGE_YEAR_ROLL_SD` | 2650 | float | 0.16666666666666666 |
+| `GUIDED_GAME` | 2654 | dict | 8 |
+| `CAPITAL_EDGE_RANGE` | 2664 | int | 4 |
+| `BOARD_SIZES` | 2667 | dict | 7 |
+| `BOARD_SHAPES` | 2672 | dict | 2 |
+| `MAP_SHAPES` | 2673 | bool | False |
+| `RENOWN_MAX` | 2677 | int | 32 |
+| `RENOWN_PER_TURN` | 2678 | int | 1 |
+| `DOMAIN_POINTS_PER_TURN` | 2679 | int | 1 |
+| `DOMAIN_MAX` | 2684 | int | 24 |
+| `BUILD_TIMERS` | 2693 | dict | 11 |
+| `HOLDING_UPKEEP` | 2709 | dict | 2 |
+| `PURSUIT_UPKEEP_DEFAULT` | 2710 | int | 0 |
+| `HOLDING_TIER_COST` | 2712 | dict | 4 |
+| `HOLDING_COST_STEP` | 2724 | int | 1000 |
+| `HOLDING_BUILD_COST` | 2725 | dict | 4 |
+| `BUILD_TIMER_GOLD` | 2726 | int | 1000 |
+| `INFRA_TIER_COST` | 2729 | dict | 5 |
+| `HOLDING_BUILD_RULE` | 2732 | str | "Building a Holding costs 1000, plus 100 |
+| `holding_standing` | 2735 | function |  |
+| `holding_step` | 2742 | function |  |
+| `holding_cost` | 2748 | function |  |
+| `holding_build_time` | 2755 | function |  |
+| `holding_build_cost` | 2758 | function |  |
+| `HOLDING_COST_TEXT` | 2765 | str | 'none (Settlements pay it)' |
+| `HOLDING_BUILD_TEXT` | 2766 | str | 'by Standing: Untested 1, Rising 2, Esta |
+| `PURSUIT_UPKEEP_BY_TYPE` | 2783 | dict | 3 |
+| `UPKEEP_TRACKS` | 2792 | dict | 2 |
+| `pursuit_upkeep` | 2799 | function |  |
+| `ARMY_UPKEEP_NOTE` | 2810 | str | "Net Army Supply = the sum of each Army' |
+| `SEASONAL_ECONOMY` | 2829 | dict | 14 |
+| `BANDIT_CAMP_START` | 2866 | int | 10 |
+| `BANDIT_CAMP_GOLD` | 2867 | int | 0 |
+| `BANDIT_ARMY_THRESHOLD` | 2869 | int | 25 |
+| `BANDIT_GROWTH_PER_ERA` | 2870 | dict | 5 |
+| `BANDIT_EQUIPMENT_PER_ERA` | 2872 | dict | 5 |
+| `HARDCORE_BANDIT_EQUIPMENT_PER_ERA` | 2882 | dict | 5 |
+| `HARDCORE_WILD_OUTLAW` | 2886 | dict | 9 |
+| `BANDIT_SETUP_CAMPS` | 2899 | int | 1 |
+| `BANDIT_ERA_STANDING` | 2900 | dict | 5 |
+| `BANDITS` | 2901 | dict | 5 |
+| `WILD_OUTLAW` | 2917 | dict | 9 |
+| `WILD_OUTLAW_ZONES` | 2929 | bool | False |
+| `WILD_ZONES_FILL` | 2930 | bool | False |
+| `WILD_ZONES_FORMULA` | 2931 | bool | False |
+| `WILD_OUTLAW_CAP_TEXT` | 2932 | str | '' |
+| `HARDCORE_WILD_CAP_TEXT` | 2933 | str | ', at most 1' |
+| `wild_outlaw_count` | 2934 | function |  |
+| `BANDIT_CAMP_REACH` | 2941 | str | 'province' |
+| `BANDIT_BEHAVIOR` | 2947 | dict | 8 |
+| `BANDIT_FACES` | 2960 | int | 10 |
+| `BANDIT_CUNNING_MIN` | 2961 | int | 10 |
+| `die_table_ranges` | 2964 | function |  |
+| `die_table_rows` | 2972 | function |  |
+| `die_table_text` | 2980 | function |  |
+| `die_table_lookup` | 2988 | function |  |
+| `die_table_verify` | 2995 | function |  |
+| `die_table_weights` | 3014 | function |  |
+| `BANDIT_CUNNING_TABLE` | 3024 | dict | 4 |
+| `bandit_cunning_ranges` | 3031 | function |  |
+| `bandit_cunning_rows` | 3032 | function |  |
+| `bandit_cunning_lookup` | 3033 | function |  |
+| `bandit_cunning_text` | 3035 | function |  |
+| `BANDIT_TACTIC_TABLE` | 3042 | dict | 6 |
+| `BANDIT_TACTICS` | 3050 | list | 6 |
+| `bandit_tactic_ranges` | 3052 | function |  |
+| `bandit_tactic_rows` | 3053 | function |  |
+| `bandit_tactic_lookup` | 3054 | function |  |
+| `verify_bandit_tables` | 3057 | function |  |
+| `VASSAL_EXCHANGE_CAP` | 3085 | int | 5000 |
+| `VASSAL_INFLUENCE_TAKE` | 3086 | int | 3 |
+| `VASSAL_SPRING_EXTORT` | 3087 | int | 5000 |
+| `VASSAL_CAPITAL_ONLY` | 3090 | bool | True |
+| `SIEGE_BOTH` | 3094 | bool | True |
+| `SIEGE_JOIN` | 3098 | bool | True |
+| `SIEGE_NO_MUSTER` | 3101 | bool | False |
+| `VASSAL_ARMIES_COUNT` | 3102 | bool | False |
+| `INFLUENCE_GAIN` | 3109 | dict | 4 |
+| `ENVOY_OUTCOME_THRESHOLDS` | 3124 | dict | 4 |
+| `CUNNING_EXTORT` | 3138 | int | 2000 |
+| `CUNNING_EXTORT_ENDORSED` | 3139 | int | 5000 |
+| `SACK_CAPITAL_FLOOR` | 3140 | str | 'Town' |
+| `CUNNING_DOUBT` | 3141 | int | 2 |
+| `INDUSTRY_CONDEMN_PAY` | 3144 | int | 4000 |
+| `ENVOY_OUTCOMES` | 3145 | dict | 5 |
+| `ACTION_COMMON_NOTE` | 3174 | dict | 1 |
+| `ACTIONS` | 3178 | dict | 25 |
+| `DEPRECATED_ACTIONS` | 3411 | dict | 2 |
+| `TREATIES` | 3416 | dict | 4 |
+| `DEPRECATED_TREATIES` | 3423 | dict | 1 |
+| `ALLIANCE_BONUS_RENOWN` | 3428 | int | 1 |
+| `ALLY_NO_OPPOSE` | 3429 | bool | False |
+| `WAR_IN_COURT` | 3437 | bool | True |
+| `WAR_WEARINESS_RENOWN` | 3438 | int | 1 |
+| `WAR_WEARINESS_MIN` | 3439 | int | 1 |
+| `WAR_WEARINESS_SIEGES` | 3440 | bool | True |
+| `VASSAL_RENOWN_COUNTS` | 3441 | bool | False |
+| `VASSAL_SHARES_WIN` | 3442 | bool | False |
+| `VASSALS_FREED` | 3443 | bool | True |
+| `VASSALS_FREED_WEARY` | 3444 | bool | False |
+| `SPOILS_MODIFIED` | 3445 | bool | True |
+| `ALLIANCE_MAX_MEMBERS` | 3446 | dict | 6 |
+| `ALLIANCE_RULES` | 3448 | list | 7 |
+| `EDICT_STREAK_TURNS` | 3465 | int | 5 |
+| `DURESS_SOURCES` | 3468 | str | 'cunning' |
+| `GAME_TURN_LIMIT` | 3470 | int | 32 |
+| `GAME_YEARS` | 3471 | int | 8 |
+| `DECLINE_ERA` | 3478 | NoneType |  |
+| `DECLINE_RENOWN` | 3479 | NoneType |  |
+| `DECLINE_YEAR` | 3480 | NoneType |  |
+| `DECLINE_TABLE` | 3481 | dict | 10 |
+| `DECLINE_START` | 3494 | int | 1 |
+| `EDICT_UNIQUE` | 3497 | bool | True |
+| `EDICT_UNIQUE_RULE` | 3502 | str | "If two or more players complete the sam |
+| `MASTERMIND_TOKENS` | 3520 | int | 10 |
+| `RENOWN_NAMES` | 3523 | dict | 8 |
+| `renown_name` | 3533 | function |  |
+| `EDICTS` | 3534 | dict | 11 |
+| `CITY_RENOWN` | 3556 | bool | False |
+| `CITY_RENOWN_CITIES` | 3557 | int | 3 |
+| `METRO_RENOWN` | 3566 | bool | True |
+| `COSTS` | 3578 | dict | 12 |
+| `CITADEL_ALL` | 3600 | bool | True |
+| `SIEGE_WARDS` | 3603 | bool | True |
+| `SIEGE_CALCULUS` | 3604 | dict | 1 |
+| `SIEGE_SOURCE_VALUES` | 3615 | dict | 2 |
+| `FACTIONS` | 3628 | dict | 58 |
+| `DEPRECATED_FACTIONS` | 4369 | dict | 3 |
+| `NAME_DISPLAY` | 4384 | dict | 195 |
+| `TIER_DISPLAY` | 4459 | dict | 1 |
+| `ITEM_TIER_DISPLAY` | 4465 | dict | 7 |
+| `TERM_ENVOY_SCORE` | 4472 | str | 'Authority' |
+| `display_score` | 4482 | function |  |
+| `ALIASES` | 4523 | dict | 198 |
+| `EFFECT_SHORT` | 4527 | dict | 12 |
+| `display` | 4550 | function |  |
+| `display_tags` | 4555 | function |  |
+| `display_tier` | 4572 | function |  |
+| `commas` | 4587 | function |  |
+| `display_text` | 4593 | function |  |
+| `TIMING_LABELS` | 4628 | dict | 6 |
+| `LEADIN_RE` | 4637 | Pattern |  |
+| `leadin_split` | 4640 | function |  |
+| `leadin_wrap` | 4656 | function |  |
+| `display_list` | 4661 | function |  |
+| `display_md` | 4671 | function |  |
+| `display_html` | 4678 | function |  |
+| `display_obj` | 4690 | function |  |
+| `undisplay` | 4703 | function |  |
+| `verify_aliases` | 4712 | function |  |
+| `GLOSSARY` | 4766 | dict | 148 |
+| `PO_GLOSS_TERMS` | 4940 | list | 15 |
+| `GLOSSARY_UNPRINTED` | 4941 | list | 15 |
+| `GLOSSARY_POINTERS` | 4963 | dict | 23 |
+| `HOVER_NOLINK` | 4969 | list | 0 |
+| `expand_immune_lists` | 5003 | function |  |
+| `expand_unlock_lists` | 5012 | function |  |
+| `GLOSSARY_CATEGORIES` | 5085 | list | 16 |
+| `WIKI_NOLINK` | 5117 | list | 4 |
+| `GLOSSARY_SEE` | 5126 | dict | 81 |
+| `AI_DOMAIN_POINTS` | 5169 | str | 'Spend Domain Points one Standing at a t |
+| `AI_PRIORITIES` | 5171 | list | 8 |
+| `AI_FAITH_AVOID` | 5182 | list | 5 |
+| `AI_STYLE` | 5205 | dict | 3 |
+| `AI_ARCHETYPE` | 5231 | dict | 8 |
+| `AI_PO_GOLD` | 5245 | int | 800 |
+| `AI_MUSTER` | 5247 | dict | 3 |
+| `AI_DIPLOMACY` | 5249 | dict | 4 |
+| `AI_TEMPERAMENT_OPTIONS` | 5262 | dict | 24 |
+| `AI_TEMPERAMENT` | 5355 | dict | 15 |
+| `AI_GRUDGE_ON` | 5697 | bool | False |
+| `AI_GRUDGE_ALIKE` | 5701 | bool | False |
+| `AI_GRUDGE` | 5702 | dict | 15 |
+| `ESCALATION_STRUGGLE` | 5773 | list | 3 |
+| `ESCALATION` | 5778 | dict | 13 |
+| `COND_UPKEEP_FACTOR` | 5822 | float | 0.5 |
+| `holding_combat_tags` | 5839 | function |  |
+| `holding_upkeep` | 6004 | function |  |
+| `holding_domain` | 6017 | function |  |
+| `HOLDING_SIM` | 6036 | dict | 150 |
+| `AI_TRAINED` | 6050 | dict | 1 |
+| `AI_PROFILES` | 6061 | dict | 15 |
+| `FACTION_NAMES` | 6083 | dict | 58 |
+| `FACTION_TERM` | 6091 | tuple | 2 |
+| `faction_body` | 6097 | function |  |
+| `PREPARED_ON` | 6154 | bool | False |
+| `GLOSSARY_UNUSED_GEAR` | 6165 | set | 8 |
+| `gear_sources` | 6170 | function |  |
+| `CLAIM_DISPLAY` | 6188 | dict | 49 |
+| `COMPANY_DISPLAY` | 6244 | dict | 10 |
+| `PLAYER_COUNT_TEXT` | 6258 | str | '3–5' |
+| `SETUP_STEP_PLAYERS` | 6259 | int | 5 |
+| `SETUP_STEP_FIRST` | 6260 | int | 6 |
+| `PLAYER_PIECES` | 6263 | str | 'a player mat, your five Edict cards, a  |
+| `COMPONENTS` | 6264 | list | 3 |
+| `HOLDINGS_INTRO` | 6269 | str | 'Each Holding is listed once. Holdings t |
+| `RULE_EXAMPLES` | 6325 | dict | 5 |
+| `ACTION_STEPS` | 6329 | dict | 4 |
+| `ARCHETYPE_DISPLAY` | 6364 | dict | 8 |
+| `archetype_text` | 6366 | function |  |
+| `TURN_CUES` | 6373 | dict | 4 |
+| `SKIRMISH_CUES` | 6409 | dict | 8 |
+| `RENOWN_REMINDERS` | 6419 | dict | 10 |
 
 ## 4. Build steps — `CE\build_all_CE.bat`
 
@@ -1624,8 +1633,8 @@ Copied to `CE/renown_data.py` by the build (DIE=d10); every script imports `reno
 - **{{ACTIONS}}** (5): `Prowess`, `Cunning`, `Piety`, `Industry`, `Diplomacy`
 - **{{LIST}}** (2): `COMPONENTS`, `ALLIANCE_RULES`
 - **{{TERM}}** (13): `Domain Point`, `Prepared [Action] X`, `Wavering Devotion`, `Industry of Peace`, `Border`, `Pursuit`, `Mastery Chain`, `Speed X`, `Presence`, `Garrison`, `Blocked`, `At War`, `Outlaw Country`
-- **{{IDX}}** (33): `Renown`, `Age`, `Empire Phase`, `Season Phase`, `Court Phase`, `Rest Phase`, `Force cost`, `Forum`, `Authority`, `Max Influence`, `Settlement`, `Contested`, `Hamlet`, `Treasury`, `Winter bill`, `Trade Agreement`, `Craft`, `Debt`, `Insolvent`, `Territory`, `Range`, `Force`, `Garrison`, `Lay Siege`, `Sally Forth`, `Capture`, `Sack`, `Deal`, `Vassal`, `Bandit Camp`, `Infrastructure`, `Wonder`, `Decline`
-- **{{VAL}}** (114): `AGE_YEAR_SEASON`, `ALLIANCE_BONUS_RENOWN`, `ARMY_MAX_RETINUES`, `BANDITS.Bandit Domain Value`, `BANDIT_ARMY_THRESHOLD`, `BANDIT_CAMP_GOLD`, `BANDIT_CAMP_START`, `BANDIT_CUNNING_MIN`, `BANDIT_ERA_STANDING.Ascension`, `BANDIT_ERA_STANDING.Eminence`, `BANDIT_ERA_STANDING.Founding`, `BANDIT_ERA_STANDING.Zenith`, `BANDIT_FACES`, `BANDIT_SETUP_CAMPS`, `BLUNDER_THR`, `CAPITAL_EDGE_RANGE`, `CAPITAL_EXTRA_WARDS`, `CAP_THR`, `CHAIN_TERM`, `CONQUEST_ATTACKER_DOUBT`, `CONQUEST_DOUBT`, `CUNNING_PHASE_ACTIONS`, `DEADLY_THR`, `DECLINE_ERA`, `DECLINE_YEAR`, `EDICT_UNIQUE_RULE`, `ENDURANCE_REGAIN`, `ENVOY_CARD_DOUBLE`, `ERAS.Ascension.diplomacy_agreements`, `ERAS.Ascension.year`, `ERAS.Eminence.diplomacy_agreements`, `ERAS.Founding.empire_action`, `FACES`, `FATIGUE_MORALE`, `FOCUSED_THR`, `FRONT_LINE_MAX`, `GAME_TURN_LIMIT`, `GAME_YEARS`, `HAMLET_ONLY_TEXT`, `HAMLET_RANGE`, `HARDCORE_WILD_CAP_TEXT`, `HARDCORE_WILD_OUTLAW.border_range`, `HARDCORE_WILD_OUTLAW.spacing`, `HOLDINGS_INTRO`, `HOLDING_BUILD_RULE`, `INFRASTRUCTURE.Library.requirement`, `INITIATIVE_MAX`, `INITIATIVE_MIN`, `MORALE_DICE_MAX`, `MUSTER_PHASE_ACTIONS`, `OUTLAW_BUFFER_RANGE`, `OUTLAW_COUNTRY_START`, `PANIC_CASUALTY_THRESHOLD`, `PARRY_BASE`, `PIETY_PHASE_ACTIONS`, `PLAYER_COUNT_TEXT`, `PLAYER_PIECES`, `PO_MAX`, `PO_MIN`, `RESERVE_MAX`, `RETINUES.Knight Templar.to_hit`, `RETINUES.Levy.to_hit`, `RETINUES.Man-at-Arms.to_hit`, `RETINUES.Marines.to_hit`, `RETINUES.Sergeant.to_hit`, `RIPOSTE_THR`, `ROUT_THR`, `RULE_EXAMPLES.chain`, `RULE_EXAMPLES.skirmish`, `RULE_EXAMPLES.trade`, `RULE_EXAMPLES.vote`, `RULE_EXAMPLES.winter`, `SACK_EXTORT_PER_TIER`, `SCOPE_SETTLEMENT`, `SEASONAL_ECONOMY.bill_season`, `SEASONAL_ECONOMY.holding_season`, `SEASONAL_ECONOMY.pillage_season`, `SEASONAL_ECONOMY.siege_income_seasons.0`, `SEASONAL_ECONOMY.start_season`, `SEASONAL_ECONOMY.trade_season`, `SETTLEMENTS.Hamlet.wards`, `SETTLEMENT_REACH_RULE`, `SETTLE_MIN_RANGE`, `SETUP_CAPITAL_PICKS`, `SETUP_HAMLET_PICKS`, `SETUP_PICK_NOT`, `SETUP_STEP_FIRST`, `SETUP_STEP_PLAYERS`, `SIEGE_CALCULUS.Lay Siege.floor`, `STANDING_RANK.Established`, `STANDING_RANK.Rising`, `STANDING_RANK.Sovereign`, `STANDING_RANK.Untested`, `STANDING_THRESHOLDS.Established`, `STANDING_THRESHOLDS.Rising`, `STANDING_THRESHOLDS.Sovereign`, `STANDING_THRESHOLDS.Untested`, `STARTING_TREASURY`, `SUPPLY_TERM`, `TIMERS.Capture Timer.default`, `TIMERS.Sack Timer.default`, `TIMERS.Truce Timer.default`, `TRADE_RULES.income_per_craft`, `UPKEEP_TERM`, `VASSAL_INFLUENCE_TAKE`, `VASSAL_SPRING_EXTORT`, `WARD_RULE`, `WAR_WEARINESS_RENOWN`, `WILD_OUTLAW.border_range`, `WILD_OUTLAW.per_players`, `WILD_OUTLAW.plus`, `WILD_OUTLAW.spacing`, `WILD_OUTLAW_CAP_TEXT`, `WORKS_PHASE_ACTIONS`
+- **{{IDX}}** (34): `Renown`, `Age`, `Empire Phase`, `Season Phase`, `Court Phase`, `Rest Phase`, `Force cost`, `Forum`, `Authority`, `Max Influence`, `Settlement`, `Contested`, `Hamlet`, `Treasury`, `Winter bill`, `Trade Agreement`, `Craft`, `Debt`, `Insolvent`, `Territory`, `Range`, `Force`, `Garrison`, `Lay Siege`, `Joining a Siege`, `Sally Forth`, `Capture`, `Sack`, `Deal`, `Vassal`, `Bandit Camp`, `Infrastructure`, `Wonder`, `Decline`
+- **{{VAL}}** (118): `AGE_YEAR_SEASON`, `ALLIANCE_BONUS_RENOWN`, `ARMY_MAX_RETINUES`, `BANDITS.Bandit Domain Value`, `BANDIT_ARMY_THRESHOLD`, `BANDIT_CAMP_GOLD`, `BANDIT_CAMP_START`, `BANDIT_CUNNING_MIN`, `BANDIT_ERA_STANDING.Ascension`, `BANDIT_ERA_STANDING.Eminence`, `BANDIT_ERA_STANDING.Founding`, `BANDIT_ERA_STANDING.Zenith`, `BANDIT_FACES`, `BANDIT_SETUP_CAMPS`, `BLUNDER_THR`, `CAPITAL_EDGE_RANGE`, `CAPITAL_EXTRA_WARDS`, `CAP_THR`, `CHAIN_TERM`, `CONQUEST_ATTACKER_DOUBT`, `CONQUEST_DOUBT`, `CUNNING_PHASE_ACTIONS`, `DEADLY_THR`, `DECLINE_ERA`, `DECLINE_YEAR`, `EDICT_UNIQUE_RULE`, `ENDURANCE_REGAIN`, `ENVOY_CARD_DOUBLE`, `ERAS.Ascension.diplomacy_agreements`, `ERAS.Ascension.year`, `ERAS.Eminence.diplomacy_agreements`, `ERAS.Founding.empire_action`, `FACES`, `FATIGUE_MORALE`, `FOCUSED_THR`, `FRONT_LINE_MAX`, `GAME_TURN_LIMIT`, `GAME_YEARS`, `HAMLET_ONLY_TEXT`, `HAMLET_RANGE`, `HARDCORE_WILD_CAP_TEXT`, `HARDCORE_WILD_OUTLAW.border_range`, `HARDCORE_WILD_OUTLAW.spacing`, `HOLDINGS_INTRO`, `HOLDING_BUILD_RULE`, `INFRASTRUCTURE.Library.requirement`, `INITIATIVE_MAX`, `INITIATIVE_MIN`, `MORALE_DICE_MAX`, `MUSTER_PHASE_ACTIONS`, `OUTLAW_BUFFER_RANGE`, `OUTLAW_COUNTRY_START`, `PANIC_CASUALTY_THRESHOLD`, `PARRY_BASE`, `PIETY_PHASE_ACTIONS`, `PLAYER_COUNT_TEXT`, `PLAYER_PIECES`, `PO_MAX`, `PO_MIN`, `RESERVE_MAX`, `RETINUES.Knight Templar.to_hit`, `RETINUES.Levy.to_hit`, `RETINUES.Man-at-Arms.to_hit`, `RETINUES.Marines.to_hit`, `RETINUES.Sergeant.to_hit`, `RIPOSTE_THR`, `ROUT_THR`, `RULE_EXAMPLES.chain`, `RULE_EXAMPLES.skirmish`, `RULE_EXAMPLES.trade`, `RULE_EXAMPLES.vote`, `RULE_EXAMPLES.winter`, `SACK_EXTORT_PER_TIER`, `SCOPE_SETTLEMENT`, `SEASONAL_ECONOMY.bill_season`, `SEASONAL_ECONOMY.holding_season`, `SEASONAL_ECONOMY.pillage_season`, `SEASONAL_ECONOMY.siege_income_seasons.0`, `SEASONAL_ECONOMY.start_season`, `SEASONAL_ECONOMY.trade_season`, `SETTLEMENTS.City.reach`, `SETTLEMENTS.Hamlet.wards`, `SETTLEMENTS.Metropolis.reach`, `SETTLEMENTS.Town.reach`, `SETTLEMENTS.Village.reach`, `SETTLEMENT_REACH_RULE`, `SETTLE_MIN_RANGE`, `SETUP_CAPITAL_PICKS`, `SETUP_HAMLET_PICKS`, `SETUP_PICK_NOT`, `SETUP_STEP_FIRST`, `SETUP_STEP_PLAYERS`, `SIEGE_CALCULUS.Lay Siege.floor`, `STANDING_RANK.Established`, `STANDING_RANK.Rising`, `STANDING_RANK.Sovereign`, `STANDING_RANK.Untested`, `STANDING_THRESHOLDS.Established`, `STANDING_THRESHOLDS.Rising`, `STANDING_THRESHOLDS.Sovereign`, `STANDING_THRESHOLDS.Untested`, `STARTING_TREASURY`, `SUPPLY_TERM`, `TIMERS.Capture Timer.default`, `TIMERS.Sack Timer.default`, `TIMERS.Truce Timer.default`, `TRADE_RULES.income_per_craft`, `UPKEEP_TERM`, `VASSAL_INFLUENCE_TAKE`, `VASSAL_SPRING_EXTORT`, `WARD_RULE`, `WAR_WEARINESS_RENOWN`, `WILD_OUTLAW.border_range`, `WILD_OUTLAW.per_players`, `WILD_OUTLAW.plus`, `WILD_OUTLAW.spacing`, `WILD_OUTLAW_CAP_TEXT`, `WORKS_PHASE_ACTIONS`
 - **docx_tables.REGISTRY** (37): `ages`, `armor`, `bandit_armaments`, `bandit_armaments_hardcore`, `bandit_cunning`, `bandit_growth`, `bandit_tactics`, `bandits_by_era`, `build_timers`, `court_sessions`, `decline`, `domain_board`, `edicts`, `envoy_outcomes`, `eras`, `factions`, `holding_costs`, `holdings`, `influence_gain`, `infra_tiers`, `infrastructure`, `net_influence`, `po_modifiers`, `public_order`, `ranged`, `retinues`, `seasons`, `settlements`, `shields`, `siege_calculus`, `tactic_matrix`, `tactical_terrain`, `terrain`, `timers`, `trade_rules`, `treaties`, `weapons`
 
 Headings:
@@ -1674,58 +1683,57 @@ Headings:
 | 309 | ## Settlement Wards |
 | 313 | ## Settling a Village |
 | 319 | ## Settlement Reach |
-| 327 | ## Your Capital |
-| 337 | ## Holdings & Mastery Chains |
-| 350 | ## Scope |
-| 358 | # Economy |
-| 360 | ## Public Order |
-| 374 | ## Public Order Modifiers |
-| 378 | ## Treasury & Upkeep |
-| 398 | ## Trade |
-| 408 | ## Insolvency |
-| 420 | # The Map |
-| 422 | ## Territory & Terrain |
-| 428 | ## Movement |
-| 434 | ## Commanding Presence |
-| 440 | ## Intercept |
-| 450 | ## Your Forces |
-| 458 | ## Garrisons |
-| 462 | ## Blocked |
-| 466 | # Battles |
-| 470 | ## Beginning a Battle |
-| 476 | ## The Skirmish Steps |
-| 495 | ## Morale |
-| 499 | ## Choosing Equipment |
-| 508 | ## Ending a Battle |
-| 515 | ## Tactic Matrix |
-| 519 | # Siege Warfare |
-| 521 | ## Beginning a Siege |
-| 525 | ## Siege Timer |
-| 531 | ## While a Settlement is Besieged |
-| 547 | ## Resolving a Siege |
-| 557 | ## Breaking off a Siege |
-| 561 | # Diplomacy & Treaties |
-| 563 | ## War |
-| 569 | ## Treaties & Alliances |
-| 577 | ## Deals |
-| 599 | ## Vassalization |
-| 609 | # Two-Player Games |
-| 621 | ## Outlaw Country |
-| 647 | ## What Bandits Do |
-| 659 | ## Attacking a Bandit Camp |
-| 681 | ## Hardcore |
-| 691 | ## Bandit Options |
-| 704 | ## Building Infrastructure |
-| 712 | ## Wonders |
-| 733 | ## How Rules Are Written |
-| 748 | ## Core Principles |
-| 758 | # Glossary |
-| 762 | # Holdings |
-| 768 | # Equipment |
-| 772 | ## Melee Weapons |
-| 776 | ## Ranged Weapons |
-| 780 | ## Shields |
-| 784 | ## Armor |
+| 331 | ## Your Capital |
+| 341 | ## Holdings & Mastery Chains |
+| 354 | ## Scope |
+| 362 | # Economy |
+| 364 | ## Public Order |
+| 378 | ## Public Order Modifiers |
+| 382 | ## Treasury & Upkeep |
+| 402 | ## Trade |
+| 412 | ## Insolvency |
+| 424 | # The Map |
+| 426 | ## Territory & Terrain |
+| 432 | ## Movement |
+| 438 | ## Commanding Presence |
+| 444 | ## Intercept |
+| 454 | ## Your Forces |
+| 462 | ## Garrisons |
+| 466 | ## Blocked |
+| 470 | # Battles |
+| 474 | ## Beginning a Battle |
+| 480 | ## The Skirmish Steps |
+| 499 | ## Morale |
+| 503 | ## Choosing Equipment |
+| 512 | ## Ending a Battle |
+| 519 | ## Tactic Matrix |
+| 523 | # Siege Warfare |
+| 525 | ## Beginning a Siege |
+| 529 | ## Siege Timer |
+| 561 | ## Resolving a Siege |
+| 571 | ## Breaking off a Siege |
+| 575 | # Diplomacy & Treaties |
+| 577 | ## War |
+| 583 | ## Treaties & Alliances |
+| 591 | ## Deals |
+| 613 | ## Vassalization |
+| 623 | # Two-Player Games |
+| 635 | ## Outlaw Country |
+| 661 | ## What Bandits Do |
+| 673 | ## Attacking a Bandit Camp |
+| 695 | ## Hardcore |
+| 705 | ## Bandit Options |
+| 718 | ## Building Infrastructure |
+| 726 | ## Wonders |
+| 747 | ## How Rules Are Written |
+| 762 | ## Core Principles |
+| 772 | # Glossary |
+| 776 | # Holdings |
+| 782 | # Equipment |
+| 786 | ## Melee Weapons |
+| 790 | ## Ranged Weapons |
+| 794 | ## Shields |
+| 798 | ## Armor |
 
 ## 6. Settlement board — `CE\references\gen_settlement_board.py` + `CE\references\board\js/*.js` (+ `board.css`, `body.html`)
 
@@ -1733,10 +1741,10 @@ Payload keys passed to the HTML as `DATA` (85): `records`, `naturalNames`, `exte
 
 Python: `pixel_icons`:28, `load`:51, `strip_md`:58, `has_cond`:103, `to_int`:106, `classify`:109, `_iv`:191, `envoy_fx`:192, `combine_parts`:357, `combine_effects`:398, `rules_payload`:402, `tree_payload`:435, `parse_effects`:480, `parse_mreq`:520, `classify_req_token`:528, `build`:537, `font_faces`:655, `_pursuit_term_template`:682, `render_html`:690, `_style_js`:698, `place_names_payload`:709, `showcase_payload`:730, `sprite_payload`:738, `find_mapgen`:774, `_board_template`:790, `check_rules`:804, `_val`:938, `council_heading`:947, `rules_section`:951, `phase_steps`:974, `battle_data`:991, `bandit_loadouts`:1013, `effects_report`:1067, `_esc_find_csv`:1098, `esc_payload`:1111, `main`:1194
 
-JS sections: TABLE: seating, Council & Envoy phases :10_table.js:1, Action automation: Perform picker + resolution :10_table.js:437, REALM: the play surface :15_realm.js:1, THE COURT, EDICT BY EDICT (Dec 31 2026, designer) :15d_court.js:1, INTRIGUE & TALLY PHASES (RULES: Envoy Phase steps 3 and 5) :16_tally.js:1, DIPLOMACY STEP (PHASE_REFORM): offers between players :17_diplo_step.js:1, ALLIANCES: joining and leaving (Dec 24 2026, designer) :17a_alliance.js:1, NEGOTIATE (Dec 1 2026): one offer, the same everywhere :18_negotiate.js:1, THE HIGHEST BIDDER (Heritage; Dec 2 2026) :18_negotiate.js:218,  :40_realm_data.js:325, Inspect tool :60_map.js:425, EFFECT PLUMBING: the effect registry (references/effect_registry.py) :70_rules.js:1, ARMY STATES · GARRISONS · ONCE-PER-TURN EFFECTS :70_rules.js:86, RULES MECHANICS: extort · siege outcomes · muster · first Doubt · movement :70_rules.js:220, CHROME: Inbox · HUD drill-down · read-only badge · phone phase pill · setup stepper :85_ux.js:1, WELCOME: seats + profile (server games) :86_welcome.js:1, NEW GAME: the first screen of a game that hasn't started (publisher pass, Dec 24 2026) :87_newgame.js:1, UNDO / REDO :90_app.js:2, ACTIVITY LOG :90_app.js:44, GAME: save · load · new :90_app.js:103, HOVER KEYWORDS :90_app.js:157, GUIDED FIRST GAME (Dec 24 2026, designer) :92_guide.js:1
+JS sections: TABLE: seating, Council & Envoy phases :10_table.js:1, Action automation: Perform picker + resolution :10_table.js:437, REALM: the play surface :15_realm.js:1, THE COURT, EDICT BY EDICT (Dec 31 2026, designer) :15d_court.js:1, INTRIGUE & TALLY PHASES (RULES: Envoy Phase steps 3 and 5) :16_tally.js:1, DIPLOMACY STEP (PHASE_REFORM): offers between players :17_diplo_step.js:1, ALLIANCES: joining and leaving (Dec 24 2026, designer) :17a_alliance.js:1, NEGOTIATE (Dec 1 2026): one offer, the same everywhere :18_negotiate.js:1, THE HIGHEST BIDDER (Heritage; Dec 2 2026) :18_negotiate.js:218, WHAT JUST HAPPENED, ON THE BOARD (Dec 31 2026, designer) :19_feel.js:1,  :40_realm_data.js:325, Inspect tool :60_map.js:444, WHERE MOVES AND BATTLES HAPPENED, ON THE MAP (Dec 31 2026, designer) :64_trace.js:1, EFFECT PLUMBING: the effect registry (references/effect_registry.py) :70_rules.js:1, ARMY STATES · GARRISONS · ONCE-PER-TURN EFFECTS :70_rules.js:86, RULES MECHANICS: extort · siege outcomes · muster · first Doubt · movement :70_rules.js:231, CHROME: Inbox · HUD drill-down · read-only badge · phone phase pill · setup stepper :85_ux.js:1, WELCOME: seats + profile (server games) :86_welcome.js:1, NEW GAME: the first screen of a game that hasn't started (publisher pass, Dec 24 2026) :87_newgame.js:1, UNDO / REDO :90_app.js:2, ACTIVITY LOG :90_app.js:44, GAME: save · load · new :90_app.js:103, HOVER KEYWORDS :90_app.js:157, GUIDED FIRST GAME (Dec 24 2026, designer) :92_guide.js:1
 
-JS functions (2289, name:file:line):
+JS functions (2417, name:file:line):
 
 ```
-prof2h:00_core.js:10 fixBastard:00_core.js:11 retinueSupply:00_core.js:23 dispScore:00_core.js:26 presR:00_core.js:44 presRof:00_core.js:46 POB:00_core.js:49 poClauses:00_core.js:51 poCamps:00_core.js:52 efxOf:00_core.js:65 hitOf:00_core.js:66 facHit:00_core.js:67 razeHoldings:10_table.js:12 razeTimerPlus:10_table.js:16 cTag:10_table.js:21 springDiplo:10_table.js:22 springWorksDiplo:10_table.js:24 tnow:10_table.js:27 noteServerDate:10_table.js:28 gkey:10_table.js:39 lkey:10_table.js:40 lockOn:10_table.js:47 claimOf:10_table.js:48 mine:10_table.js:49 myClaimP:10_table.js:50 canEdit:10_table.js:51 boardEndOn:10_table.js:53 TB:10_table.js:54 seatFloor:10_table.js:56 tSeats:10_table.js:57 tTimer:10_table.js:60 tTurn:10_table.js:61 tBegun:10_table.js:62 tPhase:10_table.js:63 PT:10_table.js:65 tCur:10_table.js:66 tCurW:10_table.js:67 sameP:10_table.js:68 meP:10_table.js:69 canAct:10_table.js:70 seatMap:10_table.js:73 seated:10_table.js:77 isSpring:10_table.js:78 seasonPh:10_table.js:82 councilActNow:10_table.js:83 seasonExtra:10_table.js:85 seasonExtraNow:10_table.js:86 councilDomNow:10_table.js:87 councilOff:10_table.js:88 hostP:10_table.js:89 voteOrd:10_table.js:94 tOrder:10_table.js:96 canHost:10_table.js:97 seatsLocked:10_table.js:99 tStand:10_table.js:102 eraRec:10_table.js:103 diploInf:10_table.js:104 diploCap:10_table.js:105 eraActions:10_table.js:106 envActions:10_table.js:111 envSlots:10_table.js:114 endorseActs:10_table.js:122 endorseMore:10_table.js:126 endorsedBonus:10_table.js:130 slotLabel:10_table.js:134 slotOpen:10_table.js:135 withSlots:10_table.js:136 boardFx:10_table.js:141 fxOf:10_table.js:154 inProvinceOf:10_table.js:156 provFx:10_table.js:159 supCut:10_table.js:162 scopeOk:10_table.js:164 sgn:10_table.js:165 fxLabel:10_table.js:166 atWarPair:10_table.js:189 opposeBlock:10_table.js:190 domAsFx:10_table.js:199 innateParts:10_table.js:200 modSum:10_table.js:206 innateInf:10_table.js:208 capPer:10_table.js:210 voteCap:10_table.js:211 inflGained:10_table.js:216 inflGenerate:10_table.js:217 inflPool:10_table.js:218 personalEnvoys:10_table.js:219 councilEnvoys:10_table.js:220 tOutcome:10_table.js:221 outText:10_table.js:223 tPlan:10_table.js:226 voteCast:10_table.js:242 missionWhy:10_table.js:246 domStarted:10_table.js:249 whisperEligibleEnvoys:10_table.js:250 tSim:10_table.js:253 performEval:10_table.js:384 envNoLegal:10_table.js:392 comboEval:10_table.js:399 failPassFx:10_table.js:411 condFailFx:10_table.js:412 inviteHolders:10_table.js:417 inviteOf:10_table.js:423 actionsOf:10_table.js:424 actReqFlag:10_table.js:426 actInfoHTML:10_table.js:430 buildCostOf:10_table.js:444 minBuildCost:10_table.js:452 actCost:10_table.js:454 domCost:10_table.js:458 addFaith:10_table.js:459 alliedP:10_table.js:460 allyGroup:10_table.js:461 topPair:10_table.js:462 actDoubt:10_table.js:465 followMove:10_table.js:473 musterOpts:10_table.js:559 runMuster:10_table.js:570 costTag:10_table.js:593 fxFull:10_table.js:596 fxShort:10_table.js:597 buildOpts:10_table.js:598 buildPlaces:10_table.js:607 buildTarget:10_table.js:612 runBuild:10_table.js:615 endorsedBT:10_table.js:622 improveOpts:10_table.js:624 expandOpts:10_table.js:630 expandEraWhy:10_table.js:638 runExpand:10_table.js:639 runImprove:10_table.js:646 runSettle:10_table.js:654 industryOpen:10_table.js:660 expediteWhy:10_table.js:665 repairOpts:10_table.js:667 runRepair:10_table.js:670 settName:10_table.js:678 warInCourt:10_table.js:681 warMove:10_table.js:682 warThenAct:10_table.js:685 warOnFac:10_table.js:687 milJoin:10_table.js:693 warBreach:10_table.js:698 swDeclared:10_table.js:702 swOneOnly:10_table.js:703 warOn:10_table.js:704 grandVizier:10_table.js:708 tributeShieldOf:10_table.js:712 tributeShielded:10_table.js:713 pfSpec:10_table.js:715 pfHardFlags:10_table.js:716 pfTargets:10_table.js:737 pfSubs:10_table.js:750 pfSubLabel:10_table.js:751 evTxt:10_table.js:753 envRoot:10_table.js:760 instSpent:10_table.js:761 insteadFx:10_table.js:762 actDom:10_table.js:763 pfActs:10_table.js:764 pfInsteadSrc:10_table.js:766 pfOptName:10_table.js:771 pfOptCol:10_table.js:772 pfWhy:10_table.js:773 pfChip:10_table.js:775 pfBuildHost:10_table.js:779 pfTimerOf:10_table.js:780 pfSummary:10_table.js:784 pfForm:10_table.js:788 boardCounts:10_table.js:851 pendingOf:10_table.js:853 apLines:10_table.js:855 chaosNeed:10_table.js:860 chaosMark:10_table.js:861 resolveEnvoy:10_table.js:864 campTgt:10_table.js:953 campExtort:10_table.js:954 autoRes:10_table.js:955 resolveQueue:10_table.js:961 contestTarget:10_table.js:962 canAlsoBuild:10_table.js:964 contestWait:10_table.js:967 contestMsg:10_table.js:971 resolveBefore:10_table.js:974 resolveNext:10_table.js:976 kingGive:10_table.js:979 tApply:10_table.js:986 recAct:10_table.js:1001 actTgtName:10_table.js:1003 allActs:10_table.js:1004 actsAt:10_table.js:1009 actLine:10_table.js:1010 realmActsHTML:10_table.js:1011 perfOwed:10_table.js:1020 tNext:10_table.js:1023 courtOff:10_table.js:1025 tSetPhase:10_table.js:1026 tRestartPhase:10_table.js:1031 tAdd30:10_table.js:1036 dpGained:10_table.js:1040 dpRoom:10_table.js:1043 grantDP:10_table.js:1045 restOpen:10_table.js:1049 atTable:10_table.js:1053 lastTurnDone:10_table.js:1056 endTurnLabel:10_table.js:1057 gameEnds:10_table.js:1058 gameOverHTML:10_table.js:1062 dpOwed:10_table.js:1065 tEndTurn:10_table.js:1066 setSeats:10_table.js:1091 tAutoSeat:10_table.js:1096 tSig:10_table.js:1102 tName:10_table.js:1105 tVoteTxt:10_table.js:1106 oppUpNow:10_table.js:1109 envBadges:10_table.js:1110 innateTxt:10_table.js:1117 tOutCls:10_table.js:1119 tPerformHtml:10_table.js:1120 summaryLines:10_table.js:1144 chronOn:10_table.js:1161 chron:10_table.js:1162 chronSnap:10_table.js:1165 chronTick:10_table.js:1172 chronDate:10_table.js:1182 empireChecklistHTML:10_table.js:1183 treeSave:10_table.js:1196 mapRaws:10_table.js:1207 refRawAvail:10_table.js:1210 refCulture:10_table.js:1216 refAvail:10_table.js:1217 treeHTML:10_table.js:1220 infraTreeHTML:10_table.js:1297 rulebookHTML:10_table.js:1328 linkifyRules:10_table.js:1331 renderReference:10_table.js:1335 tCountdown:10_table.js:1350 applyTheme:10_table.js:1366 applySkin:10_table.js:1378 doFire:15_realm.js:8 patch:15_realm.js:16 rlCommit:15_realm.js:23 pOf:15_realm.js:24 standingPhaseActions:15_realm.js:25 holdingEpActions:15_realm.js:30 poBandOn:15_realm.js:45 eurekaKey:15_realm.js:46 eurekaCut:15_realm.js:47 eurekaOn:15_realm.js:48 poExpedites:15_realm.js:50 poExpLeft:15_realm.js:51 expediteBest:15_realm.js:52 poExpedite:15_realm.js:53 eurekaAction:15_realm.js:55 buildTimersOf:15_realm.js:57 cutBuildTimer:15_realm.js:63 activeCipherTimers:15_realm.js:69 cipherTimerResolve:15_realm.js:75 empWin:15_realm.js:81 empireHoldingHTML:15_realm.js:82 whisperGateHTML:15_realm.js:124 fallHTML:15_realm.js:128 forgeRetryHTML:15_realm.js:132 courierDeferHTML:15_realm.js:136 empSkips:15_realm.js:183 empOwed:15_realm.js:187 rlOpen:15_realm.js:213 rlToggle:15_realm.js:214 renderTable:15_realm.js:219 seasonPlateHTML:15_realm.js:242 seasonDock:15_realm.js:246 seasonHerald:15_realm.js:255 openingScene:15_realm.js:264 openingLayers:15_realm.js:269 renderRealmMap:15_realm.js:271 domCells:15_realm.js:290 relChips:15_realm.js:297 yearFlow:15_realm.js:304 realmTableHTML:15_realm.js:306 spectating:15_realm.js:349 miniCardHTML:15_realm.js:362 reachRaceHTML:15_realm.js:374 timerChipsHTML:15_realm.js:380 phaseCardHTML:15_realm.js:384 empireSummaryHTML:15_realm.js:446 dockCard:15_realm.js:462 dockHTML:15_realm.js:463 envoyQueueHTML:15_realm.js:546 inflPaneHTML:15_realm.js:569 inflCardHTML:15_realm.js:581 declInviteHTML:15_realm.js:601 drawersHTML:15_realm.js:647 diploAutoOpen:15_realm.js:658 turnLogItems:15_realm.js:669 turnLogHTML:15_realm.js:689 realmTimersBrief:15_realm.js:698 yourMoveHTML:15_realm.js:704 declActs:15_realm.js:717 awaySnap:15_realm.js:724 awaySeen:15_realm.js:725 awayHTML:15_realm.js:727 turnDeltaHTML:15_realm.js:743 edictProgress:15_realm.js:751 rnState:15_realm.js:765 rnRisk:15_realm.js:771 rnBuildRows:15_realm.js:775 renownListHTML:15_realm.js:786 mcRelHTML:15_realm.js:802 mfOn:15b_mapfirst.js:7 mfSave:15b_mapfirst.js:18 mfSt:15b_mapfirst.js:19 mfTemplate:15b_mapfirst.js:21 mfClassicTemplate:15b_mapfirst.js:27 mfPlace:15b_mapfirst.js:33 mfRibbonPlace:15b_mapfirst.js:40 mfDockW:15b_mapfirst.js:45 mfDocked:15b_mapfirst.js:49 mfTop:15b_mapfirst.js:50 mfAfter:15b_mapfirst.js:52 holdCat:15b_mapfirst.js:82 holdCol:15b_mapfirst.js:85 holdTag:15b_mapfirst.js:86 holdNeed:15b_mapfirst.js:87 holdCmp:15b_mapfirst.js:88 holdLegend:15b_mapfirst.js:89 settChains:15b_mapfirst.js:90 holdChipHTML:15b_mapfirst.js:94 settChainsHTML:15b_mapfirst.js:97 hudIconsFromData:15b_mapfirst.js:113 domIcon:15b_mapfirst.js:115 mfChromeHome:15b_mapfirst.js:118 mfChrome:15b_mapfirst.js:119 phaseStepIdx:15b_mapfirst.js:125 markPhaseStep:15b_mapfirst.js:133 eraNext:15b_mapfirst.js:136 eraNextTxt:15b_mapfirst.js:140 holdCardHTML:15b_mapfirst.js:144 holdPopShow:15b_mapfirst.js:160 mapPut:15b_mapfirst.js:179 mapView:15b_mapfirst.js:186 mfZoomAt:15b_mapfirst.js:190 mapShowCell:15b_mapfirst.js:213 inspPlace:15b_mapfirst.js:221 settEconC:15c_upgrades.js:7 kfmt:15c_upgrades.js:9 wardRootQ:15c_upgrades.js:11 wardTopQ:15c_upgrades.js:13 settHoldings:15c_upgrades.js:14 settBadge:15c_upgrades.js:16 lensBarHTML:15c_upgrades.js:23 lensLegendHTML:15c_upgrades.js:24 hexPoly:15c_upgrades.js:27 hexMid:15c_upgrades.js:29 lensApply:15c_upgrades.js:31 mySeat:15c_upgrades.js:47 seenKey:15c_upgrades.js:48 seenGet:15c_upgrades.js:50 seenSet:15c_upgrades.js:51 seenHash:15c_upgrades.js:52 sinceItems:15c_upgrades.js:53 sinceHTML:15c_upgrades.js:58 mapHoverHTML:15c_upgrades.js:67 mfStripTitles:15c_upgrades.js:87 chime:15c_upgrades.js:93 turnAlert:15c_upgrades.js:96 mfCompact:15c_upgrades.js:102 mfDockExtra:15c_upgrades.js:107 mfUpgrades:15c_upgrades.js:129 courtVotes:15d_court.js:5 courtRec:15d_court.js:6 courtSumHTML:15d_court.js:9 courtSideHTML:15d_court.js:10 courtKeep:15d_court.js:14 courtOf:15d_court.js:15 courtTxt:15d_court.js:17 lastCourtHTML:15d_court.js:19 tallyVoter:16_tally.js:7 standingHit:16_tally.js:9 tallySupportOf:16_tally.js:10 tallyEndorseOf:16_tally.js:11 authPlusOf:16_tally.js:14 authPlusOwn:16_tally.js:15 authPlusEnvoy:16_tally.js:16 resolveOpen:16_tally.js:18 intrigueKinds:16_tally.js:20 intrigueSilenced:16_tally.js:31 whisperPending:16_tally.js:32 intrigueRun:16_tally.js:34 tallyRun:16_tally.js:45 envLabel:16_tally.js:68 tsId:16_tally.js:69 tRow:16_tally.js:70 envSel:16_tally.js:71 amtSel:16_tally.js:72 intrigueHTML:16_tally.js:73 tallyHTML:16_tally.js:109 inTurn:16_tally.js:124 selVal:16_tally.js:125 puppetMax:16_tally.js:129 puppetUses:16_tally.js:130 puppetAdd:16_tally.js:131 courierSources:16_tally.js:141 courierUses:16_tally.js:142 courierUse:16_tally.js:143 tallyTurn:16_tally.js:153 dsOn:17_diplo_step.js:8 dsKey:17_diplo_step.js:9 DS:17_diplo_step.js:10 dsDealsOnly:17_diplo_step.js:12 dsCap:17_diplo_step.js:13 dsWho:17_diplo_step.js:14 dsAgreed:17_diplo_step.js:15 dsUsed:17_diplo_step.js:16 dsPartner:17_diplo_step.js:17 dsDone:17_diplo_step.js:18 dsAllDone:17_diplo_step.js:19 dsTreaties:17_diplo_step.js:21 dsTypes:17_diplo_step.js:29 dsFlag:17_diplo_step.js:32 dsSnap:17_diplo_step.js:34 dsRestore:17_diplo_step.js:37 dsCourt:17_diplo_step.js:41 dsCourtRefund:17_diplo_step.js:44 dsEmb:17_diplo_step.js:47 dsFailable:17_diplo_step.js:48 dsEmbDue:17_diplo_step.js:49 dsFail:17_diplo_step.js:50 applyTreaty:17_diplo_step.js:54 dsEnds:17_diplo_step.js:59 dsWarTargets:17_diplo_step.js:64 dsWar:17_diplo_step.js:66 dsClose:17_diplo_step.js:70 dsLog:17_diplo_step.js:71 dsOpenFrom:17_diplo_step.js:74 dsOffer:17_diplo_step.js:75 dsAccept:17_diplo_step.js:78 dsEnd:17_diplo_step.js:92 dsEmbHTML:17_diplo_step.js:100 diploStepHTML:17_diplo_step.js:106 aiDiploStep:17_diplo_step.js:151 allyPlan:17a_alliance.js:7 allyWhyNot:17a_alliance.js:12 allyJoin:17a_alliance.js:16 allyTidy:17a_alliance.js:22 allyLeave:17a_alliance.js:24 allyRights:17a_alliance.js:30 allyRightsDue:17a_alliance.js:31 allyWar:17a_alliance.js:32 allyRightsHTML:17a_alliance.js:33 allyOffered:17a_alliance.js:38 clashList:17b_clash.js:8 clashKey:17b_clash.js:10 clashSeat:17b_clash.js:11 clashOrd:17b_clash.js:12 clashPre:17b_clash.js:14 clashPost:17b_clash.js:18 clashRev:17b_clash.js:27 clashDrop:17b_clash.js:30 mergePart:17b_clash.js:36 clashClaims:17b_clash.js:41 clashHit:17b_clash.js:44 clashLosers:17b_clash.js:45 clashUndo:17b_clash.js:49 clashTick:17b_clash.js:58 clashFirst:17b_clash.js:64 clashSoft:17b_clash.js:65 clashFree:17b_clash.js:67 clashAhead:17b_clash.js:70 clashHexes:17b_clash.js:73 clashHex:17b_clash.js:75 clashFin:17b_clash.js:76 negBlank:18_negotiate.js:14 negs:18_negotiate.js:15 negDeals:18_negotiate.js:16 negPays:18_negotiate.js:17 negTurnsLeft:18_negotiate.js:20 negSettsOf:18_negotiate.js:22 negArmiesOf:18_negotiate.js:23 negArmyNear:18_negotiate.js:25 negSignOpts:18_negotiate.js:28 negEndOpts:18_negotiate.js:29 negSideProblems:18_negotiate.js:31 negProblems:18_negotiate.js:40 negHasTerms:18_negotiate.js:46 negSideTxt:18_negotiate.js:48 negText:18_negotiate.js:51 negMoveArmy:18_negotiate.js:56 negApply:18_negotiate.js:61 negPayments:18_negotiate.js:77 negAllies:18_negotiate.js:86 negAllyUsed:18_negotiate.js:87 negSiegeKey:18_negotiate.js:88 negSiegeTimer:18_negotiate.js:89 negOffer:18_negotiate.js:90 negOpenFor:18_negotiate.js:92 negAccept:18_negotiate.js:93 negDecline:18_negotiate.js:102 negSidePass:18_negotiate.js:105 negLapse:18_negotiate.js:107 negSackValue:18_negotiate.js:111 aiDealOK:18_negotiate.js:112 siegeLoseP:18_negotiate.js:121 aiBesiegerOffer:18_negotiate.js:126 aiSiegeOffer:18_negotiate.js:128 aiNegTick:18_negotiate.js:133 negSiegeDue:18_negotiate.js:139 negDraft:18_negotiate.js:150 negEditorHTML:18_negotiate.js:151 negSetPath:18_negotiate.js:168 negDockHTML:18_negotiate.js:181 hbWindow:18_negotiate.js:223 isHB:18_negotiate.js:225 hbBid:18_negotiate.js:226 hbBest:18_negotiate.js:227 hbPatron:18_negotiate.js:230 hbSign:18_negotiate.js:231 hbLapse:18_negotiate.js:233 hbBreak:18_negotiate.js:234 aiHBBid:18_negotiate.js:237 startDoms:20_state.js:2 ageRec:20_state.js:5 ageRisingOf:20_state.js:6 startDomsFor:20_state.js:7 startDomTotal:20_state.js:8 curYear:20_state.js:9 rollAgeYear:20_state.js:11 applyAgeStart:20_state.js:14 startSettlements:20_state.js:16 startSig:20_state.js:19 reseedIfPristine:20_state.js:21 newBoard:20_state.js:26 newPlayer:20_state.js:28 normalizeD:20_state.js:48 dedupeIds:20_state.js:75 activeBoard:20_state.js:77 reindex:20_state.js:78 pActive:20_state.js:91 dmgMark:20_state.js:93 dmgSrc:20_state.js:94 dmgSrcOf:20_state.js:95 chainOK:20_state.js:97 ignHas:20_state.js:101 flagState:20_state.js:102 ignBtn:20_state.js:107 ignNote:20_state.js:110 unlockStatus:20_state.js:116 nameHit:20_state.js:127 missTxt:20_state.js:128 recomputePC:20_state.js:130 buildTimerMod:20_state.js:135 timerMod:20_state.js:136 withBuildMod:20_state.js:143 pursuitBaseTime:20_state.js:144 infraBaseTime:20_state.js:145 repairTime:20_state.js:147 razeRepair:20_state.js:149 razeTime:20_state.js:150 razeMark:20_state.js:151 pursuitBuildTime:20_state.js:152 infraBuildTime:20_state.js:153 buildNote:20_state.js:154 settBaseTime:20_state.js:155 settBuildTime:20_state.js:156 itm:20_state.js:157 infraOn:20_state.js:158 checkinAct:20_state.js:160 gameStarted:20_state.js:161 glogTurn:20_state.js:165 glogSea:20_state.js:166 glogPush:20_state.js:167 glogSync:20_state.js:171 insolvent:20_state.js:174 insolvencyCheck:20_state.js:175 tGold:20_state.js:178 boardOwnerName:20_state.js:183 empTimers:20_state.js:187 empEconomy:20_state.js:188 empEdicts:20_state.js:193 empPO:20_state.js:194 immuneStrainIn:20_state.js:211 siegeStrains:20_state.js:215 endMax:20_state.js:217 capEnd:20_state.js:218 effStrained:20_state.js:219 empArmies:20_state.js:220 endRow:20_state.js:227 boardEndTurn:20_state.js:230 stepRealmTimer:20_state.js:234 siegePays:20_state.js:239 siegeIncome:20_state.js:241 siegeFatigue:20_state.js:245 siegeRouts:20_state.js:252 tickRealm:20_state.js:269 expireBlocks:20_state.js:273 expireBlocksTimed:20_state.js:274 restArmies:20_state.js:278 unstrainLifted:20_state.js:280 empirePhase:20_state.js:281 tickTimers:20_state.js:322 facTypeBonus:20_state.js:331 pursuitUpkeep:20_state.js:334 withBoard:20_state.js:337 pcOf:20_state.js:340 setOnline:20_state.js:357 clone:20_state.js:367 jeq:20_state.js:368 isObj:20_state.js:369 merge3:20_state.js:371 idList:20_state.js:386 mergeIdList:20_state.js:387 stMerge:20_state.js:399 splitD:20_state.js:401 joinD:20_state.js:407 save:20_state.js:434 saveIfDirty:20_state.js:443 editing:20_state.js:478 cvar:20_state.js:498 fmt:20_state.js:499 cap:20_state.js:500 settUnbuilt:20_state.js:504 unbuiltMeta:20_state.js:505 settMeta:20_state.js:506 capWards:20_state.js:508 hamletOn:20_state.js:509 pinSettCell:20_state.js:510 settExpand:20_state.js:511 settFinish:20_state.js:512 settTier:20_state.js:515 occupants:20_state.js:516 hamletOK:20_state.js:517 hamletRoot:20_state.js:520 hamletFits:20_state.js:523 effList:20_state.js:532 effLabel:20_state.js:537 exemptionsOf:20_state.js:538 wardExemptions:20_state.js:547 isFreeRider:20_state.js:548 wardCapOf:20_state.js:550 wardUse:20_state.js:551 needsChain:20_state.js:561 canPlace:20_state.js:564 hamletRepeat:20_state.js:585 setupHamletOK:20_state.js:588 setupHamletOpts:20_state.js:589 setupRawOK:20_state.js:592 setupHoldFlags:20_state.js:593 capitalSett:20_state.js:607 setCapital:20_state.js:608 isCityPlus:20_state.js:610 dbActive:20_state.js:611 standingKey:20_state.js:617 armStanding:20_state.js:618 armStartStandings:20_state.js:623 capBonus:20_state.js:628 eraCapBase:20_state.js:629 eraCap:20_state.js:630 settCount:20_state.js:632 capSrc:20_state.js:633 cityCount:20_state.js:634 eraAllows:20_state.js:636 metroWhy:20_state.js:645 rslug:20_state.js:651 dsOverList:20_state.js:654 dsOverFlags:20_state.js:661 dsAudit:20_state.js:667 dsAuditStale:20_state.js:671 boardFlags:20_state.js:672 onBoard:20_state.js:711 scopeOf:20_state.js:713 realmHolder:20_state.js:714 wonderRacing:20_state.js:716 wonderBuilding:20_state.js:718 wonderStart:20_state.js:719 wonderTaken:20_state.js:724 wonderRace:20_state.js:727 scopeBlock:20_state.js:737 nextTier:20_state.js:742 autoFill:20_state.js:744 buildFilters:30_empire.js:8 monChip:30_empire.js:10 catSave:30_empire.js:17 catMode:30_empire.js:19 catAvail:30_empire.js:20 catSeg:30_empire.js:21 catCulKeep:30_empire.js:22 catGroups:30_empire.js:39 catRows:30_empire.js:41 pAvail:30_empire.js:45 legalCtx:30_empire.js:49 rawRes:30_empire.js:51 rawInSett:30_empire.js:52 rawOK:30_empire.js:56 pLegal:30_empire.js:57 pReqMiss:30_empire.js:63 autoHamlet:30_empire.js:66 autoOK:30_empire.js:67 effSpot:30_empire.js:69 facRide:30_empire.js:76 smartSid:30_empire.js:77 iAvail:30_empire.js:84 catUpkeep:30_empire.js:85 seg:30_empire.js:86 renderList:30_empire.js:88 wardPick:30_empire.js:143 wpRender:30_empire.js:145 wpPlace:30_empire.js:168 settLbl:30_empire.js:173 reqRow:30_empire.js:175 pursuitRow:30_empire.js:177 sub:30_empire.js:187 tip:30_empire.js:189 itemRow:30_empire.js:190 flash:30_empire.js:200 addInfraByName:30_empire.js:202 placeHolding:30_empire.js:209 addItem:30_empire.js:230 removeInstance:30_empire.js:241 addPursuitByName:30_empire.js:242 moveInstance:30_empire.js:243 infraReqToks:30_empire.js:259 infraTokStatus:30_empire.js:265 infraReqStatus:30_empire.js:279 infraValid:30_empire.js:284 infraActive:30_empire.js:291 infraReqLinesHTML:30_empire.js:292 masteryInfraToks:30_empire.js:296 masteryInfraHTML:30_empire.js:297 annotReqTok:30_empire.js:304 optionMet:30_empire.js:309 reqStatus:30_empire.js:317 instStatus:30_empire.js:324 chainLine:30_empire.js:331 simpleReq:30_empire.js:340 simpleReqHTML:30_empire.js:352 computeEarned:30_empire.js:360 atomEl:30_empire.js:378 FX_CHIP_TEST:30_empire.js:391 fxParts:30_empire.js:392 effectView:30_empire.js:394 atomsBlock:30_empire.js:405 render:30_empire.js:418 renderTopBar:30_empire.js:479 toggleEmpty:30_empire.js:531 sfxNorm:30_empire.js:540 sfxLabel:30_empire.js:541 settFx:30_empire.js:551 settFxPanel:30_empire.js:574 renderPursuitBoard:30_empire.js:581 wardPiles:30_empire.js:693 wardGrid:30_empire.js:705 unitFor:30_empire.js:732 tryMove:30_empire.js:737 scrollHost:30_empire.js:771 dropTargetAt:30_empire.js:772 clearDropHL:30_empire.js:780 armDrag:30_empire.js:781 beginDrag:30_empire.js:798 dragMove:30_empire.js:812 dragEnd:30_empire.js:824 herPicker:30_empire.js:833 factionFree:30_empire.js:847 herOn:30_empire.js:851 setFaction:30_empire.js:852 facGearFlags:30_empire.js:861 armyTokHolder:30_empire.js:868 armyTokNamed:30_empire.js:869 factionFlags:30_empire.js:870 cultureFactions:30_empire.js:888 facOffered:30_empire.js:896 facPicker:30_empire.js:898 culSelectHTML:30_empire.js:916 domStripe:30_empire.js:922 cultureOf:30_empire.js:924 holdDom:30_empire.js:925 cultureSet:30_empire.js:929 cultureKeep:30_empire.js:934 cultureInfra:30_empire.js:937 derivedCulture:30_empire.js:942 nameCulture:30_empire.js:944 usedSettNames:30_empire.js:946 genPlaceName:30_empire.js:947 nameSett:30_empire.js:953 nameAllSetts:30_empire.js:955 renderFaction:30_empire.js:956 dukeCtl:30_empire.js:966 timerCtl:30_empire.js:967 placementSelect:30_empire.js:973 contribAcc:30_empire.js:988 contribChips:30_empire.js:991 accChips:30_empire.js:992 pursuitDetail:30_empire.js:1000 quickChip:30_empire.js:1024 buildsIntoRow:30_empire.js:1028 nextLinksHTML:30_empire.js:1030 pursuitTable:30_empire.js:1038 pursuitCard:30_empire.js:1065 renderInfraSection:30_empire.js:1157 infraStacks:30_empire.js:1211 infraSummaryEl:30_empire.js:1220 armyUnlocks:30_empire.js:1232 unlockedShieldTiers:30_empire.js:1268 tierOK:30_empire.js:1272 tokText:30_empire.js:1274 gloss:30_empire.js:1275 glossLookup:30_empire.js:1284 openModal:30_empire.js:1294 closeModal:30_empire.js:1298 dispTags:30_empire.js:1300 kwChipHTML:30_empire.js:1303 esc:30_empire.js:1304 inspectKeyword:30_empire.js:1305 inspectItem:30_empire.js:1327 itemBodyHtml:30_empire.js:1336 optionList:30_empire.js:1354 secondaryOptions:30_empire.js:1371 secondaryValue:30_empire.js:1380 setSecondary:30_empire.js:1381 secondaryField:30_empire.js:1382 loadoutFields:30_empire.js:1391 canDualWield:30_empire.js:1412 weaponForbids:30_empire.js:1414 fixWeaponNotes:30_empire.js:1416 renderArmy:30_empire.js:1419 armyCard:30_empire.js:1452 reqMet:30_empire.js:1547 lanceOnlyOK:30_empire.js:1551 weaponUnlockMet:30_empire.js:1552 moraleBase:30_empire.js:1554 importRules:30_empire.js:1557 armyKitToks:30_empire.js:1564 armyImportSupply:30_empire.js:1572 eraArmyCost:30_empire.js:1577 armyUpkeep:30_empire.js:1578 armySupplyGross:30_empire.js:1580 musterSupply:30_empire.js:1585 raiseCost:30_empire.js:1587 retinueSwapCharge:30_empire.js:1588 moraleCap:30_empire.js:1592 moraleStanding:30_empire.js:1595 moralePO:30_empire.js:1598 effMorale:30_empire.js:1600 isRouted:30_empire.js:1601 armyVals:30_empire.js:1604 armyStats:30_empire.js:1612 noUpkeepTiers:30_empire.js:1646 holdsActive:30_empire.js:1648 playersWithout:30_empire.js:1650 winterHoldUp:30_empire.js:1654 settUp:30_empire.js:1656 infraMult:30_empire.js:1659 infraPer:30_empire.js:1660 winterInfraUp:30_empire.js:1661 winterSupply:30_empire.js:1662 calcMetrics:30_empire.js:1663 computeTotals:30_empire.js:1744 poTaxMod:30_empire.js:1775 poUpkeepMod:30_empire.js:1781 taxPlus:30_empire.js:1784 winterTax:30_empire.js:1785 occupyTaxOnly:30_empire.js:1793 settInside:30_empire.js:1794 settTax:30_empire.js:1795 tradeIncome:30_empire.js:1798 tradeOwn:30_empire.js:1799 tradeRaw:30_empire.js:1810 goldBreak:30_empire.js:1826 treasLive:30_empire.js:1848 fmtK:30_empire.js:1850 renderGlog:30_empire.js:1852 goldBreakHTML:30_empire.js:1859 goldBreakTxt:30_empire.js:1863 seasonNet:30_empire.js:1864 declineEra:30_empire.js:1873 syncCollapse:30_empire.js:1874 declineTurn:30_empire.js:1876 declineRow:30_empire.js:1877 declineArmies:30_empire.js:1878 declineSupplyGold:30_empire.js:1880 declineGold:30_empire.js:1882 seasonEcon:30_empire.js:1885 seasonBase:30_empire.js:1889 yearBase:30_empire.js:1892 seasonStart:30_empire.js:1894 seaFx:30_empire.js:1897 husbandryGoldFor:30_empire.js:1901 SEASON_DBL_TIER:30_empire.js:1908 tierGoldFor:30_empire.js:1910 seasonDblGold:30_empire.js:1917 SEASON_DBL_TYPE:30_empire.js:1918 boardMetrics:30_empire.js:1919 poCurKey:30_empire.js:1927 poBandName:30_empire.js:1928 poActiveKeys:30_empire.js:1930 poBandImmune:30_empire.js:1934 poActiveEffects:30_empire.js:1935 poImmune:30_empire.js:1942 poDoubled:30_empire.js:1943 renderPO:30_empire.js:1945 planSave:35_plan.js:7 planKey:35_plan.js:8 planOf:35_plan.js:9 planSet:35_plan.js:10 planToggle:35_plan.js:11 planMove:35_plan.js:12 rawWhere:35_plan.js:14 planHStep:35_plan.js:17 planIStep:35_plan.js:29 planHPath:35_plan.js:39 planIPath:35_plan.js:48 planCtx:35_plan.js:49 planGoal:35_plan.js:51 planGoals:35_plan.js:72 planSteps:35_plan.js:74 planSort:35_plan.js:75 planAdd:35_plan.js:78 planPanel:35_plan.js:81 planPickHTML:35_plan.js:109 planMarks:35_plan.js:110 planCls:35_plan.js:111 curSeason:40_realm_data.js:4 stepSeason:40_realm_data.js:5 nextSeason:40_realm_data.js:6 seaLook:40_realm_data.js:9 seaLine:40_realm_data.js:11 playerOfBoard:40_realm_data.js:14 igVal:40_realm_data.js:15 eraIdx:40_realm_data.js:16 playerAtWar:40_realm_data.js:17 influenceRowsBase:40_realm_data.js:18 influenceRows:40_realm_data.js:53 influenceTotal:40_realm_data.js:58 poModRows:40_realm_data.js:61 totTipSimple:40_realm_data.js:101 totTip:40_realm_data.js:104 epSources:40_realm_data.js:115 topSuz:40_realm_data.js:128 royalMarriage:40_realm_data.js:131 sameAlliance:40_realm_data.js:136 poFloor:40_realm_data.js:139 applyPOFloor:40_realm_data.js:140 epRows:40_realm_data.js:141 poModTotal:40_realm_data.js:157 dpButtons:40_realm_data.js:158 dpNextHTML:40_realm_data.js:162 renderDP:40_realm_data.js:166 dpSpend:40_realm_data.js:169 renderMiniStand:40_realm_data.js:176 renderInfluence:40_realm_data.js:190 renderPOMods:40_realm_data.js:194 siegeState:40_realm_data.js:206 siegeCalc:40_realm_data.js:207 siegeHTML:40_realm_data.js:225 realmTimers:40_realm_data.js:240 timerAddHTML:40_realm_data.js:241 boardTimerRows:40_realm_data.js:245 siegeResolveHTML:40_realm_data.js:251 siegeCapture:40_realm_data.js:263 siegeSack:40_realm_data.js:268 siegeWonHTML:40_realm_data.js:275 activeTimersHTML:40_realm_data.js:284 seasonsHTML:40_realm_data.js:290 costsHTML:40_realm_data.js:293 wireDashExtras:40_realm_data.js:296 renderDash:40_realm_data.js:321 domBand:40_realm_data.js:324 mods:40_realm_data.js:327 diplo:40_realm_data.js:332 pk:40_realm_data.js:333 isVassal:40_realm_data.js:335 vassalsOf:40_realm_data.js:336 effPair:40_realm_data.js:337 pairOf:40_realm_data.js:340 pname:40_realm_data.js:341 allianceLabel:40_realm_data.js:342 pboard:40_realm_data.js:343 hasRoad:40_realm_data.js:345 tradeBorders:40_realm_data.js:350 tradeRoutes:40_realm_data.js:354 tradeOpen:40_realm_data.js:359 tradePartners:40_realm_data.js:360 tradeVia:40_realm_data.js:361 tradeLinkNo:40_realm_data.js:362 tradeNo:40_realm_data.js:363 eraRank:40_realm_data.js:365 allianceEra:40_realm_data.js:366 allianceMax:40_realm_data.js:370 allianceMembers:40_realm_data.js:371 allianceRoom:40_realm_data.js:373 allianceOK:40_realm_data.js:375 pairFlags:40_realm_data.js:376 dStatus:40_realm_data.js:384 diploHTML:40_realm_data.js:388 swWhyNot:40_realm_data.js:450 wireDiplo:40_realm_data.js:452 ripThr:50_battle.js:7 pzThr:50_battle.js:8 dpThr:50_battle.js:9 trigTxt:50_battle.js:12 newSide:50_battle.js:16 battle:50_battle.js:17 bq:50_battle.js:19 bqSideKey:50_battle.js:22 bqAdd:50_battle.js:23 bqSideName:50_battle.js:25 bqLoad:50_battle.js:28 sideHex:50_battle.js:32 bqStart:50_battle.js:36 hardcore:50_battle.js:41 banLO:50_battle.js:42 banEquip:50_battle.js:43 banWild:50_battle.js:44 banOpt:50_battle.js:46 banArmyAt:50_battle.js:47 banditArmy:50_battle.js:48 spoilsMul:50_battle.js:55 spoilsVs:50_battle.js:56 campStartGold:50_battle.js:59 banditEra:50_battle.js:60 armBandits:50_battle.js:61 sideArmy:50_battle.js:68 blog:50_battle.js:73 d10:50_battle.js:74 seizeForced:50_battle.js:75 facCombat:50_battle.js:78 apMod:50_battle.js:93 sideUnlocks:50_battle.js:97 sideUnlocks0:50_battle.js:99 sideDomains:50_battle.js:105 standingFxOf:50_battle.js:106 hasArmyTok:50_battle.js:111 g2h:50_battle.js:113 g2hPair:50_battle.js:115 r2n:50_battle.js:117 eqWName:50_battle.js:118 eqOptions:50_battle.js:119 eqCode:50_battle.js:133 eqNow:50_battle.js:136 dualOn:50_battle.js:140 eqWeapon:50_battle.js:141 tacAllowedW:50_battle.js:153 tacAllowedW0:50_battle.js:159 tacAllowedT:50_battle.js:165 tacAllowed:50_battle.js:168 fbFirstOK:50_battle.js:173 tacTooEarly:50_battle.js:174 hillNoFB:50_battle.js:176 tacOK:50_battle.js:177 tacWhyNot:50_battle.js:178 randomTacticPool:50_battle.js:179 rngShield:50_battle.js:183 sideCalc:50_battle.js:185 pickKey:50_battle.js:392 picksBlank:50_battle.js:393 viewerSide:50_battle.js:394 banditRollTactic:50_battle.js:419 sideSwaps:50_battle.js:423 mdLite:50_battle.js:438 fmtModLong:50_battle.js:440 fmtMod:50_battle.js:443 dieRow:50_battle.js:448 rollNeed:50_battle.js:450 rollHTML:50_battle.js:451 battleSprites:50_battle.js:459 dsTip:50_battle.js:468 datasheetHTML:50_battle.js:469 tacticPickHTML:50_battle.js:601 whatIf:50_battle.js:635 recFx:50_battle.js:639 woundChance:50_battle.js:642 tacPair:50_battle.js:649 cellMotifs:50_battle.js:658 tacCells:50_battle.js:664 tacCardBody:50_battle.js:665 tacDetailHTML:50_battle.js:680 rollGuideHTML:50_battle.js:693 narrPl:50_battle.js:726 narrDisp:50_battle.js:727 narrate:50_battle.js:728 rollMeta:50_battle.js:734 chronicleHTML:50_battle.js:747 sideHTML:50_battle.js:750 fatigueImmune:50_battle.js:772 fatiguesNow:50_battle.js:774 endLoss:50_battle.js:777 sideNm:50_battle.js:778 sideFear:50_battle.js:785 bFlow:50_battle.js:787 instantPanic:50_battle.js:835 actionsHTML:50_battle.js:837 battleOwed:50_battle.js:868 battleOutcome:50_battle.js:874 resultHTML:50_battle.js:881 sideTile:50_battle.js:895 onHill:50_battle.js:898 onGrass:50_battle.js:899 seizeDefault:50_battle.js:901 seizeAuto:50_battle.js:903 seizeHTML:50_battle.js:904 bCmdHTML:50_battle.js:911 tacEdge:50_battle.js:919 tacticExplainHTML:50_battle.js:925 battleRulesHTML:50_battle.js:939 renderBattle:50_battle.js:944 battleGlanceHTML:50_battle.js:989 incoming:50_battle.js:1030 glPush:50_battle.js:1035 roll:50_battle.js:1036 rollCore:50_battle.js:1042 autoApplyCas:50_battle.js:1127 cleaveN:50_battle.js:1130 addCleave:50_battle.js:1131 ripN:50_battle.js:1132 addRip:50_battle.js:1133 setPendCas:50_battle.js:1135 pendCas:50_battle.js:1136 ripCasN:50_battle.js:1138 applyCasNow:50_battle.js:1139 applyCas:50_battle.js:1141 rollBreak:50_battle.js:1143 brkPending:50_battle.js:1147 rollBreakBtn:50_battle.js:1148 panicOwed:50_battle.js:1151 endSkirmish:50_battle.js:1154 endBattle:50_battle.js:1176 wireBattle:50_battle.js:1261 rnName:50_battle.js:1325 edictTimerLen:50_battle.js:1327 edictChoices:50_battle.js:1329 edictHeldNow:50_battle.js:1338 edictScored:50_battle.js:1342 edictCount:50_battle.js:1343 warLosses:50_battle.js:1348 siegeLost:50_battle.js:1349 warWeary:50_battle.js:1351 renownLost:50_battle.js:1352 renownNote:50_battle.js:1354 edictScoredTotal:50_battle.js:1355 edictTotal:50_battle.js:1356 sideScores:50_battle.js:1360 edictOwners:50_battle.js:1365 bumpRenown:50_battle.js:1366 edictRenown:50_battle.js:1368 edictCond:50_battle.js:1376 reachCounts:50_battle.js:1382 reachLeads:50_battle.js:1384 edictEnd:50_battle.js:1385 foundedCities:50_battle.js:1388 edictHeld:50_battle.js:1389 edictBuyable:50_battle.js:1397 edictBuy:50_battle.js:1398 edictPend:50_battle.js:1399 edictIsPending:50_battle.js:1400 edictDone:50_battle.js:1402 edictPer:50_battle.js:1404 edictClosed:50_battle.js:1406 edictSpent:50_battle.js:1409 edictTick:50_battle.js:1411 srcKind:50_battle.js:1422 duressCounts:50_battle.js:1423 duressMark:50_battle.js:1424 duressStart:50_battle.js:1429 duressTick:50_battle.js:1432 duressShow:50_battle.js:1439 poModBy:50_battle.js:1443 edictTaken:50_battle.js:1450 edictWatch:50_battle.js:1451 checkEdicts:50_battle.js:1457 edictNewsText:50_battle.js:1470 edictBoardHTML:50_battle.js:1471 wireEdicts:50_battle.js:1502 currentEra:50_battle.js:1516 pMark:50_battle.js:1524 domTrackHTML:50_battle.js:1526 standingEffectsHTML:50_battle.js:1535 renderRenown:50_battle.js:1548 bfLine:52_battlefield.js:14 bfForm:52_battlefield.js:17 bfXY:52_battlefield.js:25 bfPlace:52_battlefield.js:28 bfTerrain:52_battlefield.js:39 bfSideInfo:52_battlefield.js:46 bfFigure:52_battlefield.js:58 bfGround:52_battlefield.js:63 bfCamp:52_battlefield.js:68 bfBuild:52_battlefield.js:72 bfState:52_battlefield.js:86 bfQ:52_battlefield.js:91 bfQRun:52_battlefield.js:94 bfLeave:52_battlefield.js:98 bfMount:52_battlefield.js:104 bfRefresh:52_battlefield.js:112 bfFrontAdv:52_battlefield.js:118 bfAdvance:52_battlefield.js:119 bfLayout:52_battlefield.js:122 bfLaySig:52_battlefield.js:139 bfUpdate:52_battlefield.js:140 bfGear:52_battlefield.js:158 bfFeedPaint:52_battlefield.js:165 bfToast:52_battlefield.js:169 bfDefLine:52_battlefield.js:175 bfReportFloats:52_battlefield.js:181 bfSeen:52_battlefield.js:187 bfFx:52_battlefield.js:189 W_heal:52_battlefield.js:191 bfShards:52_battlefield.js:197 bfAnim:52_battlefield.js:204 bfFloat:52_battlefield.js:206 bfPick:52_battlefield.js:212 bfEffects:52_battlefield.js:222 bfShotTime:52_battlefield.js:273 bfShot:52_battlefield.js:274 sgOn:52_simple_gear.js:6 sgKitOf:52_simple_gear.js:7 sgKeys:52_simple_gear.js:19 sgOptions:52_simple_gear.js:24 sgWorth:52_simple_gear.js:35 sgPick:52_simple_gear.js:37 sgItems:52_simple_gear.js:39 sgSet:52_simple_gear.js:44 sgFields:52_simple_gear.js:46 sgSync:52_simple_gear.js:53 sgSyncAll:52_simple_gear.js:60 sgAiKit:52_simple_gear.js:62 autoHome:53_autobattle.js:9 autoOn:53_autobattle.js:12 autoSet:53_autobattle.js:13 autoKick:53_autobattle.js:14 autoBusy:53_autobattle.js:15 autoStep:53_autobattle.js:16 aiOn:55_ai.js:6 aiProfile:55_ai.js:7 aiHumanDriver:55_ai.js:10 aiDriver:55_ai.js:11 aiNote:55_ai.js:14 aiNoteHidden:55_ai.js:15 aiNoteShown:55_ai.js:16 aiWarReserve:55_ai.js:28 aiCashMargin:55_ai.js:33 aiCashOutlook:55_ai.js:34 aiMem:55_ai.js:39 aiRel:55_ai.js:40 aiRelAdd:55_ai.js:41 aiLearn:55_ai.js:43 aiStandSteps:55_ai.js:55 aiPathCfg:55_ai.js:71 aiSeatKnobs:55_ai.js:72 aiLean:55_ai.js:74 aiDPCost:55_ai.js:78 aiPlan:55_ai.js:83 aiTroopRank:55_ai.js:93 aiWantArmies:55_ai.js:95 aiWarFirst:55_ai.js:98 aiTroopChainBias:55_ai.js:100 aiGearChain:55_ai.js:101 aiChainsN:55_ai.js:111 aiGearFirstOk:55_ai.js:116 aiExtraChains:55_ai.js:118 aiChainNow:55_ai.js:120 aiChainStand:55_ai.js:123 aiFreeWards:55_ai.js:126 aiReserved:55_ai.js:129 aiNextMonument:55_ai.js:131 aiDoubtMatch:55_ai.js:135 aiStandGoals:55_ai.js:143 aiPickDomain:55_ai.js:155 aiSpendDP:55_ai.js:161 aiCouncilPick:55_ai.js:164 aiEraAllows:55_ai.js:176 aiFoe:55_ai.js:178 aiFriend:55_ai.js:180 aiHoldNet:55_ai.js:185 aiHoldPO:55_ai.js:190 aiDoubtCovered:55_ai.js:192 aiHoldValue:55_ai.js:193 aiBuildEcon:55_ai.js:195 aiMonOff:55_ai.js:196 aiFaithFloor:55_ai.js:198 aiBuildPick:55_ai.js:199 aiImprovePick:55_ai.js:204 aiTreatyType:55_ai.js:209 aiWarEdge:55_ai.js:221 aiTributeAsk:55_ai.js:228 aiTributeYield:55_ai.js:229 aiTributeResolve:55_ai.js:230 aiNegPrice:55_ai.js:237 aiNegOffer:55_ai.js:240 aiNegAccept:55_ai.js:243 aiWarGoing:55_ai.js:246 aiTreatyAccept:55_ai.js:248 aiApplyTreaty:55_ai.js:258 aiOffensive:55_ai.js:265 aiImportY:55_ai.js:267 ngBest:55_ai.js:274 ngU:55_ai.js:280 ngGain:55_ai.js:283 aiKit:55_ai.js:291 aiRetStrength:55_ai.js:309 aiGearRank:55_ai.js:311 aiOutfit:55_ai.js:318 aiMoveTargets:55_ai.js:354 aiMovable:55_ai.js:360 aiSiegeWin:55_ai.js:371 aiWarFit:55_ai.js:373 aiSpine:55_ai.js:396 aiKitOf:55_ai.js:401 aiProofOf:55_ai.js:404 aiHitRate:55_ai.js:405 aiFightValue:55_ai.js:411 aiWinChance:55_ai.js:417 aiHuntOk:55_ai.js:422 aiBeats:55_ai.js:424 aiInstUsed:55_ai.js:427 aiPicked:55_ai.js:429 aiNeedsWard:55_ai.js:431 aiMoveAct:55_ai.js:436 aiActCost:55_ai.js:437 aiBanditRef:55_ai.js:439 aiGearNeed:55_ai.js:442 aiHomeThreats:55_ai.js:445 aiCanGo:55_ai.js:454 aiDefKeep:55_ai.js:456 aiMoveTo:55_ai.js:460 aiDangerCamps:55_ai.js:468 aiShelter:55_ai.js:474 aiDefend:55_ai.js:484 aiDisband:55_ai.js:506 aiRetire:55_ai.js:510 aiEngageSize:55_ai.js:518 aiMove:55_ai.js:520 aiFollowMove:55_ai.js:573 aiFollowPending:55_ai.js:580 aiSallies:55_ai.js:585 aiFallbackMuster:55_ai.js:595 aiPrioW:55_ai.js:601 aiScore:55_ai.js:602 aiSurvival:55_ai.js:605 aiAuthPlus:55_ai.js:613 aiPassChance:55_ai.js:614 aiArch:55_ai.js:622 aiStyle:55_ai.js:626 aiGearGain:55_ai.js:628 aiHoldTags:55_ai.js:635 aiActTags:55_ai.js:649 aiFaithNeed:55_ai.js:666 aiBanditThreat:55_ai.js:675 aiBanditNear:55_ai.js:682 aiTend:55_ai.js:689 aiStable:55_ai.js:699 aiWarThreat:55_ai.js:701 aiCunningTarget:55_ai.js:704 aiSit:55_ai.js:709 aiPillageWorth:55_ai.js:724 aiCandidates:55_ai.js:727 aiWinterAdd:55_ai.js:885 aiIntents:55_ai.js:890 aiDeclare:55_ai.js:900 aiPlanFor:55_ai.js:906 aiPerform:55_ai.js:908 aiVoteWant:55_ai.js:943 aiVoteOk:55_ai.js:957 aiTallyReserve:55_ai.js:963 aiVoteAll:55_ai.js:969 aiTacticEval:55_ai.js:982 aiTacticU:55_ai.js:988 aiFallBackAt:55_ai.js:995 aiTacticStance:55_ai.js:996 aiPickTactic:55_ai.js:1009 aiBattleTick:55_ai.js:1021 bqSideAI:55_ai.js:1030 bqAiOnly:55_ai.js:1031 aiAutoBattle:55_ai.js:1032 aiSlotTurn:55_ai.js:1079 aiEdgeDist:55_ai.js:1092 aiClearOutlaw:55_ai.js:1093 aiDeploy:55_ai.js:1097 aiSetupValue:55_ai.js:1112 aiSetupHoldings:55_ai.js:1113 aiSetupTick:55_ai.js:1119 aiSettleWant:55_ai.js:1139 aiSettleOK:55_ai.js:1142 aiSettleNow:55_ai.js:1147 aiHasSettleSite:55_ai.js:1151 aiPlaceSetts:55_ai.js:1153 aiStartReinforce:55_ai.js:1170 aiTick:55_ai.js:1175 aiAfterRender:55_ai.js:1208 aiHardFit:56_ai_hard.js:39 aiHardCfg:56_ai_hard.js:41 aiHard:56_ai_hard.js:42 aiHardPlay:56_ai_hard.js:44 aiHardDPLeft:56_ai_hard.js:48 aiHardNeeds:56_ai_hard.js:52 aiHardGapTo:56_ai_hard.js:58 aiHardGoals:56_ai_hard.js:65 aiHardEst:56_ai_hard.js:72 aiHardRival:56_ai_hard.js:75 aiHardRace:56_ai_hard.js:76 aiHardSovRival:56_ai_hard.js:80 aiHardStratEval:56_ai_hard.js:81 aiHardStrat:56_ai_hard.js:115 aiHardPlan:56_ai_hard.js:122 aiHardPickDomain:56_ai_hard.js:128 aiHardReserve:56_ai_hard.js:139 aiHardYearGold:56_ai_hard.js:143 aiHardWorth:56_ai_hard.js:161 aiHardDefCut:56_ai_hard.js:185 aiHardRivalDoubt:56_ai_hard.js:193 capitalOfP:56_ai_hard.js:264 aiSiegeChoice:56_ai_hard.js:268 escOn:57_escalation.js:8 escO:57_escalation.js:9 escAiKey:57_escalation.js:10 escAiCfg:57_escalation.js:11 escIsAi:57_escalation.js:12 escAiP:57_escalation.js:13 escMe:57_escalation.js:14 escFoe:57_escalation.js:15 escPB:57_escalation.js:16 escDriver:57_escalation.js:17 escStartLoad:57_escalation.js:21 escArmy:57_escalation.js:22 escRefit:57_escalation.js:26 escInit:57_escalation.js:31 escReset:57_escalation.js:39 escTrackN:57_escalation.js:42 escBoonKeys:57_escalation.js:43 escBoonLabel:57_escalation.js:44 escBoon:57_escalation.js:45 escTrackMove:57_escalation.js:46 escHoldN:57_escalation.js:50 escRoundStart:57_escalation.js:51 escLog:57_escalation.js:55 escOwn:57_escalation.js:58 escHoldWhy:57_escalation.js:59 escHoldOK:57_escalation.js:65 escNeeds:57_escalation.js:67 escKids:57_escalation.js:68 escLeads:57_escalation.js:69 escNoFx:57_escalation.js:73 escFxHTML:57_escalation.js:74 escKidsHTML:57_escalation.js:75 escPlace:57_escalation.js:78 escAdvance:57_escalation.js:80 escRoundReset:57_escalation.js:82 escU:57_escalation.js:86 escGear:57_escalation.js:87 escFixLoad:57_escalation.js:98 escSeizer:57_escalation.js:110 escTerrain:57_escalation.js:118 escReveal:57_escalation.js:120 escAfterBattle:57_escalation.js:128 escStep:57_escalation.js:144 escPool:57_escalation.js:154 escRow:57_escalation.js:161 escBucket:57_escalation.js:162 escNeedDoms:57_escalation.js:164 escAiMem:57_escalation.js:168 escAiNote:57_escalation.js:169 escAiInitTarget:57_escalation.js:170 escSandbox:57_escalation.js:179 escThrough:57_escalation.js:188 escPay:57_escalation.js:190 escGame:57_escalation.js:198 escSolve:57_escalation.js:206 escMatch:57_escalation.js:213 escShownLoad:57_escalation.js:217 escArch:57_escalation.js:218 escRowState:57_escalation.js:224 escAiRetarget:57_escalation.js:225 escAiOrder:57_escalation.js:236 escAiAdvance:57_escalation.js:250 escAiTerrain:57_escalation.js:266 escRank:57_escalation.js:273 escBest:57_escalation.js:275 escAiLoad:57_escalation.js:276 escAiSide:57_escalation.js:297 escAiTactic:57_escalation.js:298 escAiBattle:57_escalation.js:310 escAiTick:57_escalation.js:323 escAfterRender:57_escalation.js:329 escW2Txt:57_escalation.js:334 escLoadTxt:57_escalation.js:335 escTok:57_escalation.js:336 escSideHTML:57_escalation.js:338 escAdvHTML:57_escalation.js:351 escLoadHTML:57_escalation.js:370 escTrackHTML:57_escalation.js:392 escBoonHTML:57_escalation.js:399 escPaneHTML:57_escalation.js:408 escWire:57_escalation.js:428 escSeizeHTML:57_escalation.js:446 escReferenceHTML:57_escalation.js:449 escHoldRefHTML:57_escalation.js:452 escArmoryHTML:57_escalation.js:460 escRoute:57_escalation.js:468 aiTemperCfg:58_ai_temper.js:14 aiTemper:58_ai_temper.js:19 aiCunSide:58_ai_temper.js:35 aiLeader:58_ai_temper.js:40 aiHarm:58_ai_temper.js:42 aiAffinity:58_ai_temper.js:49 aiTargetWhy:58_ai_temper.js:63 aiCapitalOdds:58_ai_temper.js:86 aiEarlyWar:58_ai_temper.js:135 aiWarFoe:58_ai_temper.js:136 aiWarReady:58_ai_temper.js:138 aiTroopChain:58_ai_temper.js:175 aiMeansWar:58_ai_temper.js:249 aiMyCamps:59_ai_camps.js:8 aiSoftenTargets:59_ai_camps.js:44 aiSoften:59_ai_camps.js:48 aiWMCfg:59a_ai_warmachine.js:19 aiWM:59a_ai_warmachine.js:25 aiAllyWelcome:59b_ai_alliance.js:5 aiPunish:59b_ai_alliance.js:25 aiAllyLeft:59b_ai_alliance.js:30 aiAllyLeaves:59b_ai_alliance.js:35 aiDomCfg:59c_ai_domains.js:17 aiDomMainSteps:59c_ai_domains.js:19 aiDomTroopSteps:59c_ai_domains.js:20 aiRaceCfg:59d_ai_race.js:20 aiRivalETA:59d_ai_race.js:23 aiRace:59d_ai_race.js:27 aiDPLeft:59d_ai_race.js:85 aiCmpDomains:59d_ai_race.js:89 aiCmpPick:59d_ai_race.js:92 aiFxCfg:59e_ai_extras.js:22 aiFxFit:59e_ai_extras.js:26 aiFxValue:59e_ai_extras.js:30 aiRecFor:59e_ai_extras.js:40 aiRivalEnvoys:59e_ai_extras.js:52 aiFreeMove:59e_ai_extras.js:56 aiEmpireExtras:59e_ai_extras.js:59 aiIntrigue:59e_ai_extras.js:122 aiEnvoyPre:59e_ai_extras.js:167 aiWarSince:59f_ai_peace.js:12 aiWarLen:59f_ai_peace.js:14 aiWarHome:59g_ai_war_effort.js:29 aiSiegeGain:59g_ai_war_effort.js:43 aiSiegePaid:59g_ai_war_effort.js:46 aiSiegeTimeOn:59g_ai_war_effort.js:48 aiSiegeHolds:59g_ai_war_effort.js:51 aiWarHomeOk:59g_ai_war_effort.js:56 aiWarRebuild:59g_ai_war_effort.js:58 aiSupplySaved:59g_ai_war_effort.js:70 aiOutmatched:59g_ai_war_effort.js:90 aiPlayCfg:59h_ai_hard_plays.js:17 aiPlaysOf:59h_ai_hard_plays.js:19 aiSideKey:59h_ai_hard_plays.js:38 aiSides:59h_ai_hard_plays.js:40 aiSideLead:59h_ai_hard_plays.js:42 aiSWOn:59h_ai_hard_plays.js:61 aiSWMay:59h_ai_hard_plays.js:62 aiSWTarget:59h_ai_hard_plays.js:64 aiOddsC:59i_ai_envoy_odds.js:22 aiVoteShare:59i_ai_envoy_odds.js:25 aiDoubtRoom:59j_ai_doubt_room.js:11 aiWinSide:59k_ai_win_odds.js:27 aiWinFx:59k_ai_win_odds.js:34 aiMoralePass:59k_ai_win_odds.js:46 aiWinFeat:59k_ai_win_odds.js:49 aiAimless:59l_ai_po_era.js:14 aiWarReach:59m_ai_war_reach.js:12 aiWarStage:59m_ai_war_reach.js:27 aiExtortTarget:59o_ai_extort_targets.js:9 aiSetExtortTargets:59o_ai_extort_targets.js:11 aiImmUnrest:59p_ai_unrest_path.js:21 aiPOGain:59p_ai_unrest_path.js:22 aiInfraPO:59p_ai_unrest_path.js:27 aiUnrestCand:59p_ai_unrest_path.js:28 aiUnrestChain:59p_ai_unrest_path.js:34 aiBeaconDrain:59q_ai_beacon.js:10 aiEC:59r_ai_edict_check.js:14 settEdictVal:59r_ai_edict_check.js:17 aiEdictLeader:59r_ai_edict_check.js:20 aiSlotRank:59s_ai_host_slot.js:8 aiSlotClaims:59s_ai_host_slot.js:10 aiSlotBarred:59s_ai_host_slot.js:19 aiBWCfg:59t_ai_board_worth.js:22 aiBWOn:59t_ai_board_worth.js:23 aiBWSit:59t_ai_board_worth.js:26 aiBWClause:59t_ai_board_worth.js:39 aiBoardWorth:59t_ai_board_worth.js:163 aiStandCfg:59u_ai_stand_worth.js:17 aiStandClause:59u_ai_stand_worth.js:19 aiStandWorth:59u_ai_stand_worth.js:44 aiForcedLead:59x_ai_force_lead.js:8 aiHomeForce:59z_ai_order.js:17 aiDomCapCfg:59zz_ai_domain_cap.js:6 aiDomCap:59zz_ai_domain_cap.js:8 aiDomCult:59zz_ai_domain_cap.js:25 aiDomGoal:59zz_ai_domain_cap.js:26 aiFosterRoom:59zzz_ai_foster_room.js:5 aiFallConvert:59zzzz_ai_convert.js:13 aiGameTurnsLeft:59zzzz_ai_convert.js:16 aiFallPick:59zzzz_ai_convert.js:19 aiPODrift:59zzzz_ai_convert.js:46 aiConvertsOf:59zzzz_ai_convert.js:48 aiSiegeDoomed:59zzzz_ai_sacristy.js:6 aiHarnessChain:59zzzzzz_ai_identity_chains.js:11 aiTroopGated:59zzzzzz_ai_identity_chains.js:23 aiPrudCfg:59zzzzzzz_ai_prudence.js:15 aiTurnIncome:59zzzzzzz_ai_prudence.js:17 aiDeclineReserve:59zzzzzzz_ai_prudence.js:19 aiRichArm:59zzzzzzz_ai_prudence.js:29 aiThinForDecline:59zzzzzzz_ai_prudence.js:35 aiSoloCfg:59zzzzzzzz_ai_solo.js:17 aiSoloDom:59zzzzzzzz_ai_solo.js:18 aiOwnMon:59zzzzzzzz_ai_solo.js:19 aiMonTaken:59zzzzzzzz_ai_solo.js:20 aiSoloOpen:59zzzzzzzz_ai_solo.js:21 aiMonPrefs:59zzzzzzzz_ai_solo.js:22 aiThreatChain:59zzzzzzzz_ai_solo.js:36 aiPrefChain:59zzzzzzzz_ai_solo.js:50 aiWardBlocked:59zzzzzzzz_ai_solo.js:65 aiVoteSides:59zzzzzzzzz_ai_vote_push.js:11 aiPushRoom:59zzzzzzzzz_ai_vote_push.js:13 aiPushWants:59zzzzzzzzz_ai_vote_push.js:17 aiPushSpend:59zzzzzzzzz_ai_vote_push.js:23 aiExchangeOnce:59zzzzzzzzz_ai_vote_push.js:29 aiBuilderLean:59zzzzzzzzzz_ai_infra.js:9 aiSpareGold:59zzzzzzzzzz_ai_infra.js:24 aiSiegeSeat:59zzzzzzzzzzz_ai_siege.js:10 aiExposedOf:59zzzzzzzzzzzz_ai_exposed.js:9 aiMerchCfg:59zzzzzzzzzzzz_ai_merchant.js:10 aiMerchHorizon:59zzzzzzzzzzzz_ai_merchant.js:11 aiMerchPay:59zzzzzzzzzzzz_ai_merchant.js:12 aiMerchSaving:59zzzzzzzzzzzz_ai_merchant.js:16 aiTaxRisk:59zzzzzzzzzzzz_ai_taxrisk.js:8 aiTW:59zzzzzzzzzzzzz_ai_trained.js:38 aiReadMon:59zzzzzzzzzzzzz_ai_trained.js:80 aiRead:59zzzzzzzzzzzzz_ai_trained.js:82 aiTwFeat:59zzzzzzzzzzzzz_ai_trained.js:97 aiTwTreaty:59zzzzzzzzzzzzz_ai_trained.js:129 aiStyleCfg:59zzzzzzzzzzzzz_ai_trained.js:139 aiShapeOk:59zzzzzzzzzzzzz_ai_trained.js:142 aiOwnScore:59zzzzzzzzzzzzzz_ai_own_score.js:10 aiOwnAlly:59zzzzzzzzzzzzzz_ai_own_score.js:16 aiOwnWorth:59zzzzzzzzzzzzzz_ai_own_score.js:19 aiAnyAct:59zzzzzzzzzzzzzz_ai_own_score.js:37 aiWarMove:59zzzzzzzzzzzzzzz_ai_war_court.js:11 aiScoreNow:59zzzzzzzzzzzzzzz_ai_war_court.js:20 aiPlnCfg:59zzzzzzzzzzzzzzzz_ai_planner.js:42 aiPlnSeq:59zzzzzzzzzzzzzzzz_ai_planner.js:54 aiPlnOpen:59zzzzzzzzzzzzzzzz_ai_planner.js:104 aiPlnDue:59zzzzzzzzzzzzzzzz_ai_planner.js:106 aiPlnThreat:59zzzzzzzzzzzzzzzz_ai_planner.js:112 aiPlnShort:59zzzzzzzzzzzzzzzz_ai_planner.js:120 aiPlnMem:59zzzzzzzzzzzzzzzz_ai_planner.js:127 aiPlnLate:59zzzzzzzzzzzzzzzz_ai_planner.js:130 aiPlnPrey:59zzzzzzzzzzzzzzzz_ai_planner.js:132 aiPlnEarn:59zzzzzzzzzzzzzzzz_ai_planner.js:140 aiPlnKing:59zzzzzzzzzzzzzzzz_ai_planner.js:144 aiPlnMarch:59zzzzzzzzzzzzzzzz_ai_planner.js:153 aiPlnWary:59zzzzzzzzzzzzzzzz_ai_planner.js:155 aiPlnBare:59zzzzzzzzzzzzzzzz_ai_planner.js:156 aiPlnDeny:59zzzzzzzzzzzzzzzz_ai_planner.js:163 aiPlnRank:59zzzzzzzzzzzzzzzz_ai_planner.js:178 aiHomeFight:59zzzzzzzzzzzzzzzzz_ai_home_fight.js:9 aiGrMem:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:25 aiGrudge:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:30 aiCare:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:33 aiFeel:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:37 aiDeed:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:40 aiRivalHurt:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:55 aiGrStock:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:59 aiGrWatch:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:65 aiObs:59zzzzzzzzzzzzzzzzzzz_ai_alike.js:21 aiObsLearn:59zzzzzzzzzzzzzzzzzzz_ai_alike.js:25 aiAlign:59zzzzzzzzzzzzzzzzzzz_ai_alike.js:35 aiCityName:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:7 aiCityWay:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:9 aiCityPlan:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:14 aiRenLift:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:20 aiMetroName:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:38 aiMetroWay:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:40 aiMetroOpen:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:43 aiSovActW:59zzzzzzzzzzzzzzzzzzzzzz_ai_endorsed.js:8 aiRookVal:59zzzzzzzzzzzzzzzzzzzzzzz_ai_rookery.js:7 aiRookPick:59zzzzzzzzzzzzzzzzzzzzzzz_ai_rookery.js:15 aiRookAct:59zzzzzzzzzzzzzzzzzzzzzzz_ai_rookery.js:23 aiRookShare:59zzzzzzzzzzzzzzzzzzzzzzz_ai_rookery.js:24 aiRLRoom:59zzzzzzzzzzzzzzzzzzzzzzzz_ai_reach_local.js:9 aiRLGain:59zzzzzzzzzzzzzzzzzzzzzzzz_ai_reach_local.js:11 mapClimate:60_map.js:17 mapPal:60_map.js:22 seaProfile:60_map.js:56 seaPropLook:60_map.js:58 tShift:60_map.js:63 seasonPal:60_map.js:71 tLum:60_map.js:74 tTone:60_map.js:76 tLighten:60_map.js:77 tGlyph:60_map.js:80 tSwatch:60_map.js:85 mapState:60_map.js:92 shapesOn:60_map.js:96 boardFor:60_map.js:97 gridSize:60_map.js:98 offMap:60_map.js:99 mapCentre:60_map.js:100 mapEdgeDist:60_map.js:101 hexDist:60_map.js:104 decodeGrid:60_map.js:107 seedCode:60_map.js:117 generateMap:60_map.js:118 parseSeedCode:60_map.js:126 mapzSave:60_map.js:139 mapZoom:60_map.js:140 reachPlus:60_map.js:148 reachBonus:60_map.js:149 capReach:60_map.js:165 reachOffsets:60_map.js:167 reachOwners:60_map.js:169 resShown:60_map.js:185 nodesMode:60_map.js:186 reachResources:60_map.js:188 settReachHexes:60_map.js:198 rawClaims:60_map.js:209 spr64:60_map.js:228 mapSprId:60_map.js:229 mapSprDefs:60_map.js:230 edictFx:60_map.js:253 edictFxTxt:60_map.js:257 edictFxBehind:60_map.js:259 edictFxFront:60_map.js:261 tMix:60_map.js:274 hStr:60_map.js:279 rng32:60_map.js:280 mapScatter:60_map.js:281 propPaths:60_map.js:303 pxSwatch:60_map.js:307 mapSpr:60_map.js:312 eqSVG:60_map.js:318 sprSVG:60_map.js:321 stIcon:60_map.js:330 armyGear:60_map.js:331 armyUFor:60_map.js:333 stDedup:60_map.js:338 stTip:60_map.js:344 eqTip:60_map.js:346 stIconSVG:60_map.js:352 plateStatus:60_map.js:354 plateFont:60_map.js:356 plateInk:60_map.js:357 plateBox:60_map.js:358 mapPlate:60_map.js:365 settBadgeTip:60_map.js:376 settPlate:60_map.js:379 settBehind:60_map.js:391 settInsideMarks:60_map.js:395 mapBarHTML:60_map.js:410 mapUnplaced:60_map.js:423 terrOwners:60_map.js:428 terrFlags:60_map.js:430 unrestCamps:60_map.js:436 intrudersOf:60_map.js:438 settReach:60_map.js:442 settEcon:60_map.js:444 pillageOK:60_map.js:454 pillageCheck:60_map.js:455 pillageTargets:60_map.js:459 pillageOpts:60_map.js:465 tradeWhen:60_map.js:477 pillageWhen:60_map.js:478 pillageMult:60_map.js:479 runPillage:60_map.js:480 armyStatus:60_map.js:498 mapMarkers:60_map.js:513 inspHTML:60_map.js:524 inspWard:60_map.js:528 inspTerrain:60_map.js:537 inspHead:60_map.js:553 inspCell:60_map.js:556 inspStatTip:60_map.js:562 inspStat:60_map.js:563 g:60_map.js:567 inspCan:60_map.js:568 inspArmy:60_map.js:569 settStatus:60_map.js:590 settStatusMarks:60_map.js:600 inspSett:60_map.js:604 envoyFor:60_map.js:640 armyMusterBtn:60_map.js:643 inspCamp:60_map.js:654 engageTargets:60_map.js:668 wireInsp:60_map.js:679 mapLayers:60_map.js:705 hexSide:60_map.js:826 reachRings:60_map.js:827 reachLines:60_map.js:832 ringPath:60_map.js:836 reachLitDraw:60_map.js:841 mapSVG:60_map.js:844 outlawReport:60_map.js:846 banditDomain:60_map.js:857 campKey:60_map.js:860 banditsOff:60_map.js:862 banditAutoHTML:60_map.js:863 armyName:60_map.js:872 syncMapTiers:60_map.js:874 mapLinkBad:60_map.js:882 mapLinksHTML:60_map.js:883 wireBanditAuto:60_map.js:894 banditAuto:60_map.js:900 BST:60_map.js:901 bLog:60_map.js:902 hk:60_map.js:904 mapSetts:60_map.js:905 cellPlayer:60_map.js:906 cellClaimed:60_map.js:908 pinNewCell:60_map.js:910 cellSett:60_map.js:916 mapArmies:60_map.js:919 cellArmy:60_map.js:920 cellTitle:60_map.js:923 byDist:60_map.js:927 isWild:60_map.js:931 wildZones:60_map.js:932 outlawZones:60_map.js:934 zoneOf:60_map.js:939 zoneOwners:60_map.js:940 outlawOwners:60_map.js:946 outlawOwner:60_map.js:951 outlawOf:60_map.js:953 campWild:60_map.js:955 wildCount:60_map.js:957 wildDone:60_map.js:958 autoDeploy:60_map.js:964 placeWildOutlaw:60_map.js:996 rescatterWild:60_map.js:1018 pieceAura:60_map.js:1022 wardMap:60_map.js:1028 wardsOf:60_map.js:1029 wardRoom:60_map.js:1030 wardFill:60_map.js:1032 wardCand:60_map.js:1034 wardRoomCap:60_map.js:1039 garrisonTargets:60_map.js:1047 presHexes:60_map.js:1055 settPres:60_map.js:1059 wardAuto:60_map.js:1062 wardPrune:60_map.js:1074 wardMarks:60_map.js:1078 campInRange:60_map.js:1090 settleWhere:60_map.js:1096 settleLocked:60_map.js:1104 settleBlock:60_map.js:1105 settleOverlay:60_map.js:1111 hexFree:60_map.js:1114 terrainBlock:60_map.js:1117 spawnCamp:60_map.js:1123 growCamps:60_map.js:1126 outlawSpotOk:60_map.js:1134 capitalKey:60_map.js:1136 newOutlawSpots:60_map.js:1137 placeOutlaw:60_map.js:1142 spawnOrPlace:60_map.js:1147 setupCamps:60_map.js:1150 spawnCampAt:60_map.js:1155 fosterSpot:60_map.js:1159 immuneUprising:60_map.js:1162 banditTargetMods:60_map.js:1163 cunningAction:60_map.js:1166 endorsedExtort:60_map.js:1167 banditSpared:60_map.js:1170 seasonCampOffer:60_map.js:1179 seasonCampPlace:60_map.js:1181 seasonPacifyOffer:60_map.js:1187 pacifyCamps:60_map.js:1189 seasonPacify:60_map.js:1190 aiPacifyPick:60_map.js:1198 campDirector:60_map.js:1204 campAiPick:60_map.js:1206 campChosen:60_map.js:1209 campDivert:60_map.js:1212 campKeyOf:60_map.js:1213 banditAct:60_map.js:1214 uprisingCheck:60_map.js:1257 poArmyCheck:60_map.js:1262 uprisingSpawn:60_map.js:1271 fosterPlace:60_map.js:1275 runBanditMechanics:60_map.js:1281 banditSpeed:60_map.js:1310 banditAuraList:60_map.js:1312 banditRun:60_map.js:1319 banditFlow:60_map.js:1328 moveCamp:60_map.js:1332 moveBandit:60_map.js:1335 banditReturn:60_map.js:1343 siegeTimerVs:60_map.js:1349 banditSiegeTimer:60_map.js:1351 banditArmyKeys:60_map.js:1354 banditMoves:60_map.js:1355 skimLive:60_map.js:1425 destClaims:60_map.js:1428 destCun:60_map.js:1429 destPick:60_map.js:1430 destWho:60_map.js:1431 bhBorders:60_map.js:1436 bhHolders:60_map.js:1440 bhPick:60_map.js:1442 blackHoldBy:60_map.js:1444 banditSkims:60_map.js:1447 provinceCampExtort:60_map.js:1463 creditSkims:60_map.js:1468 envoyOutcome:60_map.js:1475 banditCunningHTML:60_map.js:1480 dieLookup:60_map.js:1497 terrainTablesHTML:60_map.js:1500 mapToolsHTML:60_map.js:1523 banditPanelHTML:60_map.js:1558 mapAsP:60_map.js:1575 mapLinkEl:60_map.js:1579 mapShow:60_map.js:1588 mapEditBlock:60_map.js:1591 mapGuard:60_map.js:1600 guarded:60_map.js:1602 pfMapCtx:60_map.js:1607 wardHexOf:60_map.js:1610 armyHexOf:60_map.js:1612 pfMapOpts:60_map.js:1613 pfMapPick:60_map.js:1623 pfMapLayer:60_map.js:1628 setupRepin:60_map.js:1636 mapCellClick:60_map.js:1640 wireMap:60_map.js:1683 atlasOn:61_atlas.js:13 atlasMapOn:61_atlas.js:14 setMapStyle:61_atlas.js:15 setPieceStyle:61_atlas.js:16 atlasTile:61_atlas.js:20 atlasSymbol:61_atlas.js:22 applyIconSet:61_atlas.js:24 atlOwn:61_atlas.js:31 atlHex:61_atlas.js:32 atlasBase:61_atlas.js:35 atlasEmblems:61_atlas.js:85 atlasCounterInner:61_atlas.js:95 atlasCounter:61_atlas.js:103 atlasCounterSVG:61_atlas.js:105 atlasBfDefs:61_atlas.js:109 atlasBfGround:61_atlas.js:110 atlasBfCamp:61_atlas.js:125 atlasSwatch:61_atlas.js:133 atlasPiece:61_atlas.js:136 atlasWard:61_atlas.js:148 wardName:61_atlas.js:154 atlasHexSett:61_atlas.js:167 hexRoadRoutes:61_atlas.js:185 atlasRoads:61_atlas.js:206 atlasInsideBehind:61_atlas.js:220 atlasInsideMarks:61_atlas.js:222 atlasCamp:61_atlas.js:229 pixHexSett:62_pixhex.js:7 pixHexPiece:62_pixhex.js:35 pixRoads:62_pixhex.js:45 afMeta:63_armyform.js:5 afHash:63_armyform.js:6 armyRows:63_armyform.js:8 sprRowsPaths:63_armyform.js:27 armyForm:63_armyform.js:32 portSVG:63_armyform.js:37 srcKeys:70_rules.js:6 inSeasonOK:70_rules.js:14 srcMatch:70_rules.js:15 srcHas:70_rules.js:16 standingMatch:70_rules.js:18 anyMatch:70_rules.js:19 armyCapOf:70_rules.js:20 startReinforce:70_rules.js:23 srcRows:70_rules.js:27 bordersOf:70_rules.js:31 poCap:70_rules.js:35 poTextFloor:70_rules.js:36 siegeTextMods:70_rules.js:39 siegeWinterOK:70_rules.js:48 siegeDoubleOK:70_rules.js:49 envoyBlocked:70_rules.js:54 waverBlocks:70_rules.js:56 pietyBlocked:70_rules.js:58 actRestrict:70_rules.js:61 actRiders:70_rules.js:74 settById:70_rules.js:87 besiegeExempt:70_rules.js:89 settBesieged:70_rules.js:90 armySieging:70_rules.js:92 armyBesieged:70_rules.js:94 armyStateTags:70_rules.js:95 armyHeld:70_rules.js:104 armyBlocked:70_rules.js:107 immuneBlocked:70_rules.js:108 cellBlocked:70_rules.js:109 blockedMoveFails:70_rules.js:111 garrisonSizes:70_rules.js:115 hasGarrisons:70_rules.js:116 garrisonGear:70_rules.js:118 shareKit:70_rules.js:120 oneRet:70_rules.js:121 setOneRet:70_rules.js:122 equipOn:70_rules.js:124 equipKit:70_rules.js:125 equipLock:70_rules.js:126 equipFlag:70_rules.js:127 equipListHTML:70_rules.js:129 garrisonOf:70_rules.js:131 garrisonTick:70_rules.js:138 garrisonsOf:70_rules.js:142 garrisonCard:70_rules.js:143 standingOnceRows:70_rules.js:164 onceEffects:70_rules.js:166 onceState:70_rules.js:167 onceWindowNow:70_rules.js:171 onceWhere:70_rules.js:177 onceSeasonNow:70_rules.js:184 onceRuleRow:70_rules.js:185 onceRulesHTML:70_rules.js:187 onceAllRulesHTML:70_rules.js:189 onceHTML:70_rules.js:190 onceUse:70_rules.js:204 noteAdd:70_rules.js:213 recoupNote:70_rules.js:215 UPKEEP:70_rules.js:222 SUPPLY:70_rules.js:223 blackMarketReact:70_rules.js:226 extortReact:70_rules.js:233 cunningExtortMore:70_rules.js:239 extortGroup:70_rules.js:243 extortGold:70_rules.js:247 danegeldRows:70_rules.js:263 loans:70_rules.js:272 loanReqs:70_rules.js:273 loanTerms:70_rules.js:274 loanInterest:70_rules.js:277 loanOK:70_rules.js:279 loanSeasonOff:70_rules.js:280 lentThisTurn:70_rules.js:281 runLoans:70_rules.js:282 loanAmtIn:70_rules.js:288 loansHTML:70_rules.js:289 lendNow:70_rules.js:311 autoExtortRows:70_rules.js:332 extortSlots:70_rules.js:341 exTargets:70_rules.js:344 nextSea:70_rules.js:347 asNextSea:70_rules.js:348 exOwed:70_rules.js:350 exOwedRows:70_rules.js:351 extortTargetRows:70_rules.js:358 extortFlows:70_rules.js:365 extortFlowsNow:70_rules.js:366 extortCardHTML:70_rules.js:377 runAutoExtort:70_rules.js:388 firstDoubtRed:70_rules.js:417 fdState:70_rules.js:421 gainDoubt:70_rules.js:425 doubtGold:70_rules.js:430 doubtGoldOwn:70_rules.js:434 fdGold:70_rules.js:437 siegeOn:70_rules.js:441 hamletSett:70_rules.js:444 siegeBlocked:70_rules.js:445 laySiegeStart:70_rules.js:447 siegeDefenders:70_rules.js:456 siegeDefender:70_rules.js:458 sallyDue:70_rules.js:460 siegeNext:70_rules.js:464 siegeBattleQueued:70_rules.js:465 siegeDefenderHolds:70_rules.js:467 siegeCaptureAt:70_rules.js:468 boardSiegesDue:70_rules.js:472 convertNums:70_rules.js:492 convertOn:70_rules.js:494 convertPick:70_rules.js:497 convertWhyNot:70_rules.js:501 convertStart:70_rules.js:504 convertResolve:70_rules.js:507 absolveSend:70_rules.js:517 absolveAll:70_rules.js:520 poFell:70_rules.js:526 preparedWhy:70_rules.js:527 fallOffers:70_rules.js:529 fallTake:70_rules.js:531 endSettlementSieges:70_rules.js:538 besiegedCount:70_rules.js:539 pById:70_rules.js:540 nextId:70_rules.js:541 conquestFD:70_rules.js:546 captureTransfer:70_rules.js:549 wondersIn:70_rules.js:574 wondersMove:70_rules.js:576 vassalizeDue:70_rules.js:583 vassalizeBy:70_rules.js:594 captureDestroy:70_rules.js:604 sackWards:70_rules.js:615 sackRaze:70_rules.js:623 sackFloor:70_rules.js:627 sackApply:70_rules.js:628 banditSack:70_rules.js:648 resolveRealm:70_rules.js:661 sackLocks:70_rules.js:671 musterFull:70_rules.js:677 armyHex:70_rules.js:678 settHex:70_rules.js:679 musterLimit:70_rules.js:680 musterTick:70_rules.js:690 musterStep:70_rules.js:693 canMuster:70_rules.js:702 hasMusterField:70_rules.js:703 charterFlags:70_rules.js:706 selArmy:70_rules.js:732 canMoveArmy:70_rules.js:733 armyBesiegeExempt:70_rules.js:735 canEnterSett:70_rules.js:737 armyInside:70_rules.js:739 enterCheck:70_rules.js:742 freeHexNear:70_rules.js:744 kickOut:70_rules.js:747 armiesInside:70_rules.js:750 terrPen:70_rules.js:752 terrBlocked:70_rules.js:753 terrWaterStop:70_rules.js:754 terrStrain:70_rules.js:755 provinceOf:70_rules.js:757 moveTraits:70_rules.js:760 moveSpeedFlag:70_rules.js:765 speedOf:70_rules.js:768 hexNb:70_rules.js:800 auraSources:70_rules.js:806 settWardHexes:70_rules.js:818 moveRange:70_rules.js:819 harborWaters:70_rules.js:868 byHarborWater:70_rules.js:874 moveInfo:70_rules.js:875 moveStops:70_rules.js:878 siegeRetreat:70_rules.js:884 banditIntercept:70_rules.js:892 icptPath:70_rules.js:900 interceptMove:70_rules.js:901 icptCtrlOk:70_rules.js:912 icptUsed:70_rules.js:913 icptMark:70_rules.js:914 interceptSweep:70_rules.js:917 icptOffer:70_rules.js:935 icptOffers:70_rules.js:936 icptHTML:70_rules.js:940 sallies:70_rules.js:946 sallyHTML:70_rules.js:951 interceptWho:70_rules.js:955 peaceEndSieges:70_rules.js:964 moveEndTriggers:70_rules.js:971 marchTriggers:70_rules.js:981 prowessEndTriggers:70_rules.js:986 waterBlockers:70_rules.js:988 moveArmyTo:70_rules.js:995 moveOverlay:70_rules.js:1024 movePanelHTML:70_rules.js:1037 set:70_rules.js:1048 computeAll:70_rules.js:1049 sceneInfra:80_scene_shell.js:14 wardChains:80_scene_shell.js:20 sceneLots:80_scene_shell.js:27 renderEsBar:80_scene_shell.js:40 sceneArmies:80_scene_shell.js:48 renderScene:80_scene_shell.js:55 renderSettlements:80_scene_shell.js:172 lockTarget:80_scene_shell.js:236 lockBlock:80_scene_shell.js:245 adminUI:80_scene_shell.js:259 firstHostOpen:80_scene_shell.js:275 firstHostBtn:80_scene_shell.js:276 hudSign:80_scene_shell.js:282 hudData:80_scene_shell.js:283 hudTips:80_scene_shell.js:292 renderHUD:80_scene_shell.js:305 hudSeasons:80_scene_shell.js:325 hudMoneyRow:80_scene_shell.js:327 ageStripHTML:80_scene_shell.js:339 setupOn:80_scene_shell.js:353 localGame:80_scene_shell.js:355 setupAutoMap:80_scene_shell.js:361 renderSetup:80_scene_shell.js:373 checkedIn:80_scene_shell.js:413 checkinFD:80_scene_shell.js:414 checkinTxt:80_scene_shell.js:420 checkinHTML:80_scene_shell.js:421 setupHoldHTML:80_scene_shell.js:428 renderTurnStrip:80_scene_shell.js:464 syncBoardEndBtn:80_scene_shell.js:499 mnavSync:80_scene_shell.js:519 herName:80_scene_shell.js:530 setCulture:80_scene_shell.js:531 herKey:80_scene_shell.js:532 lumOf:80_scene_shell.js:533 herMix:80_scene_shell.js:537 herN:80_scene_shell.js:539 herPaths:80_scene_shell.js:540 heraldOf:80_scene_shell.js:545 mapBanner:80_scene_shell.js:548 pTok:80_scene_shell.js:551 inboxItems:85_ux.js:10 renderInbox:85_ux.js:25 evIn:85_ux.js:44 hudPopBack:85_ux.js:59 hudPopFill:85_ux.js:61 eraPopRow:85_ux.js:95 hudPop:85_ux.js:96 hudPopClose:85_ux.js:97 renderChrome:85_ux.js:103 welcomeOn:86_welcome.js:11 welcomeLinks:86_welcome.js:17 welcomeClose:86_welcome.js:19 welcomeProfile:86_welcome.js:22 culHer:86_welcome.js:25 domDots:86_welcome.js:28 radarSVG:86_welcome.js:29 heritagesFor:86_welcome.js:37 seatCard:86_welcome.js:39 seatView:86_welcome.js:49 culDetail:86_welcome.js:54 profileView:86_welcome.js:67 welcomeRender:86_welcome.js:77 welcomeClick:86_welcome.js:89 newGameOn:87_newgame.js:7 newGameN:87_newgame.js:8 newGameFrom:87_newgame.js:12 newGameHTML:87_newgame.js:13 undoSnap:90_app.js:6 undoRecord:90_app.js:8 undoRebase:90_app.js:14 undoScoped:90_app.js:15 undoApply:90_app.js:16 doUndo:90_app.js:33 doRedo:90_app.js:34 undoButtons:90_app.js:35 actSnap:90_app.js:48 actRebase:90_app.js:49 actJoin:90_app.js:51 actSchedule:90_app.js:54 fmtG:90_app.js:55 boardDiff:90_app.js:56 actFlush:90_app.js:88 gameAllowed:90_app.js:105 gameData:90_app.js:106 refreshGames:90_app.js:107 gameReplace:90_app.js:110 newGameState:90_app.js:115 isReady:90_app.js:141 readyCheck:90_app.js:142 gslug:90_app.js:159 gkLink:90_app.js:181 kwify:90_app.js:191 kwPart:90_app.js:194 wikiA:90_app.js:204 gkHtml:90_app.js:205 openFromHash:90_app.js:226 setLift:90_app.js:258 gkShow:90_app.js:267 gkHide:90_app.js:271 gkFor:90_app.js:272 chatHdr:90_app.js:331 chatTargets:90_app.js:337 chatParse:90_app.js:339 chatColor:90_app.js:347 chatLine:90_app.js:348 chatRender:90_app.js:352 chatSys:90_app.js:358 chatComplete:90_app.js:373 guideBtnHTML:92_guide.js:6 guideSet:92_guide.js:13 guideMe:92_guide.js:14 guideOn:92_guide.js:15 guideNewGame:92_guide.js:18 gA:92_guide.js:38 guideForm:92_guide.js:40 guideOnto:92_guide.js:48 guideBuildLine:92_guide.js:50 guidePaid:92_guide.js:52 guideNews:92_guide.js:53 guidePhaseTo:92_guide.js:56 guideNow:92_guide.js:58 guideSites:92_guide.js:104 guideTarget:92_guide.js:110 guideBox:92_guide.js:116 guideDraw:92_guide.js:117 guideArea:92_guide.js:131 guidePut:92_guide.js:134 guideRefresh:92_guide.js:145
+prof2h:00_core.js:10 fixBastard:00_core.js:11 retinueSupply:00_core.js:23 dispScore:00_core.js:26 presR:00_core.js:44 presRof:00_core.js:46 POB:00_core.js:49 poClauses:00_core.js:51 poCamps:00_core.js:52 efxOf:00_core.js:65 hitOf:00_core.js:66 facHit:00_core.js:67 razeHoldings:10_table.js:12 razeTimerPlus:10_table.js:16 cTag:10_table.js:21 springDiplo:10_table.js:22 springWorksDiplo:10_table.js:24 tnow:10_table.js:27 noteServerDate:10_table.js:28 gkey:10_table.js:39 lkey:10_table.js:40 lockOn:10_table.js:47 claimOf:10_table.js:48 mine:10_table.js:49 myClaimP:10_table.js:50 canEdit:10_table.js:51 boardEndOn:10_table.js:53 TB:10_table.js:54 seatFloor:10_table.js:56 tSeats:10_table.js:57 tTimer:10_table.js:60 tTurn:10_table.js:61 tBegun:10_table.js:62 tPhase:10_table.js:63 PT:10_table.js:65 tCur:10_table.js:66 tCurW:10_table.js:67 sameP:10_table.js:68 meP:10_table.js:69 canAct:10_table.js:70 seatMap:10_table.js:73 seated:10_table.js:77 isSpring:10_table.js:78 seasonPh:10_table.js:82 councilActNow:10_table.js:83 seasonExtra:10_table.js:85 seasonExtraNow:10_table.js:86 councilDomNow:10_table.js:87 councilOff:10_table.js:88 hostP:10_table.js:89 voteOrd:10_table.js:94 tOrder:10_table.js:96 canHost:10_table.js:97 seatsLocked:10_table.js:99 tStand:10_table.js:102 eraRec:10_table.js:103 diploInf:10_table.js:104 diploCap:10_table.js:105 eraActions:10_table.js:106 envActions:10_table.js:111 envSlots:10_table.js:114 endorseActs:10_table.js:122 endorseMore:10_table.js:126 endorsedBonus:10_table.js:130 slotLabel:10_table.js:134 slotOpen:10_table.js:135 withSlots:10_table.js:136 boardFx:10_table.js:141 fxOf:10_table.js:154 inProvinceOf:10_table.js:156 provFx:10_table.js:159 supCut:10_table.js:162 scopeOk:10_table.js:164 sgn:10_table.js:165 fxLabel:10_table.js:166 atWarPair:10_table.js:189 opposeBlock:10_table.js:190 domAsFx:10_table.js:199 innateParts:10_table.js:200 modSum:10_table.js:206 innateInf:10_table.js:208 capPer:10_table.js:210 voteCap:10_table.js:211 inflGained:10_table.js:216 inflGenerate:10_table.js:217 inflPool:10_table.js:218 personalEnvoys:10_table.js:219 councilEnvoys:10_table.js:220 tOutcome:10_table.js:221 outText:10_table.js:223 tPlan:10_table.js:226 voteCast:10_table.js:242 missionWhy:10_table.js:246 domStarted:10_table.js:249 whisperEligibleEnvoys:10_table.js:250 tSim:10_table.js:253 performEval:10_table.js:384 envNoLegal:10_table.js:392 comboEval:10_table.js:399 failPassFx:10_table.js:411 condFailFx:10_table.js:412 inviteHolders:10_table.js:417 inviteOf:10_table.js:423 actionsOf:10_table.js:424 actReqFlag:10_table.js:426 actInfoHTML:10_table.js:430 buildCostOf:10_table.js:444 minBuildCost:10_table.js:452 actCost:10_table.js:454 domCost:10_table.js:458 addFaith:10_table.js:459 alliedP:10_table.js:460 allyGroup:10_table.js:461 topPair:10_table.js:462 actDoubt:10_table.js:465 followMove:10_table.js:473 musterOpts:10_table.js:560 musterPart:10_table.js:574 musterPick:10_table.js:576 musterKit:10_table.js:579 musterSlots:10_table.js:581 musterSee:10_table.js:591 musterSeeTxt:10_table.js:595 musterHTML:10_table.js:597 runMuster:10_table.js:615 costTag:10_table.js:640 fxFull:10_table.js:643 fxShort:10_table.js:644 buildOpts:10_table.js:645 buildPlaces:10_table.js:654 buildTarget:10_table.js:659 runBuild:10_table.js:662 endorsedBT:10_table.js:669 improveOpts:10_table.js:671 expandOpts:10_table.js:677 expandEraWhy:10_table.js:685 runExpand:10_table.js:686 runImprove:10_table.js:693 runSettle:10_table.js:701 industryOpen:10_table.js:707 expediteWhy:10_table.js:712 repairOpts:10_table.js:714 runRepair:10_table.js:717 settName:10_table.js:725 warInCourt:10_table.js:728 warMove:10_table.js:729 warThenAct:10_table.js:732 warOnFac:10_table.js:734 milJoin:10_table.js:740 warBreach:10_table.js:745 swDeclared:10_table.js:749 swOneOnly:10_table.js:750 warOn:10_table.js:751 grandVizier:10_table.js:755 tributeShieldOf:10_table.js:759 tributeShielded:10_table.js:760 pfSpec:10_table.js:762 pfHardFlags:10_table.js:763 pfTargets:10_table.js:784 pfSubs:10_table.js:797 pfSubs0:10_table.js:798 pfSubLabel:10_table.js:799 evTxt:10_table.js:801 envRoot:10_table.js:808 instSpent:10_table.js:809 insteadFx:10_table.js:810 actDom:10_table.js:811 pfActs:10_table.js:812 pfInsteadSrc:10_table.js:814 pfOptName:10_table.js:819 pfOptCol:10_table.js:820 pfWhy:10_table.js:821 pfChip:10_table.js:823 pfBuildHost:10_table.js:827 pfTimerOf:10_table.js:828 pfSummary:10_table.js:832 pfForm:10_table.js:836 pfForm0:10_table.js:837 boardCounts:10_table.js:905 pendingOf:10_table.js:907 apLines:10_table.js:909 chaosNeed:10_table.js:914 chaosMark:10_table.js:915 resolveEnvoy:10_table.js:918 campTgt:10_table.js:1007 campExtort:10_table.js:1008 autoRes:10_table.js:1009 resolveQueue:10_table.js:1015 contestTarget:10_table.js:1016 canAlsoBuild:10_table.js:1018 contestWait:10_table.js:1021 contestMsg:10_table.js:1025 resolveBefore:10_table.js:1028 resolveNext:10_table.js:1030 kingGive:10_table.js:1033 tApply:10_table.js:1040 recAct:10_table.js:1055 actTgtName:10_table.js:1057 allActs:10_table.js:1058 actsAt:10_table.js:1063 actLine:10_table.js:1064 realmActsHTML:10_table.js:1065 perfOwed:10_table.js:1074 tNext:10_table.js:1077 courtOff:10_table.js:1079 tSetPhase:10_table.js:1080 tRestartPhase:10_table.js:1085 tAdd30:10_table.js:1090 dpGained:10_table.js:1094 dpRoom:10_table.js:1097 grantDP:10_table.js:1099 restOpen:10_table.js:1103 atTable:10_table.js:1107 lastTurnDone:10_table.js:1110 endTurnLabel:10_table.js:1111 gameEnds:10_table.js:1112 gameOverHTML:10_table.js:1116 dpOwed:10_table.js:1119 tEndTurn:10_table.js:1120 setSeats:10_table.js:1145 tAutoSeat:10_table.js:1150 tSig:10_table.js:1156 tName:10_table.js:1159 tVoteTxt:10_table.js:1160 oppUpNow:10_table.js:1163 envBadges:10_table.js:1164 innateTxt:10_table.js:1171 tOutCls:10_table.js:1173 tPerformHtml:10_table.js:1174 summaryLines:10_table.js:1198 chronOn:10_table.js:1215 chron:10_table.js:1216 chronSnap:10_table.js:1219 chronTick:10_table.js:1226 chronDate:10_table.js:1236 empireChecklistHTML:10_table.js:1237 treeSave:10_table.js:1250 mapRaws:10_table.js:1261 refRawAvail:10_table.js:1264 refCulture:10_table.js:1270 refAvail:10_table.js:1271 treeHTML:10_table.js:1274 infraTreeHTML:10_table.js:1351 rulebookHTML:10_table.js:1382 linkifyRules:10_table.js:1385 renderReference:10_table.js:1389 tCountdown:10_table.js:1404 applyTheme:10_table.js:1420 applySkin:10_table.js:1432 doFire:15_realm.js:8 patch:15_realm.js:16 rlCommit:15_realm.js:23 pOf:15_realm.js:24 standingPhaseActions:15_realm.js:25 holdingEpActions:15_realm.js:30 poBandOn:15_realm.js:45 eurekaKey:15_realm.js:46 eurekaCut:15_realm.js:47 eurekaOn:15_realm.js:48 poExpedites:15_realm.js:50 poExpLeft:15_realm.js:51 expediteBest:15_realm.js:52 poExpedite:15_realm.js:53 eurekaAction:15_realm.js:55 buildTimersOf:15_realm.js:57 cutBuildTimer:15_realm.js:63 activeCipherTimers:15_realm.js:69 cipherTimerResolve:15_realm.js:75 empWin:15_realm.js:81 empireHoldingHTML:15_realm.js:82 whisperGateHTML:15_realm.js:125 fallHTML:15_realm.js:129 forgeRetryHTML:15_realm.js:133 courierDeferHTML:15_realm.js:137 empSkips:15_realm.js:184 empOwed:15_realm.js:188 rlOpen:15_realm.js:215 rlToggle:15_realm.js:216 renderTable:15_realm.js:221 seasonPlateHTML:15_realm.js:244 seasonDock:15_realm.js:248 seasonHerald:15_realm.js:257 openingScene:15_realm.js:266 openingLayers:15_realm.js:271 renderRealmMap:15_realm.js:273 domCells:15_realm.js:292 relTags:15_realm.js:299 relChips:15_realm.js:306 relCard:15_realm.js:309 relTagW:15_realm.js:311 relTagSVG:15_realm.js:312 relMark:15_realm.js:315 yearFlow:15_realm.js:317 realmTableHTML:15_realm.js:319 spectating:15_realm.js:362 miniCardHTML:15_realm.js:375 reachRaceHTML:15_realm.js:387 timerChipsHTML:15_realm.js:393 phaseCardHTML:15_realm.js:397 empireSummaryHTML:15_realm.js:459 dockCard:15_realm.js:475 dockHTML:15_realm.js:476 envoyQueueHTML:15_realm.js:560 inflPaneHTML:15_realm.js:583 inflCardHTML:15_realm.js:595 declInviteHTML:15_realm.js:615 drawersHTML:15_realm.js:666 diploAutoOpen:15_realm.js:677 turnLogItems:15_realm.js:688 turnLogHTML:15_realm.js:709 realmTimersBrief:15_realm.js:718 yourMoveHTML:15_realm.js:724 declActs:15_realm.js:737 awaySnap:15_realm.js:744 awaySeen:15_realm.js:745 awayHTML:15_realm.js:747 turnDeltaHTML:15_realm.js:763 edictProgress:15_realm.js:771 rnState:15_realm.js:785 rnRisk:15_realm.js:791 rnBuildRows:15_realm.js:795 renownListHTML:15_realm.js:806 mcRelHTML:15_realm.js:822 mfOn:15b_mapfirst.js:7 mfSave:15b_mapfirst.js:18 mfSt:15b_mapfirst.js:19 mfTemplate:15b_mapfirst.js:21 mfClassicTemplate:15b_mapfirst.js:27 mfPlace:15b_mapfirst.js:33 mfRibbonPlace:15b_mapfirst.js:40 mfDockW:15b_mapfirst.js:45 mfDocked:15b_mapfirst.js:49 mfTop:15b_mapfirst.js:50 mfAfter:15b_mapfirst.js:52 holdCat:15b_mapfirst.js:82 holdCol:15b_mapfirst.js:85 holdTag:15b_mapfirst.js:86 holdNeed:15b_mapfirst.js:87 holdCmp:15b_mapfirst.js:88 holdLegend:15b_mapfirst.js:89 settChains:15b_mapfirst.js:90 holdChipHTML:15b_mapfirst.js:94 settChainsHTML:15b_mapfirst.js:97 hudIconsFromData:15b_mapfirst.js:113 domIcon:15b_mapfirst.js:115 mfChromeHome:15b_mapfirst.js:118 mfChrome:15b_mapfirst.js:119 phaseStepIdx:15b_mapfirst.js:125 markPhaseStep:15b_mapfirst.js:133 eraNext:15b_mapfirst.js:136 eraNextTxt:15b_mapfirst.js:140 holdCardHTML:15b_mapfirst.js:144 holdPopShow:15b_mapfirst.js:160 mapPut:15b_mapfirst.js:179 mapView:15b_mapfirst.js:186 mfZoomAt:15b_mapfirst.js:190 mapShowCell:15b_mapfirst.js:213 inspPlace:15b_mapfirst.js:221 settEconC:15c_upgrades.js:7 kfmt:15c_upgrades.js:9 wardRootQ:15c_upgrades.js:11 wardTopQ:15c_upgrades.js:13 settHoldings:15c_upgrades.js:14 settBadge:15c_upgrades.js:16 lensBarHTML:15c_upgrades.js:23 lensLegendHTML:15c_upgrades.js:24 hexPoly:15c_upgrades.js:27 hexMid:15c_upgrades.js:29 lensApply:15c_upgrades.js:31 mySeat:15c_upgrades.js:47 seenKey:15c_upgrades.js:48 seenGet:15c_upgrades.js:50 seenSet:15c_upgrades.js:51 seenHash:15c_upgrades.js:52 sinceItems:15c_upgrades.js:53 sinceHTML:15c_upgrades.js:58 mapHoverHTML:15c_upgrades.js:67 mfStripTitles:15c_upgrades.js:87 chime:15c_upgrades.js:93 turnAlert:15c_upgrades.js:96 mfCompact:15c_upgrades.js:102 mfDockExtra:15c_upgrades.js:107 mfUpgrades:15c_upgrades.js:129 courtVotes:15d_court.js:5 courtRec:15d_court.js:6 courtSumHTML:15d_court.js:9 courtSideHTML:15d_court.js:10 courtKeep:15d_court.js:14 courtOf:15d_court.js:15 courtTxt:15d_court.js:17 lastCourtHTML:15d_court.js:19 tallyVoter:16_tally.js:7 standingHit:16_tally.js:9 tallySupportOf:16_tally.js:10 tallyEndorseOf:16_tally.js:11 authPlusOf:16_tally.js:14 authPlusOwn:16_tally.js:15 authPlusEnvoy:16_tally.js:16 resolveOpen:16_tally.js:18 intrigueKinds:16_tally.js:20 intrigueSilenced:16_tally.js:31 whisperPending:16_tally.js:32 intrigueRun:16_tally.js:34 tallyRun:16_tally.js:45 envLabel:16_tally.js:68 tsId:16_tally.js:69 tRow:16_tally.js:70 envSel:16_tally.js:71 amtSel:16_tally.js:72 intrigueHTML:16_tally.js:73 tallyHTML:16_tally.js:109 inTurn:16_tally.js:124 selVal:16_tally.js:125 puppetMax:16_tally.js:129 puppetUses:16_tally.js:130 puppetAdd:16_tally.js:131 courierSources:16_tally.js:141 courierUses:16_tally.js:142 courierUse:16_tally.js:143 tallyTurn:16_tally.js:153 dsOn:17_diplo_step.js:8 dsKey:17_diplo_step.js:9 DS:17_diplo_step.js:10 dsDealsOnly:17_diplo_step.js:12 dsCap:17_diplo_step.js:13 dsWho:17_diplo_step.js:14 dsAgreed:17_diplo_step.js:15 dsUsed:17_diplo_step.js:16 dsPartner:17_diplo_step.js:17 dsDone:17_diplo_step.js:18 dsAllDone:17_diplo_step.js:19 dsTreaties:17_diplo_step.js:21 dsTypes:17_diplo_step.js:29 dsFlag:17_diplo_step.js:32 dsSnap:17_diplo_step.js:34 dsRestore:17_diplo_step.js:37 dsCourt:17_diplo_step.js:41 dsCourtRefund:17_diplo_step.js:44 dsEmb:17_diplo_step.js:47 dsFailable:17_diplo_step.js:48 dsEmbDue:17_diplo_step.js:49 dsFail:17_diplo_step.js:50 applyTreaty:17_diplo_step.js:54 dsEnds:17_diplo_step.js:59 dsWarTargets:17_diplo_step.js:64 dsWar:17_diplo_step.js:66 dsClose:17_diplo_step.js:70 dsLog:17_diplo_step.js:71 dsOpenFrom:17_diplo_step.js:74 dsOffer:17_diplo_step.js:75 dsAccept:17_diplo_step.js:78 dsEnd:17_diplo_step.js:92 dsEmbHTML:17_diplo_step.js:100 diploStepHTML:17_diplo_step.js:106 aiDiploStep:17_diplo_step.js:151 allyPlan:17a_alliance.js:7 allyWhyNot:17a_alliance.js:12 allyJoin:17a_alliance.js:16 allyTidy:17a_alliance.js:22 allyLeave:17a_alliance.js:24 allyRights:17a_alliance.js:30 allyRightsDue:17a_alliance.js:31 allyWar:17a_alliance.js:32 allyRightsHTML:17a_alliance.js:33 allyOffered:17a_alliance.js:38 clashList:17b_clash.js:8 clashKey:17b_clash.js:10 clashSeat:17b_clash.js:11 clashOrd:17b_clash.js:12 clashPre:17b_clash.js:14 clashPost:17b_clash.js:18 clashRev:17b_clash.js:27 clashDrop:17b_clash.js:30 mergePart:17b_clash.js:36 clashClaims:17b_clash.js:41 clashHit:17b_clash.js:44 clashLosers:17b_clash.js:45 clashUndo:17b_clash.js:49 clashTick:17b_clash.js:58 clashFirst:17b_clash.js:64 clashSoft:17b_clash.js:65 clashFree:17b_clash.js:67 clashAhead:17b_clash.js:70 clashHexes:17b_clash.js:73 clashHex:17b_clash.js:75 clashFin:17b_clash.js:76 negBlank:18_negotiate.js:14 negs:18_negotiate.js:15 negDeals:18_negotiate.js:16 negPays:18_negotiate.js:17 negTurnsLeft:18_negotiate.js:20 negSettsOf:18_negotiate.js:22 negArmiesOf:18_negotiate.js:23 negArmyNear:18_negotiate.js:25 negSignOpts:18_negotiate.js:28 negEndOpts:18_negotiate.js:29 negSideProblems:18_negotiate.js:31 negProblems:18_negotiate.js:40 negHasTerms:18_negotiate.js:46 negSideTxt:18_negotiate.js:48 negText:18_negotiate.js:51 negMoveArmy:18_negotiate.js:56 negApply:18_negotiate.js:61 negPayments:18_negotiate.js:77 negAllies:18_negotiate.js:86 negAllyUsed:18_negotiate.js:87 negSiegeKey:18_negotiate.js:88 negSiegeTimer:18_negotiate.js:89 negOffer:18_negotiate.js:90 negOpenFor:18_negotiate.js:92 negAccept:18_negotiate.js:93 negDecline:18_negotiate.js:102 negSidePass:18_negotiate.js:105 negLapse:18_negotiate.js:107 negSackValue:18_negotiate.js:111 aiDealOK:18_negotiate.js:112 siegeLoseP:18_negotiate.js:121 aiBesiegerOffer:18_negotiate.js:126 aiSiegeOffer:18_negotiate.js:128 aiNegTick:18_negotiate.js:133 negSiegeDue:18_negotiate.js:139 negDraft:18_negotiate.js:150 negEditorHTML:18_negotiate.js:151 negSetPath:18_negotiate.js:168 negDockHTML:18_negotiate.js:181 hbWindow:18_negotiate.js:223 isHB:18_negotiate.js:225 hbBid:18_negotiate.js:226 hbBest:18_negotiate.js:227 hbPatron:18_negotiate.js:230 hbSign:18_negotiate.js:231 hbLapse:18_negotiate.js:233 hbBreak:18_negotiate.js:234 aiHBBid:18_negotiate.js:237 feelStill:19_feel.js:10 feelMap:19_feel.js:11 feelLive:19_feel.js:12 feelWardHex:19_feel.js:15 feelHoldHex:19_feel.js:16 feelSrcHex:19_feel.js:20 feelYield:19_feel.js:27 feelFloat:19_feel.js:40 feelProc:19_feel.js:49 feelIncome:19_feel.js:53 feelRes:19_feel.js:61 feelFrame:19_feel.js:66 feelHud:19_feel.js:68 feelBox:19_feel.js:78 feelRoom:19_feel.js:82 feelLine:19_feel.js:84 feelAge:19_feel.js:87 feelNews:19_feel.js:91 logNow:19_feel.js:98 courtSteps:19_feel.js:102 feelPic:19_feel.js:110 feelCourt:19_feel.js:111 feelCourtEnd:19_feel.js:124 feelTick:19_feel.js:127 startDoms:20_state.js:2 ageRec:20_state.js:5 ageRisingOf:20_state.js:6 startDomsFor:20_state.js:7 startDomTotal:20_state.js:8 curYear:20_state.js:9 rollAgeYear:20_state.js:11 applyAgeStart:20_state.js:14 startSettlements:20_state.js:16 startSig:20_state.js:19 reseedIfPristine:20_state.js:21 newBoard:20_state.js:26 newPlayer:20_state.js:28 normalizeD:20_state.js:48 dedupeIds:20_state.js:75 activeBoard:20_state.js:77 reindex:20_state.js:78 pActive:20_state.js:91 dmgMark:20_state.js:93 dmgSrc:20_state.js:94 dmgSrcOf:20_state.js:95 chainOK:20_state.js:97 ignHas:20_state.js:101 flagState:20_state.js:102 ignBtn:20_state.js:107 ignNote:20_state.js:110 unlockStatus:20_state.js:116 nameHit:20_state.js:127 missTxt:20_state.js:128 recomputePC:20_state.js:130 buildTimerMod:20_state.js:135 timerMod:20_state.js:136 withBuildMod:20_state.js:143 pursuitBaseTime:20_state.js:144 infraBaseTime:20_state.js:145 repairTime:20_state.js:147 razeRepair:20_state.js:149 razeTime:20_state.js:150 razeMark:20_state.js:151 pursuitBuildTime:20_state.js:152 infraBuildTime:20_state.js:153 buildNote:20_state.js:154 settBaseTime:20_state.js:155 settBuildTime:20_state.js:156 itm:20_state.js:157 infraOn:20_state.js:158 checkinAct:20_state.js:160 gameStarted:20_state.js:161 glogTurn:20_state.js:165 glogSea:20_state.js:166 glogPush:20_state.js:167 glogSync:20_state.js:171 insolvent:20_state.js:174 insolvencyCheck:20_state.js:175 tGold:20_state.js:178 boardOwnerName:20_state.js:183 empTimers:20_state.js:187 empEconomy:20_state.js:188 empEdicts:20_state.js:193 empPO:20_state.js:194 immuneStrainIn:20_state.js:211 siegeStrains:20_state.js:215 endMax:20_state.js:217 capEnd:20_state.js:218 effStrained:20_state.js:219 empArmies:20_state.js:220 endRow:20_state.js:227 boardEndTurn:20_state.js:230 stepRealmTimer:20_state.js:234 siegePays:20_state.js:239 siegeIncome:20_state.js:241 siegeFatigue:20_state.js:245 siegeRouts:20_state.js:252 tickRealm:20_state.js:269 expireBlocks:20_state.js:273 expireBlocksTimed:20_state.js:274 restArmies:20_state.js:278 unstrainLifted:20_state.js:280 empirePhase:20_state.js:281 tickTimers:20_state.js:322 facTypeBonus:20_state.js:331 pursuitUpkeep:20_state.js:334 withBoard:20_state.js:337 pcOf:20_state.js:340 setOnline:20_state.js:357 clone:20_state.js:367 jeq:20_state.js:368 isObj:20_state.js:369 merge3:20_state.js:371 idList:20_state.js:386 mergeIdList:20_state.js:387 stMerge:20_state.js:399 splitD:20_state.js:401 joinD:20_state.js:407 save:20_state.js:434 saveIfDirty:20_state.js:443 editing:20_state.js:478 cvar:20_state.js:498 fmt:20_state.js:499 cap:20_state.js:500 settUnbuilt:20_state.js:504 unbuiltMeta:20_state.js:505 settMeta:20_state.js:506 capWards:20_state.js:508 hamletOn:20_state.js:509 pinSettCell:20_state.js:510 settExpand:20_state.js:511 settFinish:20_state.js:512 settTier:20_state.js:515 occupants:20_state.js:516 hamletOK:20_state.js:517 hamletRoot:20_state.js:520 hamletFits:20_state.js:523 effList:20_state.js:532 effLabel:20_state.js:537 exemptionsOf:20_state.js:538 wardExemptions:20_state.js:547 isFreeRider:20_state.js:548 wardCapOf:20_state.js:550 wardUse:20_state.js:551 needsChain:20_state.js:561 canPlace:20_state.js:564 hamletRepeat:20_state.js:585 setupHamletOK:20_state.js:588 setupHamletOpts:20_state.js:589 setupRawOK:20_state.js:592 setupHoldFlags:20_state.js:593 capitalSett:20_state.js:607 setCapital:20_state.js:608 isCityPlus:20_state.js:610 dbActive:20_state.js:611 standingKey:20_state.js:617 armStanding:20_state.js:618 armStartStandings:20_state.js:623 capBonus:20_state.js:628 eraCapBase:20_state.js:629 eraCap:20_state.js:630 settCount:20_state.js:632 capSrc:20_state.js:633 cityCount:20_state.js:634 eraAllows:20_state.js:636 metroWhy:20_state.js:645 rslug:20_state.js:651 dsOverList:20_state.js:654 dsOverFlags:20_state.js:661 dsAudit:20_state.js:667 dsAuditStale:20_state.js:671 boardFlags:20_state.js:672 onBoard:20_state.js:711 scopeOf:20_state.js:713 realmHolder:20_state.js:714 wonderRacing:20_state.js:716 wonderBuilding:20_state.js:718 wonderStart:20_state.js:719 wonderTaken:20_state.js:724 wonderRace:20_state.js:727 scopeBlock:20_state.js:737 nextTier:20_state.js:742 autoFill:20_state.js:744 buildFilters:30_empire.js:8 monChip:30_empire.js:10 catSave:30_empire.js:17 catMode:30_empire.js:19 catAvail:30_empire.js:20 catSeg:30_empire.js:21 catCulKeep:30_empire.js:22 catGroups:30_empire.js:39 catRows:30_empire.js:41 pAvail:30_empire.js:45 legalCtx:30_empire.js:49 rawRes:30_empire.js:51 rawInSett:30_empire.js:52 rawOK:30_empire.js:56 pLegal:30_empire.js:57 pReqMiss:30_empire.js:63 autoHamlet:30_empire.js:66 autoOK:30_empire.js:67 effSpot:30_empire.js:69 facRide:30_empire.js:76 smartSid:30_empire.js:77 iAvail:30_empire.js:84 catUpkeep:30_empire.js:85 seg:30_empire.js:86 renderList:30_empire.js:88 wardPick:30_empire.js:143 wpRender:30_empire.js:145 wpPlace:30_empire.js:168 settLbl:30_empire.js:173 reqRow:30_empire.js:175 pursuitRow:30_empire.js:177 sub:30_empire.js:187 tip:30_empire.js:189 itemRow:30_empire.js:190 flash:30_empire.js:200 addInfraByName:30_empire.js:202 placeHolding:30_empire.js:209 addItem:30_empire.js:230 removeInstance:30_empire.js:241 addPursuitByName:30_empire.js:242 moveInstance:30_empire.js:243 infraReqToks:30_empire.js:259 infraTokStatus:30_empire.js:265 infraReqStatus:30_empire.js:279 infraValid:30_empire.js:284 infraActive:30_empire.js:291 infraReqLinesHTML:30_empire.js:292 masteryInfraToks:30_empire.js:296 masteryInfraHTML:30_empire.js:297 annotReqTok:30_empire.js:304 optionMet:30_empire.js:309 reqStatus:30_empire.js:317 instStatus:30_empire.js:324 chainLine:30_empire.js:331 simpleReq:30_empire.js:340 simpleReqHTML:30_empire.js:352 computeEarned:30_empire.js:360 atomEl:30_empire.js:378 FX_CHIP_TEST:30_empire.js:391 fxParts:30_empire.js:392 effectView:30_empire.js:394 atomsBlock:30_empire.js:405 render:30_empire.js:418 renderTopBar:30_empire.js:479 toggleEmpty:30_empire.js:531 sfxNorm:30_empire.js:540 sfxLabel:30_empire.js:541 settFx:30_empire.js:551 settFxPanel:30_empire.js:574 renderPursuitBoard:30_empire.js:581 wardPiles:30_empire.js:693 wardGrid:30_empire.js:705 unitFor:30_empire.js:732 tryMove:30_empire.js:737 scrollHost:30_empire.js:771 dropTargetAt:30_empire.js:772 clearDropHL:30_empire.js:780 armDrag:30_empire.js:781 beginDrag:30_empire.js:798 dragMove:30_empire.js:812 dragEnd:30_empire.js:824 herPicker:30_empire.js:833 factionFree:30_empire.js:847 herOn:30_empire.js:851 setFaction:30_empire.js:852 facGearFlags:30_empire.js:861 armyTokHolder:30_empire.js:868 armyTokNamed:30_empire.js:869 factionFlags:30_empire.js:870 cultureFactions:30_empire.js:888 facOffered:30_empire.js:896 facPicker:30_empire.js:898 culSelectHTML:30_empire.js:916 domStripe:30_empire.js:922 cultureOf:30_empire.js:924 holdDom:30_empire.js:925 cultureSet:30_empire.js:929 cultureKeep:30_empire.js:934 cultureInfra:30_empire.js:937 derivedCulture:30_empire.js:942 nameCulture:30_empire.js:944 usedSettNames:30_empire.js:946 genPlaceName:30_empire.js:947 nameSett:30_empire.js:953 nameAllSetts:30_empire.js:955 renderFaction:30_empire.js:956 dukeCtl:30_empire.js:966 timerCtl:30_empire.js:967 placementSelect:30_empire.js:973 contribAcc:30_empire.js:988 contribChips:30_empire.js:991 accChips:30_empire.js:992 pursuitDetail:30_empire.js:1000 quickChip:30_empire.js:1024 buildsIntoRow:30_empire.js:1028 nextLinksHTML:30_empire.js:1030 pursuitTable:30_empire.js:1038 pursuitCard:30_empire.js:1065 renderInfraSection:30_empire.js:1157 infraStacks:30_empire.js:1211 infraSummaryEl:30_empire.js:1220 armyUnlocks:30_empire.js:1232 unlockedShieldTiers:30_empire.js:1268 tierOK:30_empire.js:1272 tokText:30_empire.js:1274 gloss:30_empire.js:1275 glossLookup:30_empire.js:1284 openModal:30_empire.js:1294 closeModal:30_empire.js:1298 dispTags:30_empire.js:1300 kwChipHTML:30_empire.js:1303 esc:30_empire.js:1304 inspectKeyword:30_empire.js:1305 inspectItem:30_empire.js:1327 itemBodyHtml:30_empire.js:1336 optionList:30_empire.js:1354 secondaryOptions:30_empire.js:1371 secondaryValue:30_empire.js:1380 setSecondary:30_empire.js:1381 secondaryField:30_empire.js:1382 loadoutFields:30_empire.js:1391 canDualWield:30_empire.js:1412 weaponForbids:30_empire.js:1414 fixWeaponNotes:30_empire.js:1416 renderArmy:30_empire.js:1419 armyCard:30_empire.js:1452 reqMet:30_empire.js:1547 lanceOnlyOK:30_empire.js:1551 weaponUnlockMet:30_empire.js:1552 moraleBase:30_empire.js:1554 importRules:30_empire.js:1557 armyKitToks:30_empire.js:1564 armyImportSupply:30_empire.js:1572 eraArmyCost:30_empire.js:1577 armyUpkeep:30_empire.js:1578 armySupplyGross:30_empire.js:1580 musterSupply:30_empire.js:1585 raiseCost:30_empire.js:1587 retinueSwapCharge:30_empire.js:1588 moraleCap:30_empire.js:1592 moraleStanding:30_empire.js:1595 moralePO:30_empire.js:1598 effMorale:30_empire.js:1600 isRouted:30_empire.js:1601 armyVals:30_empire.js:1604 armyStats:30_empire.js:1612 noUpkeepTiers:30_empire.js:1646 holdsActive:30_empire.js:1648 playersWithout:30_empire.js:1650 winterHoldUp:30_empire.js:1654 settUp:30_empire.js:1656 infraMult:30_empire.js:1659 infraPer:30_empire.js:1660 winterInfraUp:30_empire.js:1661 winterSupply:30_empire.js:1662 calcMetrics:30_empire.js:1663 computeTotals:30_empire.js:1744 poTaxMod:30_empire.js:1775 poUpkeepMod:30_empire.js:1781 taxPlus:30_empire.js:1784 winterTax:30_empire.js:1785 occupyTaxOnly:30_empire.js:1793 settInside:30_empire.js:1794 settTax:30_empire.js:1795 tradeIncome:30_empire.js:1798 tradeOwn:30_empire.js:1799 tradeRaw:30_empire.js:1810 goldBreak:30_empire.js:1826 treasLive:30_empire.js:1848 fmtK:30_empire.js:1850 renderGlog:30_empire.js:1852 goldBreakHTML:30_empire.js:1859 goldBreakTxt:30_empire.js:1863 seasonNet:30_empire.js:1864 declineEra:30_empire.js:1873 syncCollapse:30_empire.js:1874 declineTurn:30_empire.js:1876 declineRow:30_empire.js:1877 declineArmies:30_empire.js:1878 declineSupplyGold:30_empire.js:1880 declineGold:30_empire.js:1882 seasonEcon:30_empire.js:1885 seasonBase:30_empire.js:1889 yearBase:30_empire.js:1892 seasonStart:30_empire.js:1894 seaFx:30_empire.js:1897 husbandryGoldFor:30_empire.js:1901 SEASON_DBL_TIER:30_empire.js:1908 tierGoldFor:30_empire.js:1910 seasonDblGold:30_empire.js:1917 SEASON_DBL_TYPE:30_empire.js:1918 boardMetrics:30_empire.js:1919 poCurKey:30_empire.js:1927 poBandName:30_empire.js:1928 poActiveKeys:30_empire.js:1930 poBandImmune:30_empire.js:1934 poActiveEffects:30_empire.js:1935 poImmune:30_empire.js:1942 poDoubled:30_empire.js:1943 renderPO:30_empire.js:1945 planSave:35_plan.js:7 planKey:35_plan.js:8 planOf:35_plan.js:9 planSet:35_plan.js:10 planToggle:35_plan.js:11 planMove:35_plan.js:12 rawWhere:35_plan.js:14 planHStep:35_plan.js:17 planIStep:35_plan.js:29 planHPath:35_plan.js:39 planIPath:35_plan.js:48 planCtx:35_plan.js:49 planGoal:35_plan.js:51 planGoals:35_plan.js:72 planSteps:35_plan.js:74 planSort:35_plan.js:75 planAdd:35_plan.js:78 planPanel:35_plan.js:81 planPickHTML:35_plan.js:109 planMarks:35_plan.js:110 planCls:35_plan.js:111 curSeason:40_realm_data.js:4 stepSeason:40_realm_data.js:5 nextSeason:40_realm_data.js:6 seaLook:40_realm_data.js:9 seaLine:40_realm_data.js:11 playerOfBoard:40_realm_data.js:14 igVal:40_realm_data.js:15 eraIdx:40_realm_data.js:16 playerAtWar:40_realm_data.js:17 influenceRowsBase:40_realm_data.js:18 influenceRows:40_realm_data.js:53 influenceTotal:40_realm_data.js:58 poModRows:40_realm_data.js:61 totTipSimple:40_realm_data.js:101 totTip:40_realm_data.js:104 epSources:40_realm_data.js:115 topSuz:40_realm_data.js:128 royalMarriage:40_realm_data.js:131 sameAlliance:40_realm_data.js:136 poFloor:40_realm_data.js:139 applyPOFloor:40_realm_data.js:140 epRows:40_realm_data.js:141 poModTotal:40_realm_data.js:157 dpButtons:40_realm_data.js:158 dpNextHTML:40_realm_data.js:162 renderDP:40_realm_data.js:166 dpSpend:40_realm_data.js:169 renderMiniStand:40_realm_data.js:176 renderInfluence:40_realm_data.js:190 renderPOMods:40_realm_data.js:194 siegeState:40_realm_data.js:206 siegeCalc:40_realm_data.js:207 siegeHTML:40_realm_data.js:225 realmTimers:40_realm_data.js:240 timerAddHTML:40_realm_data.js:241 boardTimerRows:40_realm_data.js:245 siegeResolveHTML:40_realm_data.js:251 siegeCapture:40_realm_data.js:263 siegeSack:40_realm_data.js:268 siegeWonHTML:40_realm_data.js:275 activeTimersHTML:40_realm_data.js:284 seasonsHTML:40_realm_data.js:290 costsHTML:40_realm_data.js:293 wireDashExtras:40_realm_data.js:296 renderDash:40_realm_data.js:321 domBand:40_realm_data.js:324 mods:40_realm_data.js:327 diplo:40_realm_data.js:332 pk:40_realm_data.js:333 isVassal:40_realm_data.js:335 vassalsOf:40_realm_data.js:336 effPair:40_realm_data.js:337 pairOf:40_realm_data.js:340 pname:40_realm_data.js:341 allianceLabel:40_realm_data.js:342 pboard:40_realm_data.js:343 hasRoad:40_realm_data.js:345 tradeBorders:40_realm_data.js:350 tradeRoutes:40_realm_data.js:354 tradeOpen:40_realm_data.js:359 tradePartners:40_realm_data.js:360 tradeVia:40_realm_data.js:361 tradeLinkNo:40_realm_data.js:362 tradeNo:40_realm_data.js:363 eraRank:40_realm_data.js:365 allianceEra:40_realm_data.js:366 allianceMax:40_realm_data.js:370 allianceMembers:40_realm_data.js:371 allianceRoom:40_realm_data.js:373 allianceOK:40_realm_data.js:375 pairFlags:40_realm_data.js:376 dStatus:40_realm_data.js:384 diploHTML:40_realm_data.js:388 swWhyNot:40_realm_data.js:450 wireDiplo:40_realm_data.js:452 ripThr:50_battle.js:7 pzThr:50_battle.js:8 dpThr:50_battle.js:9 trigTxt:50_battle.js:12 newSide:50_battle.js:16 battle:50_battle.js:17 bq:50_battle.js:19 bqSideKey:50_battle.js:22 bqAdd:50_battle.js:23 bqSideName:50_battle.js:25 bqLoad:50_battle.js:28 sideHex:50_battle.js:32 bqStart:50_battle.js:36 hardcore:50_battle.js:43 banLO:50_battle.js:44 banEquip:50_battle.js:45 banWild:50_battle.js:46 banOpt:50_battle.js:48 banArmyAt:50_battle.js:49 banditArmy:50_battle.js:50 spoilsMul:50_battle.js:57 spoilsVs:50_battle.js:58 campStartGold:50_battle.js:61 banditEra:50_battle.js:62 armBandits:50_battle.js:63 sideArmy:50_battle.js:70 blog:50_battle.js:75 d10:50_battle.js:76 seizeForced:50_battle.js:77 facCombat:50_battle.js:80 apMod:50_battle.js:95 sideUnlocks:50_battle.js:99 sideUnlocks0:50_battle.js:101 sideDomains:50_battle.js:107 standingFxOf:50_battle.js:108 hasArmyTok:50_battle.js:113 g2h:50_battle.js:115 g2hPair:50_battle.js:117 r2n:50_battle.js:119 eqWName:50_battle.js:120 eqOptions:50_battle.js:121 eqCode:50_battle.js:135 eqNow:50_battle.js:138 dualOn:50_battle.js:142 eqWeapon:50_battle.js:143 tacAllowedW:50_battle.js:155 tacAllowedW0:50_battle.js:161 tacAllowedT:50_battle.js:167 tacAllowed:50_battle.js:170 fbFirstOK:50_battle.js:175 tacTooEarly:50_battle.js:176 hillNoFB:50_battle.js:178 tacOK:50_battle.js:179 tacWhyNot:50_battle.js:180 randomTacticPool:50_battle.js:181 rngShield:50_battle.js:185 sideCalc:50_battle.js:187 pickKey:50_battle.js:395 picksBlank:50_battle.js:396 viewerSide:50_battle.js:397 banditRollTactic:50_battle.js:422 sideSwaps:50_battle.js:426 mdLite:50_battle.js:441 fmtModLong:50_battle.js:443 tacEffTxt:50_battle.js:447 blunTxt:50_battle.js:448 initLineHTML:50_battle.js:449 fmtMod:50_battle.js:450 dieRow:50_battle.js:455 rollNeed:50_battle.js:457 rollHTML:50_battle.js:458 battleSprites:50_battle.js:466 dsTip:50_battle.js:475 datasheetHTML:50_battle.js:476 tacticPickHTML:50_battle.js:614 whatIf:50_battle.js:648 recFx:50_battle.js:652 woundChance:50_battle.js:655 tacPair:50_battle.js:662 cellMotifs:50_battle.js:671 tacCells:50_battle.js:677 tacCardBody:50_battle.js:678 tacDetailHTML:50_battle.js:693 tcpSide:50_battle.js:709 tcpNotes:50_battle.js:716 tacPrintHTML:50_battle.js:720 tcpFold:50_battle.js:728 rollGuideHTML:50_battle.js:731 narrPl:50_battle.js:764 narrDisp:50_battle.js:765 narrate:50_battle.js:766 rollMeta:50_battle.js:772 chronicleHTML:50_battle.js:785 sideHTML:50_battle.js:788 fatigueImmune:50_battle.js:810 outBefore:50_battle.js:813 fatiguesNow:50_battle.js:816 endLoss:50_battle.js:819 sideNm:50_battle.js:820 sideFear:50_battle.js:827 bFlow:50_battle.js:829 instantPanic:50_battle.js:877 actionsHTML:50_battle.js:879 battleOwed:50_battle.js:910 battleOutcome:50_battle.js:916 resultHTML:50_battle.js:923 sideTile:50_battle.js:937 onHill:50_battle.js:940 onGrass:50_battle.js:941 seizeDefault:50_battle.js:943 seizeAuto:50_battle.js:945 seizeHTML:50_battle.js:946 bCmdHTML:50_battle.js:953 tacEdge:50_battle.js:961 tacticExplainHTML:50_battle.js:967 battleRulesHTML:50_battle.js:981 renderBattle:50_battle.js:986 battleGlanceHTML:50_battle.js:1031 incoming:50_battle.js:1071 glPush:50_battle.js:1076 roll:50_battle.js:1077 rollCore:50_battle.js:1083 autoApplyCas:50_battle.js:1168 cleaveN:50_battle.js:1171 addCleave:50_battle.js:1172 ripN:50_battle.js:1173 addRip:50_battle.js:1174 setPendCas:50_battle.js:1176 pendCas:50_battle.js:1177 ripCasN:50_battle.js:1179 applyCasNow:50_battle.js:1180 applyCas:50_battle.js:1182 rollBreak:50_battle.js:1184 brkPending:50_battle.js:1188 rollBreakBtn:50_battle.js:1189 panicOwed:50_battle.js:1192 endSkirmish:50_battle.js:1195 battleEnds:50_battle.js:1218 endWhenDecided:50_battle.js:1221 endBattle:50_battle.js:1223 wireBattle:50_battle.js:1312 rnName:50_battle.js:1377 edictTimerLen:50_battle.js:1379 edictChoices:50_battle.js:1381 edictHeldNow:50_battle.js:1390 edictScored:50_battle.js:1394 edictCount:50_battle.js:1395 warLosses:50_battle.js:1400 siegeLost:50_battle.js:1401 warWeary:50_battle.js:1403 renownLost:50_battle.js:1404 renownNote:50_battle.js:1406 edictScoredTotal:50_battle.js:1407 edictTotal:50_battle.js:1408 sideScores:50_battle.js:1412 edictOwners:50_battle.js:1417 bumpRenown:50_battle.js:1418 edictRenown:50_battle.js:1420 edictCond:50_battle.js:1428 reachCounts:50_battle.js:1434 reachLeads:50_battle.js:1436 edictEnd:50_battle.js:1437 foundedCities:50_battle.js:1440 edictHeld:50_battle.js:1441 edictBuyable:50_battle.js:1449 edictBuy:50_battle.js:1450 edictPend:50_battle.js:1451 edictIsPending:50_battle.js:1452 edictDone:50_battle.js:1454 edictPer:50_battle.js:1456 edictClosed:50_battle.js:1458 edictSpent:50_battle.js:1461 edictTick:50_battle.js:1463 srcKind:50_battle.js:1474 duressCounts:50_battle.js:1475 duressMark:50_battle.js:1476 duressStart:50_battle.js:1481 duressTick:50_battle.js:1484 duressShow:50_battle.js:1491 poModBy:50_battle.js:1495 edictTaken:50_battle.js:1502 edictWatch:50_battle.js:1503 checkEdicts:50_battle.js:1509 edictNewsText:50_battle.js:1522 edictBoardHTML:50_battle.js:1523 wireEdicts:50_battle.js:1554 currentEra:50_battle.js:1568 pMark:50_battle.js:1576 domTrackHTML:50_battle.js:1578 standingEffectsHTML:50_battle.js:1587 renderRenown:50_battle.js:1600 bfLine:52_battlefield.js:14 bfForm:52_battlefield.js:17 bfXY:52_battlefield.js:25 bfPlace:52_battlefield.js:28 bfTerrain:52_battlefield.js:39 bfSideInfo:52_battlefield.js:46 bfFigure:52_battlefield.js:58 bfGround:52_battlefield.js:63 bfCamp:52_battlefield.js:68 bfBuild:52_battlefield.js:72 bfState:52_battlefield.js:86 bfQ:52_battlefield.js:91 bfQRun:52_battlefield.js:94 bfLeave:52_battlefield.js:98 bfMount:52_battlefield.js:104 bfRefresh:52_battlefield.js:112 bfFrontAdv:52_battlefield.js:118 bfAdvance:52_battlefield.js:119 bfLayout:52_battlefield.js:122 bfLaySig:52_battlefield.js:139 bfUpdate:52_battlefield.js:140 bfGear:52_battlefield.js:158 bfFeedPaint:52_battlefield.js:165 bfToast:52_battlefield.js:169 bfDefLine:52_battlefield.js:175 bfReportFloats:52_battlefield.js:181 bfSeen:52_battlefield.js:187 bfFx:52_battlefield.js:189 W_heal:52_battlefield.js:191 bfShards:52_battlefield.js:197 bfAnim:52_battlefield.js:204 bfFloat:52_battlefield.js:206 bfPick:52_battlefield.js:213 bfEffects:52_battlefield.js:223 bfShotTime:52_battlefield.js:275 bfShot:52_battlefield.js:276 sgOn:52_simple_gear.js:6 sgKitOf:52_simple_gear.js:7 sgKeys:52_simple_gear.js:19 sgOptions:52_simple_gear.js:24 sgWorth:52_simple_gear.js:35 sgPick:52_simple_gear.js:37 sgItems:52_simple_gear.js:39 sgSet:52_simple_gear.js:44 sgFields:52_simple_gear.js:46 sgSync:52_simple_gear.js:53 sgSyncAll:52_simple_gear.js:60 sgAiKit:52_simple_gear.js:62 autoHome:53_autobattle.js:9 autoOn:53_autobattle.js:12 autoSet:53_autobattle.js:13 autoKick:53_autobattle.js:14 autoBusy:53_autobattle.js:15 autoStep:53_autobattle.js:16 aiOn:55_ai.js:6 aiProfile:55_ai.js:7 aiHumanDriver:55_ai.js:10 aiDriver:55_ai.js:11 aiNote:55_ai.js:14 aiNoteHidden:55_ai.js:15 aiNoteShown:55_ai.js:16 aiWarReserve:55_ai.js:28 aiCashMargin:55_ai.js:33 aiCashOutlook:55_ai.js:34 aiMem:55_ai.js:39 aiRel:55_ai.js:40 aiRelAdd:55_ai.js:41 aiLearn:55_ai.js:43 aiStandSteps:55_ai.js:55 aiPathCfg:55_ai.js:71 aiSeatKnobs:55_ai.js:72 aiLean:55_ai.js:74 aiDPCost:55_ai.js:78 aiPlan:55_ai.js:83 aiTroopRank:55_ai.js:93 aiWantArmies:55_ai.js:95 aiWarFirst:55_ai.js:98 aiTroopChainBias:55_ai.js:100 aiGearChain:55_ai.js:101 aiChainsN:55_ai.js:111 aiGearFirstOk:55_ai.js:116 aiExtraChains:55_ai.js:118 aiChainNow:55_ai.js:120 aiChainStand:55_ai.js:123 aiFreeWards:55_ai.js:126 aiReserved:55_ai.js:129 aiNextMonument:55_ai.js:131 aiDoubtMatch:55_ai.js:135 aiStandGoals:55_ai.js:143 aiPickDomain:55_ai.js:155 aiSpendDP:55_ai.js:161 aiCouncilPick:55_ai.js:164 aiEraAllows:55_ai.js:176 aiFoe:55_ai.js:178 aiFriend:55_ai.js:180 aiHoldNet:55_ai.js:185 aiHoldPO:55_ai.js:190 aiDoubtCovered:55_ai.js:192 aiHoldValue:55_ai.js:193 aiBuildEcon:55_ai.js:195 aiMonOff:55_ai.js:196 aiFaithFloor:55_ai.js:198 aiBuildPick:55_ai.js:199 aiImprovePick:55_ai.js:204 aiTreatyType:55_ai.js:209 aiWarEdge:55_ai.js:221 aiTributeAsk:55_ai.js:228 aiTributeYield:55_ai.js:229 aiTributeResolve:55_ai.js:230 aiNegPrice:55_ai.js:237 aiNegOffer:55_ai.js:240 aiNegAccept:55_ai.js:243 aiWarGoing:55_ai.js:246 aiTreatyAccept:55_ai.js:248 aiApplyTreaty:55_ai.js:258 aiOffensive:55_ai.js:265 aiImportY:55_ai.js:267 ngBest:55_ai.js:274 ngU:55_ai.js:280 ngGain:55_ai.js:283 aiKit:55_ai.js:291 aiRetStrength:55_ai.js:309 aiGearRank:55_ai.js:311 aiOutfit:55_ai.js:318 aiMoveTargets:55_ai.js:354 aiMovable:55_ai.js:360 aiSiegeWin:55_ai.js:371 aiJoinWant:55_ai.js:376 aiJoinFit:55_ai.js:377 aiWarFit:55_ai.js:378 aiSpine:55_ai.js:402 aiKitOf:55_ai.js:407 aiProofOf:55_ai.js:410 aiHitRate:55_ai.js:411 aiFightValue:55_ai.js:417 aiWinChance:55_ai.js:423 aiHuntOk:55_ai.js:428 aiBeats:55_ai.js:430 aiInstUsed:55_ai.js:433 aiPicked:55_ai.js:435 aiNeedsWard:55_ai.js:437 aiMoveAct:55_ai.js:442 aiActCost:55_ai.js:443 aiBanditRef:55_ai.js:445 aiGearNeed:55_ai.js:448 aiHomeThreats:55_ai.js:451 aiCanGo:55_ai.js:460 aiDefKeep:55_ai.js:462 aiMoveTo:55_ai.js:466 aiDangerCamps:55_ai.js:474 aiShelter:55_ai.js:480 aiDefend:55_ai.js:490 aiDisband:55_ai.js:512 aiRetire:55_ai.js:516 aiEngageSize:55_ai.js:524 aiMove:55_ai.js:526 aiFollowMove:55_ai.js:579 aiFollowPending:55_ai.js:586 aiSallies:55_ai.js:591 aiFallbackMuster:55_ai.js:601 aiPrioW:55_ai.js:607 aiScore:55_ai.js:608 aiSurvival:55_ai.js:611 aiAuthPlus:55_ai.js:619 aiPassChance:55_ai.js:620 aiArch:55_ai.js:628 aiStyle:55_ai.js:632 aiGearGain:55_ai.js:634 aiHoldTags:55_ai.js:641 aiActTags:55_ai.js:655 aiFaithNeed:55_ai.js:672 aiBanditThreat:55_ai.js:681 aiBanditNear:55_ai.js:688 aiTend:55_ai.js:695 aiStable:55_ai.js:705 aiWarThreat:55_ai.js:707 aiCunningTarget:55_ai.js:710 aiSit:55_ai.js:715 aiPillageWorth:55_ai.js:730 aiCandidates:55_ai.js:733 aiWinterAdd:55_ai.js:891 aiIntents:55_ai.js:896 aiDeclare:55_ai.js:906 aiPlanFor:55_ai.js:912 aiPerform:55_ai.js:914 aiVoteWant:55_ai.js:949 aiVoteOk:55_ai.js:963 aiTallyReserve:55_ai.js:969 aiVoteAll:55_ai.js:975 aiTacticEval:55_ai.js:988 aiTacticU:55_ai.js:994 aiFallBackAt:55_ai.js:1001 aiTacticStance:55_ai.js:1002 aiPickTactic:55_ai.js:1015 aiBattleTick:55_ai.js:1027 bqSideAI:55_ai.js:1036 bqAiOnly:55_ai.js:1037 aiAutoBattle:55_ai.js:1038 aiSlotTurn:55_ai.js:1085 aiEdgeDist:55_ai.js:1098 aiClearOutlaw:55_ai.js:1099 aiDeploy:55_ai.js:1103 aiSetupValue:55_ai.js:1118 aiSetupHoldings:55_ai.js:1119 aiSetupTick:55_ai.js:1125 aiSettleWant:55_ai.js:1145 aiSettleOK:55_ai.js:1148 aiSettleNow:55_ai.js:1153 aiHasSettleSite:55_ai.js:1157 aiPlaceSetts:55_ai.js:1159 aiStartReinforce:55_ai.js:1176 aiTick:55_ai.js:1181 aiAfterRender:55_ai.js:1214 aiHardFit:56_ai_hard.js:39 aiHardCfg:56_ai_hard.js:41 aiHard:56_ai_hard.js:42 aiHardPlay:56_ai_hard.js:44 aiHardDPLeft:56_ai_hard.js:48 aiHardNeeds:56_ai_hard.js:52 aiHardGapTo:56_ai_hard.js:58 aiHardGoals:56_ai_hard.js:65 aiHardEst:56_ai_hard.js:72 aiHardRival:56_ai_hard.js:75 aiHardRace:56_ai_hard.js:76 aiHardSovRival:56_ai_hard.js:80 aiHardStratEval:56_ai_hard.js:81 aiHardStrat:56_ai_hard.js:115 aiHardPlan:56_ai_hard.js:122 aiHardPickDomain:56_ai_hard.js:128 aiHardReserve:56_ai_hard.js:139 aiHardYearGold:56_ai_hard.js:143 aiHardWorth:56_ai_hard.js:161 aiHardDefCut:56_ai_hard.js:185 aiHardRivalDoubt:56_ai_hard.js:193 capitalOfP:56_ai_hard.js:264 aiSiegeChoice:56_ai_hard.js:268 escOn:57_escalation.js:8 escO:57_escalation.js:9 escAiKey:57_escalation.js:10 escAiCfg:57_escalation.js:11 escIsAi:57_escalation.js:12 escAiP:57_escalation.js:13 escMe:57_escalation.js:14 escFoe:57_escalation.js:15 escPB:57_escalation.js:16 escDriver:57_escalation.js:17 escStartLoad:57_escalation.js:21 escArmy:57_escalation.js:22 escRefit:57_escalation.js:26 escInit:57_escalation.js:31 escReset:57_escalation.js:39 escTrackN:57_escalation.js:42 escBoonKeys:57_escalation.js:43 escBoonLabel:57_escalation.js:44 escBoon:57_escalation.js:45 escTrackMove:57_escalation.js:46 escHoldN:57_escalation.js:50 escRoundStart:57_escalation.js:51 escLog:57_escalation.js:55 escOwn:57_escalation.js:58 escHoldWhy:57_escalation.js:59 escHoldOK:57_escalation.js:65 escNeeds:57_escalation.js:67 escKids:57_escalation.js:68 escLeads:57_escalation.js:69 escNoFx:57_escalation.js:73 escFxHTML:57_escalation.js:74 escKidsHTML:57_escalation.js:75 escPlace:57_escalation.js:78 escAdvance:57_escalation.js:80 escRoundReset:57_escalation.js:82 escU:57_escalation.js:86 escGear:57_escalation.js:87 escFixLoad:57_escalation.js:98 escSeizer:57_escalation.js:110 escTerrain:57_escalation.js:118 escReveal:57_escalation.js:120 escAfterBattle:57_escalation.js:128 escStep:57_escalation.js:144 escPool:57_escalation.js:154 escRow:57_escalation.js:161 escBucket:57_escalation.js:162 escNeedDoms:57_escalation.js:164 escAiMem:57_escalation.js:168 escAiNote:57_escalation.js:169 escAiInitTarget:57_escalation.js:170 escSandbox:57_escalation.js:179 escThrough:57_escalation.js:188 escPay:57_escalation.js:190 escGame:57_escalation.js:198 escSolve:57_escalation.js:206 escMatch:57_escalation.js:213 escShownLoad:57_escalation.js:217 escArch:57_escalation.js:218 escRowState:57_escalation.js:224 escAiRetarget:57_escalation.js:225 escAiOrder:57_escalation.js:236 escAiAdvance:57_escalation.js:250 escAiTerrain:57_escalation.js:266 escRank:57_escalation.js:273 escBest:57_escalation.js:275 escAiLoad:57_escalation.js:276 escAiSide:57_escalation.js:297 escAiTactic:57_escalation.js:298 escAiBattle:57_escalation.js:310 escAiTick:57_escalation.js:323 escAfterRender:57_escalation.js:329 escW2Txt:57_escalation.js:334 escLoadTxt:57_escalation.js:335 escTok:57_escalation.js:336 escSideHTML:57_escalation.js:338 escAdvHTML:57_escalation.js:351 escLoadHTML:57_escalation.js:370 escTrackHTML:57_escalation.js:392 escBoonHTML:57_escalation.js:399 escPaneHTML:57_escalation.js:408 escWire:57_escalation.js:428 escSeizeHTML:57_escalation.js:446 escReferenceHTML:57_escalation.js:449 escHoldRefHTML:57_escalation.js:452 escArmoryHTML:57_escalation.js:460 escRoute:57_escalation.js:468 aiTemperCfg:58_ai_temper.js:14 aiTemper:58_ai_temper.js:19 aiCunSide:58_ai_temper.js:35 aiLeader:58_ai_temper.js:40 aiHarm:58_ai_temper.js:42 aiAffinity:58_ai_temper.js:49 aiTargetWhy:58_ai_temper.js:63 aiCapitalOdds:58_ai_temper.js:86 aiEarlyWar:58_ai_temper.js:135 aiWarFoe:58_ai_temper.js:136 aiWarReady:58_ai_temper.js:138 aiTroopChain:58_ai_temper.js:175 aiMeansWar:58_ai_temper.js:249 aiMyCamps:59_ai_camps.js:8 aiSoftenTargets:59_ai_camps.js:44 aiSoften:59_ai_camps.js:48 aiWMCfg:59a_ai_warmachine.js:19 aiWM:59a_ai_warmachine.js:25 aiAllyWelcome:59b_ai_alliance.js:5 aiPunish:59b_ai_alliance.js:25 aiAllyLeft:59b_ai_alliance.js:30 aiAllyLeaves:59b_ai_alliance.js:35 aiDomCfg:59c_ai_domains.js:17 aiDomMainSteps:59c_ai_domains.js:19 aiDomTroopSteps:59c_ai_domains.js:20 aiRaceCfg:59d_ai_race.js:20 aiRivalETA:59d_ai_race.js:23 aiRace:59d_ai_race.js:27 aiDPLeft:59d_ai_race.js:85 aiCmpDomains:59d_ai_race.js:89 aiCmpPick:59d_ai_race.js:92 aiFxCfg:59e_ai_extras.js:22 aiFxFit:59e_ai_extras.js:26 aiFxValue:59e_ai_extras.js:30 aiRecFor:59e_ai_extras.js:40 aiRivalEnvoys:59e_ai_extras.js:52 aiFreeMove:59e_ai_extras.js:56 aiEmpireExtras:59e_ai_extras.js:59 aiIntrigue:59e_ai_extras.js:122 aiEnvoyPre:59e_ai_extras.js:167 aiWarSince:59f_ai_peace.js:12 aiWarLen:59f_ai_peace.js:14 aiWarHome:59g_ai_war_effort.js:29 aiSiegeGain:59g_ai_war_effort.js:43 aiSiegePaid:59g_ai_war_effort.js:46 aiSiegeTimeOn:59g_ai_war_effort.js:48 aiSiegeHolds:59g_ai_war_effort.js:51 aiWarHomeOk:59g_ai_war_effort.js:56 aiWarRebuild:59g_ai_war_effort.js:58 aiSupplySaved:59g_ai_war_effort.js:70 aiOutmatched:59g_ai_war_effort.js:90 aiPlayCfg:59h_ai_hard_plays.js:17 aiPlaysOf:59h_ai_hard_plays.js:19 aiSideKey:59h_ai_hard_plays.js:38 aiSides:59h_ai_hard_plays.js:40 aiSideLead:59h_ai_hard_plays.js:42 aiSWOn:59h_ai_hard_plays.js:61 aiSWMay:59h_ai_hard_plays.js:62 aiSWTarget:59h_ai_hard_plays.js:64 aiOddsC:59i_ai_envoy_odds.js:22 aiVoteShare:59i_ai_envoy_odds.js:25 aiDoubtRoom:59j_ai_doubt_room.js:11 aiWinSide:59k_ai_win_odds.js:27 aiWinFx:59k_ai_win_odds.js:34 aiMoralePass:59k_ai_win_odds.js:47 aiWinFeat:59k_ai_win_odds.js:50 aiAimless:59l_ai_po_era.js:14 aiWarReach:59m_ai_war_reach.js:12 aiWarStage:59m_ai_war_reach.js:27 aiExtortTarget:59o_ai_extort_targets.js:9 aiSetExtortTargets:59o_ai_extort_targets.js:11 aiImmUnrest:59p_ai_unrest_path.js:21 aiPOGain:59p_ai_unrest_path.js:22 aiInfraPO:59p_ai_unrest_path.js:27 aiUnrestCand:59p_ai_unrest_path.js:28 aiUnrestChain:59p_ai_unrest_path.js:34 aiBeaconDrain:59q_ai_beacon.js:10 aiEC:59r_ai_edict_check.js:14 settEdictVal:59r_ai_edict_check.js:17 aiEdictLeader:59r_ai_edict_check.js:20 aiSlotRank:59s_ai_host_slot.js:8 aiSlotClaims:59s_ai_host_slot.js:10 aiSlotBarred:59s_ai_host_slot.js:19 aiBWCfg:59t_ai_board_worth.js:22 aiBWOn:59t_ai_board_worth.js:23 aiBWSit:59t_ai_board_worth.js:26 aiBWClause:59t_ai_board_worth.js:39 aiBoardWorth:59t_ai_board_worth.js:163 aiStandCfg:59u_ai_stand_worth.js:17 aiStandClause:59u_ai_stand_worth.js:19 aiStandWorth:59u_ai_stand_worth.js:44 aiForcedLead:59x_ai_force_lead.js:8 aiHomeForce:59z_ai_order.js:17 aiDomCapCfg:59zz_ai_domain_cap.js:6 aiDomCap:59zz_ai_domain_cap.js:8 aiDomCult:59zz_ai_domain_cap.js:25 aiDomGoal:59zz_ai_domain_cap.js:26 aiFosterRoom:59zzz_ai_foster_room.js:5 aiFallConvert:59zzzz_ai_convert.js:13 aiGameTurnsLeft:59zzzz_ai_convert.js:16 aiFallPick:59zzzz_ai_convert.js:19 aiPODrift:59zzzz_ai_convert.js:46 aiConvertsOf:59zzzz_ai_convert.js:48 aiSiegeDoomed:59zzzz_ai_sacristy.js:6 aiHarnessChain:59zzzzzz_ai_identity_chains.js:11 aiTroopGated:59zzzzzz_ai_identity_chains.js:23 aiPrudCfg:59zzzzzzz_ai_prudence.js:15 aiTurnIncome:59zzzzzzz_ai_prudence.js:17 aiDeclineReserve:59zzzzzzz_ai_prudence.js:19 aiRichArm:59zzzzzzz_ai_prudence.js:29 aiThinForDecline:59zzzzzzz_ai_prudence.js:35 aiSoloCfg:59zzzzzzzz_ai_solo.js:17 aiSoloDom:59zzzzzzzz_ai_solo.js:18 aiOwnMon:59zzzzzzzz_ai_solo.js:19 aiMonTaken:59zzzzzzzz_ai_solo.js:20 aiSoloOpen:59zzzzzzzz_ai_solo.js:21 aiMonPrefs:59zzzzzzzz_ai_solo.js:22 aiThreatChain:59zzzzzzzz_ai_solo.js:36 aiPrefChain:59zzzzzzzz_ai_solo.js:50 aiWardBlocked:59zzzzzzzz_ai_solo.js:65 aiVoteSides:59zzzzzzzzz_ai_vote_push.js:11 aiPushRoom:59zzzzzzzzz_ai_vote_push.js:13 aiPushWants:59zzzzzzzzz_ai_vote_push.js:17 aiPushSpend:59zzzzzzzzz_ai_vote_push.js:23 aiExchangeOnce:59zzzzzzzzz_ai_vote_push.js:29 aiBuilderLean:59zzzzzzzzzz_ai_infra.js:9 aiSpareGold:59zzzzzzzzzz_ai_infra.js:24 aiSiegeSeat:59zzzzzzzzzzz_ai_siege.js:10 aiExposedOf:59zzzzzzzzzzzz_ai_exposed.js:9 aiMerchCfg:59zzzzzzzzzzzz_ai_merchant.js:10 aiMerchHorizon:59zzzzzzzzzzzz_ai_merchant.js:11 aiMerchPay:59zzzzzzzzzzzz_ai_merchant.js:12 aiMerchSaving:59zzzzzzzzzzzz_ai_merchant.js:16 aiTaxRisk:59zzzzzzzzzzzz_ai_taxrisk.js:8 aiTW:59zzzzzzzzzzzzz_ai_trained.js:38 aiReadMon:59zzzzzzzzzzzzz_ai_trained.js:80 aiRead:59zzzzzzzzzzzzz_ai_trained.js:82 aiTwFeat:59zzzzzzzzzzzzz_ai_trained.js:97 aiTwTreaty:59zzzzzzzzzzzzz_ai_trained.js:129 aiStyleCfg:59zzzzzzzzzzzzz_ai_trained.js:139 aiShapeOk:59zzzzzzzzzzzzz_ai_trained.js:142 aiOwnScore:59zzzzzzzzzzzzzz_ai_own_score.js:10 aiOwnAlly:59zzzzzzzzzzzzzz_ai_own_score.js:16 aiOwnWorth:59zzzzzzzzzzzzzz_ai_own_score.js:19 aiAnyAct:59zzzzzzzzzzzzzz_ai_own_score.js:37 aiWarMove:59zzzzzzzzzzzzzzz_ai_war_court.js:11 aiScoreNow:59zzzzzzzzzzzzzzz_ai_war_court.js:20 aiPlnCfg:59zzzzzzzzzzzzzzzz_ai_planner.js:42 aiPlnSeq:59zzzzzzzzzzzzzzzz_ai_planner.js:54 aiPlnOpen:59zzzzzzzzzzzzzzzz_ai_planner.js:104 aiPlnDue:59zzzzzzzzzzzzzzzz_ai_planner.js:106 aiPlnThreat:59zzzzzzzzzzzzzzzz_ai_planner.js:112 aiPlnShort:59zzzzzzzzzzzzzzzz_ai_planner.js:120 aiPlnMem:59zzzzzzzzzzzzzzzz_ai_planner.js:127 aiPlnLate:59zzzzzzzzzzzzzzzz_ai_planner.js:130 aiPlnPrey:59zzzzzzzzzzzzzzzz_ai_planner.js:132 aiPlnEarn:59zzzzzzzzzzzzzzzz_ai_planner.js:140 aiPlnKing:59zzzzzzzzzzzzzzzz_ai_planner.js:144 aiPlnMarch:59zzzzzzzzzzzzzzzz_ai_planner.js:153 aiPlnWary:59zzzzzzzzzzzzzzzz_ai_planner.js:155 aiPlnBare:59zzzzzzzzzzzzzzzz_ai_planner.js:156 aiPlnDeny:59zzzzzzzzzzzzzzzz_ai_planner.js:163 aiPlnRank:59zzzzzzzzzzzzzzzz_ai_planner.js:178 aiHomeFight:59zzzzzzzzzzzzzzzzz_ai_home_fight.js:9 aiGrMem:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:25 aiGrudge:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:30 aiCare:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:33 aiFeel:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:37 aiDeed:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:40 aiRivalHurt:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:55 aiGrStock:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:59 aiGrWatch:59zzzzzzzzzzzzzzzzzz_ai_grudge.js:65 aiObs:59zzzzzzzzzzzzzzzzzzz_ai_alike.js:21 aiObsLearn:59zzzzzzzzzzzzzzzzzzz_ai_alike.js:25 aiAlign:59zzzzzzzzzzzzzzzzzzz_ai_alike.js:35 aiCityName:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:7 aiCityWay:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:9 aiCityPlan:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:14 aiRenLift:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:20 aiMetroName:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:38 aiMetroWay:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:40 aiMetroOpen:59zzzzzzzzzzzzzzzzzzzz_ai_cities.js:43 aiSovActW:59zzzzzzzzzzzzzzzzzzzzzz_ai_endorsed.js:8 aiRookVal:59zzzzzzzzzzzzzzzzzzzzzzz_ai_rookery.js:7 aiRookPick:59zzzzzzzzzzzzzzzzzzzzzzz_ai_rookery.js:15 aiRookAct:59zzzzzzzzzzzzzzzzzzzzzzz_ai_rookery.js:23 aiRookShare:59zzzzzzzzzzzzzzzzzzzzzzz_ai_rookery.js:24 aiRLRoom:59zzzzzzzzzzzzzzzzzzzzzzzz_ai_reach_local.js:9 aiRLGain:59zzzzzzzzzzzzzzzzzzzzzzzz_ai_reach_local.js:11 mapClimate:60_map.js:17 mapPal:60_map.js:22 seaProfile:60_map.js:56 seaPropLook:60_map.js:58 tShift:60_map.js:63 seasonPal:60_map.js:71 tLum:60_map.js:74 tTone:60_map.js:76 tLighten:60_map.js:77 tGlyph:60_map.js:80 tSwatch:60_map.js:85 mapState:60_map.js:92 shapesOn:60_map.js:96 boardFor:60_map.js:97 gridSize:60_map.js:98 offMap:60_map.js:99 mapCentre:60_map.js:100 mapEdgeDist:60_map.js:101 hexDist:60_map.js:104 decodeGrid:60_map.js:107 mapRegion:60_map.js:118 mapOptions:60_map.js:119 seedCode:60_map.js:120 generateMap:60_map.js:121 parseSeedCode:60_map.js:129 mapzSave:60_map.js:142 mapZoom:60_map.js:143 reachPlus:60_map.js:151 reachBonus:60_map.js:152 capReach:60_map.js:168 reachOffsets:60_map.js:170 reachRows:60_map.js:173 bordersOn:60_map.js:181 borderMap:60_map.js:182 reachHeld:60_map.js:188 reachOwners:60_map.js:189 resShown:60_map.js:201 nodesMode:60_map.js:202 reachResources:60_map.js:204 settReachHexes:60_map.js:214 rawClaims:60_map.js:225 spr64:60_map.js:244 mapSprId:60_map.js:245 mapSprDefs:60_map.js:246 edictFx:60_map.js:269 edictFxTxt:60_map.js:273 edictFxBehind:60_map.js:275 edictFxFront:60_map.js:277 tMix:60_map.js:290 hStr:60_map.js:295 rng32:60_map.js:296 mapScatter:60_map.js:297 propPaths:60_map.js:319 pxSwatch:60_map.js:323 mapSpr:60_map.js:328 eqSVG:60_map.js:334 sprSVG:60_map.js:337 stIcon:60_map.js:346 armyGear:60_map.js:347 armyUFor:60_map.js:349 stDedup:60_map.js:354 stTip:60_map.js:360 eqTip:60_map.js:362 stIconSVG:60_map.js:368 plateStatus:60_map.js:370 plateFont:60_map.js:372 plateInk:60_map.js:373 plateBox:60_map.js:374 mapPlate:60_map.js:381 settBadgeTip:60_map.js:392 plateTitleW:60_map.js:395 settPlate:60_map.js:397 settBehind:60_map.js:410 settInsideMarks:60_map.js:414 mapBarHTML:60_map.js:429 mapUnplaced:60_map.js:442 terrOwners:60_map.js:447 terrFlags:60_map.js:449 unrestCamps:60_map.js:455 intrudersOf:60_map.js:457 settReach:60_map.js:461 settEcon:60_map.js:463 pillageOK:60_map.js:473 pillageCheck:60_map.js:474 pillageTargets:60_map.js:478 pillageOpts:60_map.js:484 tradeWhen:60_map.js:496 pillageWhen:60_map.js:497 pillageMult:60_map.js:498 runPillage:60_map.js:499 armyStatus:60_map.js:517 mapMarkers:60_map.js:532 inspHTML:60_map.js:539 inspWard:60_map.js:543 inspTerrain:60_map.js:552 inspHead:60_map.js:568 inspCell:60_map.js:571 inspStatTip:60_map.js:577 inspStat:60_map.js:578 g:60_map.js:582 inspCan:60_map.js:583 inspArmy:60_map.js:584 settStatus:60_map.js:607 settStatusMarks:60_map.js:617 inspSett:60_map.js:621 envoyFor:60_map.js:657 armyMusterBtn:60_map.js:660 inspCamp:60_map.js:671 engageTargets:60_map.js:685 wireInsp:60_map.js:696 mapLayers:60_map.js:722 hexSide:60_map.js:844 reachRings:60_map.js:845 reachLines:60_map.js:850 ringPath:60_map.js:854 reachLitDraw:60_map.js:859 mapSVG:60_map.js:862 outlawReport:60_map.js:864 banditDomain:60_map.js:875 campKey:60_map.js:878 banditsOff:60_map.js:880 banditAutoHTML:60_map.js:881 armyName:60_map.js:890 syncMapTiers:60_map.js:892 mapLinkBad:60_map.js:900 mapLinksHTML:60_map.js:901 wireBanditAuto:60_map.js:912 banditAuto:60_map.js:918 BST:60_map.js:919 bLog:60_map.js:920 hk:60_map.js:922 mapSetts:60_map.js:923 cellPlayer:60_map.js:924 cellClaimed:60_map.js:926 pinNewCell:60_map.js:928 cellSett:60_map.js:934 mapArmies:60_map.js:937 cellArmy:60_map.js:938 cellTitle:60_map.js:941 byDist:60_map.js:945 isWild:60_map.js:949 wildZones:60_map.js:950 outlawZones:60_map.js:952 zoneOf:60_map.js:957 zoneOwners:60_map.js:958 outlawOwners:60_map.js:964 outlawOwner:60_map.js:969 outlawOf:60_map.js:971 campWild:60_map.js:973 wildCount:60_map.js:975 wildDone:60_map.js:976 autoDeploy:60_map.js:982 placeWildOutlaw:60_map.js:1014 rescatterWild:60_map.js:1036 pieceAura:60_map.js:1040 wardMap:60_map.js:1046 wardsOf:60_map.js:1047 wardRoom:60_map.js:1048 wardFill:60_map.js:1050 wardCand:60_map.js:1052 wardRoomCap:60_map.js:1057 garrisonTargets:60_map.js:1065 presHexes:60_map.js:1073 settPres:60_map.js:1077 wardAuto:60_map.js:1080 wardPrune:60_map.js:1092 wardMarks:60_map.js:1096 campInRange:60_map.js:1108 settleWhere:60_map.js:1114 settleLocked:60_map.js:1124 settleBlock:60_map.js:1125 settleOverlay:60_map.js:1131 hexFree:60_map.js:1134 terrainBlock:60_map.js:1137 spawnCamp:60_map.js:1143 growCamps:60_map.js:1146 outlawSpotOk:60_map.js:1154 capitalKey:60_map.js:1156 newOutlawSpots:60_map.js:1157 placeOutlaw:60_map.js:1162 spawnOrPlace:60_map.js:1167 setupCamps:60_map.js:1170 spawnCampAt:60_map.js:1175 fosterSpot:60_map.js:1179 immuneUprising:60_map.js:1182 banditTargetMods:60_map.js:1183 cunningAction:60_map.js:1186 endorsedExtort:60_map.js:1187 banditSpared:60_map.js:1190 seasonCampOffer:60_map.js:1199 seasonCampPlace:60_map.js:1201 seasonPacifyOffer:60_map.js:1207 pacifyCamps:60_map.js:1209 seasonPacify:60_map.js:1210 aiPacifyPick:60_map.js:1218 campDirector:60_map.js:1224 campAiPick:60_map.js:1226 campChosen:60_map.js:1229 campDivert:60_map.js:1232 campKeyOf:60_map.js:1233 banditAct:60_map.js:1234 uprisingCheck:60_map.js:1277 poArmyCheck:60_map.js:1282 uprisingSpawn:60_map.js:1291 fosterPlace:60_map.js:1295 runBanditMechanics:60_map.js:1301 banditSpeed:60_map.js:1330 banditAuraList:60_map.js:1332 banditRun:60_map.js:1339 banditFlow:60_map.js:1348 moveCamp:60_map.js:1352 moveBandit:60_map.js:1355 banditReturn:60_map.js:1364 siegeTimerVs:60_map.js:1370 banditSiegeTimer:60_map.js:1372 banditArmyKeys:60_map.js:1375 banditMoves:60_map.js:1376 skimLive:60_map.js:1446 destClaims:60_map.js:1449 destCun:60_map.js:1450 destPick:60_map.js:1451 destWho:60_map.js:1452 bhBorders:60_map.js:1457 bhHolders:60_map.js:1461 bhPick:60_map.js:1463 blackHoldBy:60_map.js:1465 banditSkims:60_map.js:1468 provinceCampExtort:60_map.js:1484 creditSkims:60_map.js:1489 envoyOutcome:60_map.js:1496 banditCunningHTML:60_map.js:1501 dieLookup:60_map.js:1518 terrainTablesHTML:60_map.js:1521 mapToolsHTML:60_map.js:1544 banditPanelHTML:60_map.js:1581 mapAsP:60_map.js:1598 mapLinkEl:60_map.js:1602 mapShow:60_map.js:1611 mapEditBlock:60_map.js:1614 mapGuard:60_map.js:1623 guarded:60_map.js:1625 pfMapCtx:60_map.js:1630 wardHexOf:60_map.js:1633 armyHexOf:60_map.js:1635 pfMapOpts:60_map.js:1636 pfMapPick:60_map.js:1646 pfMapLayer:60_map.js:1651 setupRepin:60_map.js:1659 mapCellClick:60_map.js:1663 wireMap:60_map.js:1707 atlasOn:61_atlas.js:13 atlasMapOn:61_atlas.js:14 setMapStyle:61_atlas.js:15 setPieceStyle:61_atlas.js:16 atlasTile:61_atlas.js:20 atlasSymbol:61_atlas.js:22 applyIconSet:61_atlas.js:24 atlOwn:61_atlas.js:31 atlHex:61_atlas.js:32 atlasBase:61_atlas.js:35 atlasEmblems:61_atlas.js:85 atlasCounterInner:61_atlas.js:95 atlasCounter:61_atlas.js:103 atlasCounterSVG:61_atlas.js:105 atlasBfDefs:61_atlas.js:109 atlasBfGround:61_atlas.js:110 atlasBfCamp:61_atlas.js:125 atlasSwatch:61_atlas.js:133 atlasPiece:61_atlas.js:136 atlasWard:61_atlas.js:148 wardName:61_atlas.js:154 atlasHexSett:61_atlas.js:167 hexRoadRoutes:61_atlas.js:185 atlasRoads:61_atlas.js:206 atlasInsideBehind:61_atlas.js:220 atlasInsideMarks:61_atlas.js:222 atlasCamp:61_atlas.js:229 pixHexSett:62_pixhex.js:7 pixHexPiece:62_pixhex.js:35 pixRoads:62_pixhex.js:45 afMeta:63_armyform.js:5 afHash:63_armyform.js:6 armyRows:63_armyform.js:8 sprRowsPaths:63_armyform.js:27 armyForm:63_armyform.js:32 portSVG:63_armyform.js:37 mlogAdd:64_trace.js:8 mlogMove:64_trace.js:10 mlogPlace:64_trace.js:11 mlogBattle:64_trace.js:14 mlogSide:64_trace.js:21 mlogText:64_trace.js:22 mlogGo:64_trace.js:24 mlogLogItems:64_trace.js:26 mlogDue:64_trace.js:28 mlogRecent:64_trace.js:30 mlogAtHTML:64_trace.js:31 mlogDueName:64_trace.js:34 mlogOn:64_trace.js:38 mlogTrails:64_trace.js:39 mlogMarks:64_trace.js:47 mlogRing:64_trace.js:61 mlogFx:64_trace.js:62 mlogSlide:64_trace.js:63 mlogFeel:64_trace.js:67 mvIs:65_force_act.js:19 mvHexed:65_force_act.js:20 mvKeep:65_force_act.js:21 mvParse:65_force_act.js:22 mvSubAid:65_force_act.js:24 mvArmy:65_force_act.js:25 mvNm:65_force_act.js:26 mvReach:65_force_act.js:27 mvTKey:65_force_act.js:29 mvOpts:65_force_act.js:31 mvSubs:65_force_act.js:42 mvWarSubs:65_force_act.js:44 mvSubText:65_force_act.js:45 mvDo:65_force_act.js:49 mvRun:65_force_act.js:51 mvWarMove:65_force_act.js:66 mvGrant:65_force_act.js:70 mvGrants:65_force_act.js:72 mvGrantEnv:65_force_act.js:73 mvGrantHTML:65_force_act.js:74 mvSources:65_force_act.js:83 mvHandOK:65_force_act.js:91 mvMode:65_force_act.js:92 mvActOpts:65_force_act.js:97 mvView:65_force_act.js:102 mvPick:65_force_act.js:110 mvSelect:65_force_act.js:126 mvInside:65_force_act.js:129 mvGoText:65_force_act.js:132 mvAimHTML:65_force_act.js:135 mvActHTML:65_force_act.js:140 mvFormHTML:65_force_act.js:152 mvTile:65_force_act.js:161 mvOverlay:65_force_act.js:165 mvTopLayer:65_force_act.js:172 srcKeys:70_rules.js:6 inSeasonOK:70_rules.js:14 srcMatch:70_rules.js:15 srcHas:70_rules.js:16 standingMatch:70_rules.js:18 anyMatch:70_rules.js:19 armyCapOf:70_rules.js:20 startReinforce:70_rules.js:23 srcRows:70_rules.js:27 bordersOf:70_rules.js:31 poCap:70_rules.js:35 poTextFloor:70_rules.js:36 siegeTextMods:70_rules.js:39 siegeWinterOK:70_rules.js:48 siegeDoubleOK:70_rules.js:49 envoyBlocked:70_rules.js:54 waverBlocks:70_rules.js:56 pietyBlocked:70_rules.js:58 actRestrict:70_rules.js:61 actRiders:70_rules.js:74 settById:70_rules.js:87 besiegeExempt:70_rules.js:89 settBesieged:70_rules.js:90 armySieging:70_rules.js:92 armyBesieged:70_rules.js:94 armyStateTags:70_rules.js:95 armyHeld:70_rules.js:104 armyBlocked:70_rules.js:107 immuneBlocked:70_rules.js:108 cellBlocked:70_rules.js:109 blockedMoveFails:70_rules.js:111 garrisonSizes:70_rules.js:115 hasGarrisons:70_rules.js:116 garrisonGear:70_rules.js:118 kitOf:70_rules.js:122 kitBare:70_rules.js:123 kitInUse:70_rules.js:124 garrisonFollow:70_rules.js:127 shareKit:70_rules.js:130 oneRet:70_rules.js:131 setOneRet:70_rules.js:132 equipOn:70_rules.js:134 equipKit:70_rules.js:135 equipLock:70_rules.js:136 equipFlag:70_rules.js:137 equipListHTML:70_rules.js:139 garrisonOf:70_rules.js:141 garrisonTick:70_rules.js:148 garrisonsOf:70_rules.js:152 garrisonCard:70_rules.js:153 standingOnceRows:70_rules.js:175 onceEffects:70_rules.js:177 onceState:70_rules.js:178 onceWindowNow:70_rules.js:182 onceWhere:70_rules.js:188 onceSeasonNow:70_rules.js:195 onceRuleRow:70_rules.js:196 onceRulesHTML:70_rules.js:198 onceAllRulesHTML:70_rules.js:200 onceHTML:70_rules.js:201 onceUse:70_rules.js:215 noteAdd:70_rules.js:224 recoupNote:70_rules.js:226 UPKEEP:70_rules.js:233 SUPPLY:70_rules.js:234 blackMarketReact:70_rules.js:237 extortReact:70_rules.js:244 cunningExtortMore:70_rules.js:250 extortGroup:70_rules.js:254 extortGold:70_rules.js:258 danegeldRows:70_rules.js:274 loans:70_rules.js:283 loanReqs:70_rules.js:284 loanTerms:70_rules.js:285 loanInterest:70_rules.js:288 loanOK:70_rules.js:290 loanSeasonOff:70_rules.js:291 lentThisTurn:70_rules.js:292 runLoans:70_rules.js:293 loanAmtIn:70_rules.js:299 loansHTML:70_rules.js:300 lendNow:70_rules.js:322 autoExtortRows:70_rules.js:343 extortSlots:70_rules.js:352 exTargets:70_rules.js:355 nextSea:70_rules.js:358 asNextSea:70_rules.js:359 exOwed:70_rules.js:361 exOwedRows:70_rules.js:362 extortTargetRows:70_rules.js:369 extortFlows:70_rules.js:376 extortFlowsNow:70_rules.js:377 extortCardHTML:70_rules.js:388 runAutoExtort:70_rules.js:399 firstDoubtRed:70_rules.js:428 fdState:70_rules.js:432 gainDoubt:70_rules.js:436 doubtGold:70_rules.js:441 doubtGoldOwn:70_rules.js:445 fdGold:70_rules.js:448 siegeOn:70_rules.js:452 hamletSett:70_rules.js:455 siegeBlocked:70_rules.js:457 siegeLead:70_rules.js:462 siegeForces:70_rules.js:463 siegeIs:70_rules.js:464 siegeHas:70_rules.js:465 siegeLeads:70_rules.js:466 siegeLine:70_rules.js:467 siegeDrop:70_rules.js:470 siegeOnTxt:70_rules.js:471 siegeLeave:70_rules.js:473 siegeTidy:70_rules.js:475 siegeJoinable:70_rules.js:479 siegeStrainImm:70_rules.js:483 siegeStartTxt:70_rules.js:487 laySiegeStart:70_rules.js:489 siegeDefenders:70_rules.js:500 siegeDefender:70_rules.js:502 sallyDue:70_rules.js:504 siegeNext:70_rules.js:508 siegeBattleQueued:70_rules.js:509 siegeDefenderHolds:70_rules.js:511 siegeCaptureAt:70_rules.js:512 boardSiegesDue:70_rules.js:516 convertNums:70_rules.js:536 convertOn:70_rules.js:538 convertPick:70_rules.js:541 convertWhyNot:70_rules.js:545 convertStart:70_rules.js:548 convertResolve:70_rules.js:551 absolveSend:70_rules.js:561 absolveAll:70_rules.js:564 poFell:70_rules.js:570 preparedWhy:70_rules.js:571 fallOffers:70_rules.js:573 fallTake:70_rules.js:575 endSettlementSieges:70_rules.js:582 besiegedCount:70_rules.js:583 pById:70_rules.js:584 nextId:70_rules.js:585 conquestFD:70_rules.js:590 captureTransfer:70_rules.js:593 wondersIn:70_rules.js:618 wondersMove:70_rules.js:620 vassalizeDue:70_rules.js:627 vassalizeBy:70_rules.js:638 captureDestroy:70_rules.js:648 sackWards:70_rules.js:659 sackRaze:70_rules.js:667 sackFloor:70_rules.js:671 sackApply:70_rules.js:672 banditSack:70_rules.js:692 resolveRealm:70_rules.js:705 sackLocks:70_rules.js:715 musterFull:70_rules.js:721 armyHex:70_rules.js:722 settHex:70_rules.js:723 musterLimit:70_rules.js:724 musterTick:70_rules.js:734 musterStep:70_rules.js:737 canMuster:70_rules.js:746 hasMusterField:70_rules.js:747 charterFlags:70_rules.js:750 selArmy:70_rules.js:776 canMoveArmy:70_rules.js:777 armyBesiegeExempt:70_rules.js:779 canEnterSett:70_rules.js:781 armyInside:70_rules.js:783 enterCheck:70_rules.js:786 freeHexNear:70_rules.js:788 kickOut:70_rules.js:791 armiesInside:70_rules.js:794 terrPen:70_rules.js:796 terrBlocked:70_rules.js:797 terrWaterStop:70_rules.js:798 terrStrain:70_rules.js:799 provinceOf:70_rules.js:801 moveTraits:70_rules.js:804 moveSpeedFlag:70_rules.js:809 speedOf:70_rules.js:812 hexNb:70_rules.js:844 auraSources:70_rules.js:850 settWardHexes:70_rules.js:862 moveRange:70_rules.js:863 harborWaters:70_rules.js:913 byHarborWater:70_rules.js:919 moveInfo:70_rules.js:920 moveStops:70_rules.js:923 siegeRetreat:70_rules.js:929 banditIntercept:70_rules.js:937 icptPath:70_rules.js:945 interceptMove:70_rules.js:946 icptCtrlOk:70_rules.js:957 icptUsed:70_rules.js:958 icptMark:70_rules.js:959 interceptSweep:70_rules.js:962 icptOffer:70_rules.js:980 icptOffers:70_rules.js:981 icptHTML:70_rules.js:985 sallies:70_rules.js:991 sallyHTML:70_rules.js:996 interceptWho:70_rules.js:1000 peaceEndSieges:70_rules.js:1009 moveEndTriggers:70_rules.js:1017 marchTriggers:70_rules.js:1027 prowessEndTriggers:70_rules.js:1032 waterBlockers:70_rules.js:1034 moveArmyTo:70_rules.js:1041 moveOverlay:70_rules.js:1071 movePanelHTML:70_rules.js:1086 set:70_rules.js:1100 computeAll:70_rules.js:1101 sceneInfra:80_scene_shell.js:14 wardChains:80_scene_shell.js:20 sceneLots:80_scene_shell.js:27 renderEsBar:80_scene_shell.js:40 sceneArmies:80_scene_shell.js:48 renderScene:80_scene_shell.js:55 renderSettlements:80_scene_shell.js:172 lockTarget:80_scene_shell.js:236 lockBlock:80_scene_shell.js:245 adminUI:80_scene_shell.js:259 firstHostOpen:80_scene_shell.js:275 firstHostBtn:80_scene_shell.js:276 hudSign:80_scene_shell.js:282 hudData:80_scene_shell.js:283 hudTips:80_scene_shell.js:292 renderHUD:80_scene_shell.js:305 hudSeasons:80_scene_shell.js:325 hudMoneyRow:80_scene_shell.js:327 ageStripHTML:80_scene_shell.js:339 setupOn:80_scene_shell.js:353 localGame:80_scene_shell.js:355 setupAutoMap:80_scene_shell.js:361 renderSetup:80_scene_shell.js:373 checkedIn:80_scene_shell.js:413 checkinFD:80_scene_shell.js:414 checkinTxt:80_scene_shell.js:420 checkinHTML:80_scene_shell.js:421 setupHoldHTML:80_scene_shell.js:428 renderTurnStrip:80_scene_shell.js:464 syncBoardEndBtn:80_scene_shell.js:499 mnavSync:80_scene_shell.js:519 herName:80_scene_shell.js:530 setCulture:80_scene_shell.js:531 herKey:80_scene_shell.js:532 lumOf:80_scene_shell.js:533 herMix:80_scene_shell.js:537 herN:80_scene_shell.js:539 herPaths:80_scene_shell.js:540 heraldOf:80_scene_shell.js:545 mapBanner:80_scene_shell.js:548 pTok:80_scene_shell.js:551 inboxItems:85_ux.js:10 renderInbox:85_ux.js:25 evIn:85_ux.js:44 hudPopBack:85_ux.js:59 hudPopFill:85_ux.js:61 eraPopRow:85_ux.js:95 hudPop:85_ux.js:96 hudPopClose:85_ux.js:97 renderChrome:85_ux.js:103 welcomeOn:86_welcome.js:11 welcomeLinks:86_welcome.js:17 welcomeClose:86_welcome.js:19 welcomeProfile:86_welcome.js:22 culHer:86_welcome.js:25 domDots:86_welcome.js:28 radarSVG:86_welcome.js:29 heritagesFor:86_welcome.js:37 seatCard:86_welcome.js:39 seatView:86_welcome.js:49 culDetail:86_welcome.js:54 profileView:86_welcome.js:67 welcomeRender:86_welcome.js:77 welcomeClick:86_welcome.js:89 newGameOn:87_newgame.js:7 newGameN:87_newgame.js:8 newGameFrom:87_newgame.js:13 newGameHTML:87_newgame.js:14 undoSnap:90_app.js:6 undoRecord:90_app.js:8 undoRebase:90_app.js:14 undoScoped:90_app.js:15 undoApply:90_app.js:16 doUndo:90_app.js:33 doRedo:90_app.js:34 undoButtons:90_app.js:35 actSnap:90_app.js:48 actRebase:90_app.js:49 actJoin:90_app.js:51 actSchedule:90_app.js:54 fmtG:90_app.js:55 boardDiff:90_app.js:56 actFlush:90_app.js:88 gameAllowed:90_app.js:105 gameData:90_app.js:106 refreshGames:90_app.js:107 gameReplace:90_app.js:110 newGameState:90_app.js:115 isReady:90_app.js:141 readyCheck:90_app.js:142 gslug:90_app.js:159 gkLink:90_app.js:181 kwify:90_app.js:191 kwPart:90_app.js:194 wikiA:90_app.js:204 gkHtml:90_app.js:205 openFromHash:90_app.js:226 setLift:90_app.js:258 gkShow:90_app.js:267 gkHide:90_app.js:271 gkFor:90_app.js:272 chatHdr:90_app.js:331 chatTargets:90_app.js:337 chatParse:90_app.js:339 chatColor:90_app.js:347 chatLine:90_app.js:348 chatRender:90_app.js:352 chatSys:90_app.js:358 chatComplete:90_app.js:373 guideBtnHTML:92_guide.js:6 guideSet:92_guide.js:13 guideMe:92_guide.js:14 guideOn:92_guide.js:15 guideNewGame:92_guide.js:18 gA:92_guide.js:38 guideForm:92_guide.js:40 guideOnto:92_guide.js:48 guideBuildLine:92_guide.js:50 guidePaid:92_guide.js:52 guideNews:92_guide.js:53 guidePhaseTo:92_guide.js:56 guideNow:92_guide.js:58 guideSites:92_guide.js:104 guideTarget:92_guide.js:110 guideBox:92_guide.js:116 guideDraw:92_guide.js:117 guideArea:92_guide.js:131 guidePut:92_guide.js:134 guideRefresh:92_guide.js:145
 ```
