@@ -16,7 +16,7 @@ function inboxItems(){const p=D.players[D.active];if(!p)return [];const out=[],p
     out.push({kind:"flag",txt:x,go:rl?"reference#"+rslug(rl[1]):"board:board",ign:fkey(x),sig:x});});
   const c=tCur(p);(c.notes||[]).forEach((x,i)=>{if(!(c.notesDone||{})[i])out.push({kind:"prompt",txt:x,res:"note",i});});
   pendingOf(p.board).forEach(x=>out.push({kind:"pending",txt:x.act+": "+x.msg,res:"pend",id:x.id}));
-  onceEffects(p).filter(e=>onceWindowNow(e,ph)&&!(+onceState(p,e.game)[e.key])&&!(onceState(p,false)["skip|"+e.key])).forEach(e=>
+  onceEffects(p).filter(e=>onceWindowNow(e,ph)&&!(+onceState(p,e.game)[e.key])&&!(onceState(p,false)["skip|"+e.key])&&!onceOwn(p.board,e)).forEach(e=>
     out.push({kind:"once",txt:e.n+": "+e.c,res:"once",key:e.key,game:e.game,x:!!e.x}));
   {const ts=[tTurn()-1,tTurn()],seen=PT(p).hitSeen=PT(p).hitSeen||{};Object.keys(seen).forEach(k=>{if(!ts.includes(+seen[k])&&!(D.hits||[]).some(x=>x.id===k))delete seen[k];});
     hitLines(hitNew(p)).forEach(x=>out.push({kind:"hit",txt:hitText(x),res:"hit",key:x.id,t:x.t}));}   // 67_hits.js

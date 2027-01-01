@@ -290,7 +290,7 @@ function tSim(){
     const fp=failPassFx(E);if(fp&&(E.out==="Failed"||(E.out==="Condemned"&&fp.condemned))){E.out="Passed";E.saved=fp.src;}   // Condemned only where the text says so
     const cf=condFailFx(E);if(cf&&E.out==="Condemned"){E.out="Failed";E.saved=cf.src;}                                      // Priory: after failPass, so it doesn't chain into a Pass
     if(E.council&&fxOf(E.owner,"councilEndorse").length&&(E.out==="Passed"||E.out==="Endorsed")){E.out="Endorsed";E.saved=fxOf(E.owner,"councilEndorse")[0].src;}
-    if(E.endorsedBy){E.out="Endorsed";E.saved=E.endorsedBy;}                                // Tally Phase Endorse (High Chancery)
+    if(E.endorsedBy){E.out="Endorsed";E.saved=E.endorsedBy;E.net=Math.max(net,+ETH.Endorsed||0);}                                // Tally Phase Endorse (High Chancery)
     kingmakerTokens(E,net);
     E.done=true;}
   // Kingmaker (EDICTS["Political Mastermind"], Dec 19 2026, designer): a player's own Support that carries a Passed/Endorsed Envoy another player
@@ -405,6 +405,7 @@ function comboEval(E,action,tid){const tgt=tid&&!String(tid).startsWith("al:")?D
   let out=tOutcome(adj);                                             // full thresholds: can reach Condemned
   let saved=null;const fp=failPassFx(E);if(fp&&(out==="Failed"||(out==="Condemned"&&fp.condemned))){out="Passed";saved=fp.src;}
   const cf=condFailFx(E);if(cf&&out==="Condemned"){out="Failed";saved=cf.src;}
+  if(E.endorsedBy&&out!=="Endorsed"){out="Endorsed";saved=E.endorsedBy;}   // the result became Endorsed in the Tally Step, whatever the votes (Jan 1 2027)
   if(E.bonus&&out==="Endorsed")out="Passed";   // an Endorsed bonus action is not Endorsed again
   let capped=null;if(out==="Endorsed"&&tgt){const ne=fxOf(tgt,"noEndorse").find(f=>f.dom===E.dom);if(ne){out="Passed";capped=tgt.name+": "+ne.src;}}   // "<Dom> actions targeting you can't be Endorsed"
   return {tgt,parts,adj,out,saved,capped,ok:out==="Passed"||out==="Endorsed"};}
@@ -643,26 +644,36 @@ function costTag(o,act,v){const g=buildCostOf(o,act,v);if(g==null)return {txt:""
 // what a Holding / Infrastructure / Wonder does, for the pickers (its data text; short = trimmed for an option label)
 function fxFull(n){return String((R[n]&&R[n].innate_raw)||(INFRA[n]&&INFRA[n].effect_raw)||(WON[n]&&WON[n].effect_raw)||"");}
 function fxShort(n,max){const t=fxFull(n);max=max||44;return t.length>max?t.slice(0,max-1).replace(/[\s;,]+\S*$/,"")+"…":t;}
+// why no Settlement (or Settlement sid) takes Holding n now: its parent is still being built, is Damaged or already carries another
+// Holding, or there's none here; a Root: no free Ward, or what keeps it out of the free one. Inside withBoard
+function noRoomWhy(n,sid){const T=S.settlements.filter(s=>sid!=null?s.id===sid:!settUnbuilt(s));
+  if(needsChain(n)){const el=effList(n),idle=[],full=[];
+    T.forEach(s=>{const occ=occupants(s.id),ex=exemptionsOf(occ);occ.filter(o=>el.includes(o.name)).forEach(o=>{const r=occ.find(x=>ex.hostOf[x.id]===o.name);
+      if(o.bt>0)idle.push(o.name+" is still being built");else if(r)full.push([o.name,r.name]);else if(o.dmg>0&&!o.rep)idle.push(o.name+" is Damaged");});});
+    if(idle.length)return idle[0];const A=[...new Set(full.map(x=>x[0]))];
+    return full.length===1?A[0]+" already carries "+full[0][1]:A.length===1?"every "+A[0]+" already carries a Holding":A.length?A.slice(0,-1).join(", ")+" and "+A[A.length-1]+" already carry Holdings":"no "+el.join(" / ")+(sid!=null?" here":" to build on");}
+  const F=T.filter(s=>(sid!=null||settTier(s.id)!=="Hamlet"||autoHamlet(n))&&wardUse(s.id).free>0);if(!F.length)return "no free Ward";
+  const c=F.map(s=>canPlace(n,s.id)).find(x=>!x.ok);return !c||F.some(s=>canPlace(n,s.id).ok)?"resource not in Reach":/^one /.test(c.why)?c.why:"can't take it";}
 function buildOpts(o){return withBoard(o.board,()=>{const ctx=legalCtx(),L=[],gs=gameStarted(),PS=planSteps(S),sn=id=>{const s=S.settlements.find(x=>x.id===id);return s?(s.name||s.tier):"no free Ward";};
   NAMES.forEach(n=>{const r=R[n]||{};
     const pl=PS.get(n),pr=pl?pl.rank:1e3,amb=pl?pl.goal:"",src=r.root?(rawRes(n)?"Raw Material":"Root"):"";   // a plan step carries its goal (amb: pfChip outlines it and names the goal)
     const lab=x=>[n,fxShort(n),src,x].filter(Boolean).join(" · ");
     if(!pLegal(n,null,ctx)){const miss=pReqMiss(n,null,ctx);if(miss)L.push({v:"b:"+n,root:!!r.root,pr,amb,dis:true,label:lab("requires "+miss)});return;}
-    const sd=smartSid(n,ctx),ct=costTag(o,"Build","b:"+n);L.push({v:"b:"+n,root:!!r.root,pr,amb,dis:(gs&&sd==null)||ct.poor,label:lab([ct.txt,sd==null?"no free Ward":""].filter(Boolean).join(" · "))});});
+    const sd=smartSid(n,ctx),ct=costTag(o,"Build","b:"+n);L.push({v:"b:"+n,root:!!r.root,pr,amb,full:sd==null,dis:(gs&&sd==null)||ct.poor,label:lab([ct.txt,sd==null?noRoomWhy(n):""].filter(Boolean).join(" · "))});});
   L.sort((a,b)=>a.dis-b.dis||a.pr-b.pr||a.root-b.root);
   L.push({v:"hand",label:"place it by hand"});return L;});}
 // Build target choices for one Holding (sub "b:<name>"): every built Settlement; the auto-placement target first and preselected
 function buildPlaces(o,sub){if(!/^b:/.test(sub||""))return null;const n=sub.slice(2);if(!R[n])return null;return withBoard(o.board,()=>{const ctx=legalCtx(),auto=smartSid(n,ctx),ef=effSpot(n);
   return (facRide(n)?[{v:"faction",auto:auto==="faction",dis:false,label:FAC_TERM+" · ⚡ efficient"+(auto==="faction"?" · auto":"")}]:[]).concat(S.settlements.filter(s=>!settUnbuilt(s)).map(s=>{const c=canPlace(n,s.id),raw=rawOK(n,s.id,ctx),ok=c.ok&&raw,fr=wardUse(s.id).free;
-    return {v:String(s.id),auto:s.id===auto,dis:!ok,label:(s.name||s.tier)+" · "+s.tier+" · "+fr+" free"+(s.id===ef?" · \u26a1 efficient":"")+(s.id===auto?" · auto":"")+(ok?"":" — "+(c.ok?"resource not in Reach":fr<=0?"no free Ward":"can't take it"))};}))
+    return {v:String(s.id),auto:s.id===auto,dis:!ok,label:(s.name||s.tier)+" · "+s.tier+" · "+fr+" free"+(s.id===ef?" · \u26a1 efficient":"")+(s.id===auto?" · auto":"")+(ok?"":" — "+(c.ok?"resource not in Reach":noRoomWhy(n,s.id)))};}))
     .sort((a,b)=>b.auto-a.auto||a.dis-b.dis);});}
-// where a Build goes: the chosen Settlement if it can take it (or the Faction), else the auto placement; null = no free Ward
+// where a Build goes: the chosen Settlement if it can take it (or the Faction), else the auto placement; null = nowhere (noRoomWhy)
 function buildTarget(o,sub,place){const b=o.board,n=String(sub||"").slice(2);
   const pl=place==="faction"?(withBoard(b,()=>facRide(n))?"faction":null):place!=null&&place!==""?withBoard(b,()=>{const s=S.settlements.find(x=>String(x.id)===String(place));return s&&canPlace(n,s.id).ok?s.id:null;}):null;
   return pl!=null?pl:withBoard(b,()=>smartSid(n));}
 function runBuild(c){const b=c.o.board;if(c.sub==="hand"){c.pend("no Holding placed yet");return;}
   const n=c.sub.slice(2),blk=withBoard(b,()=>scopeBlock(n,null));if(blk){c.flag(blk);return;}
-  const sd0=buildTarget(c.o,c.sub,c.place);if(sd0==null&&gameStarted()){c.flag("Build: no free Ward for "+n+" — not built");return;}
+  const sd0=buildTarget(c.o,c.sub,c.place);if(sd0==null&&gameStarted()){c.flag("Build: "+n+" not built — "+withBoard(b,()=>noRoomWhy(n)));return;}
   const r=withBoard(b,()=>placeHolding(n,null,sd0)),st=r.target!=null?settById(c.o,r.target):null;
   c.log(c.o.name+" builds "+n+(st?" in "+(st.name||st.tier):" — no eligible free Ward, Unplaced")+(r.np.bt>0?" · Build Timer "+r.np.bt:"")+(r.host?" (with "+r.host+")":""));
   endorsedBT(c,"Build",r.np&&r.np.bt>0?{kind:"placed",pid:String(c.o.id),id:String(r.np.id)}:null);}
@@ -752,10 +763,10 @@ function swOneOnly(p){const f=(typeof FAC!=="undefined"&&FAC[(p.board||{}).facti
 function warOn(c,o,q,cascade){const x=topPair(o,q);if(!x)return;if(!x.war)chron("war",{player:o.name,other:q.name,key:pk(topSuz(o.id),topSuz(q.id))});if(!x.war)hitAdd(q,o,c.o&&!sameP(c.o,o)?"+War":"Declare War");x.war=true;x.sacredWar=false;x.trade=false;c.log(o.name+" and "+q.name+" are At War"+(x.trade===false?"":""));
   if(!cascade)return;const d=diplo(),g=d.member[topSuz(q.id)];if(g&&(d.alliances[g]||{}).type==="Defensive")allyGroup(g).forEach(m=>{if(sameP(m,q)||sameP(m,o))return;const y=topPair(o,m);if(y&&!y.war){hitAdd(m,o,"+WarD");y.war=true;y.sacredWar=false;y.trade=false;c.log(m.name+" (Defensive Alliance) is At War with "+o.name);}});}
 // Grand Vizier: "Players may not target you with Cunning actions if your Cunning value is higher" — a Holding may unlock it
-// on another value ("Unlocks Grand Vizier which uses your Piety Value / Public Order instead of Cunning")
-function grandVizier(q){const b=q.board,h=srcMatch(b,"grand_vizier_alt")[0];
-  if(h){const piety=/Piety/i.test(h.m[1]);return {val:piety?((b.domains||{}).Piety||0):(b.po||0),what:piety?"Piety":"Public Order",src:h.n};}
-  const g=dbActive(b).find(x=>/^Grand Vizier/i.test(x.name));return g?{val:(b.domains||{}).Cunning||0,what:"Cunning",src:g.name}:null;}
+// on another value ("Unlocks Grand Vizier which uses your Public Order instead of Cunning"); Inquisitorial Palace has the rule itself, on Piety, beside a Grand Vizier of its owner's: the higher value counts
+function grandVizier(q){const b=q.board,h=srcMatch(b,"grand_vizier_alt")[0],piety=!!h&&/Piety/i.test(h.m[1]),alt=h?{val:piety?((b.domains||{}).Piety||0):(b.po||0),what:piety?"Piety":"Public Order",src:h.n}:null;
+  if(alt&&(!piety||((b.domains||{}).Cunning||0)<=alt.val))return alt;
+  const g=dbActive(b).find(x=>/^Grand Vizier/i.test(x.name));return g?{val:(b.domains||{}).Cunning||0,what:"Cunning",src:g.name}:alt;}
 // Heritage "give another player N gold … can't target you with <Domains> actions this turn unless they pay you M": q.board.shieldGift = {turn, pid}
 function tributeShieldOf(q){return (q&&srcMatch(q.board,"tribute_shield")[0])||null;}
 function tributeShielded(o,q,dom){const m=tributeShieldOf(q),g=q&&q.board.shieldGift;if(!m||!g||g.turn!==tTurn()||String(g.pid)!==String(o.id))return false;
@@ -776,7 +787,7 @@ function pfHardFlags(E,a,target){if(!gameStarted()||ADMIN)return [];const o=E.ow
     out.push(...preparedWhy(q,a,E));
     if(actDom(a,E)==="Diplomacy"&&(isVassal(o.id)||isVassal(q.id)))out.push("Vassal: no Diplomacy actions");
     if(actDom(a,E)==="Cunning"){const gv=grandVizier(q),mine_=(o.board.domains||{}).Cunning||0;
-      if(gv&&gv.val>mine_)out.push("Grand Vizier ("+gv.src+"): "+q.name+"'s "+gv.what+" "+gv.val+" > your Cunning "+mine_);}});
+      if(gv&&gv.val>mine_)out.push(gv.src+": "+q.name+"'s "+gv.what+" "+gv.val+" > your Cunning "+mine_);}});
   const req=String(((DATA.actions||{})[a]||{}).requires||"").trim(),m=/^(Rising|Established|Sovereign)\s+(\w+)$/.exec(req);
   if(m){const ORD=["Untested","Rising","Established","Sovereign"],have=tStand(o,m[2]),freeSov=m[1]==="Sovereign"&&dbActive(o.board).some(x=>x.dom===m[2]&&x.tier==="Sovereign"&&x.free);const lower=a==="Convert"&&srcHas(o.board,"convert_rising")?"Rising":null;   // "You may Convert at Rising Piety"
     if(ORD.indexOf(have)<ORD.indexOf(lower||m[1])&&!freeSov)out.push((lower?lower+" "+m[2]:req)+" (has "+have+")");}
@@ -789,7 +800,7 @@ function pfTargets(E,a){const sp=pfSpec(a),o=E.owner,dip=actDom(a,E)==="Diplomac
     if(dip&&(isVassal(o.id)||isVassal(q.id)))fl.push("Vassal: no Diplomacy actions");
     if(tributeShielded(o,q,actDom(a,E))){const m=tributeShieldOf(q);fl.push("pay "+q.name+" "+(+m.m[3]).toLocaleString()+" ("+m.n+")");}
     if(sp.sub&&!sp.sub(o,q).length)fl.push("nothing eligible");
-    if(actDom(a,E)==="Cunning"){const gv=grandVizier(q),mine_=(o.board.domains||{}).Cunning||0;if(gv&&gv.val>mine_)fl.push("Grand Vizier ("+gv.src+"): "+q.name+"'s "+gv.what+" "+gv.val+" > your Cunning "+mine_);}
+    if(actDom(a,E)==="Cunning"){const gv=grandVizier(q),mine_=(o.board.domains||{}).Cunning||0;if(gv&&gv.val>mine_)fl.push(gv.src+": "+q.name+"'s "+gv.what+" "+gv.val+" > your Cunning "+mine_);}
     const hard=pfHardFlags(E,a,q);return {v:String(q.id),label:q.name,legal:!hard.length,ok:ev.ok&&!hard.length,ev,flag:[...new Set(fl.filter(Boolean))].join("; ")};});
   if(sp.tgt==="player+alliance")Object.keys(diplo().alliances).forEach(g=>{const tid="al:"+g,ev=comboEval(E,a,tid),fl=pfHardFlags(E,a,tid);L.push({v:tid,label:allianceLabel(g)+(diplo().member[topSuz(o.id)]===g?" (yours)":""),legal:!fl.length,ok:ev.ok&&!fl.length,ev,flag:fl.join("; ")});});
   if(sp.opt&&!E.retry)L.unshift(Object.assign({v:"",label:sp.optLabel||"no player target"},(()=>{const ev=comboEval(E,a,null),fl=pfHardFlags(E,a,null);if(sp.subNone&&!sp.subNone(o).length)fl.push("nothing eligible");
@@ -835,7 +846,7 @@ function pfSummary(E,d,T){const o=E.owner,a=d.action||"",s=String(d.sub||""),n=p
     return "Build <b>"+esc(n)+"</b>"+(h?" onto "+esc(h):"")+(sid==="faction"?" — "+esc(FAC_TERM):st?" — "+esc(st.name||st.tier)+(h?"":" (a new Ward)"):"");}
   return "<b>"+esc(a)+"</b>"+(T&&T.v?" → "+esc(T.label||""):"")+(s&&s!=="hand"?": "+esc(String(pfSubLabel(o,a,d.target,s)||n).split(" · ")[0]):s==="hand"?": by hand":"");}
 function pfForm(E,rec,mode){MV_ONLY=E.mvg&&E.mvg.aid!=null?String(E.mvg.aid):null;try{return pfForm0(E,rec,mode);}finally{MV_ONLY=null;}}
-function pfForm0(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[id]||{},L=rec&&rec.lock,W=mode==="whisper",G=mode==="grant",M=G||mode==="empire";
+function pfForm0(E,rec,mode){const o=E.owner,id=E.id,acts=pfActs(E),d=PF[id]=PF[id]||{},L=rec&&!E.endorsedBy&&rec.lock,W=mode==="whisper",G=mode==="grant",M=G||mode==="empire";
   const tgtKind=a=>pfSpec(a).tgt==="none"?"none":"player";
   if(L)d.target=String(L.target||"");
   if(!W&&!M){const pk=tTurn()+"|"+tPhase();Object.keys(PFM_LIVE).forEach(k=>{if(PFM_LIVE[k].pk!==pk)delete PFM_LIVE[k];});
@@ -953,8 +964,8 @@ function resolveEnvoy(E,pe,fin){const o=E.owner,act=pe&&pe.rec&&pe.rec.action,A=
       const pk=(fin==="Endorsed"&&rm.find(x=>x.m[1]==="Endorsed"))||rm.find(x=>x.m[1]==="Passed");if(pk)recoup.push({src:pk.n,gold:+pk.m[3]});}
     const end=fin==="Endorsed"?String(A.endorsed||((EOUT[E.dom]||{}).endorsed)||""):"";
     if(/Recoup Doubt/i.test(end))recoup.push({src:"Endorsed",doubt:true});{const m=/Recoup (\d+)/i.exec(end);if(m)recoup.push({src:"Endorsed",gold:+m[1]});}
-    if(act==="Build"&&gameStarted()&&/^b:/.test(pe.rec.sub||"")&&buildTarget(o,pe.rec.sub,pe.rec.place)==null){   // no free Ward: not built, nothing paid
-      flags.push("Build: no free Ward for "+pe.rec.sub.slice(2)+" — not built, no cost");return res;}
+    if(act==="Build"&&gameStarted()&&/^b:/.test(pe.rec.sub||"")&&buildTarget(o,pe.rec.sub,pe.rec.place)==null){   // no room for it: not built, nothing paid
+      flags.push("Build: "+pe.rec.sub.slice(2)+" not built, no cost — "+withBoard(o.board,()=>noRoomWhy(pe.rec.sub.slice(2))));return res;}
     if(act==="Settle"&&gameStarted()&&!aiHasSettleSite(o)){flags.push("Settle: no legal Village site — not settled, no cost");return res;}   // Dec 5 2026: placement needs a legal site
     if(act==="Expand"&&gameStarted()&&/^x:/.test(pe.rec.sub||"")){const s=settById(o,pe.rec.sub.slice(2)),w=s&&nextTier(s.tier)==="Metropolis"?withBoard(o.board,()=>metroWhy(s.id)):"";   // Metropolis needs Sovereign Industry: not started, nothing paid
       if(w){flags.push("Expand: "+w+" — not expanded, no cost");return res;}}

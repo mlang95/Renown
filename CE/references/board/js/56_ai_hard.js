@@ -223,7 +223,7 @@ function aiHardRivalDoubt(p,n){const k="h:"+n,rivals=D.players.filter(q=>!sameP(
     rescore(c,c=>{const e=Math.max(0.3,econ)*f;c.serves.economy=C.worthMode==="max"?Math.max(c.serves.economy||0,e):e;
       c.serves.holdings=Math.min(1,(c.serves.holdings||0)+C.worthHold*f);c.why+=" · worth "+w+"/yr";});});
   if(C.expand){const spare=Math.min(+b.treasury||0,aiCashOutlook(p).low)-aiHardReserve(p),
-      L_=buildOpts(p).filter(o=>o.v.startsWith("b:")),full=L_.length?L_.filter(o=>/no free Ward/.test(o.label)).length/L_.length:0,roots=aiUnrooted(p)>aiFreeWards(p);
+      L_=buildOpts(p).filter(o=>o.v.startsWith("b:")),full=L_.length?L_.filter(o=>o.full).length/L_.length:0,roots=aiUnrooted(p)>aiFreeWards(p);
     if(full>=0.3||roots)L.forEach(c=>{if((c.act!=="Settle"&&c.act!=="Expand")||spare<(+c.cost||0)+C.expandSpare)return;
       rescore(c,c=>{c.serves.holdings=1;c.serves.economy=Math.max(c.serves.economy||0,0.6);if(roots)c.serves.monuments=Math.max(c.serves.monuments||0,0.7);c.why+=" · Wards for "+(roots?"a chain's Root":"Builds");});});}
   // Agent of Chaos (Dec 20 2026): a Sovereign-Cunning seat with it open aims its Cunning actions at players not yet ticked off

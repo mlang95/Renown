@@ -65,8 +65,8 @@ const AI_ROOM_C={};
 function aiWardBlocked(p){if(!+aiSoloCfg().room||!aiOn(p))return false;const b=p.board,key=tTurn()+"|"+(D.tbl||{}).phase+"|"+(b.placed||[]).length+"|"+(b.settlements||[]).map(s=>s.tier).join(",");
   const c0=AI_ROOM_C[p.id];if(c0&&c0.key===key)return c0.v;
   const now=new Set();aiChains(p).forEach(c=>c&&c.g&&(c.g.h||[]).forEach(s=>{if(s.st==="now")now.add(s.n);}));
-  // the Build option itself says where it can go (a Hamlet's free Ward only takes Natural chains): "no free Ward" = no room for it
-  const v=now.size>0&&(buildOpts(p)||[]).some(x=>now.has(String(x.v).replace(/^b:/,""))&&/no free Ward/.test(String(x.label||"")));
+  // the Build option itself says where it can go (a Hamlet's free Ward only takes Natural chains): full = no room for it
+  const v=now.size>0&&(buildOpts(p)||[]).some(x=>now.has(String(x.v).replace(/^b:/,""))&&x.full);
   AI_ROOM_C[p.id]={key,v};return v;}
 {const _c=aiCandidates;aiCandidates=function(p){const L=_c(p);if(!L.length||!aiWardBlocked(p))return L;
   const top=Math.max(...L.map(c=>+c.score||0));let hit=false;
