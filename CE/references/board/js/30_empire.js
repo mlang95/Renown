@@ -415,6 +415,13 @@ function atomsBlock(atoms,hideCombat){
 }
 
 // ---- render ----
+// the Empire screen's tools for correcting things by hand (gold, Public Order, timers, removing and adding pieces) wait behind its Edit button once
+// the game is under way (Dec 31 2026, designer). Adding from the catalog stays: "place it by hand" in Your move sends you there
+let EMP_EDIT=false;
+function empEdit(){return EMP_EDIT||!D.started||setupOn()||(typeof escOn==="function"&&escOn());}
+DO.empedit=()=>{EMP_EDIT=!EMP_EDIT;render();};
+// a Battle of the game in play opens as a pop-up over the Realm; before a game, and in Escalation, it's a page of its own
+function batOver(){return !!D.started&&!setupOn()&&!(typeof escOn==="function"&&escOn());}
 function render(){
   if(lockOn())HOTSEAT=false;                // claims replace hot-seat on a server game (the Duke keeps it)
   document.body.classList.toggle("lk-board",lockOn()&&!mine(D.players[D.active]));
@@ -424,8 +431,8 @@ function render(){
   IGN_N=0;setTimeout(ignNote,0);
   reindex();                    // S := active board, ids synced
   try{syncMapTiers();}catch(e){console.warn("map sync",e);}
-  applyTheme(D.theme||"pixel");
-  applySkin(D.shape||"sharp");
+  applyTheme(D.theme||"court");
+  applySkin(D.shape||"soft");
   renderTopBar();
   if(typeof escOn==="function"&&escOn()){escRoute(D.view);return;}   // Escalation: Campaign | Battle | Reference only
   const batOK=!D.started||!!mods().battle;   // Battle sandbox: always before Start game; afterwards with the Battle module
@@ -434,18 +441,19 @@ function render(){
   if(D.view==="dash"||D.view==="renown"||D.view==="realm")D.view="table";
   if(D.view==="map")D.view="table";
   const view=D.view||"table";
-  // Battle is its own full-screen scene (datasheet A | field | datasheet B)
-  const base=view;
+  // Battle is its own scene (datasheet A | field | datasheet B); in a game it opens over the map, like the Court (Dec 31 2026, designer)
+  const over=view==="battle"&&batOver(),base=over?"table":view;
+  document.body.classList.toggle("bat-on",over);document.body.classList.toggle("emp-ro",!empEdit());
   document.body.classList.toggle("spectating",spectating());
   renderTurnStrip();try{renderSetup();}catch(e){console.warn("setup",e);}syncBoardEndBtn();try{renderHUD();}catch(e){console.warn("HUD",e);}
   document.body.dataset.view=base;try{mfChrome();}catch(e){}   // map-first: the turn ribbon and resources float over the map on the Realm view
   document.querySelectorAll(".modcb").forEach(cb=>{cb.checked=!!mods()[cb.dataset.m];
     if(!cb._w){cb._w=1;cb.onchange=()=>{mods()[cb.dataset.m]=cb.checked;save();render();};}});
-  document.getElementById("viewBattle").style.display = view==="battle"?"":"none";
+  document.getElementById("viewBattle").style.display = view==="battle"?over?"flex":"block":"none";
   document.getElementById("appBoard").style.display = base==="board"?"":"none";
   document.getElementById("viewReference").style.display = base==="reference"?"":"none";
   document.getElementById("viewTable").style.display = base==="table"?"":"none";
-  document.querySelectorAll(".vtab,#tabbar [data-v]").forEach(t=>t.classList.toggle("on",t.dataset.v===(view==="battle"?"battle":base)));
+  phMapSync();document.querySelectorAll(".vtab,#tabbar [data-v]").forEach(t=>t.classList.toggle("on",t.dataset.v===(view==="battle"&&t.closest("#viewTabs")?"battle":base==="table"&&RL_MAP&&t.closest("#tabbar")?"map":base)));
   try{renderInbox();renderChrome();}catch(e){console.warn("inbox",e);}
   setTimeout(aiAfterRender,0);                // AI seats act on what this render shows
   if(view==="battle"){try{renderTable();}catch(e){console.error("realm",e);}
@@ -475,12 +483,12 @@ function render(){
 }
 
 // ---- top bar: view tabs + player switcher ----
-document.querySelectorAll(".vtab,#tabbar [data-v]").forEach(t=>t.onclick=()=>{D.view=t.dataset.v;if(t.dataset.v!=="board")SPECTATE=null;save();render();window.scrollTo(0,0);});
+document.querySelectorAll(".vtab,#tabbar [data-v]").forEach(t=>t.onclick=()=>{const v=t.dataset.v,tb=!!t.closest("#tabbar");if(tb&&(v==="map"||v==="table"))RL_MAP=v==="map";D.view=v==="map"?"table":v;if(v!=="board")SPECTATE=null;save();render();window.scrollTo(0,0);});
 function renderTopBar(){
   const ts=document.getElementById("themeSel");
-  if(ts){ts.value=D.theme||"pixel";if(!ts._wired){ts._wired=1;ts.onchange=()=>{D.theme=ts.value;applyTheme(D.theme);save();render();};}}
+  if(ts){ts.value=D.theme||"court";if(!ts._wired){ts._wired=1;ts.onchange=()=>{D.theme=ts.value;applyTheme(D.theme);save();render();};}}
   const sh=document.getElementById("shapeSel");
-  if(sh){sh.value=D.shape||"sharp";if(!sh._wired){sh._wired=1;sh.onchange=()=>{D.shape=sh.value;applySkin(D.shape);save();render();};}}
+  if(sh){sh.value=D.shape||"soft";if(!sh._wired){sh._wired=1;sh.onchange=()=>{D.shape=sh.value;applySkin(D.shape);save();render();};}}
   const ms=document.getElementById("mapStyleSel");
   if(ms){ms.hidden=!DATA.atlas;ms.value=atlasMapOn()?"atlas":"pixel";if(!ms._wired){ms._wired=1;ms.onchange=()=>setMapStyle(ms.value);}}
   const ps=document.getElementById("pieceStyleSel");
@@ -496,7 +504,7 @@ function renderTopBar(){
     c.onclick=()=>{D.active=i;SPECTATE=null;reindex();render();renderList();};
     bar.appendChild(c);chips.push(c);
   });
-  const add=document.createElement("span");add.className="pchip";add.textContent="+ player";
+  const add=document.createElement("span");add.className="pchip emp-m";add.textContent="+ player";
   add.onclick=()=>{const np=newPlayer(D.players.length+1);np.id=Math.max(Date.now(),1+Math.max(0,...D.players.map(p=>+p.id||0)));D.players.push(np);(np.board.settlements||[]).forEach(s=>nameSett(np,s));D.active=D.players.length-1;reindex();save();render();renderList();};
   if(!escOn())bar.appendChild(add);
   const p=D.players[D.active], chip=chips[D.active];
@@ -508,7 +516,7 @@ function renderTopBar(){
   col.oninput=()=>{p.color=col.value;const d=chip&&chip.querySelector(".ptok");if(d)d.outerHTML=pTok(p,14);};
   col.onchange=()=>{p.color=col.value;save();render();};
   const ed=canEdit(p)&&!spectating();nm.disabled=col.disabled=!ed;nm.classList.add("keepval");
-  const gen=document.createElement("button");gen.textContent="Generate";gen.title="random name ("+(nameCulture(p.board)||"")+")";gen.disabled=!ed;
+  const gen=document.createElement("button");gen.className="emp-m";gen.textContent="Generate";gen.title="random name ("+(nameCulture(p.board)||"")+")";gen.disabled=!ed;
   gen.onclick=()=>{const n=genPlaceName(nameCulture(p.board));if(!n)return;p.name=n;save();render();renderList();};
   if(HER_ALL.length)put(herPicker(p,ed));   // anyone may pick a charge; a culture only sets the default
   else{const h=heraldOf(p,26);if(h){const w=document.createElement("span");w.className="pc-her";w.innerHTML=h;put(w);}}
@@ -527,6 +535,7 @@ function renderTopBar(){
       put(b);}}
   if(D.players.length>1&&ed){const del=document.createElement("button");del.className="rm";del.textContent="✕ player";
     del.onclick=()=>{D.players.splice(D.active,1);D.active=0;reindex();save();render();renderList();};put(del);}
+  if(ed&&(EMP_EDIT||!empEdit())){const eb=document.createElement("button");eb.className="emp-ed"+(EMP_EDIT?" on":"");eb.dataset.do="empedit";eb.dataset.nav="1";eb.setAttribute("aria-pressed",EMP_EDIT);eb.title="correct gold, Public Order, timers and pieces by hand";eb.textContent=EMP_EDIT?"Done":"Edit";put(eb);}
 }
 function toggleEmpty(k,n){const e=document.getElementById("e-"+k);if(e)e.style.display=n?"none":"block";
   const c=document.getElementById("c-"+k);if(c)c.textContent=n?("· "+n):"";}
@@ -589,7 +598,7 @@ function renderPursuitBoard(earned,craft,tc,hideCombat,have){
   const addB=document.createElement("button");addB.textContent="+ settlement";
   addB.onclick=()=>{
     const id=nextId(S.settlements);sid=id+1;const ns={id,tier:sel.value};if(gameStarted()){const t=settBuildTime(sel.value),o=playerOfBoard(S);if(t>0)ns.bt=t;if(o)ns.stl=String(o.id);}S.settlements.push(ns);activeSid=id;autoFill();save();render();if(gameStarted()){const bn=buildNote(settBaseTime(sel.value));if(bn)flash(sel.value+bn);}};
-  tb.appendChild(sel);tb.appendChild(addB);
+  sel.className=addB.className="emp-m";tb.appendChild(sel);tb.appendChild(addB);
   const exAll=document.createElement("button");exAll.textContent="expand all";exAll.dataset.nav="1";
   exAll.onclick=()=>{S.expanded=S.placed.map(p=>p.id);save();render();};
   const colAll=document.createElement("button");colAll.textContent="collapse all";colAll.dataset.nav="1";
@@ -637,7 +646,7 @@ function renderPursuitBoard(earned,craft,tc,hideCombat,have){
       {const so=S.settlements.find(x=>x.id===gid),ni=document.createElement("input");ni.className="snm keepval";{const pb=playerOfBoard(S);ni.readOnly=(pb?!canEdit(pb):false)||spectating();}ni.placeholder="name";ni.value=(so&&so.name)||"";ni.title="Settlement name";
         ni.onclick=e=>e.stopPropagation();ni.onchange=()=>{if(so){so.name=ni.value.trim()||undefined;if(!so.name)delete so.name;save();render();}};hd.appendChild(ni);
         {const pb=playerOfBoard(S);if(so&&pb&&typeof mapLinkEl==="function")hd.appendChild(mapLinkEl(pb,"sett",so));}
-        if(so&&PN){const gb=document.createElement("button");gb.className="shb";gb.textContent="Generate";gb.title="random name ("+(nameCulture(S)||"")+")";
+        if(so&&PN){const gb=document.createElement("button");gb.className="shb emp-m";gb.textContent="Generate";gb.title="random name ("+(nameCulture(S)||"")+")";
           gb.onclick=e=>{e.stopPropagation();const nm=genPlaceName(nameCulture(S));if(nm){so.name=nm;save();render();}};hd.appendChild(gb);}}
       {const so=S.settlements.find(x=>x.id===gid);if(so&&so.bt>0)hd.appendChild(timerCtl("build",so.bt,d=>{so.bt=Math.max(0,so.bt+d);if(!so.bt)settFinish(playerOfBoard(S),so);save();render();}));}
       SFX=settFx(occ,have,craft,tc);
@@ -655,7 +664,7 @@ function renderPursuitBoard(earned,craft,tc,hideCombat,have){
       else{const sp=document.createElement("span");sp.style.marginLeft="auto";hd.appendChild(sp);}   // keeps the row's buttons right-aligned
       const nt=(S.settlements.find(x=>x.id===gid)||{}).up?null:nextTier(tier);
       if(nt&&!(nt==="Metropolis"&&metroWhy(gid))&&!expandEraWhy()){   // Dec 5 2026: no Metropolis without your capital + Sovereign Industry
-        const ex=document.createElement("button");ex.className="shb";ex.textContent="▲ "+nt;ex.title="expand to "+nt;
+        const ex=document.createElement("button");ex.className="shb emp-m";ex.textContent="▲ "+nt;ex.title="expand to "+nt;
         ex.onclick=(e)=>{e.stopPropagation();
           const s=S.settlements.find(x=>x.id===gid);settExpand(playerOfBoard(S),s,nt);autoFill();save();render();if(gameStarted()){const bn=buildNote(settBaseTime(nt));if(bn)flash(nt+bn);}};
         hd.appendChild(ex);
@@ -1472,8 +1481,8 @@ function armyCard(a,u){
   {const p=playerOfBoard(S),ms=document.createElement("div");ms.className="bcrow";ms.style.margin="4px 0";
     const L=p?musterLimit(p,a):{lim:0,src:[],paused:[],onMap:false},m=a.muster;
     if(m&&m.n>0){ms.innerHTML='<span class="badge tier">Muster Timer '+(m.t||0)+'</span> <span class="note">'+(musterFull()?"to "+(EQ.army_max||25)+(L.lim?"":" · paused"):"+"+L.lim+"/turn · "+m.n+" to go")+''+(L.paused.length?' · besieged: '+esc(L.paused.join(", ")):'')+(L.onMap?'':' · not on the map: all Settlements count')+'</span> ';
-      const x=document.createElement("button");x.textContent="cancel";x.onclick=()=>{delete a.muster;save();render();};ms.appendChild(x);}
-    else{const room=Math.max(0,(EQ.army_max||25)-(a.count||0));
+      const x=document.createElement("button");x.className="emp-m";x.textContent="cancel";x.onclick=()=>{delete a.muster;save();render();};ms.appendChild(x);}
+    else{const room=Math.max(0,(EQ.army_max||25)-(a.count||0));ms.classList.add("emp-m");
       ms.innerHTML='<span class="note">Muster</span> ';const inp=document.createElement("input");inp.type="number";inp.min="1";inp.max=String(room);inp.value=String(Math.min(room,MUSTER_DEFAULT));inp.style.width="56px";
       const go=document.createElement("button");go.textContent="start";
       const nt=document.createElement("span");nt.className="note";const upd=()=>{const n=Math.max(0,Math.min(room,+inp.value||0));nt.textContent=musterFull()?" Muster Timer 1":L.lim?" Muster Timer "+Math.ceil(n/L.lim)+" (limit "+L.lim+(L.src.length?": "+L.src.join(", "):"")+")":" no muster limit in reach";};
@@ -1481,8 +1490,8 @@ function armyCard(a,u){
       if(!musterFull())ms.appendChild(inp);ms.appendChild(go);ms.appendChild(nt);}
     card.appendChild(ms);
     if(p){const st=document.createElement("div");st.className="bcrow";st.style.margin="2px 0";st.style.flexWrap="wrap";
-      const lab=document.createElement("span");lab.className="note";lab.textContent="Inside";st.appendChild(lab);
-      const sel=document.createElement("select");sel.innerHTML='<option value="">— field —</option>'+(S.settlements||[]).map(x=>{const cur=String(a.sid)===String(x.id),ec=cur?{ok:true}:enterCheck(p,a,p,x);
+      const lab=document.createElement("span");lab.className="note emp-m";lab.textContent="Inside";st.appendChild(lab);
+      const sel=document.createElement("select");sel.className="emp-m";sel.innerHTML='<option value="">— field —</option>'+(S.settlements||[]).map(x=>{const cur=String(a.sid)===String(x.id),ec=cur?{ok:true}:enterCheck(p,a,p,x);
         return '<option value="'+x.id+'"'+(cur?' selected':'')+(ec.ok?'':' disabled')+'>'+esc(x.name||x.tier)+(ec.ok?(ec.kick?' (ally pushed out)':''):' (occupied)')+'</option>';}).join('');
       sel.onchange=()=>{const M=mapState();if(sel.value){const k=armyHex(p,Object.assign({},a,{sid:null}));if(k&&M.cells[k]&&M.cells[k].type==="Army")delete M.cells[k];{const st=settById(p,sel.value),ec=st?enterCheck(p,a,p,st):null;if(ec&&ec.kick)kickOut(p,st,ec.kick);}a.sid=+sel.value;delete a.inAlly;}else{delete a.sid;delete a.inAlly;}save();render();};
       st.appendChild(sel);
@@ -1515,7 +1524,7 @@ function armyCard(a,u){
   const cnt=document.createElement("div");cnt.className="endr";
   cnt.innerHTML='<span class="stat"><span class="k">RETINUES</span></span>';
   const cin=document.createElement("input");cin.type="number";cin.min="0";cin.max=EQ.army_max;cin.style.width="52px";
-  cin.value=a.count||0;cin.oninput=()=>{a.count=Math.max(0,Math.min(EQ.army_max,+cin.value||0));up.textContent=fmt(-armyUpkeep(a));save();};cin.onchange=()=>computeAll();
+  cin.readOnly=!empEdit();cin.classList.add("emp-v");cin.value=a.count||0;cin.oninput=()=>{a.count=Math.max(0,Math.min(EQ.army_max,+cin.value||0));up.textContent=fmt(-armyUpkeep(a));save();};cin.onchange=()=>computeAll();
   cnt.appendChild(cin);cnt.insertAdjacentHTML("beforeend",'<span class="note">/'+EQ.army_max+'</span>');
   line.appendChild(cnt);
   const end=document.createElement("div");end.className="endr";
@@ -1537,7 +1546,7 @@ function armyCard(a,u){
   // status toggles
   const st=document.createElement("div");st.className="status";
   [["strained","Strained"],["blunder","Blunder"]].forEach(([key,lbl])=>{
-    const c=document.createElement("span");c.className="stog"+(key==="blunder"?" blunder":"")+(a[key]?" on":"");
+    const c=document.createElement("span");c.className="stog emp-v"+(key==="blunder"?" blunder":"")+(a[key]?" on":"");
     c.textContent=lbl;c.onclick=()=>{a[key]=!a[key];save();render();};st.appendChild(c);
   });
   card.appendChild(st);

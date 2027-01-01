@@ -19,16 +19,24 @@ function mfSave(){try{localStorage.setItem(lkey("renown_mf_st3"),JSON.stringify(
 function mfSt(id){const P=MF_PANELS.find(x=>x.id===id)||{};return MF_ST[id]=MF_ST[id]||{min:!!P.min||(!!P.minC&&typeof mfCompact==="function"&&mfCompact())};}
 const MF_RZ=["n","s","e","w","ne","nw","se","sw"];   // resize handles on each panel's edges and corners
 function mfTemplate(){
-  return '<div class="rl mf"><div class="mf-ribbon" id="mfRibbon"><span class="mf-rgrip" data-mfdrag="mfRibbon" title="drag to move · double-click to put back" aria-hidden="true"></span></div><div class="mf-lens" id="mfLens"></div><div class="mf-zoom"><button data-do="mfzoom" data-nav="1" data-z="1" title="zoom in (or scroll on the map)">+</button><button data-do="mfzoom" data-nav="1" data-z="fit" title="whole map">fit</button><button data-do="mfzoom" data-nav="1" data-z="-1" title="zoom out">−</button></div><div class="tb-felt rl-felt" id="rlFelt"><div id="rlBar"></div><div class="tb-map" id="rlMap"></div><div class="rl-herald" id="rlHerald"></div><div id="rlCard"></div></div>'+
+  return '<div class="rl mf"><div class="mf-ribbon" id="mfRibbon"><span class="mf-rgrip" data-mfdrag="mfRibbon" title="drag to move · double-click to put back" aria-hidden="true"></span></div><div class="tb-felt rl-felt" id="rlFelt"><div id="rlBar"></div><div class="tb-map" id="rlMap"></div><div class="rl-herald" id="rlHerald"></div><div id="rlCard"></div></div>'+
     MF_PANELS.map(P=>'<section class="mfp" id="'+P.id+'"><header class="mfh" data-mfdrag="'+P.id+'"><span class="mfg" aria-hidden="true"></span><b>'+P.t+'</b><span class="mfs"></span>'+
       (P.full?'<button data-do="mffull" data-p="'+P.id+'" data-nav="1" class="mfbtn" title="all columns">⇔</button>':'')+
       '<button data-do="mfmin" data-p="'+P.id+'" data-nav="1" class="mfbtn" aria-label="Minimise '+P.t+'" title="Minimise">–</button></header><div class="mfbody">'+P.body+'</div>'+MF_RZ.map(d=>'<i class="mfrz mfrz-'+d+'" data-mfrz="'+d+'" aria-hidden="true"></i>').join("")+'</section>').join("")+
-    '<div class="mf-dock" id="mfDock"></div><div id="rlHover" class="rl-hover" hidden></div></div>';}
+    '<div class="mf-foot" id="mfFoot"><div class="mf-tools"><div class="mf-zoom"><button data-do="mfzoom" data-nav="1" data-z="-1" title="zoom out">−</button><button data-do="mfzoom" data-nav="1" data-z="fit" title="whole map">fit</button><button data-do="mfzoom" data-nav="1" data-z="1" title="zoom in (or scroll on the map)">+</button></div><div class="mf-lens" id="mfLens"></div></div><div class="mf-dock" id="mfDock"></div></div><div id="rlHover" class="rl-hover" hidden></div></div>';}
 function mfClassicTemplate(){
   return '<div class="rl"><div class="rl-grid"><div class="rl-main"><div id="rlTable"></div>'+
-    '<div class="tb-row" style="gap:6px"><button class="rl-maptog" data-do="maptog" data-nav="1"></button>'+(window.innerWidth>=1100?'<button data-do="mftog" data-nav="1">Map-first layout</button>':'')+'</div>'+
-    '<div class="tb-felt rl-felt" id="rlFelt"><div id="rlBar"></div><div class="tb-map" id="rlMap"></div><div id="rlSeason"></div><div class="rl-herald" id="rlHerald"></div><div id="rlCard"></div></div>'+
+    '<div class="tb-row" style="gap:6px">'+(window.innerWidth>=1100?'<button data-do="mftog" data-nav="1">Map-first layout</button>':'')+'</div>'+
+    '<div class="tb-felt rl-felt" id="rlFelt"><div id="rlBar"></div><div class="tb-map" id="rlMap"></div><div class="ph-z"><button data-do="phz" data-d="-1" data-nav="1" title="zoom out">−</button><button data-do="phz" data-d="1" data-nav="1" title="zoom in">+</button></div><div id="rlSeason"></div><div class="rl-herald" id="rlHerald"></div><div id="rlCard"></div></div>'+
     '<div id="viewRealm"></div></div><div class="rl-side"><div id="rlPhase"></div><div id="rlDock"></div></div></div><div id="rlHover" class="rl-hover" hidden></div></div>';}
+// ---- phone (Dec 31 2026, designer): the bar at the bottom has a Map tab. It is the Realm with only the map, from the header down to the bar ----
+function phMapSync(){const c=document.body.classList,was=c.contains("ph-map");c.toggle("ph-map",RL_MAP&&(D.view==="table"||!D.view)&&!c.contains("ng-on")&&!(typeof escOn==="function"&&escOn()));if(!was&&c.contains("ph-map")&&window.innerWidth<=700)window.scrollTo(0,0);}
+let PH_Z=1;
+DO.phz=el=>{const m=document.getElementById("rlMap"),sv=m&&m.querySelector("svg.rmap");if(!sv)return;const was=PH_Z,p=meP()||D.players[D.active];
+  PH_Z=Math.max(1,Math.min(5,PH_Z*(+el.dataset.d>0?1.6:1/1.6)));if(PH_Z<1.2)PH_Z=1;
+  const r=sv.getBoundingClientRect(),q=m.getBoundingClientRect(),st=p&&(p.board.settlements||[])[0],k=INSP||(st&&settHex(p,st)),c=was===1&&k&&m.querySelector('[data-cell="'+k+'"]'),e=c&&c.getBoundingClientRect();
+  const fx=((e?e.left+e.width/2:q.left+q.width/2)-r.left)/r.width,fy=((e?e.top+e.height/2:q.top+q.height/2)-r.top)/r.height;   // what stays in the middle: the open hex, else your first Settlement, else where you are
+  m.style.setProperty("--phz",PH_Z);m.scrollLeft=fx*m.scrollWidth-m.clientWidth/2;m.scrollTop=fy*m.scrollHeight-m.clientHeight/2;};
 // place each panel where this device left it (clamped to the window), else where the stylesheet puts it
 function mfPlace(host){MF_PANELS.forEach(P=>{const el=host.querySelector("#"+P.id),s=mfSt(P.id);if(!el)return;
   el.classList.toggle("min",!!s.min);el.classList.toggle("full",!!s.full);
@@ -41,10 +49,19 @@ function mfRibbonPlace(){const rib=document.getElementById("mfRibbon");if(!rib)r
   if(s&&s.x!=null){rib.style.left=Math.max(0,Math.min(s.x,innerWidth-160))+"px";rib.style.top=Math.max(mfTop(),Math.min(s.y,innerHeight-40))+"px";rib.classList.add("moved");}
   else{rib.style.left="";rib.style.top="";rib.classList.remove("moved");}
   document.documentElement.style.setProperty("--ribh",rib.classList.contains("moved")?"0px":rib.offsetHeight+"px");}
+// ---- the left column (Dec 31 2026, designer): the turn box, the click card, and the tools under it. It is as wide as the room a full-height
+// map leaves beside it, within limits; with less room than that the whole map ("fit") is drawn a little smaller, so nothing lies over it ----
+function mfColFit(){const felt=document.getElementById("rlFelt"),R=document.documentElement.style;if(!felt||!mfOn())return;
+  const sv=felt.querySelector("svg.rmap:not(.rmap-open)"),vb=sv&&sv.viewBox.baseVal,W=felt.clientWidth,H=felt.clientHeight;if(!W||!H)return;
+  const free=vb&&vb.width?W-H*vb.width/vb.height:W/3,w=Math.round(Math.max(Math.min(336,W*.36),Math.min(540,free-22)));
+  R.setProperty("--lcol",w+"px");R.setProperty("--lres",(w+22)+"px");
+  const ft=document.getElementById("mfFoot");if(ft)R.setProperty("--footh",ft.offsetHeight+"px");}
+function mfColWatch(){if(typeof ResizeObserver==="undefined")return;["rlFelt","mfFoot"].forEach(id=>{const el=document.getElementById(id);if(el&&!el._colRO){el._colRO=new ResizeObserver(mfColFit);el._colRO.observe(el);}});}
 // Your move where the stylesheet puts it is a column down the right side: the map ends where it begins
 function mfDockW(){const el=document.getElementById("mfMove"),s=MF_ST.mfMove||{},w=el&&!s.min&&s.x==null&&getComputedStyle(el).display!=="none"?el.offsetWidth:0,R=document.documentElement;
   document.body.classList.toggle("insp-on",!!document.getElementById("inspPanel")&&(MF_ST.mfPlayers||{}).x==null&&(MF_ST.inspPanel||{}).x==null);   // Players steps aside for the inspect card
-  const v=MAPZ.fit&&mfDocked()?mapView():null;if(v)R.style.setProperty("--strip",Math.max(400,Math.round(v.ox-v.br.left)-24)+"px");else R.style.removeProperty("--strip");   // the turn and resource box keeps to the room left of the map
+  mfColFit();mfColWatch();
+  document.body.classList.toggle("mv-ph",[...(el?el.querySelectorAll('#rlMove [data-do="phase"],#rlMove [data-do="endturn"]'):[])].some(b=>b.offsetParent));   // Your move has the next-phase button: the turn box needs none
   if(R.style.getPropertyValue("--mvw")===w+"px")return;R.style.setProperty("--mvw",w+"px");setTimeout(renderTable,0);}
 function mfDocked(){return mfOn()&&(MF_ST.mfMove||{}).x==null;}
 function mfTop(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tbh"))||0;}
@@ -54,8 +71,8 @@ function mfAfter(host){document.body.classList.toggle("mf-on",mfOn());document.b
   const mv=host.querySelector("#mfMove");if(mv){mv.classList.toggle("hot",now.length>0);
     const sub=mv.querySelector(".mfs");if(sub)sub.textContent=now.length?now[0]+(now.length>1?" +"+(now.length-1):""):"";
     const key=now.join("|");if(key&&key!==MF_HOT&&mfSt("mfMove").min){mfSt("mfMove").min=false;mfSave();mv.classList.remove("min");}MF_HOT=key;}
-  const dk=host.querySelector("#mfDock");if(dk){const h=MF_PANELS.filter(P=>mfSt(P.id).min).map(P=>'<button data-do="mfrestore" data-p="'+P.id+'" data-nav="1" class="mfchip'+(P.id==="mfMove"&&now.length?' hot':'')+'">'+P.t+' ▴</button>').join("")+
-    '<details class="mf-view"><summary class="mfchip">View ▴</summary><div><button data-do="mftog" data-nav="1" class="mfchip">Classic layout</button>'+mfDockExtra()+'</div></details>';patch(dk,h);}
+  const dk=host.querySelector("#mfDock");if(dk){const h=MF_PANELS.filter(P=>mfSt(P.id).min).map(P=>'<button data-do="mfrestore" data-p="'+P.id+'" data-nav="1" class="mfchip'+(P.id==="mfMove"&&now.length?' hot':'')+'">'+P.t+'<span class="up"> ▴</span></button>').join("")+
+    '<details class="mf-view"><summary class="mfchip">View<span class="up"> ▴</span></summary><div><button data-do="mftog" data-nav="1" class="mfchip">Classic layout</button>'+mfDockExtra()+'</div></details>';patch(dk,h);}
   mfUpgrades(host,now);mfDockW();}
 DO.mfmin=el=>{const id=el.dataset.p,s=mfSt(id);s.min=true;mfSave();const p=document.getElementById(id);if(p)p.classList.add("min");renderTable();};
 DO.mfrestore=el=>{const id=el.dataset.p,s=mfSt(id);s.min=false;mfSave();const p=document.getElementById(id);if(p)p.classList.remove("min");renderTable();};
@@ -130,7 +147,7 @@ function phaseStepIdx(){if(tPhase()!=="envoy"||!TB().phaseTs)return -1;let R;try
   return {intrigue:at(/^intrigue/i),vote:at(/^vote/i),tally:at(/^tally/i),resolve:at(/^resolve/i)}[R.stage]??(R.done?N.length-1:-1);}
 
 // a vote or a submit redraws the table, not the ribbon: move the ribbon's step mark along with it
-function markPhaseStep(){const L=document.querySelectorAll("#turnStrip .ts-step");if(!L.length)return;const cs=phaseStepIdx();L.forEach((e,k)=>{e.classList.toggle("on",k===cs);e.classList.toggle("done",cs>k);});}
+function markPhaseStep(){const nw=document.querySelector("#turnStrip .ts-now"),L=document.querySelectorAll("#turnStrip .ts-step");if(!nw)return;const cs=phaseStepIdx(),st=((DATA.phaseSteps||{})[tPhase()]||[])[cs],t=st?window.dispName?dispName(st[0]):st[0]:"";if(nw.textContent!==t)nw.textContent=t;L.forEach((e,k)=>{e.classList.toggle("on",k===cs);e.classList.toggle("done",cs>k);});}
 
 // ---- Eras: what the next one changes and how many turns away it is (the Season count rises by renownPerTurn each turn) ----
 function eraNext(key){if(key==="cities"&&RC.ERA_REWORK)return null;const L=Object.keys(ERAS).sort((a,b)=>ERAS[a].renown-ERAS[b].renown),cur=currentEra(),i=L.indexOf(cur);
@@ -186,7 +203,7 @@ function mapPut(){const box=document.getElementById("rlMap"),sv=box&&box.querySe
 function mapView(){const box=document.getElementById("rlMap"),sv=box&&box.querySelector("svg.rmap");if(!sv||sv.classList.contains("rmap-open"))return null;
   const vb=sv.viewBox.baseVal,br=box.getBoundingClientRect(),sr=sv.getBoundingClientRect();let s,ox=sr.left,oy=sr.top;
   if(MAPZ.fit){s=Math.min(sr.width/vb.width,sr.height/vb.height);if(mfDocked())ox=sr.right-vb.width*s;oy=sr.top+(sr.height-vb.height*s)/2;}else s=sr.width/vb.width;
-  return {box,vb,br,s,ox,oy,mid:[br.left+br.width/2,br.top+br.height/2],fitS:Math.min(br.width/vb.width,br.height/vb.height)};}
+  return {box,vb,br,s,ox,oy,mid:[br.left+br.width/2,br.top+br.height/2],fitS:Math.min((br.width-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lres"))||0))/vb.width,br.height/vb.height)};}
 function mfZoomAt(dir,cx,cy){const v=mapView();if(!v)return;const {vb,s,fitS,mid}=v;if(cx==null)[cx,cy]=mid;
   const mx=(cx-v.ox)/s,my=(cy-v.oy)/s,ns=dir==="fit"?0:s*(Math.abs(dir)<1?(dir>0?1+dir:1/(1-dir)):(dir>0?1.25:0.8));
   const cross=!MAPZ.free&&((s<fitS*.98&&ns>fitS*1.02)||(s>fitS*1.02&&ns<fitS*.98));   // zooming past fit stops on it once; below fit the map shrinks inside a margin (Dec 15 2026). Not once it has been dragged

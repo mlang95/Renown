@@ -28,6 +28,7 @@
       <label style="display:block"><input type="checkbox" class="modcb" data-m="battle"> Battle tab</label>
     </div></details>
   <select id="themeSel" title="visual style">
+    <option value="court">Court</option>
     <option value="ink">Ink (dark)</option>
     <option value="parchment">Parchment</option>
     <option value="midnight">Midnight</option>
@@ -88,7 +89,7 @@
     <div class="scenebox" id="sceneBox" hidden></div>
 
     <details class="section" open id="sec-pursuit"><summary><span class="caret"></span>Pursuits <span class="cnt" id="c-pursuit"></span></summary>
-      <div class="sectionbody"><div class="board" id="board-pursuit"></div><div class="empty" id="e-pursuit">No pursuits.</div></div></details>
+      <div class="sectionbody"><div class="board" id="board-pursuit"></div><div class="empty" id="e-pursuit">No Holdings.</div></div></details>
 
     <details class="section" open id="sec-infra"><summary><span class="caret"></span>Infrastructure <span class="cnt" id="c-infra"></span></summary>
       <div class="sectionbody"><div class="board" id="board-infra"></div><div class="empty" id="e-infra">No infrastructure.</div>
@@ -222,6 +223,6 @@
 
 <div id="inspect" class="modal" style="display:none"><div class="modalcard" id="inspectCard"></div></div>
 <div id="flash" class="flash toast" aria-live="polite"></div>
-<nav class="tabbar" id="tabbar"><button data-v="esc" class="esc-only">Campaign</button><button data-v="battle" class="esc-only">Battle</button><button data-v="table">Realm</button><button data-v="board">Empire</button><button data-v="reference">Reference</button></nav>
+<nav class="tabbar" id="tabbar"><button data-v="esc" class="esc-only">Campaign</button><button data-v="battle" class="esc-only">Battle</button><button data-v="table">Realm</button><button data-v="map">Map</button><button data-v="board">Empire</button><button data-v="reference">Reference</button></nav>
 <div class="phpill" id="phPill"></div>
 <div id="draftNote"></div>

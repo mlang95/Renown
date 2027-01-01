@@ -822,6 +822,7 @@ function mapLayers(M){
     // every piece's sprite box is an obstacle; each plate takes the first spot around its Army that clears sprites and earlier plates
     const obs=[];
     Object.keys(M.cells).concat(Object.keys(M.camps)).forEach(k=>{const [x,y]=XY(k);obs.push([x-R*.82,y-R*.9,x+R*.82,y+R*.9]);});
+    WARD_AT.forEach(([x,y])=>obs.push([x-R*.8,y-R*.62,x+R*.8,y+R*.95]));   // a Holding on its Ward, and its name under it (Dec 31 2026)
     const ov=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
     // corner-aligned spots first, on the side facing the nearer map edge (horizontal, then vertical); centred spots last
     PLATE_AT=(cx,cy,w,h)=>{const g=R*.08,ex=cx<W/2?-1:1,ey=cy<H/2?-1:1,side=sx=>sx>0?cx+R*.85:cx-R*.85-w,lvl=sy=>sy<0?cy-h-R*.1:cy+R*.1,
@@ -1093,10 +1094,11 @@ function wardPrune(){const W=mapState().wards;Object.keys(W).forEach(k=>{const p
 // each Ward hex shows the top-most Holding of its Ward (matched by root) as a map piece, like a Settlement
 let SETT_NAMES="";   // the Settlements' names on an Atlas map, drawn above the Reach outlines (atlasPiece fills it)
 let WARD_NAMES="";   // the top Holdings' names, drawn above the pieces (mapLayers) so neighbours don't cover them
-function wardMarks(R,XY,pts){WARD_NAMES="";if(!wardMap())return "";const W=mapState().wards;let s="";const FL={};
+let WARD_AT=[];      // where they stand
+function wardMarks(R,XY,pts){WARD_NAMES="";WARD_AT=[];if(!wardMap())return "";const W=mapState().wards;let s="";const FL={};
   Object.keys(W).forEach(k=>{const p=pById(W[k].player),st=p&&settById(p,W[k].sid),sk=st&&settHex(p,st);if(!sk)return;const [cx,cy]=XY(k);
     const ck=p.id+":"+st.id,F=FL[ck]=FL[ck]||wardFill(p,st),i=F.findIndex(f=>f.root===String(W[k].root));if(i<0)return;
-    const wc=F[i].chain,sp=(SPR.key||{})[wc[0].name];
+    const wc=F[i].chain,sp=(SPR.key||{})[wc[0].name];WARD_AT.push([cx,cy]);
     s+=(atlasOn()?atlasWard(wc[0].name,cx,cy,R,p.color):sp&&SPR.S[sp]?mapSpr(sp,cx,cy,R,p.color):'')+((WARD_NAMES+=wardName(wc[0].name,cx,cy,R)),'')+
       '<polygon data-cell="'+k+'" points="'+pts(cx,cy)+'" fill="#000" fill-opacity="0" style="cursor:pointer"><title>'+k+' · '+esc(p.name+" · "+(st.name||st.tier)+" · Ward "+(i+1)+": "+
         wc.slice().reverse().map(x=>x.name).join(" → "))+'</title></polygon>';});

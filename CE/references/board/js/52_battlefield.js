@@ -48,7 +48,7 @@ function bfSideInfo(X){const B=battle(),sd=B[X],c=sideCalc(X);if(!c)return null;
   // revealed > this device's own locked-in pick (or Outrider peek) > this device's unlocked choice (own side / manual entry)
   const rev=B.rev&&B.rev.sk===B.sk?B.rev[X]:null,pk=(typeof PICKS!=="undefined"&&PICKS[X])||{},
         sel=!rev&&!pk.tactic&&!pk.picked&&TAC_SEL[X]&&(viewerSide()===X||sd.tmode==="manual"||!API.online)?TAC_SEL[X]:null,
-        tac=rev||pk.tactic||sel,tst=rev?"":pk.tactic?" · locked in":sel?" · not locked in":pk.picked?"":"",cas=c.skCas||0,F0=Math.min((a.count||0)+cas,FM+RM),
+        tac=rev||(pickShared()&&X!==pickSide()?null:pk.tactic||sel),tst=rev?"":pk.tactic?" · locked in":sel?" · not locked in":pk.picked?"":"",cas=c.skCas||0,F0=Math.min((a.count||0)+cas,FM+RM),
         rep=B.endRep&&B.endRep.sk===B.sk?B.endRep.rows.find(r=>r.X===X):null;
   const nm=sd.kind==="bandit"?"Bandits":(a.label||(pl&&pl.name)||(X==="A"?"Left":"Right"));
   return {X,c,a,pl,nm,col:pl?pl.color:"#8b2b2b",rk:"army:"+(a.retinue||BANDIT_DEFAULT_RETINUE),tac,tst,locked:!!pk.picked,F0,FM,RM,cas,
@@ -60,17 +60,21 @@ function bfFigure(s,id){const flip=s.X==="B";
   return '<g class="bf-u" data-x="'+s.X+'" data-id="'+id+'" style="--lx:'+(flip?-12:12)+'px"><g class="bf-b">'+
     '<g'+(flip?' transform="translate('+BF_S+',0) scale(-1,1)"':'')+'>'+(SPR&&SPR.S[s.rk]?sprSVG(spr64("bf:"+s.rk)?"bf:"+s.rk:s.rk,BF_S,false,s.col):
     '<svg width="'+BF_S+'" height="'+BF_S+'"><circle cx="11" cy="11" r="7" fill="'+s.col+'" stroke="#000" stroke-opacity=".5"/></svg>')+'</g></g></g>';}
-function bfGround(T){if(!T)return '<rect width="'+BF_W+'" height="'+BF_H+'" fill="var(--panel2)"/>';if(atlasMapOn())return atlasBfGround(T,BF_W,BF_H);
-  let h=(atlasOn()?'<defs>'+atlasBfDefs()+'</defs>':'')+'<rect width="'+BF_W+'" height="'+BF_H+'" fill="'+T.fill+'"/>';   // Atlas counters on Pixel ground: their defs
+function bfGround(T){const W=BF_W+(BF_WIDE?2*BF_MORE:0);if(!T)return '<rect width="'+W+'" height="'+BF_H+'" fill="var(--panel2)"/>';if(atlasMapOn())return atlasBfGround(T,W,BF_H);
+  let h=(atlasOn()?'<defs>'+atlasBfDefs()+'</defs>':'')+'<rect width="'+W+'" height="'+BF_H+'" fill="'+T.fill+'"/>';   // Atlas counters on Pixel ground: their defs
   if(SPR&&typeof SCAT!=="undefined"&&SCAT[T.kind])[[90,40],[320,34],[550,40],[90,360],[320,366],[550,360],[200,200],[440,200]].forEach(([x,y],i)=>
-    h+=mapScatter(T.kind,"bf"+i,x,y,48,T.fill,"field|"+T.key,null,true));
+    h+=mapScatter(T.kind,"bf"+i,x+(BF_WIDE?BF_MORE:0),y,48,T.fill,"field|"+T.key,null,true));
   return h;}
+// the ground runs on past both edges, so a wide, low field is filled from side to side
+const BF_MORE=420;
+function bfWide(T){const g=()=>{const k=BF_WIDE;BF_WIDE=true;try{return bfGround(T);}finally{BF_WIDE=k;}};return '<g transform="translate('+-BF_MORE+',0)">'+g()+'</g>';}
+let BF_WIDE=false;
 function bfCamp(X,col){if(atlasOn())return atlasBfCamp(X,col,BF_W,BF_H);const x=X==="A"?6:BF_W-50,y=BF_H/2-54,cs=SPR&&SPR.S["map:camp"];
   return '<g><rect x="'+x+'" y="'+y+'" width="44" height="108" rx="4" fill="#000" fill-opacity=".25" stroke="'+col+'" stroke-opacity=".7" stroke-dasharray="3 3"/>'+
     [0,1].map(i=>'<g transform="translate('+(x+4)+','+(y+12+i*44)+')">'+(cs?sprSVG(spr64("bf:camp")?"bf:camp":"map:camp",36,false,col):'<path d="M4 32L18 6L32 32Z" fill="'+col+'" stroke="#000" stroke-opacity=".5"/>')+'</g>').join("")+'</g>';}
 // (re)build the SVG for this Skirmish: figures start in camp and march out on the next frame
 function bfBuild(sig,S,T){const wrap=document.createElement("div");wrap.className="bf-wrap";
-  let h='<div class="bf-stage"><svg class="bf'+(atlasOn()?' atl':'')+'" viewBox="0 0 '+BF_W+' '+BF_H+'" role="img" aria-label="Battle field">'+bfGround(T)+
+  let h='<div class="bf-stage"><svg class="bf'+(atlasOn()?' atl':'')+'" viewBox="0 0 '+BF_W+' '+BF_H+'" role="img" aria-label="Battle field">'+bfWide(T)+
     '<line x1="'+BF_W/2+'" y1="8" x2="'+BF_W/2+'" y2="'+(BF_H-8)+'" stroke="#000" stroke-opacity=".25" stroke-dasharray="5 6"/>';
   ["A","B"].forEach(X=>{const s=S[X];if(s)h+=bfCamp(X,s.col);});
   h+='<g class="bf-units">';["A","B"].forEach(X=>{const s=S[X];if(!s)return;for(let id=0;id<s.FM+s.RM;id++)h+=bfFigure(s,id);});

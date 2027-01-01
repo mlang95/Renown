@@ -9,7 +9,7 @@ const FEEL_TXT={gold:v=>fmtG(v),infl:v=>""+v,po:v=>(v>0?"+":"")+v,craft:v=>""+v,
 const feelNm=n=>window.dispName?dispName(n):n;
 function feelStill(){try{return matchMedia("(prefers-reduced-motion:reduce)").matches;}catch(e){return false;}}
 function feelMap(){return document.querySelector("#rlMap svg.rmap");}
-function feelLive(){return typeof requestAnimationFrame==="function"&&D.started&&!setupOn()&&!document.hidden&&document.body.dataset.view==="table"&&!!feelMap();}
+function feelLive(){return typeof requestAnimationFrame==="function"&&D.started&&!setupOn()&&!document.hidden&&document.body.dataset.view==="table"&&!document.body.classList.contains("bat-on")&&!!feelMap();}
 
 // ---- where a Holding stands: its Ward's hex, else its Settlement's; p's own first ----
 function feelWardHex(p,s,root){const W=mapState().wards||{};return Object.keys(W).find(k=>String(W[k].player)===String(p.id)&&String(W[k].sid)===String(s.id)&&String(W[k].root)===String(root))||null;}
@@ -79,7 +79,7 @@ function feelBox(){let b=document.getElementById("feelLog");if(!b){b=document.cr
     b.addEventListener("mouseenter",()=>{FEEL.hold=true;b.classList.add("hold");const l=b.querySelector(".fg-l");feelRoom(b,l);l.scrollTop=l.scrollHeight;});
     b.addEventListener("mouseleave",()=>{FEEL.hold=false;b.classList.remove("hold");const l=b.querySelector(".fg-l");feelRoom(b,l);l.scrollTop=l.scrollHeight;});}return b;}
 // the lines end above the Players panel, or above the zoom buttons
-function feelRoom(b,l){const q=document.getElementById("mfPlayers"),r=q&&getComputedStyle(q).display!=="none"?q.getBoundingClientRect():null,t=l.getBoundingClientRect(),end=r&&r.height&&r.left<t.right&&r.right>t.left&&r.top>t.top?r.top-8:((document.querySelector(".mf-zoom")||b).getBoundingClientRect().top||innerHeight-100)-8;
+function feelRoom(b,l){const q=document.getElementById("mfPlayers"),r=q&&getComputedStyle(q).display!=="none"?q.getBoundingClientRect():null,t=l.getBoundingClientRect(),end=r&&r.height&&r.left<t.right&&r.right>t.left&&r.top>t.top?r.top-8:((document.querySelector("#mfFoot")||b).getBoundingClientRect().top||innerHeight-100)-8;
   l.style.maxHeight=Math.max(FEEL.hold?260:70,Math.round(end-t.top))+"px";}
 function feelLine(html,cls){const b=feelBox(),l=b.querySelector(".fg-l"),e=document.createElement("div");e.className="fg "+(cls||"");e.innerHTML=html;l.appendChild(e);FEEL.lines.push({e,left:FEEL_STAY});
   while(FEEL.lines.length>FEEL_KEEP)FEEL.lines.shift().e.remove();feelRoom(b,l);if(!FEEL.hold)l.scrollTop=l.scrollHeight;
@@ -135,5 +135,5 @@ function feelTick(R){if(typeof document.createElementNS!=="function"||!D.started
   const rose=(turned||fresh.length)&&feelIncome(p,fresh,turned);feelRes(p,turned&&rose);feelHud();
   add.slice(-14).forEach(x=>feelLine(x[1],x[2]));
   const ids=new Set(add.filter(x=>x[0].startsWith("E|")).map(x=>x[0].split("|").slice(2).join("|")));
-  (R.envoys||[]).filter(E=>ids.has(E.id)).forEach(E=>FEEL.cq.push(courtRec(E)));if(turned){FEEL.cq=[];}feelCourt();}
+  (R.envoys||[]).filter(E=>ids.has(E.id)).forEach(E=>FEEL.cq.push(courtRec(E)));if(turned||ctOpen(R)){FEEL.cq=[];if(FEEL.cur&&!turned)feelCourtEnd();}feelCourt();}   // the round table shows them itself
 if(document.addEventListener)document.addEventListener("visibilitychange",()=>{try{if(FEEL.key&&feelLive())feelTick(tSim());}catch(e){console.warn("feel",e);}});

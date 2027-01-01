@@ -611,23 +611,33 @@ function datasheetHTML(X,c,pl){
 // Tactic picker (above the field): choose a Tactic to move your own line into it on this device, then Lock in to submit it
 // with the Equipment choice. The other side's choice stays hidden until both are locked in.
 let TAC_SEL={};
+// Whose Tactic this device chooses now (Dec 31 2026, designer: one side at a time): your own, else the next side still to choose. Passing one
+// device around, the second player's Tactics come up once the first has locked in, and nobody sees the first one's choice
+let PICK_X="";
+function pickDue(X){const B=battle(),sd=B[X],O=X==="A"?"B":"A",p=sd&&sd.kind!=="bandit"?pById(sd.pid):null;if(!B.id||!sd||(PICKS[X]||{}).picked)return false;
+  if(sd.tmode)return true;if(sd.kind==="bandit")return !!(PICKS[O]||{}).picked;if(p&&aiOn(p))return false;return viewerSide()===X||!API.online;}
+function pickSide(){const v=viewerSide(),due=["A","B"].filter(pickDue);if(due.includes(PICK_X))return PICK_X;if(due.includes(v))return v;return due[0]||(v==="B"?"B":"A");}
+function pickShared(){return !API.online&&["A","B"].every(X=>{const sd=battle()[X],p=sd&&sd.kind!=="bandit"?pById(sd.pid):null;return !!p&&!aiOn(p);});}   // two people on one device
+DO.pickside=el=>{PICK_X=el.dataset.x;TAC_OPEN=null;render();};
+function tacEntryHTML(X){const B=battle(),sd=B[X]||{};if(!B.id||B.rev&&B.rev.sk===B.sk||(PICKS[X]||{}).picked)return "";const m=sd.tmode||"";
+  return '<div class="bm-end"><span class="note">'+esc(sideNm(X))+': Tactic</span>'+[["",sd.kind==="bandit"?"bandit table":"player"],["manual","manual"],["random","random"]].map(([v,l])=>'<button class="btmode'+(m===v?' on':'')+'" data-x="'+X+'" data-m="'+v+'">'+l+'</button>').join("")+'</div>';}
 function tacticPickHTML(X){
   const B=battle(),sd=B[X],c=sideCalc(X),v=viewerSide(),mine=v===X,O=X==="A"?"B":"A";if(!c)return "";const a=c.a;
   let h='<div class="btac-side" data-side="'+X+'">';
   const pk2=PICKS[X]||{},op=PICKS[O]||{};
-  h+='<div class="btac-h"><b>'+X+' · Tactic</b> '+(pk2.tactic?'<span class="badge earn">'+esc(pk2.tactic)+'</span>':(pk2.picked?'<span class="badge tier">picked (hidden)</span>':'<span class="note">not picked</span>'))+'</div>';
+  const due=["A","B"].filter(pickDue),lockB=B.id&&!pk2.picked&&(mine||!API.online||sd.tmode==="manual")&&sd.tmode!=="random"&&sd.kind!=="bandit"||sd.tmode==="manual"&&!pk2.picked;
+  h+='<div class="btac-h">'+(due.length>1?due.map(Y=>'<button class="btac-who'+(Y===X?' on':'')+'" data-do="pickside" data-nav="1" data-x="'+Y+'">'+esc(sideNm(Y))+'</button>').join(""):'<b>'+esc(sideNm(X))+'</b>')+
+    (pk2.picked?'<span class="badge earn">'+(pk2.tactic&&!pickShared()?esc(pk2.tactic)+' · ':'')+'locked in</span><span class="note">'+(op.picked?'':'waiting for '+esc(sideNm(O)))+'</span>':'<span class="note">'+(due.includes(X)?'choose a Tactic':'waiting')+'</span>')+
+    (lockB?'<button class="btlock" data-x="'+X+'"'+(TAC_SEL[X]&&tacOK(X,TAC_SEL[X])?'':' disabled')+'>Lock in'+(TAC_SEL[X]?' '+esc(TAC_SEL[X]):'')+'</button>':'')+'</div>';
   const tmode=sd.tmode||"";                                   // "", "manual" or "random"
   if(B.id&&!(B.rev&&B.rev.sk===B.sk)&&!pk2.picked){
-    const segB=(v,l)=>'<button class="btmode" data-x="'+X+'" data-m="'+v+'"'+(tmode===v?' style="border-color:var(--ink);font-weight:600"':'')+'>'+l+'</button>';
-    h+='<div style="margin-top:4px;display:flex;gap:4px;align-items:center"><span class="note">Tactic entry</span>'+
-      segB("",sd.kind==="bandit"?"bandit table":(mine||!API.online?"player":"player (hidden)"))+segB("manual","manual")+segB("random","random")+'</div>';
     if(tmode==="random")h+='<div style="margin-top:4px"><button class="btrand" data-x="'+X+'">roll random Tactic</button> <span class="note">'+esc(randomTacticPool(X).join(", "))+'</span></div>';
   }
   if(B.id&&sd.kind==="bandit"&&!tmode&&!(B.rev&&B.rev.sk===B.sk)){
     h+=op.picked&&!pk2.picked?'<div style="margin-top:4px"><button class="bbroll" data-x="'+X+'">roll bandit tactic (d'+(BAN.faces||10)+')</button></div>'
       :(pk2.picked?'':'<div class="note">Bandits roll their Tactic when the other side locks in.</div>');
   }
-  else if(B.id&&(mine||!API.online||tmode==="manual")&&tmode!=="random"&&!(B.rev&&B.rev.sk===B.sk)){
+  else if(B.id&&(mine||!API.online||tmode==="manual")&&tmode!=="random"&&!(B.rev&&B.rev.sk===B.sk)&&!(pk2.picked&&pickShared())){
     {const eo_=eqOptions(X),cur=eqNow(X);
       if(eo_.opts.length>1||eo_.bastard)h+='<div style="margin-top:4px;display:flex;gap:6px;align-items:center"><span class="note">Equipment</span>'+
         (eo_.opts.length>1?'<select class="beq" data-x="'+X+'"'+(pk2.picked?' disabled':'')+'>'+eo_.opts.map(m=>'<option value="'+m+'"'+((cur.r2?"ranged2":cur.mode)===m?' selected':'')+'>'+(m==="ranged"?esc(a.ranged)+(rngShield(sd)?' + '+esc(a.shield):''):m==="ranged2"?esc(a.ranged2)+(rngShield(sd,a.ranged2)?' + '+esc(a.shield):''):m==="dual"?'Florentine: two '+esc(a.weapon):m==="2h"?(g2hPair(a)?'Florentine: two '+esc(a.weapon2h):esc(a.weapon2h)):esc(a.weapon||"melee")+(a.shield&&a.shield!=="None"?' + '+esc(a.shield):''))+'</option>').join('')+'</select>':'')+
@@ -637,7 +647,7 @@ function tacticPickHTML(X){
     if(sideCalc(O)&&sideCalc(O).outrider&&!pk2.picked)h+='<div class="note" style="color:var(--order)">Opponent has Outrider: pick first — your Tactic is shown to them.</div>';
     h+='<div class="tcards">'+BT.tactics.map(t=>{const ok=tacOK(X,t),on=pk2.tactic===t||(!pk2.picked&&TAC_SEL[X]===t);return '<button class="btac tcard'+(on?' on':'')+'" data-x="'+X+'" data-t="'+esc(t)+'"'+(ok&&!pk2.picked?'':' disabled'+(ok?'':' title="'+tacWhyNot(X,t)+'"'))+'>'+(ok?tacCardBody(X,t):'<b>'+esc(t)+'</b><div class="note">'+tacWhyNot(X,t)+'</div>')+'</button>';}).join('')+
       (!pk2.picked&&sideSwaps(X)?'<label class="note" title="'+esc(sideSwaps(X))+'"><input type="checkbox" class="bswap" data-x="'+X+'"'+(SWAP_SEL[X]?' checked':'')+'> swap Tactics with the opponent</label> ':'')+
-      (!pk2.picked?'<button class="btlock" data-x="'+X+'"'+(TAC_SEL[X]&&tacOK(X,TAC_SEL[X])?'':' disabled')+'>Lock in'+(TAC_SEL[X]?' '+esc(TAC_SEL[X]):'')+'</button>':'')+'</div>'+
+      '</div>'+
       (tacAllowed(X)?'<div class="note">'+(tacAllowedT()?esc(bfTerrain().tile)+(tacAllowedW(X)?' + weapon':'')+' allows only: ':'Equipped weapon allows only: ')+tacAllowed(X).map(esc).join(", ")+'</div>':'')+((!pk2.picked&&tacPrintHTML(X))||tacDetailHTML(X,pk2.tactic||TAC_SEL[X]));
     if(mine&&c.outrider)h+='<div style="margin-top:4px"><button id="bpeek"'+(PEEK?' disabled':'')+'>Outrider: reveal opponent'+(op.picked?'':' (once they pick)')+'</button> <span class="note">'+(c.outEvery?'every Skirmish':'first Skirmish')+'</span></div>';
   }
@@ -787,6 +797,7 @@ function chronicleHTML(){const B=battle(),L=B.narr||[];if(!L.length)return "";le
     L.map(x=>(x.sk!==sk?'<div class="bchron-sk">Skirmish '+(sk=x.sk)+'</div>':'')+'<p style="--pc:'+(((sideArmy(B[x.X])||{}).p||{}).color||"#888")+'">'+esc(x.t)+'</p>').join("")+'</div></details>';}
 function sideHTML(X){
   const B=battle(),sd=B[X],c=sideCalc(X),v=viewerSide(),mine=v===X,O=X==="A"?"B":"A";
+  if((B.id||B.qid)&&c)return '<div class="tot bside" data-side="'+X+'">'+datasheetHTML(X,c,sd.kind==="bandit"?null:pById(sd.pid))+(sd.kind==="bandit"?'':onceRulesHTML(pById(sd.pid),["battle"],"Battle permissions",true))+'</div>';   // who fights is settled: no choosers (Dec 31 2026)
   let h='<div class="tot bside" data-side="'+X+'"><div class="bs-h">Side '+X+(X==="A"?' <span class="note">attacker</span>':'')+'</div>'+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><select class="bsel" data-x="'+X+'" data-f="pid"><option value="">player…</option>'+
     D.players.map(p=>'<option value="'+p.id+'"'+(sd.kind!=="bandit"&&String(p.id)===String(sd.pid)?' selected':'')+'>'+esc(p.name)+'</option>').join('')+
@@ -953,7 +964,7 @@ function seizeHTML(){const B=battle();if(escOn()&&B.escR)return escSeizeHTML();i
 function bCmdHTML(){const B=battle();if(!B.id)return seizeHTML();
   const oc=battleOutcome();if(oc){const ow=battleOwed();   // decided, but rolls still owed (rules: checks before the winner): keep their buttons
     return resultHTML(oc)+(ow&&B.rev&&B.rev.sk===B.sk?'<div class="bflow"><span>Before the Battle ends: '+esc(ow)+'</span></div><div class="btacs">'+actionsHTML("A")+actionsHTML("B")+'</div>':'');}
-  if(!(B.rev&&B.rev.sk===B.sk))return '<div class="btacs">'+tacticPickHTML("A")+tacticPickHTML("B")+'</div>';
+  if(!(B.rev&&B.rev.sk===B.sk))return '<div class="btacs one">'+tacticPickHTML(pickSide())+'</div>';
   const fl=bFlow();
   return (fl?'<div class="bflow"><span>'+fl.msg+'</span><button class="bEndSk2'+(fl.done?' go':'')+'">End Skirmish ▸</button></div>':'')+
     '<div class="btacs">'+actionsHTML("A")+actionsHTML("B")+'</div>';}
@@ -988,33 +999,36 @@ function renderBattle(){WHATIF.clear();
   const Q=bq();
   // Dec 15 2026 (designer: pare the pane down): one bar — Skirmish, Seized, who this device plays, end Skirmish; the rest in the ⋯ menu
   const vw=viewerSide(),seized=B.id?esc((s=>s?sideNm(s):"neither")(seizeForced()||B.seize)):"";
-  let h='<div class="bm-h"><h2>Battle</h2>'+(B.id?'<span class="bm-chip">Skirmish <b>'+B.sk+'</b></span><span class="bm-chip">Seized <b>'+seized+'</b></span>':'')+
-    '<span class="bm-chip" title="'+esc("Viewing as "+((D.players[D.active]||{}).name||"?")+(vw==="-"?" — switch player in the top bar to pick":"")+(API.online?"":" · no server: picks stay on this device (pass-and-play)"))+'">'+(vw==="-"?"spectator":"you: side "+vw)+'</span>'+
-    '<span class="bm-sp"></span>'+(B.id&&!battleOutcome()?'<button id="bEndSk" class="bm-go">end Skirmish ▸</button>':'')+
+  let h='<div class="bm-h"><h2>Battle</h2>'+(B.id&&(seizeForced()||B.seize)?'<span class="bm-chip">Seized <b>'+seized+'</b></span>':'')+
+    (!B.id||vw!=="-"||!API.online?'':'<span class="bm-chip" title="'+esc("Viewing as "+((D.players[D.active]||{}).name||"?")+(vw==="-"?" — switch player in the top bar to pick":""))+'">spectator</span>')+
+    '<span class="bm-sp"></span>'+(B.id&&!battleOutcome()&&!B.dice?'<button id="bEndSk" class="bm-go">End Skirmish ▸</button>':'')+
     '<details class="bm-menu" data-fold="menu"'+(BFOLD.menu?' open':'')+'><summary title="more">⋯</summary><div class="bm-mi">'+
       (B.id?'<button id="bStart">restart battle</button><button id="bReset">reset picks</button>':'')+
+      tacEntryHTML("A")+tacEntryHTML("B")+
+      (B.id&&!battleOutcome()&&B.dice?'<button id="bEndSk">end Skirmish now</button>':'')+
       '<label><input type="checkbox" id="bDice"'+(B.dice?' checked':'')+'> emulate dice</label>'+
       (B.id?'<label><input type="checkbox" id="bAuto"'+(autoOn()?' checked':'')+'> auto battle</label>'+
         '<div class="bm-end"><span class="note">end Battle</span><button class="bEndB" data-w="A">'+esc(sideNm("A"))+' won</button><button class="bEndB" data-w="B">'+esc(sideNm("B"))+' won</button><button class="bEndB" data-w="">no winner</button></div>':'')+
       '<a href="#" data-goto="reference#refBattle">Skirmish rules ▸</a></div></details>'+
     '<button data-do="battleclose" data-nav="1" title="back to the Realm">✕</button></div>'+
-    (Q.length?'<div class="tot bqlist"><div class="lbl">BATTLES TO RESOLVE · '+Q.length+'</div>'+Q.map(o=>'<div class="bqrow'+(B.qid===o.id?' on':'')+'">'+stIcon(o.kind==="sally"?"besieged":o.kind==="siege"?"sieging":"battle",16)+
+    (Q.length>1||Q.length&&B.qid!==Q[0].id?'<div class="tot bqlist"><div class="lbl">BATTLES TO RESOLVE · '+Q.length+'</div>'+Q.map(o=>'<div class="bqrow'+(B.qid===o.id?' on':'')+'">'+stIcon(o.kind==="sally"?"besieged":o.kind==="siege"?"sieging":"battle",16)+
       '<span><b>A</b> '+esc(bqSideName(o.A))+' <span class="note">vs</span> <b>B</b> '+esc(bqSideName(o.B))+'</span><span class="note">'+esc(o.src||"")+(o.seize?' · Seize: '+o.seize:'')+' · turn '+o.turn+'</span>'+
       (B.qid===o.id?'<span class="badge earn">loaded</span>':'<button data-bq-load="'+o.id+'">load</button>')+'<button class="rm" data-bq-del="'+o.id+'" title="remove">✕</button></div>').join("")+'</div>':'')+
     '';
   if(B.id)h+=battleGlanceHTML();
   if(B.id&&B.endRep&&B.endRep.sk===B.sk&&B.endRep.rows.length)
-    h+='<div class="tot" style="border-color:var(--order)"><b>End of Skirmish '+(B.sk-1)+'</b>'+B.endRep.rows.map(r=>'<div class="note" style="margin-top:4px"><b>'+r.X+'</b> Endurance '+r.e0+' → '+r.e1+
+    h+='<div class="tot bm-eos" style="border-color:var(--order)"><b>End of Skirmish '+(B.sk-1)+'</b>'+B.endRep.rows.map(r=>'<div class="note" style="margin-top:4px"><b>'+r.X+'</b> Endurance '+r.e0+' → '+r.e1+
       (r.brk?' · <b style="color:var(--upkeep)">Fatigued</b> · Break check '+r.brk.n+'d10 vs '+r.brk.target+'+: '+(r.brk.dice?dieRow(r.brk.dice,r.brk.target)+' → <b>'+r.brk.lost+'</b> casualties':'<button class="bBrk" data-x="'+r.X+'" style="border-color:var(--upkeep)">roll Break check</button>')+
         ' · Fatigue token '+r.fat+' → Morale '+r.m1+'+':'')+(r.rout?' · <b style="color:var(--upkeep)">ROUTS</b>':'')+(r.wiped?' · <b>wiped out</b>':'')+'</div>').join('')+'</div>';
   const cA=sideCalc("A"),cB=sideCalc("B");
   if(cA&&cB&&!B.id)h+='<div class="note" style="margin-bottom:6px">'+(cA.I===cB.I?'<b>Simultaneous</b> — both sides Strike with their full front line':'Strikes first: <b>'+(cA.I>cB.I?"A":"B")+'</b>')+' (Initiative '+cA.I+' vs '+cB.I+')</div>';
   const vs=viewerSide(),bs=BSIDE||(vs==="A"||vs==="B"?vs:"A");
-  h+='<div class="bside-nav"><button data-bs="A"'+(bs==="A"?' class="on"':'')+'>Side A</button><button data-bs="B"'+(bs==="B"?' class="on"':'')+'>Side B</button><button data-bs="AB"'+(bs==="AB"?' class="on"':'')+'>Both</button></div>';
+  const nav='<div class="bside-nav"><button data-bs="A"'+(bs==="A"?' class="on"':'')+'>Side A</button><button data-bs="B"'+(bs==="B"?' class="on"':'')+'>Side B</button><button data-bs="AB"'+(bs==="AB"?' class="on"':'')+'>Both</button></div>';
+  const keep=[".bm-card",".bfield-col",'.bside[data-side="A"]','.bside[data-side="B"]'].map(q=>[q,(host.querySelector(q)||{}).scrollTop||0]);
   const sA=sideHTML("A"),sB=sideHTML("B"),cmd=bCmdHTML(),chr=chronicleHTML(),
     post='<details class="tot bfold" data-fold="log"'+(BFOLD.log?' open':'')+'><summary>Log <span class="note">'+(B.log||[]).length+'</span></summary><div class="note">'+(B.log||[]).map(esc).join('<br>')+'</div></details>'+
       tacticExplainHTML().replace('id="tacEx" open','id="tacExB"')+
-      '<details class="tot bfold" data-fold="siege"'+(BFOLD.siege?' open':'')+'><summary>Siege calculator</summary>'+siegeHTML().replace('<div class="tot" style="margin-top:12px"><h3 style="font-size:13px">Siege calculator</h3>','<div>')+'</details>';
+      '<details class="tot bfold" data-fold="siege"'+(BFOLD.siege?' open':'')+'><summary>Siege calculator</summary>'+siegeHTML().replace('<div class="tot" style="margin-top:12px"><h3 style="font-size:13px">Siege calculator</h3>','<div>')+'</details>'+nav;
   // The battlefield stays in the page between redraws (taking it out and putting it back restarts every animation and
   // snaps the figures): once it is up, only the panels around it are replaced.
   const bsEl=host.querySelector(".bsides"),pre=host.querySelector("#bPre"),live=!!(BF&&BF.wrap&&BF.wrap.isConnected&&bsEl&&pre&&bsEl.contains(BF.wrap));
@@ -1022,9 +1036,9 @@ function renderBattle(){WHATIF.clear();
       const swap=(sel,html)=>{const el=bsEl.querySelector(sel);if(el)el.outerHTML=html;};
       swap(':scope > .bside[data-side="A"]',sA);swap(':scope > .bside[data-side="B"]',sB);
       host.querySelector("#bCmd").innerHTML=cmd;host.querySelector("#bChron").innerHTML=chr;host.querySelector("#bPost").innerHTML=post;})){}
-  else{host.innerHTML='<div class="bm-card"><div id="bPre">'+h+'</div><div class="bsides bgrid" data-bs="'+bs+'">'+sA+'<div class="bfield-col"><div id="bCmd">'+cmd+'</div><div id="bfield"></div><div id="bChron">'+chr+'</div></div>'+sB+'</div>'+
-      '<div id="bPost">'+post+'</div></div>';bfMount(host);}
+  else{host.innerHTML='<div class="bm-card"><div id="bPre">'+h+'</div><div class="bsides bgrid" data-bs="'+bs+'">'+sA+'<div class="bfield-col"><div id="bfield"></div><div id="bCmd">'+cmd+'</div><div id="bChron">'+chr+'</div><div id="bPost">'+post+'</div></div>'+sB+'</div></div>';bfMount(host);}
   wireBattle(host);wireDashExtras(host);
+  keep.forEach(([q,y])=>{const e=host.querySelector(q);if(e&&y)e.scrollTop=y;});
 }
 // ---- Battle at a glance: the Skirmish as pictures — the two Tactics face off, who Strikes first, each side's troops (front /
 // reserve / camp / fallen), Morale and Endurance, and every roll of this Skirmish as a row of dice (lit = success) with its outcome
@@ -1038,7 +1052,7 @@ function battleGlanceHTML(){const B=battle(),cA=sideCalc("A"),cB=sideCalc("B");i
     return '<div class="gl-stats"><span class="tipk"'+dsTip("Morale","Morale","Roll this or higher; Routs at "+(BT.routThr||11)+"+")+'>❤ Morale <b>'+c.morale+'+</b></span>'+
       '<span class="tipk"'+dsTip("Endurance "+e+"/"+e0,"Endurance","")+'>⧗ '+"■".repeat(Math.min(e,8))+'<span class="dim">'+"□".repeat(Math.max(0,Math.min(e0,8)-e))+'</span></span>'+
       '<span class="tipk'+(cas>=pt?' neg':'')+'"'+dsTip("Casualties this Skirmish: "+cas,"Panic check",pt+" or more = Panic check")+'>☠ '+cas+'/'+pt+(cas>=pt?' Panic!':'')+'</span>'+(c.a.fatigue?'<span class="neg tipk"'+dsTip("Fatigue Tokens "+c.a.fatigue,"Fatigue Token","")+'>Fatigue '+c.a.fatigue+'</span>':'')+'</div>';};
-  const side=X=>{const c=X==="A"?cA:cB;return '<div class="gl-side" style="--sc:'+col(X)+'"><div class="gl-nm"><b>'+esc(sideNm(X))+'</b> '+pk(X)+'</div>'+(cell?'<div class="gl-md note">'+esc(tacEffTxt(c))+' · '+initLineHTML(c)+'</div>':'')+troops(X,c)+sk(X,c)+'</div>';};
+  const side=X=>{const c=X==="A"?cA:cB;return '<div class="gl-side" style="--sc:'+col(X)+'"><div class="gl-nm"><b>'+esc(sideNm(X))+'</b>'+(X==="A"?' <span class="note">attacker</span>':'')+' '+pk(X)+'</div>'+(cell?'<div class="gl-md note">'+esc(tacEffTxt(c))+' · '+initLineHTML(c)+'</div>':'')+troops(X,c)+sk(X,c)+'</div>';};
   const first=cA.I===cB.I?'<div class="gl-first">⇆ <b>Simultaneous</b><span class="note">Initiative '+cA.I+' each</span></div>':
     '<div class="gl-first">'+(cA.I>cB.I?'<b>'+esc(sideNm("A"))+'</b> ⇒':'⇐ <b>'+esc(sideNm("B"))+'</b>')+'<span class="note">strikes first · Initiative '+cA.I+' vs '+cB.I+'</span></div>';
   // the exchange: each roll as dice (lit = success), with what it did
@@ -1348,7 +1362,7 @@ function wireBattle(host){
   host.querySelectorAll(".bBrk").forEach(b=>b.onclick=()=>rollBreakBtn(b.dataset.x));
   host.querySelectorAll(".bEndB").forEach(eb=>eb.onclick=()=>{const why=battleOwed();if(why){flash("Before the Battle ends: "+why);return;}if(confirm("End the battle"+(eb.dataset.w?" — "+eb.dataset.w+" won (Spoils of War)":" with no winner")+"? Removes Fatigue tokens."))endBattle(eb.dataset.w||null);});
   host.querySelectorAll(".btac").forEach(b=>b.onclick=()=>{const X=b.dataset.x,t=b.dataset.t,o=TAC_OPEN;TAC_SEL[X]=t;TAC_OPEN=o&&o.X===X&&o.t===t?null:{id:B.id,sk:B.sk,X,t,fresh:true};render();
-    const el=TAC_OPEN&&window.innerWidth<=700&&document.querySelector(".tcp");if(el)el.scrollIntoView({block:"nearest"});});   // a phone: the card is below the Tactics, off the screen
+    const el=TAC_OPEN&&document.querySelector(".tcp");if(el)el.scrollIntoView({block:"nearest"});});   // the card is below the Tactics: bring it into view
   host.querySelectorAll(".bswap").forEach(cb=>cb.onchange=()=>{SWAP_SEL[cb.dataset.x]=cb.checked;});
   host.querySelectorAll(".btlock").forEach(b=>b.onclick=()=>{const X=b.dataset.x,t=TAC_SEL[X];if(!t)return;delete TAC_SEL[X];tcpFold();pickTactic(X,t);});
   host.querySelectorAll(".btmode").forEach(b=>b.onclick=()=>{B[b.dataset.x].tmode=b.dataset.m;save();render();});
@@ -1601,4 +1615,5 @@ function renderRenown(){const host=document.getElementById("viewRenown");if(!hos
   host.innerHTML=edictBoardHTML();wireEdicts(document.getElementById("viewRealm")||host);}
 
 DO.battleclose=()=>{D.view="table";save();render();};
+document.addEventListener("click",e=>{if(e.target.id==="viewBattle"&&document.body.classList.contains("bat-on"))DO.battleclose();});   // a click beside the pop-up
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&D.view==="battle"){if(TAC_OPEN){tcpFold();return;}D.view="table";save();render();}});
