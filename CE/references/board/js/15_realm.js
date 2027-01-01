@@ -144,10 +144,10 @@ DO.holdMove=el=>{const p=pOf(el),q=pById(el.dataset.pid),a=q&&(q.board.armies||[
   if(armyHeld(q,a)){flash("That Army can't Move (besieged)");return;}pt.holdMove={turn:tTurn(),key,aid:String(a.id),armyPid:String(q.id),holderPid:String(p.id)};SEL={pid:String(q.id),aid:String(a.id)};INSP=armyHex(q,a);save();render();flash(p.name+": select a lit hex to perform the Move");};
 DO.startReinforce=el=>{const p=pOf(el);if(!p||!canAct(p)||!empWin())return;if(startReinforce(p,el.dataset.key,el.dataset.aid,+el.dataset.n||0)){save();render();}};
 DO.cipherArmy=el=>{const p=pOf(el),v=(document.getElementById("cipherArmyPick")||{}).value||"",[pid,aid]=v.split(":"),q=pById(pid),a=q&&(q.board.armies||[]).find(x=>String(x.id)===aid);if(!p||!a||!canAct(p)||!empWin())return;
-  const pt=PT(p),last=pt.cipherArmy||{};if(last.turn===tTurn()-1&&last.id===v){flash("Choose a different Army than last turn");return;}whyAdd(a,"blocked","Cipher Chamber of "+p.name);a.blocked=true;a.blockedT=tTurn();pt.cipherArmy={turn:tTurn(),id:v};pt.holdingActs=pt.holdingActs||{};pt.holdingActs.cipherArmy=tTurn();noteAdd(p,"Cipher Chamber: "+armyName(a)+" gains Blocked");save();render();};
+  const pt=PT(p),last=pt.cipherArmy||{};if(last.turn===tTurn()-1&&last.id===v){flash("Choose a different Army than last turn");return;}hitArmy(q,p,"Cipher Chamber",a,"Blocked");whyAdd(a,"blocked","Cipher Chamber of "+p.name);a.blocked=true;a.blockedT=tTurn();pt.cipherArmy={turn:tTurn(),id:v};pt.holdingActs=pt.holdingActs||{};pt.holdingActs.cipherArmy=tTurn();noteAdd(p,"Cipher Chamber: "+armyName(a)+" gains Blocked");save();render();};
 DO.cipherTimer=el=>{const p=pOf(el),raw=(document.getElementById("cipherTimerPick")||{}).value;if(!p||!canAct(p)||!empWin())return;let ref;try{ref=JSON.parse(raw);}catch(e){return;}const t=cipherTimerResolve(ref);if(!t||!(t.n>0))return;
   const key=activeCipherTimers().find(x=>JSON.stringify(x.ref)===JSON.stringify(ref))?.key||JSON.stringify(ref),pt=PT(p),last=pt.cipherTimer||{};if(last.turn===tTurn()-1&&last.id===key){flash("Choose a different Timer than last turn");return;}
-  const n=Math.max(1,+el.dataset.n||2);t.n+=n;pt.cipherTimer={turn:tTurn(),id:key};pt.holdingActs=pt.holdingActs||{};pt.holdingActs.cipherTimer=tTurn();noteAdd(p,"Cipher Chamber: Timer +"+n);save();render();};
+  const n=Math.max(1,+el.dataset.n||2);hitTimer(p,"Cipher Chamber",ref,n);t.n+=n;pt.cipherTimer={turn:tTurn(),id:key};pt.holdingActs=pt.holdingActs||{};pt.holdingActs.cipherTimer=tTurn();noteAdd(p,"Cipher Chamber: Timer +"+n);save();render();};
 DO.edictBuy=el=>{const p=pOf(el);if(!p||!canAct(p)||!empWin())return;if(edictBuy(p,el.dataset.n)){save();render();}};
 DO.shieldGift=el=>{const p=pOf(el),q=pById((document.getElementById("shieldPick")||{}).value),m=p&&tributeShieldOf(p);if(!p||!q||!m||sameP(p,q)||!canAct(p)||!empWin())return;
   const pt=PT(p);pt.holdingActs=pt.holdingActs||{};if(+pt.holdingActs.shieldGift===tTurn())return;if((+p.board.treasury||0)<+m.m[1]){flash("Not enough gold");return;}
@@ -238,6 +238,7 @@ function renderTable(){
   if(mods().diplomacy&&$("viewDash")&&((typeof mfOn==="function"&&mfOn())?!mfSt("mfDiplo").min:rlOpen("rlDiplo",true)))try{renderDash();}catch(e){console.warn("diplomacy",e);}
   if(w1||w2||w3){wireMap(host);wireInsp(host);if(w3){wireBanditAuto(host);wireDashExtras($("viewRealm"));}}
   mfAfter(host);markPhaseStep();try{feelTick(R);}catch(e){console.warn("feel",e);}   // 19_feel.js
+  try{hitTick(R);}catch(e){console.warn("hits",e);}   // 67_hits.js
   tCountdown(R);}
 
 // ---- Season on the map: a plate (this Season + next, from SEASONS), the map frame in the Season's colour, and a herald when it turns ----
@@ -747,14 +748,12 @@ function awayHTML(){const P=AWAY_PREV,me=meP();if(!P||!me||!D.started||String(P.
   const hrs=(Date.now()-(+P.ts||0))/36e5;if(AWAY_ON==null)AWAY_ON=tTurn()>P.turn||hrs>=6;if(!AWAY_ON)return "";
   const n=awaySnap(me),dg=n.gold-P.gold,dp=n.po-P.po,sgn=v=>(v>0?"+":v<0?"−":"±")+Math.abs(v).toLocaleString();
   const ago=hrs>=48?Math.round(hrs/24)+" days ago":hrs>=1?Math.round(hrs)+" hours ago":"earlier";
-  const T=[];for(let t=P.turn;t<=tTurn();t++)T.push(t);
-  const story=(D.chron||[]).filter(e=>e.t>P.turn).slice(-8),hits=actsAt(me,T).slice(-6);
+  const story=(D.chron||[]).filter(e=>e.t>P.turn).slice(-8);   // what targeted you: the card on the map (67_hits.js)
   const ib=(()=>{try{return inboxItems().length;}catch(e){return 0;}})();
   return '<div class="tot dock" style="margin:0 0 6px;padding:8px 10px;border-color:var(--order)"><div class="tb-row"><b style="flex:1">Since you were away</b>'+
     '<span class="note">Turn '+P.turn+' → '+tTurn()+' · last here '+ago+'</span><button data-do="awayClose" data-nav="1" class="tb-mini">✕</button></div>'+
     '<div class="note">Gold '+n.gold.toLocaleString()+' ('+sgn(dg)+') · Public Order '+n.po+' ('+sgn(dp)+') · Season '+n.renown+(n.renown!==P.renown?' ('+sgn(n.renown-P.renown)+')':'')+
       ' · '+esc(curSeason())+', '+esc(T_PHL[tPhase()])+(ib?' · <a href="#" data-do="awayInbox" data-nav="1">Inbox '+ib+'</a>':'')+'</div>'+
-    (hits.length?'<div class="lbl">Targeted you</div>'+hits.map(x=>'<div class="note">Turn '+x.t+' · '+esc(x.who+" · "+x.act+(x.sub?" ("+x.sub+")":"")+" · "+x.out)+'</div>').join(""):'')+
     (story.length?'<div class="lbl">Story</div>'+story.map(e=>'<div class="note">'+esc(chronDate(e))+' — '+esc(e.txt)+'</div>').join(""):'')+'</div>';}
 DO.awayClose=()=>{AWAY_PREV=null;renderTable();};
 DO.awayInbox=()=>{const b=document.getElementById("inboxBtn");if(b)b.click();};

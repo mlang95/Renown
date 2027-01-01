@@ -125,12 +125,12 @@ function inTurn(el){const p=pOf(el),R=tSim();return p&&R.waiting==="intrigue"&&s
 function selVal(id){return (document.getElementById(id)||{}).value||"";}
 DO.inSilence=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,s=standingHit(p.board,"intrigue_silence"),k=tsId(p.id),eid=selVal("inSilE-"+k),q=pById(selVal("inSilP-"+k)),dom=s&&s.m[1];
   if(!s||!q||!R.plan.some(E=>E.id===eid)||((q.board.domains||{})[dom]||0)>=((p.board.domains||{})[dom]||0))return;
-  tCurW(p).clandestine={envoy:eid,target:String(q.id),src:s.src,ts:tnow()};noteAdd(p,s.src+": "+q.name+" Abstains on "+envLabel(R.plan.find(E=>E.id===eid)));rlCommit();};
+  silenceHit(p,eid,q,s.src);tCurW(p).clandestine={envoy:eid,target:String(q.id),src:s.src,ts:tnow()};noteAdd(p,s.src+": "+q.name+" Abstains on "+envLabel(R.plan.find(E=>E.id===eid)));rlCommit();};
 function puppetMax(h){const w=String(h&&h.m[1]||"0").toLowerCase();return +({one:1,two:2,three:3,four:4,five:5,twice:2}[w]||w)||0;}
 function puppetUses(p){const u=PT(p).puppet;return u&&u.turn===tTurn()?u.L:[];}
 function puppetAdd(p,eid,q,a){const h=srcMatch(p.board,"puppet_vote")[0];if(!h||!q||sameP(q,p)||(a!=="S"&&a!=="O"))return false;const L=puppetUses(p),gold=+h.m[2]||0;
   if(L.length>=puppetMax(h)||(+p.board.treasury||0)<gold)return false;
-  const pt=PT(p);if(!pt.puppet||pt.puppet.turn!==tTurn())pt.puppet={turn:tTurn(),L:[]};pt.puppet.L.push({envoy:eid,target:String(q.id),a,src:h.n});
+  const pt=PT(p);if(!pt.puppet||pt.puppet.turn!==tTurn())pt.puppet={turn:tTurn(),L:[]};pt.puppet.L.push({envoy:eid,target:String(q.id),a,src:h.n});{const e=hitEdict(eid);hitAdd(q,p,h.n,{x:["1 of your Influence "+(a==="S"?"Supports ":"Opposes ")+(e.p?sameP(e.p,q)?"your own":sameP(e.p,p)?"their":e.p.name+"'s":"a")+" "+e.dom+" Envoy"]});}
   tGold(p.board,-gold,h.n+": "+q.name+" "+(a==="S"?"Supports":"Opposes"));noteAdd(p,h.n+": "+gold+" Gold — 1 of "+q.name+"'s Influence "+(a==="S"?"Supports":"Opposes")+" an Envoy");return true;}
 DO.inPuppet=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,k=tsId(p.id),eid=selVal("inPupE-"+k),q=pById(selVal("inPupP-"+k)),a=selVal("inPupA-"+k);
   if(!R.plan.some(E=>E.id===eid))return;if(puppetAdd(p,eid,q,a))rlCommit();};
@@ -140,12 +140,13 @@ DO.inCourier=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,ix=+el.dataset.i
 // "Intrigue Phase: Authority -N on one Envoy" (Courier Network, Star Chamber): once a turn for each Holding that has it
 function courierSources(p){return srcMatch(p.board,"courier_auth_minus").map(x=>({src:x.n,n:+x.m[1]||1})).filter((x,i,L)=>L.findIndex(y=>y.src===x.src)===i);}
 function courierUses(p){return (PT(p).courierUses||[]).filter(x=>x.turn===tTurn());}
-function courierUse(p,h,envoy){if(courierUses(p).some(x=>x.src===h.src))return;PT(p).courierUses=courierUses(p).concat([{turn:tTurn(),envoy,src:h.src,n:h.n}]);}
+function courierUse(p,h,envoy){if(courierUses(p).some(x=>x.src===h.src))return;PT(p).courierUses=courierUses(p).concat([{turn:tTurn(),envoy,src:h.src,n:h.n}]);hitEnv(p,envoy,h.src,e=>"Authority −"+h.n+" on "+e);}
+function silenceHit(p,eid,q,src){const e=hitEdict(eid);hitAdd(q,p,src,{x:["You Abstain on "+(e.p?sameP(e.p,p)?"their":sameP(e.p,q)?"your own":e.p.name+"'s":"a")+" "+e.dom+" Envoy"]});}
 DO.inSenate=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,h=srcMatch(p.board,"senate_intervene")[0],[eid,out]=selVal("inSenE-"+tsId(p.id)).split("|"),E=R.plan.find(x=>x.id===eid);if(!h||!E)return;
   if((out==="Condemned"&&!atWarPair(p,E.owner))||(out==="Endorsed"&&!alliedP(p,E.owner)))return;
-  const pt=PT(p);pt.senateChoice={turn:tTurn(),envoy:eid,out,src:h.n};pt.holdingActs=pt.holdingActs||{};pt.holdingActs.senateHall=tTurn();rlCommit();};
+  hitEnv(p,eid,h.n,e=>e+" is "+out);const pt=PT(p);pt.senateChoice={turn:tTurn(),envoy:eid,out,src:h.n};pt.holdingActs=pt.holdingActs||{};pt.holdingActs.senateHall=tTurn();rlCommit();};
 DO.inWhisper=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,E=whisperEligibleEnvoys(R).find(x=>x.id===selVal("inWhiE-"+tsId(p.id)));if(!E||sameP(E.owner,p)||!srcMatch(p.board,"whisper_declare").length)return;
-  PT(p).whisperUse={turn:tTurn(),envoy:E.id,done:false};PT(E.owner).whisperDeclare={turn:tTurn(),envoy:E.id,by:String(p.id)};rlCommit();};
+  hitEnv(p,E.id,srcMatch(p.board,"whisper_declare")[0].n,e=>"Declare the action and target of "+e+" now");PT(p).whisperUse={turn:tTurn(),envoy:E.id,done:false};PT(E.owner).whisperDeclare={turn:tTurn(),envoy:E.id,by:String(p.id)};rlCommit();};
 DO.inColossus=el=>{const t=inTurn(el);if(!t)return;const {p,R}=t,eid=el.dataset.env,E=R.plan.find(x=>x.id===eid&&sameP(x.owner,p));if(!E)return;
   const x=el.dataset.x==="0"?0:+selVal("inColX-"+tsId(eid))||0,c=tCurW(p);c.selfSup=c.selfSup||{};if(x>0)c.selfSup[eid]=x;else delete c.selfSup[eid];
   rlCommit();};

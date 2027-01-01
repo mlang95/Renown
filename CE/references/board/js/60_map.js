@@ -1251,21 +1251,21 @@ function banditAct(k){const M=mapState(),cp=M.camps[k],B=BST(),F=BAN.faces||10,r
   cp.last=head;const rec={t:BST()._t||tTurn(),camp:k,act,tgt:String(tgt.p.id),sub:tgt.s?(tgt.s.name||tgt.s.tier):tgt.army?(tgt.a?(tgt.a.label||"Army "+tgt.a.id):"Army")+" @ "+tgt.k:"",out:oc,fx:[]};
   B.acts=(B.acts||[]).concat([rec]).slice(-80);
   if(oc!=="Passed"&&oc!=="Endorsed"){bLog(head,k);return;}
-  let fx="";
-  {const dz=+RC.CUNNING_DOUBT||0;if(dz){const g=gainDoubt(tgt.p.board,dz,undefined,DT&&sameP(DT,tgt.p)?[{pid:String(DIR.id),kind:"holding"}]:undefined);fx=tgt.p.name+": Doubt +"+dz+(g<dz?" ("+(dz-g)+" reduced)":"")+" · ";}}   // a Cunning action's target gains Doubt
+  let fx="";const hx={x:DT&&sameP(DT,tgt.p)?["Chosen by "+DIR.name]:[],obj:tgt.s?tgt.s.name||tgt.s.tier:tgt.army?(tgt.a?tgt.a.label||"Army "+tgt.a.id:"Army"):"",k:tgt.k};
+  {const dz=+RC.CUNNING_DOUBT||0;if(dz){const g=gainDoubt(tgt.p.board,dz,undefined,DT&&sameP(DT,tgt.p)?[{pid:String(DIR.id),kind:"holding",mute:1}]:undefined);hx.d=g;fx=tgt.p.name+": Doubt +"+dz+(g<dz?" ("+(dz-g)+" reduced)":"")+" · ";}}   // a Cunning action's target gains Doubt
   if(act==="Raze"){const pool=razeHoldings(tgt.p).filter(r=>r.k==="h"&&r.x.sid===tgt.s.id).map(r=>r.x),q=pool[Math.floor(Math.random()*pool.length)],rt=((DATA.timers||{})["Repair Timer"]||{}).default||2;
-    q.dmg=rt;delete q.rep;q.dmgBy=dmgMark({camp:k});fx+="Bandits raze "+tgt.p.name+"'s "+q.name+" (Damaged: inactive until Repaired)";}
-  else if(act==="Destabilize"){B.dest[tgt.p.id+":"+tgt.s.id]={camp:k};whyAdd(B.dest[tgt.p.id+":"+tgt.s.id],"on","Destabilize by the Bandit Camp @ "+k);fx+="next Winter: "+(tgt.s.name||tgt.s.tier)+"'s tax → camp";}
-  else if(act==="Intercept Caravan"){B.ic[tgt.p.id]={camp:k};whyAdd(B.ic[tgt.p.id],"on","Intercept Caravan by the Bandit Camp @ "+k);fx+=tradeWhen(tgt.p.name)+" Trade Income → camp";}
-  else if(act==="Sabotage"){whyAdd(mapState().cells[tgt.k],"blocked","Sabotage by the Bandit Camp @ "+k);mapState().cells[tgt.k].blocked=true;mapState().cells[tgt.k].blockedT=tTurn();fx+=tgt.p.name+"'s "+(tgt.a?(tgt.a.label||"Army "+tgt.a.id):"Army")+" @ "+tgt.k+" gains Blocked";}
-  else if(act==="Foster Rebellion"){B.foster.push({pid:String(tgt.p.id)});fx+="next Bandit Mechanics: 10-Retinue camp in "+tgt.p.name+"'s Outlaw Country";}
+    hx.obj=q.name;hx.k=feelHoldHex(q.name,tgt.p)||tgt.k;hx.x.push("Damaged until Repaired");q.dmg=rt;delete q.rep;q.dmgBy=dmgMark({camp:k});fx+="Bandits raze "+tgt.p.name+"'s "+q.name+" (Damaged: inactive until Repaired)";}
+  else if(act==="Destabilize"){hx.x.push("Tax Income goes to them next Winter");B.dest[tgt.p.id+":"+tgt.s.id]={camp:k};whyAdd(B.dest[tgt.p.id+":"+tgt.s.id],"on","Destabilize by the Bandit Camp @ "+k);fx+="next Winter: "+(tgt.s.name||tgt.s.tier)+"'s tax → camp";}
+  else if(act==="Intercept Caravan"){hx.x.push("Trade Income goes to them "+tradeWhen(null));B.ic[tgt.p.id]={camp:k};whyAdd(B.ic[tgt.p.id],"on","Intercept Caravan by the Bandit Camp @ "+k);fx+=tradeWhen(tgt.p.name)+" Trade Income → camp";}
+  else if(act==="Sabotage"){hx.x.push("Blocked");whyAdd(mapState().cells[tgt.k],"blocked","Sabotage by the Bandit Camp @ "+k);mapState().cells[tgt.k].blocked=true;mapState().cells[tgt.k].blockedT=tTurn();fx+=tgt.p.name+"'s "+(tgt.a?(tgt.a.label||"Army "+tgt.a.id):"Army")+" @ "+tgt.k+" gains Blocked";}
+  else if(act==="Foster Rebellion"){hx.x.push("Bandit Camp of 10 Retinues in your Outlaw Country");B.foster.push({pid:String(tgt.p.id)});fx+="next Bandit Mechanics: 10-Retinue camp in "+tgt.p.name+"'s Outlaw Country";}
   // Passed: Extort CUNNING_EXTORT, as a player's Cunning action does (Dec 5 2026, designer; was Endorsed only); Endorsed: the action's
   // Extort instead. Rogue Network: a Bandit Cunning action that Passes Extorts more too
   const more=cunningExtortMore(),x0=oc==="Endorsed"?endorsedExtort(act):(+RC.CUNNING_EXTORT||0);
   if(x0||more){const x=x0+more,b=tgt.p.board,t=Math.min(x,Math.max(0,b.treasury||0)),lbl=oc+" "+act+(more?" + Rogue Network":"");
-    const H=campDivert(k);tGold(b,-t,"Extorted by Bandits ("+lbl+")"+(H?" → "+H.name:""));if(H)tGold(H.board,t,"Bandit Extort from "+tgt.p.name+" (camp @ "+k+")");else cp.gold=(cp.gold||0)+t;fx+=" · "+oc+": Extort "+t+(more?" (incl. "+more+" more)":"")+(H?" → "+H.name+" instead":"");
+    const H=campDivert(k);hx.g=t;tGold(b,-t,"Extorted by Bandits ("+lbl+")"+(H?" → "+H.name:""));if(H)tGold(H.board,t,"Bandit Extort from "+tgt.p.name+" (camp @ "+k+")");else cp.gold=(cp.gold||0)+t;fx+=" · "+oc+": Extort "+t+(more?" (incl. "+more+" more)":"")+(H?" → "+H.name+" instead":"");
     if(t){const own=terrOwners()[k];D.players.forEach(h=>{if(!own||!own.has(String(h.id)))return;srcMatch(h.board,"syndicate_camp_extort").forEach(y=>{const take=Math.min(Math.floor(t/2),Math.max(0,+cp.gold||0));if(take){cp.gold-=take;tGold(h.board,take,y.n+": half of Bandit Extort");fx+=" · "+h.name+" "+y.n+" takes "+take+" from camp";}});});}}
-  rec.fx=[fx];bLog(head+": "+fx,k);}
+  rec.fx=[fx];hitAdd(tgt.p,"b",act,hx);bLog(head+": "+fx,k);}
 // Uprising (Dec 21 2026, designer): once per Year, the first Bandit Mechanics step that finds a player at PO_MIN (board.upYr = the
 // Year it last fired). Its camp spawns at once and grows and acts in that step. Bandits off (Insurrection): no camp; one Army costs
 // the Era's Army Supply (unmodified) or is Disbanded (a Treasury that can't pay Disbands it). Dec 23 2026 (designer): with Bandits
@@ -1406,7 +1406,7 @@ function banditMoves(){const M=mapState();if(!M.grid)return;
         const o=off(h);if(!best||TO[h]<best.d||(TO[h]===best.d&&(o<best.o-1e-9||(Math.abs(o-best.o)<1e-9&&reach0[h]<best.c))))best={h,d:TO[h],o,c:reach0[h]};});
       if(!best){bLog("Bandit Army @ "+k0+": March toward "+nm+" @ "+tgt.k+" — Presence closes the direct route",k0);return;}
       moveBandit(k0,best.h);bLog("Bandit Army "+k0+" → "+best.h+": March toward "+nm+" @ "+tgt.k+(tgt.tie?" · tie broken at random":""),best.h);};
-    const doPillage=sg=>{moveBandit(k0,sg.end);const ac=M.camps[sg.end]||cp;ac.pillage={tp:String(sg.p.id),sid:sg.s.id};whyEnd(ac,"pillage");whyAdd(ac,"pillage","a Bandit Army @ "+sg.end+" began to Pillage");
+    const doPillage=sg=>{moveBandit(k0,sg.end);const ac=M.camps[sg.end]||cp;ac.pillage={tp:String(sg.p.id),sid:sg.s.id};hitAdd(sg.p,"b","Pillage",hitSett(sg.p,sg.s));whyEnd(ac,"pillage");whyAdd(ac,"pillage","a Bandit Army @ "+sg.end+" began to Pillage");
       bLog("Bandit Army "+(sg.end===k0?"@ "+k0:k0+" → "+sg.end)+": Pillages "+sg.p.name+"'s "+(sg.s.name||sg.s.tier)+(sg.tie?" · tie broken at random":""),sg.end);};
     const doBattle=sk=>{moveBandit(k0,sk.end);bqAdd({kind:"battle",A:{kind:"bandit",camp:sk.end},B:{pid:String(sk.p.id),aid:String(sk.a.id)},seize:"A",src:"Bandit Army"});
       bLog("Bandit Army "+(sk.end===k0?"@ "+k0:k0+" → "+sk.end)+": Battle vs "+sk.p.name+"'s "+(sk.a.label||("Army "+sk.a.id))+" (Battle queued)"+(sk.tie?" · tie broken at random":""),sk.end);};
@@ -1419,7 +1419,7 @@ function banditMoves(){const M=mapState();if(!M.grid)return;
       const ba=pick(inReach(armies));if(ba){doBattle(ba);return;}
       const sg=pick(inReach(settsAll));
       if(sg){moveBandit(k0,sg.end);const ac=M.camps[sg.end]||cp;ac.uid=ac.uid||("b"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36));const n=banditSiegeTimer(sg.p,sg.s);
-        realmTimers().push({type:"Siege Timer",kind:"siege",tp:sg.p.id,sid:sg.s.id,by:null,aid:null,bandit:ac.uid,label:"Bandits → "+sg.p.name+" · "+(sg.s.name||sg.s.tier),n,why:{on:"Lay Siege by a Bandit Army, Siege Timer "+n+" · "+whenTxt()}});
+        realmTimers().push({type:"Siege Timer",kind:"siege",tp:sg.p.id,sid:sg.s.id,by:null,aid:null,bandit:ac.uid,label:"Bandits → "+sg.p.name+" · "+(sg.s.name||sg.s.tier),n,why:{on:"Lay Siege by a Bandit Army, Siege Timer "+n+" · "+whenTxt()}});hitAdd(sg.p,"b","Lay Siege",Object.assign(hitSett(sg.p,sg.s),{x:["Siege Timer "+n]}));
         bLog("Bandit Army "+(sg.end===k0?"@ "+k0:k0+" → "+sg.end)+": Lay Siege to "+sg.p.name+"'s "+(sg.s.name||sg.s.tier)+" · Siege Timer "+n+(sg.tie?" · tie broken at random":""),sg.end);return;}
       if(campWild(k0)&&banWild().march===false){bLog("Wild Bandit Army @ "+k0+": nothing in range — holds",k0);return;}
       march(top);return;}
@@ -1486,7 +1486,8 @@ function provinceCampExtort(){const M=mapState(),out=[];if(!M.grid)return out;
   return out;}
 function creditSkims(L){const M=mapState(),B=BST(),out=[];L.forEach(x=>{const by=x.by!=null?pById(x.by):null,cp=by?null:M.camps[x.camp];
   if(x.ext){if(x.p)x.amt=extortGold({b:x.p.board},by?{b:by.board}:cp?{camp:cp}:null,x.amt,"Intercept Caravan");}
-  else if(by)tGold(by.board,x.amt,(x.kind==="dest"?"Destabilize":"Intercept Caravan")+": "+(x.p?x.p.name+" · ":"")+x.what);else if(cp)cp.gold=(cp.gold||0)+x.amt;
+  else if(x.p&&x.amt>0)hitAdd(x.p,by||"b",x.kind==="dest"?"+Tax":"+Trade",x.kind==="dest"?{obj:String(x.what).replace(/ tax\b.*$/,""),g:x.amt}:{g:x.amt});
+  if(x.ext);else if(by)tGold(by.board,x.amt,(x.kind==="dest"?"Destabilize":"Intercept Caravan")+": "+(x.p?x.p.name+" · ":"")+x.what);else if(cp)cp.gold=(cp.gold||0)+x.amt;
   const line=(x.kind==="dest"?"Destabilize":"Intercept Caravan")+": "+(x.p?x.p.name:"?")+"'s "+x.what+" "+x.amt+(by?" → "+by.name:cp?" → camp @ "+x.camp:" (camp gone)");
   if(by)out.push(line);else bLog(line);
   if(x.kind==="dest")delete B.dest[x.key];else delete B.ic[x.key];});return out;}

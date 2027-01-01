@@ -18,8 +18,8 @@ function inboxItems(){const p=D.players[D.active];if(!p)return [];const out=[],p
   pendingOf(p.board).forEach(x=>out.push({kind:"pending",txt:x.act+": "+x.msg,res:"pend",id:x.id}));
   onceEffects(p).filter(e=>onceWindowNow(e,ph)&&!(+onceState(p,e.game)[e.key])&&!(onceState(p,false)["skip|"+e.key])).forEach(e=>
     out.push({kind:"once",txt:e.n+": "+e.c,res:"once",key:e.key,game:e.game,x:!!e.x}));
-  {const ts=[tTurn()-1,tTurn()],seen=PT(p).hitSeen=PT(p).hitSeen||{};Object.keys(seen).forEach(k=>{if(!ts.includes(+seen[k]))delete seen[k];});
-    actsAt(p,ts).filter(x=>!seen[x.key]).forEach(x=>out.push({kind:"hit",txt:x.who+" · "+x.act+" → you"+(x.sub?" ("+x.sub+")":"")+" · "+x.out+((x.fx||[]).filter(l=>l.includes(p.name)).length?" — "+x.fx.filter(l=>l.includes(p.name)).join("; "):""),res:"hit",key:x.key,t:x.t}));}
+  {const ts=[tTurn()-1,tTurn()],seen=PT(p).hitSeen=PT(p).hitSeen||{};Object.keys(seen).forEach(k=>{if(!ts.includes(+seen[k])&&!(D.hits||[]).some(x=>x.id===k))delete seen[k];});
+    hitLines(hitNew(p)).forEach(x=>out.push({kind:"hit",txt:hitText(x),res:"hit",key:x.id,t:x.t}));}   // 67_hits.js
   if(ph==="rest"&&(p.board.dp||0)>0)out.push({kind:"prompt",txt:p.board.dp+" Domain Point"+(p.board.dp>1?"s":"")+" to spend",go:"table"});
   out.ign=ign+IGN_N;return out;}
 function renderInbox(){const btn=document.getElementById("inboxBtn"),box=document.getElementById("inbox");if(!btn||!box)return;
@@ -44,7 +44,7 @@ document.getElementById("inboxBtn").onclick=()=>{IBX_OPEN=!IBX_OPEN;renderInbox(
 function evIn(e,ids){return e.composedPath().some(n=>n&&n.id&&ids.includes(n.id));}
 document.addEventListener("click",e=>{if(IBX_OPEN&&!evIn(e,["inbox","inboxBtn"])){IBX_OPEN=false;renderInbox();}});
 DO.ibclose=()=>{IBX_OPEN=false;renderInbox();};
-DO.ibhit=el=>{const p=D.players[D.active];if(!p)return;const s=PT(p).hitSeen=PT(p).hitSeen||{};s[el.dataset.k]=+el.dataset.t;save();render();};
+DO.ibhit=el=>{const p=D.players[D.active];if(!p)return;const s=PT(p).hitSeen=PT(p).hitSeen||{};String(el.dataset.k).split(" ").forEach(k=>{s[k]=+el.dataset.t;});save();render();};
 DO.ibshow=()=>{S.ign={};save();render();};
 DO.ibign=el=>{S.ign=S.ign||{};const v=S.ign[el.dataset.k],L=Array.isArray(v)?v:(v!=null?[v]:[]);if(!L.includes(el.dataset.sig))L.push(el.dataset.sig);S.ign[el.dataset.k]=L;save();render();};
 DO.ibnote=el=>{const c=tCurW(D.players[D.active]);c.notesDone=c.notesDone||{};c.notesDone[el.dataset.i]=1;save();render();};

@@ -116,7 +116,7 @@ DO.keyhelp=()=>flash(KEY_HELP);
 document.addEventListener("keydown",e=>{if(!document.body.classList.contains("mf-on")||document.body.dataset.view!=="table"||document.body.classList.contains("bat-on"))return;
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest&&e.target.closest("input,textarea,select,[contenteditable]"))return;
   const k=e.key;
-  if(k==="Escape"){const hp=document.getElementById("holdPop");if(hp&&!hp.hidden){hp.hidden=true;return;}if(INSP){INSP=null;SEL=null;render();}return;}
+  if(k==="Escape"){const hp=document.getElementById("holdPop");if(hp&&!hp.hidden){hp.hidden=true;return;}if(hitShown()){DO.hitOk();return;}if(INSP){INSP=null;SEL=null;render();}return;}
   if(k==="f"||k==="F"){mfZoomAt("fit");e.preventDefault();return;}
   if(k==="+"||k==="="){mfZoomAt(1);e.preventDefault();return;}
   if(k==="-"||k==="_"){mfZoomAt(-1);e.preventDefault();return;}

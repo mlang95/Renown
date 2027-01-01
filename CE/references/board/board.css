@@ -1403,6 +1403,21 @@ body[data-view="table"] #feelCourt.on{display:block;animation:fcin .22s ease-out
 .fc-pic{width:34px;height:34px;flex:none}.fc-s>b.pos,.fc-o.pos{color:#7ddc8a}.fc-s>b.neg,.fc-o.neg{color:#ff9d8f}
 .fc-o{margin-top:9px;text-align:center;font-family:var(--serif,Georgia,serif);font-size:25px;font-weight:700;letter-spacing:.04em;border:2px solid currentColor;border-radius:6px;padding:2px 0;animation:fcst .3s cubic-bezier(.2,1.6,.4,1)}
 @keyframes fcst{0%{opacity:0;transform:scale(1.7) rotate(-3deg)}100%{opacity:1;transform:none}}
+/* what was done to you (67_hits.js): in the middle of the map until it is closed */
+#hitCard{display:none;position:fixed;left:50%;top:calc(50vh + var(--tbh,0px)/2);transform:translate(-50%,-50%);width:min(440px,calc(100vw - 16px));max-height:min(64vh,560px);z-index:41;flex-direction:column;
+  background:var(--panel);border:1px solid var(--upkeep);border-radius:10px;box-shadow:0 14px 44px #000c;overflow:hidden;font-size:15px;line-height:1.35}
+body[data-view="table"] #hitCard.on{display:flex}body[data-view="table"] #hitCard.new{animation:htin .3s cubic-bezier(.2,1.3,.4,1)}
+@keyframes htin{0%{opacity:0;transform:translate(-50%,-50%) scale(.9)}100%{opacity:1;transform:translate(-50%,-50%)}}
+#hitCard.low{top:auto;bottom:calc(104px + env(safe-area-inset-bottom));transform:translate(-50%,0);max-height:34vh}
+.ht-h{flex:none;padding:8px 14px;text-align:center;font-family:var(--serif,Georgia,serif);font-size:19px;font-weight:700;color:#fff3df;background:linear-gradient(#8f2a20,#6d1c15)}
+.ht-l{flex:1;min-height:0;overflow-y:auto;padding:4px 8px}.ht-t{padding:6px 6px 2px;font-size:13px;color:var(--dim)}
+.ht-r{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:8px 6px;border:0;border-radius:6px;background:none;box-shadow:none;color:var(--ink);font:inherit;text-align:left;white-space:normal;cursor:pointer}
+.ht-r+.ht-r{border-top:1px solid var(--line);border-radius:0}.ht-r:not(:disabled):hover{background:color-mix(in srgb,var(--envoy) 16%,transparent)}.ht-r:disabled{opacity:1;cursor:default}
+.ht-r>span{flex:1;min-width:0}.ht-w{display:block}.ht-b{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:2px;font-size:14px;color:var(--dim)}.ht-b .neg{color:var(--upkeep);font-weight:600}.ht-b .pos{color:var(--income);font-weight:600}
+.ht-s .ptok{margin-right:3px}.ht-br{flex-basis:100%;height:0}
+.ht-i{display:grid;place-items:center;width:34px;height:34px;flex:none}.ht-i svg{width:28px;height:28px}
+.ht-f{flex:none;display:flex;justify-content:center;padding:8px;border-top:1px solid var(--line)}.ht-f button{min-width:140px;min-height:36px;font-size:15px}
+@media (prefers-reduced-motion:reduce){body[data-view="table"] #hitCard.new{animation:none}}
 @media (prefers-reduced-motion:reduce){.mp-feel .fl{animation:flstill 1.4s linear both}@keyframes flstill{0%,80%{opacity:1}100%{opacity:0}}.fg,.fc-s,.fc-o,.fc-n.hit,#feelCourt.on{animation:none!important}}
 
 /* ===== The round table (Court Phase, js/15e_round_table.js; Dec 31 2026) ===== */

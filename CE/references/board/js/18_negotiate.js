@@ -231,7 +231,7 @@ function hbPatron(v){if(!isHB(v))return null;const m=(D.merc||{})[v.id];return m
 function hbSign(p,q,d){if(!isHB(q)||!(d.sign||[]).some(t=>/ Alliance$/.test(t))||!(+d.give.per>0))return;
   (D.merc=D.merc||{})[q.id]={patron:String(p.id),gold:+d.give.per,turn:tTurn()};noteAdd(q,"Mercenary of "+p.name+" until next Spring");noteAdd(p,q.name+" is your mercenary until next Spring");}
 function hbLapse(){if(D.merc){D.mercPrev=D.merc;D.merc={};}}
-function hbBreak(p){const pat=hbPatron(p);if(!pat)return;const x=pairOf(p.id,pat.id);x.war=true;x.trade=false;
+function hbBreak(p){const pat=hbPatron(p);if(!pat)return;const x=pairOf(p.id,pat.id);hitAdd(pat,p,"+Merc",{x:["At War"]});x.war=true;x.trade=false;
   delete D.merc[p.id];[p,pat].forEach(q=>noteAdd(q,p.name+" broke its mercenary deal: At War with "+pat.name));chron("war",{player:p.name,other:pat.name,key:pk(p.id,pat.id)});}
 // AI: bid for an unallied Highest Bidder in the Spring Diplomacy Phase when the coffers allow
 function aiHBBid(p){if(!hbWindow()||isHB(p)||isVassal(p.id))return false;const S=DS(),tr=+p.board.treasury||0;if(tr<6000||(typeof aiCashOutlook==="function"&&!aiCashOutlook(p).ok))return false;
