@@ -212,7 +212,7 @@ const AI_HARM_PIE=new Set(["Send Missionaries","Spread Truth","Convert","Tithe"]
     // the troops chain comes first (x1.6) for war cultures (war >= AI_IDENT.gearFirstWar; Dec 7 2026, was everyone); a war culture arms harder (x1 + 0.2 per war point)
     L.forEach(c=>{if(c.act!=="Build"||!c.sub)return;const n=c.sub.slice(2),tc=!!(gc&&gc.troops&&arms(n));
       if(tc&&!(typeof AI_IDENT!=="undefined"&&AI_IDENT.on&&(+T.war||0)<AI_IDENT.gearFirstWar))mul(c,Math.max(1.6,1+0.2*T.war),"troops: "+gc.troops+" ("+gc.t+")");else if(T.war>=3&&(c.gear||arms(n)))mul(c,1+0.2*T.war,"war "+T.war+": arms");});
-    const blocked=buildOpts(p).some(o=>o.v.startsWith("b:")&&/no free Ward/.test(o.label||"")&&(arms(o.v.slice(2))||(T.war>=3&&aiGearGain(p,o.v.slice(2),aiKit(p)))));
+    const blocked=buildOpts(p).some(o=>o.v.startsWith("b:")&&o.full&&(arms(o.v.slice(2))||(T.war>=3&&aiGearGain(p,o.v.slice(2),aiKit(p)))));
     if(blocked)L.forEach(c=>{if(c.act==="Settle"||c.act==="Expand")mul(c,1.5,"Wards for arms");});}
   L.forEach(c=>{const A=c.act,q=c.tgt&&!String(c.tgt).startsWith("al:")?pById(c.tgt):null,dq=q&&!sameP(q,p);
     if(AI_HARM_CUN.has(A)){const cd=AI_CUN_DOM.on&&aiDoms(p).includes("Cunning");   // Dec 20 2026: a Cunning culture performs Cunning actions

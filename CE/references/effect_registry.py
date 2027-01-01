@@ -64,7 +64,7 @@ REG = {
     "cant_target":         ("clause", "hiwf", r"(?:(?:can.t|cannot) be the target of (?:a |an )?(?=[\w ]+? action)|^(?=[\w ]+? actions can.t target you))([\w ]+?) action"),
     # ---- Envoys / actions ----
     "foster_endorsed":     ("clause", "hiwf", r"Endorsed Foster Rebellion (?:instead )?places (?:Bandit Armies with|a Bandit Camp of) (\d+) [Rr]etinues"),
-    "grand_vizier_alt":    ("clause", "hiwf", r"Unlocks Grand Vizier which uses your (Piety Value|Public Order)"),
+    "grand_vizier_alt":    ("clause", "hiwf", r"(?:Unlocks Grand Vizier which uses your |Players may not target you with Cunning actions if your )(Piety Value|Public Order)"),
     "no_envoy_cost":       ("clause", "hiwf", r"no longer pay cost for (\w+) Envoys"),
     "recoup_envoy":        ("clause", "hiwf", r"(Passed|Endorsed) (\w+) envoys \**Recoup (\d+) Gold"),
     "recoup_on_cunning":   ("clause", "hiwf", r"Whenever another player performs a Cunning action, you may recoup (\d+) gold"),

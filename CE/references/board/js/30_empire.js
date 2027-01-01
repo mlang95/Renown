@@ -232,7 +232,7 @@ function addItem(n){
   // pursuit — Scope: Settlement / Empire / Realm (Principle 14)
   {const blk=scopeBlock(n,null);if(blk){flash(blk);return;}}
   const P_=placeHolding(n,activeSid,FOR_SID),target=P_.target,host=P_.host,hosts=P_.hosts,note=P_.note,forced=P_.forced;
-  if(target==null&&gameStarted()){S.placed=S.placed.filter(p=>p!==P_.np);flash(n+": no free Ward");renderList();return;}
+  if(target==null&&gameStarted()){S.placed=S.placed.filter(p=>p!==P_.np);flash(n+": "+noRoomWhy(n));renderList();return;}
   if(forced){FOR_SID=null;const ap=document.getElementById("appBoard");
     if(window.innerWidth<=700&&ap){ap.dataset.mc="board";document.querySelectorAll("#mnav [data-mc]").forEach(x=>x.classList.toggle("on",x.dataset.mc==="board"));}}
   save();render();renderList();

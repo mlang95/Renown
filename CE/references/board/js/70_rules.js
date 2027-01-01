@@ -211,7 +211,10 @@ function onceRuleRow(e){const nm=R[e.n]?'<span class="kwlink" role="button" tabi
 function onceRulesHTML(p,kinds,title,open){if(!p)return "";const L=onceEffects(p).filter(e=>kinds.includes(onceWhere(e)));if(!L.length)return "";
   return '<details class="tot dock"'+(open?' open':'')+'><summary class="dk-h">'+esc(title)+' <span class="note">'+esc(p.name)+' · '+L.length+'</span></summary>'+L.map(onceRuleRow).join("")+'</details>';}
 function onceAllRulesHTML(p){return Object.keys(ONCE_WHERE_T).map(k=>onceRulesHTML(p,[k],ONCE_WHERE_T[k])).join("")||'<div class="note">None.</div>';}
-function onceHTML(p,ph){ph=ph||tPhase();const L=onceEffects(p);if(!L.length)return "";
+// effects the board runs itself or gives their own control (Start of the phase card, Diplomacy step, loans, an Army's next action): no box to tick (Jan 1 2027)
+const ONCE_OWN=["season_action","season_place_camp","season_remove_camp","tithe_lower","tithe_all","start_empire_move","beacon_start_move","start_empire_spread","empire_build","empire_build_band","ep_action","cipher_block_army","cipher_timer_plus","follow_move","loan_once","embassy_fail"];
+function onceOwn(b,e){const c=String(e.full||e.c)+" "+e.c;return ONCE_OWN.some(id=>(id!=="embassy_fail"||RC.PHASE_REFORM)&&srcMatch(b,id).some(x=>x.n===e.n&&c.includes(String(x.m[0]).trim())));}
+function onceHTML(p,ph){ph=ph||tPhase();const L=onceEffects(p).filter(e=>!onceOwn(p.board,e));if(!onceEffects(p).length)return "";
   const tag=e=>{const w=onceWhere(e);if(w.startsWith("season:"))return ' <span class="ph-tag now">'+esc(w.slice(7))+'</span>';
     return e.ph?' <span class="ph-tag'+(onceWindowNow(e,ph)?' now':'')+'">'+esc(e.ph==="turn"?"Any phase":phShort(e.ph))+'</span>':'';};
   const row=e=>{const st=onceState(p,e.game),u=+st[e.key]||0;

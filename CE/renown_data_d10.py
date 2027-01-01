@@ -62,7 +62,7 @@ DECLINE = _os.environ.get("RENOWN_DECLINE", "1") != "0" and not END_AFTER_ZENITH
 ERA_REWORK = _os.environ.get("RENOWN_ERA_REWORK", "0") == "1"
 # EDICT_RENOWN removed Dec 7 2026 (designer): the Season count only rises with the Season, so scoring can't move the Era.
 vS = "-S"
-VERSION = f"0.5.1.9"
+VERSION = f"0.5.1.10"
 # Dec 26 2026 (designer): "some sort of footer note that makes it clear it's an alpha product & a work in progress ... extended to all the outputs". Printed at the foot of the rulebook,
 # every sheet, the wiki, the board and the map maker; "" takes it out everywhere. The lobby page (references/lobby.html) has its own copy of the line.
 DRAFT_NOTE = "Alpha draft: work in progress, subject to change"
@@ -1896,7 +1896,7 @@ NODES = {
         "group": "g_devotion",
         "unlock": "Sovereign Piety",   # Dec 10 2026 (designer): was Sovereign Piety + Rising Cunning
         #"infrastructure_req": "Cathedral",
-        "innate": ("Doubt +1; Unlocks Grand Vizier which uses your Piety Value instead of Cunning; All player actions that cause Doubt are increased by 1; In Spring: you may remove one Bandit Camp, then gain Faith +1. Its Treasury is lost." if BANDIT_OPTIONS["bandits"] else "Immune Doubt; All player actions that cause Doubt are increased by 1; Public Order can't exceed 2"),   # Dec 10 2026 (designer): Pacify Rebellion lives here, not as a Piety action   # Dec 21 2026 (designer): Bandits-off text
+        "innate": ("Doubt +1; Players may not target you with Cunning actions if your Piety value is higher than their Cunning value; All player actions that cause Doubt are increased by 1; In Spring: you may remove one Bandit Camp, then gain Faith +1. Its Treasury is lost." if BANDIT_OPTIONS["bandits"] else "Immune Doubt; All player actions that cause Doubt are increased by 1; Public Order can't exceed 2"),   # Dec 10 2026 (designer): Pacify Rebellion lives here, not as a Piety action   # Dec 21 2026 (designer): Bandits-off text
         "efficient": "Execution Dock",
         "monument": True},
     "Preceptory of the Knight's Templar": {
@@ -2371,7 +2371,7 @@ MONUMENT_SUMMARY = {
     "Thieves' Guild":                     "Profits from Every Extort",
     "Senate Hall":                        "Faith & Influence Income, Sways Envoys for Allies",
     "Papal Palace":                       "Free Piety Envoys, Tithes Less Pious Rivals",
-    "Inquisitorial Palace":               "Amplifies All Doubt, Piety-Powered Grand Vizier",
+    "Inquisitorial Palace":               "Amplifies All Doubt, Piety Shields You from Cunning Actions",
     "Preceptory of the Knight's Templar": "Unlocks Knight's Templar, Faith from Sacred War",
     "Exalted Basilica":                   "Spreads Truth Every Turn",
     "Manor House":                        "Gold from Holdings in your Hamlets",

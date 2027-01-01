@@ -9,7 +9,7 @@ w.SIM.setup({ players: 4, map: "Default", mapSeed: seed, age: "random", cultures
 const probe = `D.players.map(p=>{const b=p.board,opts=buildOpts(p).filter(o=>o.v.startsWith("b:")),legal=opts.filter(o=>!o.dis);
   const free=withBoard(b,()=>S.settlements.filter(s=>!settUnbuilt(s)).map(s=>(s.name||s.tier).slice(0,8)+":"+wardUse(s.id).free).join(" "));
   const C=aiCandidates(p),bc=C.filter(c=>c.act==="Build"),pi=aiPassChance(p,"Industry");
-  return {cul:b.culture,gold:b.treasury,holdings:b.placed.length,legal:legal.length+"/"+opts.length,noWard:opts.filter(o=>/no free Ward/.test(o.label)).length,
+  return {cul:b.culture,gold:b.treasury,holdings:b.placed.length,legal:legal.length+"/"+opts.length,noWard:opts.filter(o=>o.full).length,
     req:opts.filter(o=>/requires/.test(o.label)).length,free,pass:pi.c+" (net "+pi.net+")",bestBuild:bc[0]?bc[0].score.toFixed(1)+" "+bc[0].sub.slice(2)+" ["+bc[0].prio+"]":"-",
     top:C.slice(0,3).map(c=>c.score.toFixed(1)+" "+c.act+" ["+c.prio+"]").join(", "),envoys:personalEnvoys(p),plan:((PT(p).aiPlan||{}).list||[]).map(x=>x.act).join("+")};})`;
 (async () => {

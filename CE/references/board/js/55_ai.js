@@ -721,7 +721,7 @@ function aiSit(p){const b=p.board,others=D.players.filter(q=>!sameP(q,p)&&seated
     wealth:W>0?Math.min(1,Math.max(0,+b.treasury||0)/W):0,saints:Math.max(0,+b.po||0)/PO_MAX,
     spare:Math.min(1,Math.max(0,+b.treasury||0)/15000),                                 // gold sitting idle wants investing
     gearNeed:aiGearNeed(p),                                                              // the best kit can't take this Era's Bandit Army
-    wardFull:(()=>{const L=buildOpts(p).filter(o=>o.v.startsWith("b:"));return L.length?L.filter(o=>/no free Ward/.test(o.label)).length/L.length:0;})(),
+    wardFull:(()=>{const L=buildOpts(p).filter(o=>o.v.startsWith("b:"));return L.length?L.filter(o=>o.full).length/L.length:0;})(),
     tn:aiTend(p),threat:aiWarThreat(p),stable:aiStable(p)};}
 // candidates: {dom, act, tgt, sub, treaty, serves:{priority:value}, cost, doubt, why}
 // a Pillage's gold over the next Year against one that pays every Season (1): only in its Seasons (pillage_seasons_player), plus the

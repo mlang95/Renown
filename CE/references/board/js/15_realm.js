@@ -643,7 +643,7 @@ DO.pfmu=el=>{const [id,k]=el.dataset.pf.split("|"),p=pOf(el),v=el.value;if(!p)re
   if(musterPart(d.sub).sid!=null)d.mu=musterPart(d.sub);if(setupOn())render();else renderTable();};
 DO.pfnot=el=>{const d=PF[el.dataset.env]=PF[el.dataset.env]||{};d.notOpen=!d.notOpen;PFM=el.dataset.env;if(setupOn())render();else renderTable();};   // the Perform picker's "Not yet" list
 DO.perf=el=>{const p=pOf(el),c=tCurW(p),id=el.dataset.env;c.perform=c.perform||{};
-  const R0=tSim(),d=PF[id]||{},old=c.perform[id]||{},E=withSlots(R0.envoys||[]).find(x=>x.id===id),tg=old.lock?String(old.lock.target||""):old.keep&&old.target?old.target:(d.target||"");if(old.whisperLock&&(d.action!==old.action||tg!==String(old.target||"")||String(d.sub||"")!==String(old.sub||"")||String(d.place||"")!==String(old.place||""))){flash("Whispering Undercroft locked this declared action and target");return;}
+  const R0=tSim(),d=PF[id]||{},old=c.perform[id]||{},E=withSlots(R0.envoys||[]).find(x=>x.id===id),tg=old.lock&&!(E&&E.endorsedBy)?String(old.lock.target||""):old.keep&&old.target?old.target:(d.target||"");if(old.whisperLock&&(d.action!==old.action||tg!==String(old.target||"")||String(d.sub||"")!==String(old.sub||"")||String(d.place||"")!==String(old.place||""))){flash("Whispering Undercroft locked this declared action and target");return;}
   if(E&&!resolveOpen(R0,E)){flash("Resolve begins once the Tally Phase ends");return;}
   {const q=E&&!old.whisperLock?clashAhead(E,d.action,d.sub):null;if(q){const n=String(d.sub).slice(2);flash((window.dispName?dispName(n):n)+": "+q.name+" has it");return;}}
   const blocked=E&&d.action?pfHardFlags(E,d.action,tg):[];
